@@ -165,7 +165,7 @@ test_that("Rubin pooling of marginal SEs matches lavaan.mi when fed identical pe
   B    <- apply(est_lav, 2, stats::var)
 
   efa_core <- EFAtools:::.efa_pooled_rubin_core(
-    Qbar, Ubar, B, m = m_lav, N_pool = Inf, alpha = 0.05
+    Qbar, Ubar, B, m = m_lav, alpha = 0.05
   )
 
   fit_mi <- tryCatch(
@@ -197,50 +197,6 @@ test_that("Rubin pooling of marginal SEs matches lavaan.mi when fed identical pe
 })
 
 # ---- Group 4 ---------------------------------------------------------------
-
-test_that(".efa_pooled_rubin_core: BR df inflates the critical, is monotone in N_pool, and limits to Rubin", {
-  Qbar <- 0.5
-  Ubar <- 0.01
-  B    <- 0.005
-  m    <- 5L
-
-  core_500 <- EFAtools:::.efa_pooled_rubin_core(Qbar, Ubar, B, m,
-                                                N_pool = 500, alpha = 0.05)
-  core_50  <- EFAtools:::.efa_pooled_rubin_core(Qbar, Ubar, B, m,
-                                                N_pool = 50,  alpha = 0.05)
-  core_inf <- EFAtools:::.efa_pooled_rubin_core(Qbar, Ubar, B, m,
-                                                N_pool = Inf, alpha = 0.05)
-
-  expect_true(is.finite(core_500$df))
-  expect_gt(stats::qt(0.975, core_500$df), stats::qnorm(0.975))
-
-  rubin_df <- (m - 1) * (1 + Ubar / ((1 + 1 / m) * B))^2
-  expect_equal(core_inf$df, rubin_df, tolerance = 1e-9)
-
-  # Shrinking N_pool shrinks the BR df.
-  expect_lt(core_50$df, core_500$df)
-  expect_lt(core_500$df, core_inf$df)
-
-  # SE is df-agnostic; identical across all three calls.
-  expect_equal(core_50$se,  core_inf$se, tolerance = 1e-12)
-  expect_equal(core_500$se, core_inf$se, tolerance = 1e-12)
-})
-
-test_that(".efa_pooled_rubin_core: BR fmi = 1 (Ubar = 0, B > 0) falls back to plain-Rubin df", {
-  # Within-imputation analytic SE = 0 with non-zero between-imputation variance
-  # makes fmi -> 1 and nu_obs -> 0 in the BR formula, which would otherwise
-  # collapse df to 0 and qt(., 0) to NaN. The core falls back to df_old.
-  core <- EFAtools:::.efa_pooled_rubin_core(
-    Qbar = 0.5, Ubar = 0, B = 0.01, m = 5L, N_pool = 200, alpha = 0.05
-  )
-  expect_true(is.finite(core$df))
-  expect_equal(core$df, 5L - 1L, tolerance = 1e-12)
-  expect_true(is.finite(core$ci$lower))
-  expect_true(is.finite(core$ci$upper))
-  expect_equal(core$FMI, 1, tolerance = 1e-12)
-})
-
-# ---- Group 5 ---------------------------------------------------------------
 
 test_that("uniqueness pooling has correct length, is non-negative and identity-invariant", {
   expect_length(pooled_info$SE$uniquenesses, p_vars)

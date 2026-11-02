@@ -423,9 +423,7 @@ test_that("continuous Pearson imputations run through MI2S (ML and ULS)", {
   .efa_pooled_mi2s(
     fits = fits, data_list = lapply(fits, `[[`, "orig_R"), efa_args = efa_args,
     settings = fits[[1L]]$settings, estimator = "ULS", rotation = "none",
-    rotation_type = "none", target_method = "first_target",
-    align_unrotated = "signed_tucker_congruence", fit_pool_method = "D2",
-    p = 0.05, rmsea_ci_level = 0.90
+    rotation_type = "none", align_unrotated = "signed_tucker_congruence", ci = 0.95
   )
 }
 

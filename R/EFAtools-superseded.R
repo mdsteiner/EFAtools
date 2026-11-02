@@ -906,6 +906,9 @@ EFA <- function(x, n_factors, N = NA, method = c("PAF", "ML", "ULS", "MINRES", "
 #' keeps working.
 #'
 #' @inheritParams efa_mi
+#' @param p Numeric in (0, 1). One minus the confidence level of the pooled intervals.
+#' @param target_method,consensus_args,fit_pool_method,rmsea_ci_level,rmsr_upper Kept
+#'   for compatibility and ignored; see [efa_mi()].
 #' @param ... Additional arguments passed to [efa_mi()] and from there to [efa_fit()], in
 #'  the flat form of the former interface (e.g. `method`, `rotation`, `type`, `max_iter`,
 #'  or the extras of the selected rotation such as `gam`). Names that the former
@@ -942,15 +945,13 @@ EFA_POOLED <- function(data_list,
   # defaults to oblimin, so pass "none" on explicitly (an abbreviated name counts as given).
   nms <- as.character(names(dots))
   if (!any(nzchar(nms) & startsWith("rotation", nms))) dots$rotation <- "none"
-  # `rmsr_upper` stays a formal (the frozen signature) but is not forwarded: it is deprecated
-  # on efa_mi(), and passing the frozen default on would fire that deprecation for every
-  # legacy call. It never selected anything -- see the argument's documentation -- so dropping
-  # it here leaves the result identical.
+  # The arguments that are deprecated on efa_mi() stay formals (the frozen signature) but
+  # are not forwarded, so legacy calls give no deprecation warning; efa_mi() ignores them.
+  # `p` reaches efa_mi() as its replacement `ci`, unless the call gives `ci` itself.
+  if (is.null(dots$ci)) dots$ci <- 1 - p
   do.call(efa_mi,
-          c(list(data_list, p = p, target_method = target_method,
-                 align_unrotated = align_unrotated, fit_pool_method = fit_pool_method,
-                 consensus_args = consensus_args, procrustes_args = procrustes_args,
-                 rmsea_ci_level = rmsea_ci_level),
+          c(list(data_list, align_unrotated = align_unrotated,
+                 procrustes_args = procrustes_args),
             .repack_flat_dots(.drop_unknown_frozen_dots(
               dots, extras = .rotation_dot_extras(rot), unrotated = FALSE))))
 }

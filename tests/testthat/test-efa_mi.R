@@ -69,11 +69,11 @@ test_that("efa_mi records the pooling settings", {
   s <- pooled_obl$settings
   expect_true(s$pooled)
   expect_identical(s$n_imputations, 3L)
-  expect_identical(s$target_method, "first_target")
   expect_identical(s$align_unrotated, "signed_tucker_congruence")
-  expect_identical(s$fit_pool_method, "D2")
-  expect_equal(s$p, 0.05)
   expect_equal(s$ci, 0.95)
+  expect_null(s$rotation_diagnostics)
+  # promax has no random starts, so the fits record no optima.
+  expect_null(pooled_obl$mi_admissibility$multiple_optima)
   # no bootstrap arrays were available, so the pooled object must not claim SEs;
   # neither the current names nor the historic flattened ones may appear.
   expect_identical(s$se, "none")
@@ -167,15 +167,11 @@ test_that("rotation variants include exactly the applicable components", {
 })
 
 test_that("alignment variants produce well-formed pooled objects", {
-  # first_target: align every imputation to the first rotated solution rather
-  # than to an iteratively updated consensus target
-  ft <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
-                   rotation = "promax", target_method = "first_target")
-  expect_s3_class(ft, c("efa_mi", "EFA_POOLED", "efa", "EFA"), exact = TRUE)
-  expect_identical(ft$settings$target_method, "first_target")
-  expect_identical(ft$alignment$method, "first_target")
-  expect_s3_class(ft$rot_loadings, "LOADINGS")
-  expect_identical(dim(ft$Phi), c(3L, 3L))
+  # The rotated solutions are aligned to the medoid imputation.
+  expect_identical(pooled_obl$alignment$method, "medoid")
+  expect_equal(unclass(pooled_obl$alignment$target),
+               unclass(pooled_obl$fits[[pooled_obl$alignment$anchor]]$rot_loadings),
+               tolerance = 1e-12)
 
   # align_unrotated = "procrustes": orthogonal Procrustes of the unrotated axes
   pr <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
@@ -194,57 +190,41 @@ test_that("alignment variants produce well-formed pooled objects", {
                tolerance = 1e-10, ignore_attr = TRUE)
 })
 
-test_that("target_method = 'consensus' pools a solution that does not depend on the imputation order", {
+test_that("the pooled oblique solution does not depend on the imputation order", {
   skip_on_cran()
 
-  # One atypical imputation among larger ones. The GPA iteration keeps the gauge of the
-  # solution it starts from, so this is exactly the setting in which the anchor decides
-  # the pooled orientation.
+  # One atypical imputation among larger ones, so that the reference decides the
+  # pooled orientation.
   withr::local_seed(11)
   imps <- lapply(1:4, function(i) {
     n <- if (i == 1L) 60L else 250L
     GRiPS_raw[sample.int(nrow(GRiPS_raw), n, replace = TRUE), ]
   })
-  fit_mi <- function(dl, tm, ...) {
-    suppressWarnings(suppressMessages(
-      efa_mi(dl, n_factors = 2, estimator = "ML", rotation = "varimax",
-             target_method = tm, ...)
-    ))
+  fit_mi <- function(dl, ...) {
+    suppressWarnings(efa_mi(dl, n_factors = 2, estimator = "ML", ...))
   }
   perm <- c(3L, 1L, 4L, 2L)
 
-  consensus <- fit_mi(imps, "consensus")
-  consensus_perm <- fit_mi(imps[perm], "consensus")
-  expect_equal(unclass(consensus_perm$rot_loadings), unclass(consensus$rot_loadings),
-               tolerance = 1e-8)
-  expect_equal(as.numeric(consensus_perm$h2), as.numeric(consensus$h2),
-               tolerance = 1e-8)
+  pooled <- fit_mi(imps)
+  pooled_perm <- fit_mi(imps[perm])
+  # The oblique Procrustes rotations draw random starts, so the solutions agree to the
+  # accuracy of that optimizer.
+  expect_equal(unclass(pooled_perm$rot_loadings), unclass(pooled$rot_loadings),
+               tolerance = 1e-5)
+  expect_equal(pooled_perm$Phi, pooled$Phi, tolerance = 1e-5)
+  expect_identical(perm[pooled_perm$alignment$anchor], pooled$alignment$anchor)
 
-  # The GPA record is returned and the iteration is started at the medoid rotated
-  # solution, which is a property of the set rather than of the list order.
-  expect_true(isTRUE(consensus$alignment$converged))
-  expect_length(consensus$alignment$aligned_loadings, length(imps))
-  expect_equal(
-    consensus$alignment$start,
-    .efa_pooled_medoid_anchor(lapply(consensus$fits,
-                                     function(f) unclass(f$rot_loadings)))
+  # The former alignment arguments are deprecated and ignored.
+  muffle <- function(w) invokeRestart("muffleWarning")
+  expect_warning(
+    old <- withCallingHandlers(
+      efa_mi(imps, n_factors = 2, estimator = "ML", target_method = "consensus",
+             consensus_args = list(start = 1)),
+      efa_heywood = muffle, efa_pooled_unequal_n = muffle
+    ),
+    class = "lifecycle_warning_deprecated"
   )
-
-  # The fixture is discriminating: the first-imputation anchor does move under the same
-  # permutation, and by more than a relabelling of the columns.
-  first_target <- fit_mi(imps, "first_target")
-  first_target_perm <- fit_mi(imps[perm], "first_target")
-  matched <- .align_solution(L_target = unclass(first_target$rot_loadings),
-                             L = unclass(first_target_perm$rot_loadings))$loadings
-  expect_gt(max(abs(unclass(matched) - unclass(first_target$rot_loadings))), 1e-3)
-
-  # ... because "first_target" is anchored on the first imputation by definition.
-  expect_equal(unclass(first_target$alignment$target),
-               unclass(first_target$fits[[1]]$rot_loadings), tolerance = 1e-12)
-
-  # An explicit start overrides the medoid anchor, and is honoured.
-  from_first <- fit_mi(imps, "consensus", consensus_args = list(start = 1))
-  expect_equal(from_first$alignment$start, 1)
+  expect_equal(unclass(old$rot_loadings), unclass(pooled$rot_loadings), tolerance = 1e-5)
 })
 
 test_that("procrustes_args forwards algorithm controls and nothing else", {
@@ -354,10 +334,10 @@ test_that("the deprecated rmsr_upper is accepted, warned about, and ignored", {
   expect_equal(legacy$fit_indices$RMSR, pooled_obl$fit_indices$RMSR)
 })
 
-test_that("pooled fit indices D2-pool the imputation chi-squares", {
+test_that("pooled fit indices pool the imputation chi-squares", {
   fi <- pooled_none$fit_indices
   md <- pooled_none$mi_diagnostics
-  expect_identical(fi$pool_method, "D2")
+  expect_identical(fi$pool_method, "D4")
   # The reported names and their order are pinned by one shared definition, so a new
   # index cannot be added to the assembled list without also being placed there.
   expect_identical(names(fi), EFAtools:::.efa_pooled_fit_index_order)
@@ -425,6 +405,135 @@ test_that("a negative D2 statistic is reported as such, and the pooled fit stays
   expect_equal(ok$chi, ok$df1 * ok$F)
 })
 
+test_that(".efa_pooled_D4 follows Chan and Meng (2022)", {
+  chis <- c(30, 35, 50)
+  d4 <- .efa_pooled_D4(chis, chi_stack = 28, df = 20)
+  ariv <- (3 + 1) / (20 * 2) * (mean(chis) - 28)
+  expect_equal(d4$ARIV, ariv)
+  expect_equal(d4$F, 28 / (20 * (1 + ariv)))
+  expect_equal(d4$df2, 20 * 2 * (1 + 1 / ariv)^2)
+  expect_equal(d4$p, stats::pf(d4$F, 20, d4$df2, lower.tail = FALSE))
+  expect_equal(d4$chi, 20 * d4$F)
+
+  # A stacked statistic above the mean gives no between-imputation variance.
+  flat <- .efa_pooled_D4(chis, chi_stack = 60, df = 20)
+  expect_identical(flat$ARIV, 0)
+  expect_identical(flat$df2, Inf)
+  expect_equal(flat$p, stats::pchisq(60, 20, lower.tail = FALSE))
+})
+
+test_that("ML pools with D4 and reproduces the single fit on identical imputations", {
+  pooled_ml <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+                      rotation = "none")
+  single_ml <- efa_fit(cormat, n_factors = 3, N = 500, estimator = "ML",
+                       rotation = "none")
+  expect_identical(pooled_ml$fit_indices$pool_method, "D4")
+  expect_equal(pooled_ml$mi_diagnostics$ARIV, 0, tolerance = 1e-6)
+  expect_equal(pooled_ml$fit_indices$chi, single_ml$fit_indices$chi, tolerance = 1e-5)
+  expect_equal(pooled_ml$fit_indices$RMSEA, single_ml$fit_indices$RMSEA, tolerance = 1e-5)
+
+  # Estimators without a likelihood keep D2.
+  expect_identical(pooled_obl$fit_indices$pool_method, "D2")
+
+  # A mean correlation matrix that ML cannot fit leaves D4 for D2.
+  bad <- cormat
+  bad[1, 2] <- bad[2, 1] <- .999
+  bad[1, 3] <- bad[3, 1] <- -.999
+  expect_null(.efa_pooled_stacked_chis(pooled_ml$fits, bad, 500))
+})
+
+test_that("D4 agrees with lavaan.mi", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan.mi")
+  skip_if_not_installed("mice")
+
+  withr::local_seed(5)
+  d <- as.data.frame(GRiPS_raw[, 1:8])
+  for (j in seq_along(d)) d[sample(nrow(d), round(.2 * nrow(d))), j] <- NA
+  imps <- mice::complete(mice::mice(d, m = 5, method = "norm", printFlag = FALSE), "all")
+  imps <- lapply(imps, function(x) as.data.frame(scale(x)))
+
+  ours <- efa_mi(imps, n_factors = 1, estimator = "ML")
+  fit <- suppressWarnings(lavaan.mi::cfa.mi(
+    paste("f =~", paste(names(d), collapse = " + ")), data = imps, std.lv = TRUE
+  ))
+  lav <- lavaan.mi::lavTestLRT.mi(fit, test = "D4")
+  # lavaan uses the N scale and one stacked mean and variance; efa_mi uses the (N - 1)
+  # scale and standardizes each imputation, so the two differ by O(1/N).
+  md <- ours$mi_diagnostics
+  expect_equal(md$chi_cfi / ours$fit_indices$df, lav["fit", "F"], tolerance = .01)
+  expect_equal(md$ARIV, lav["fit", "RIV"], tolerance = .02)
+})
+
+test_that("component warnings are given once per kind, with their class", {
+  # Without N, every component fit warns that the chi-square fit indices are unavailable.
+  classes <- character(0)
+  withCallingHandlers(
+    efa_mi(cormat_list, n_factors = 3, estimator = "PAF", rotation = "none"),
+    warning = function(w) {
+      classes <<- c(classes, class(w)[[1L]])
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(sum(classes == "efa_fit_na_n"), 1L)
+})
+
+test_that("p, fit_pool_method, and rmsea_ci_level are deprecated", {
+  expect_warning(
+    old <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+                  rotation = "promax", p = .1),
+    class = "lifecycle_warning_deprecated"
+  )
+  expect_equal(old$settings$ci, .9)
+  expect_warning(
+    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+           rotation = "promax", fit_pool_method = "D2"),
+    class = "lifecycle_warning_deprecated"
+  )
+  expect_warning(
+    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+           rotation = "promax", rmsea_ci_level = .95),
+    class = "lifecycle_warning_deprecated"
+  )
+  # The superseded wrapper keeps its frozen arguments without a warning.
+  expect_no_warning(
+    EFA_POOLED(cormat_list, n_factors = 3, N = 500, method = "PAF",
+               rotation = "promax", p = .1, fit_pool_method = "D2",
+               rmsea_ci_level = .9)
+  )
+})
+
+test_that("ci sets the level of the pooled intervals", {
+  narrow <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+                   rotation = "none", se = "information", ci = .8)
+  expect_equal(narrow$settings$ci, .8)
+  wide <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+                 rotation = "none", se = "information")
+  width <- function(x) x$CI$unrot_loadings$upper - x$CI$unrot_loadings$lower
+  expect_true(all(width(narrow) < width(wide)))
+})
+
+test_that("one seed gives each imputation its own bootstrap resamples", {
+  skip_on_cran()
+
+  withr::local_seed(20260812)
+  d <- GRiPS_raw[sample(seq_len(nrow(GRiPS_raw)), 200, replace = TRUE), 1:5]
+  # Identical imputations: equal bootstrap SEs would mean equal resamples.
+  same <- suppressWarnings(
+    efa_mi(list(d, d), n_factors = 1, estimator = "ML", se = "np-boot", b_boot = 20,
+           seed = 3)
+  )
+  expect_false(isTRUE(all.equal(same$fits[[1]]$SE$unrot_loadings,
+                                same$fits[[2]]$SE$unrot_loadings)))
+  expect_equal(same$settings$seed, 3)
+
+  # Without b_boot, each imputation draws 200 bootstrap samples, however `se` is spelled.
+  default_b <- suppressWarnings(
+    efa_mi(list(d, d), n_factors = 1, estimator = "ML", se = "NP", seed = 3)
+  )
+  expect_equal(default_b$fits[[1]]$settings$b_boot, 200)
+})
+
 test_that("seed and b_boot in the dots govern the whole pooled call", {
   skip_on_cran()
 
@@ -460,19 +569,15 @@ test_that("seed and b_boot in the dots govern the whole pooled call", {
 
 test_that("efa_mi validates its arguments with classed conditions", {
   expect_error(
-    efa_mi(cormat_list, p = 0, n_factors = 3, N = 500, estimator = "PAF",
-               rotation = "none"),
-    class = "efa_pooled_bad_p"
+    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF", ci = 1),
+    class = "efa_pooled_bad_ci"
   )
-  expect_error(
-    efa_mi(cormat_list, rmsea_ci_level = 1, n_factors = 3, N = 500,
-               estimator = "PAF", rotation = "none"),
-    class = "efa_pooled_bad_ci_level"
-  )
+  # A failed imputation still gives the warnings of the fits before it.
+  bad_list <- list(cormat, cormat, cormat[1:2, 1:2])
   expect_warning(
-    efa_mi(cormat_list, ci = .8, n_factors = 3, N = 500, estimator = "PAF",
-               rotation = "none"),
-    class = "efa_pooled_ci_ignored"
+    expect_error(efa_mi(bad_list, n_factors = 3, estimator = "PAF", rotation = "none"),
+                 class = "efa_pooled_fit_failed"),
+    class = "efa_fit_na_n"
   )
   # Too few imputations signals the documented condition class, not a bare
   # assertion error, and does so before any component fit is run.
@@ -811,37 +916,21 @@ test_that("summary.efa_mi output is stable (ML, unrotated)", {
   expect_snapshot(print(summary(pooled_none)), transform = scrub_num)
 })
 
-test_that("the pooled header and pooling settings follow the console width", {
-  # The pooled header names the analysis, and its settings line is the longest line of the
-  # report; both are emitted verbatim so a "setting = 'value'" token is never split, and both
-  # therefore have to be packed to the console at the separators between those tokens.
-
-  # The settings an item reports, independent of where its lines happen to break.
-  tokens <- function(lines) {
-    txt <- sub("^Pooling( settings)?: ", "", paste(trimws(lines), collapse = " "))
-    strsplit(sub("\\.$", "", txt), ", ", fixed = TRUE)[[1L]]
-  }
+test_that("the pooled header follows the console width", {
+  # The header is emitted verbatim so a "setting = 'value'" token is never split, and it
+  # therefore has to be packed to the console at the separators between those tokens.
   at_width <- function(x, w) withr::with_options(list(cli.width = w), cli::ansi_strip(format(x)))
 
-  reference <- tokens(wrapped_item(at_width(pooled_obl, 120L), "^Pooling settings:"))
-  expect_length(reference, 3L)
-
   for (w in c(120L, 80L, 60L)) {
-    out <- at_width(pooled_obl, w)
-    lines <- c(wrapped_item(out, "^Pooled EFA"), wrapped_item(out, "^Pooling settings:"))
+    lines <- wrapped_item(at_width(pooled_obl, w), "^Pooled EFA")
     expect_true(all(cli::ansi_nchar(lines, type = "width") <= w))
-    # wrapping only moves the line breaks: the same settings, in the same order ...
-    expect_identical(tokens(wrapped_item(out, "^Pooling settings:")), reference)
-    # ... and no line ends inside a "setting = 'value'" token
     expect_false(any(grepl("= '[^']*$", lines)))
     expect_true(any(grepl("estimator = 'PAF'", lines, fixed = TRUE)))
     expect_true(any(grepl("rotation = 'promax'", lines, fixed = TRUE)))
-
-    # the summary's diagnostics entry reports the same settings and is packed the same way
-    pooling <- wrapped_item(at_width(summary(pooled_obl), w), "^Pooling:")
-    expect_true(all(cli::ansi_nchar(pooling, type = "width") <= w))
-    expect_identical(tokens(pooling), reference)
   }
+  # The pooling method is reported in the summary only.
+  expect_false(any(grepl("pooling", at_width(pooled_obl, 80L), ignore.case = TRUE)))
+  expect_true(any(at_width(summary(pooled_obl), 80L) == "Chi-square pooling: D2"))
 })
 
 test_that("the wrapped pooled header keeps its styling when colours are on", {
@@ -869,35 +958,33 @@ test_that("the averaged-index flag names only the indices that were reported", {
 
   inc_lines <- function(x) {
     lines <- cli::ansi_strip(format(x))
-    lines[grepl("^CFI|^TLI|averaged over the imputations", lines)]
+    lines[grepl("^CFI|^TLI", lines)]
   }
 
-  # Both incremental indices defined: both are labelled and the note is plural.
+  # Both incremental indices defined: both are labelled.
   both <- inc_lines(pooled_none)
   expect_true(any(grepl("^CFI \\(avg\\. over imputations\\):", both)))
   expect_true(any(grepl("^TLI \\(avg\\. over imputations\\):", both)))
-  expect_true(any(grepl("CFI and TLI are averaged over the imputations", both)))
 
-  # A degenerate baseline leaves TLI undefined: its line is dropped, so the note must
-  # name CFI alone and in the singular rather than claiming a TLI that was not printed.
+  # A degenerate baseline leaves TLI undefined: its line is dropped.
   one <- pooled_none
   one$fit_indices$TLI <- NA_real_
   one_lines <- inc_lines(one)
   expect_true(any(grepl("^CFI \\(avg\\. over imputations\\):", one_lines)))
   expect_false(any(grepl("^TLI", one_lines)))
-  expect_true(any(grepl("CFI is averaged over the imputations", one_lines)))
 
-  # Neither index defined: no label on the bare CFI line and no note at all.
+  # Neither index defined: no label on the bare CFI line.
   none <- pooled_none
   none$fit_indices$CFI <- NA_real_
   none$fit_indices$TLI <- NA_real_
   none_lines <- cli::ansi_strip(format(none))
   expect_true(any(grepl("^CFI: ", none_lines)))
   expect_false(any(grepl("avg\\. over imputations", none_lines)))
-  expect_false(any(grepl("averaged over the imputations", none_lines)))
 
-  # The D2 chi-square note is independent of the incremental-index note.
-  expect_true(any(grepl("the pooled .* is the D2 statistic", none_lines)))
+  # The reference F of the pooled chi-square is named in the summary only.
+  expect_false(any(grepl("reference F(", none_lines, fixed = TRUE)))
+  expect_true(any(grepl("reference F(", cli::ansi_strip(format(summary(pooled_none))),
+                        fixed = TRUE)))
 })
 
 # ---- Default unrotated alignment: medoid anchor and canonical gauge ---------

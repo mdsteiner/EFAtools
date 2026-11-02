@@ -186,16 +186,16 @@ test_that("distinct imputations (B > 0): pooled rotated-loading and h2 SEs match
   expect_true(any(pooled_b$MI$communalities$FMI > 0))  # and it flows through to FMI
 
   # --- Rotated loadings: independent Rubin from the per-fit criterion-aware delta
-  # SE. Mirror the production gauge exactly: the MI target is the first fit's
-  # rotated solution; imputation 1 uses it directly and 2..m are Procrustes-aligned
-  # to it. The within-imputation variance is each fit's $SE$rot_loadings, reordered
+  # SE. Mirror the production gauge exactly: the MI target is the medoid fit's
+  # rotated solution; the medoid uses it directly and the others are
+  # Procrustes-aligned to it. The within-imputation variance is each fit's $SE$rot_loadings, reordered
   # by the signed-permutation alignment of its own rotated solution to Lr_d; B is
   # the sample variance of the aligned rotated loadings. ---
   target  <- as.matrix(pooled_b$alignment$target)
   est_mat <- matrix(NA_real_, m, p_b * k_b)
   se_mat  <- matrix(NA_real_, m, p_b * k_b)
   for (d in seq_len(m)) {
-    if (d == 1L) {
+    if (d == pooled_b$alignment$anchor) {
       Lr_d <- target
     } else {
       A    <- unclass(pooled_b$fits[[d]]$unrot_loadings)

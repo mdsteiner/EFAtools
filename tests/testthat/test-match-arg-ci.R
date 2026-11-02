@@ -172,15 +172,6 @@ test_that("efa_power matches the model-error method case-insensitively", {
                class = "efa_bad_choice")
 })
 
-test_that("efa_mi matches the fit-pooling method case-insensitively", {
-  cmats <- list(test_models$baseline$cormat, test_models$baseline$cormat)
-  pooled <- efa_mi(cmats, n_factors = 3, N = 500, estimator = "PAF",
-                   rotation = "promax", fit_pool_method = "d2")
-  expect_identical(pooled$settings$fit_pool_method, "D2")
-  expect_error(efa_mi(cmats, n_factors = 3, N = 500, fit_pool_method = "bogus"),
-               class = "efa_bad_choice")
-})
-
 test_that("efa_scores matches the factor-score method case-insensitively", {
   fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
   expect_message(
@@ -231,7 +222,7 @@ test_that("efa_scores matches the factor-score method case-insensitively", {
     case("efa_reliability", list(fit), "variance"),
     case("efa_procrustes", list(loads, loads), "rotation"),
     case("efa_mi", list(list(cmat, cmat), n_factors = 3, N = 500),
-         "target_method", "align_unrotated", "fit_pool_method"),
+         "align_unrotated"),
     case("efa_scores", list(cmat, f = fit), "method"),
     case("efa_power", list(n_vars = 18, n_factors = 3, N = 200), "mode", "type"),
     # the simulation branch validates its own choices before it draws anything

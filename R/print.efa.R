@@ -18,7 +18,7 @@
 #' @details
 #' The methods are shared by single-imputation `efa` objects and pooled
 #' `efa_mi` objects. For `efa_mi` objects the header reports the number
-#' of imputations and the alignment/pooling settings; confidence intervals and a
+#' of imputations, and `summary()` reports the pooling settings; confidence intervals and a
 #' multiple-imputation uncertainty summary are shown by `summary()` when the
 #' pooled object carries bootstrap/MI quantities.
 #'
@@ -348,9 +348,6 @@ format.summary.efa <- function(x, ...) {
     convergence = x$convergence,
     is_pooled = is_pooled,
     n_imputations = .efa_n_imputations(x),
-    target_method = settings$target_method,
-    align_unrotated = settings$align_unrotated,
-    fit_pool_method = settings$fit_pool_method,
     component_se = settings$component_se,
     has_ci = !is.null(x$CI)
   )
@@ -420,45 +417,7 @@ format.summary.efa <- function(x, ...) {
     c("Pooled EFA", across, .efa_model_header_chunks(spec))
   ))
 
-  pooling_settings <- .efa_pooled_settings_text(spec)
-  if (length(pooling_settings) > 0L) {
-    cli::cli_verbatim(.efa_wrap_chunks(
-      c("Pooling settings:", .efa_setting_chunks(pooling_settings, end = "."))
-    ))
-  }
-
   invisible(NULL)
-}
-
-.efa_pooled_settings_text <- function(spec) {
-  out <- character(0)
-
-  # The MI2S sandwich route fits a single model to the pooled inputs, so the
-  # per-imputation alignment and chi-square pooling settings (target_method,
-  # align_unrotated, fit_pool_method) do not apply and are not reported.
-  if (!identical(spec$component_se, "sandwich")) {
-    target_method <- .efa_setting_text(spec$target_method)
-    if (nzchar(target_method) && !identical(spec$rotation, "none")) {
-      out <- c(out, paste0("target_method = '", target_method, "'"))
-    }
-
-    align_unrotated <- .efa_setting_text(spec$align_unrotated)
-    if (nzchar(align_unrotated)) {
-      out <- c(out, paste0("align_unrotated = '", align_unrotated, "'"))
-    }
-
-    fit_pool_method <- .efa_setting_text(spec$fit_pool_method)
-    if (nzchar(fit_pool_method)) {
-      out <- c(out, paste0("fit_pool_method = '", fit_pool_method, "'"))
-    }
-  }
-
-  if (is.finite(spec$rmsea_ci_level) &&
-      abs(spec$rmsea_ci_level - .90) > sqrt(.Machine$double.eps)) {
-    out <- c(out, paste0("rmsea_ci_level = ", .efa_ci_level_text(spec$rmsea_ci_level)))
-  }
-
-  out
 }
 
 .print_efa_loadings_section <- function(x, spec, cutoff, digits, max_name_length,
@@ -712,15 +671,15 @@ format.summary.efa <- function(x, ...) {
   }
 
   # A scaled (sandwich or two-stage FIML) chi-square is marked so that it is not read as an
-  # ordinary one; a FIML fit whose correction could not be formed is marked "uncorrected". A
-  # D2-pooled chi-square is the Li et al. (1991) statistic df * F_D2, whose p-value comes from
-  # the D2 reference F(df1, df2) (see the note below).
-  is_d2 <- isTRUE(spec$is_pooled) && identical(fit[["pool_method"]], "D2")
+  # ordinary one; a fit pooled over imputations names the pooling rule (D2 or D4), whose
+  # p-value comes from a reference F(df1, df2) (see the note below).
+  pool_method <- .efa_setting_text(fit[["pool_method"]])
+  is_rubin_pool <- isTRUE(spec$is_pooled) && pool_method %in% c("D2", "D4")
   scaled_type <- fit[["chi_scaled_type"]]
   chi_prefix <- if (!is.null(scaled_type) && !is.na(scaled_type)) {
     if (identical(scaled_type, "uncorrected.lrt")) "uncorrected " else "scaled "
-  } else if (is_d2) {
-    "D2-pooled "
+  } else if (is_rubin_pool) {
+    paste0(pool_method, "-pooled ")
   } else {
     ""
   }
@@ -729,9 +688,9 @@ format.summary.efa <- function(x, ...) {
   # reflowed.
   lines <- paste0(chi_prefix, "\u03c7\u00b2(", df_text, ") = ",
                   fit_value("chi", print_zero = TRUE), ", ", cli::style_italic("p"), p_text)
-  # A D2-pooled fit reports CFI and TLI as the average of the per-imputation indices, not
-  # from the pooled statistic, so label the reported ones.
-  inc_averaged <- if (is_d2) {
+  # A fit pooled over imputations reports CFI and TLI as the average of the per-imputation
+  # indices, not from the pooled statistic, so label the reported ones.
+  inc_averaged <- if (is_rubin_pool) {
     c("CFI", "TLI")[c(is_finite_fit("CFI"), is_finite_fit("TLI"))]
   } else {
     character(0)
@@ -765,20 +724,14 @@ format.summary.efa <- function(x, ...) {
 
   .efa_emit_lines(lines)
 
-  # The D2 p-value comes from F(df1, df2), which equals the chi-square(df) tail only as
-  # df2 -> Inf, so state it when df2 is finite. The averaged CFI/TLI do not reconcile with
-  # lavaan.mi / semTools, which pool the model and baseline statistics separately.
-  if (is_d2) {
-    d2_df2 <- if (is.null(x$mi_diagnostics)) NA_real_ else x$mi_diagnostics$D2_df2
-    if (is.finite(d2_df2)) {
-      d2_df2_text <- .efa_format_plain_number(d2_df2, digits = 1)
+  # The pooled p-value comes from F(df1, df2), which equals the chi-square(df) tail only as
+  # df2 -> Inf, so the summary states it when df2 is finite.
+  if (full && is_rubin_pool) {
+    pool_df2 <- if (is.null(x$mi_diagnostics)) NA_real_ else x$mi_diagnostics[["df2"]]
+    if (isTRUE(is.finite(pool_df2))) {
+      df2_text <- .efa_format_plain_number(pool_df2, digits = 1)
       cli::cli_text(
-        "{.emph Note:} the pooled \u03c7\u00b2 is the D2 statistic; its {.emph p} uses the D2 reference F({df_text}, {d2_df2_text}), not the \u03c7\u00b2({df_text}) tail."
-      )
-    }
-    if (length(inc_averaged) > 0L) {
-      cli::cli_text(
-        "{.emph Note:} {inc_averaged} {?is/are} averaged over the imputations, not formed from the separately pooled model and baseline statistics in {.code mi_diagnostics}."
+        "{.emph Note:} the {.emph p} of the pooled \u03c7\u00b2 uses the reference F({df_text}, {df2_text})."
       )
     }
   }
@@ -1637,9 +1590,6 @@ format.summary.efa <- function(x, ...) {
   out <- character(0)
 
   method <- .efa_setting_text(alignment$method)
-  if (!nzchar(method)) {
-    method <- .efa_setting_text(x$settings$target_method)
-  }
   if (nzchar(method)) {
     out <- c(out, paste0("method = '", method, "'"))
   }
@@ -1712,11 +1662,9 @@ format.summary.efa <- function(x, ...) {
     if (nzchar(n_imp)) {
       .efa_print_key_value("Imputations", n_imp)
     }
-    pooling <- .efa_pooled_settings_text(spec)
-    if (length(pooling) > 0L) {
-      # The only entry whose value is a list of settings, so the only one that needs the
-      # console-width packing the pooled header uses.
-      cli::cli_verbatim(.efa_wrap_chunks(c("Pooling:", .efa_setting_chunks(pooling))))
+    pool_method <- .efa_setting_text(spec$fit[["pool_method"]])
+    if (pool_method %in% c("D2", "D4")) {
+      .efa_print_key_value("Chi-square pooling", pool_method)
     }
 
     alignment_text <- .efa_alignment_summary(x)
@@ -1763,6 +1711,13 @@ format.summary.efa <- function(x, ...) {
              rot_diag$n_optimized, " of ", rot_diag$n_starts_total, " starts")
     )
   }
+  # A pooled solution is not a rotation optimum; name the component fits that found more
+  # than one.
+  multi <- x[["mi_admissibility"]][["multiple_optima"]]
+  if (isTRUE(spec$is_pooled) && !is.null(multi)) {
+    .efa_print_key_value("Imputations with several rotation optima",
+                         if (length(multi) > 0L) paste(multi, collapse = ", ") else "none")
+  }
 
   # Counted as in the Heywood alert, qualified by the component fits on a pooled solution.
   heywood <- .efa_heywood_count(spec$heywood, spec$h2)
@@ -1779,7 +1734,7 @@ format.summary.efa <- function(x, ...) {
 
 .efa_print_key_value <- function(key, value) {
   # A "label: value" data line; emit verbatim so a long key or a settings value (e.g. the
-  # pooled "Pooling: ..." line) is never reflowed mid-token.
+  # pooled "Alignment: ..." line) is never reflowed mid-token.
   cli::cli_verbatim(paste0(key, ": ", as.character(value)))
   invisible(NULL)
 }

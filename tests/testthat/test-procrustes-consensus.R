@@ -1,5 +1,5 @@
 # Property tests for the internal GPA-consensus engine that backs
-# EFA_POOLED(target_method = "consensus"): symmetry across the m inputs,
+# efa_group()'s consensus alignment: symmetry across the m inputs,
 # monotone descent under the standard Gower 1975 GPA update, agreement with
 # a hand-coded GPA reference loop, stationary-point convergence, and the
 # oblique-rotation guard.

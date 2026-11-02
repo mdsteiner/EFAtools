@@ -16,6 +16,18 @@
   * `summary()` no longer repeats the simple-structure counts and the largest residual in the model diagnostics; it states when no simple-structure problem occurs. `summary(ci = "separate")` was removed, because it did the same as `"auto"`.
   * The message about the rows dropped for an asymptotic covariance now gives their number.
 
+* `efa_mi()` changes:
+  * With `estimator = "ML"` on Pearson correlations, the model chi-square is now pooled with D4 (Chan & Meng, 2022), the default of lavaan.mi, not with D2. D2 can give much too large p-values when much information is missing: with five imputations, a model that every imputation rejects (p < .001) could get a pooled p of about .05. RMSEA comes from the same pooled statistic. The other estimators and correlation types keep D2. `fit_indices$pool_method` gives the method.
+  * The rotated solutions are now aligned to the medoid imputation, not to the first imputation, so the result no longer depends on the order of `data_list`. `target_method` and `consensus_args` are deprecated and ignored.
+  * `ci` (passed to `efa_fit()`) now sets the level of the pooled confidence intervals, as in `efa_fit()`. `p` is deprecated. A bad `ci` now gives the error `efa_pooled_bad_ci`, not an error about the first imputation.
+  * `fit_pool_method` and `rmsea_ci_level` are deprecated and ignored. The RMSEA interval is a 90% interval, as in `efa_fit()`.
+  * `seed` now seeds the whole call once. Before, each imputation was seeded again, so all imputations drew the same bootstrap samples.
+  * With `se = "np-boot"`, each imputation now draws 200 bootstrap samples unless `b_boot` is given. The samples only estimate the within-imputation variance, which is averaged over the imputations.
+  * A warning from the component fits is now given once, with the imputations that gave it, not once for each imputation.
+  * `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, ...) that do not depend on the pooling method; `D2_chi_asymptotic` was removed, because it is `fit_indices$chi`.
+  * `summary()` no longer shows the rotation optima of the first imputation. `mi_admissibility$multiple_optima` gives the imputations with more than one rotation optimum, and `summary()` shows them.
+  * `print()` no longer shows the pooling settings, and no longer repeats that CFI and TLI are averaged. `summary()` gives the pooling method and the reference F distribution of the pooled chi-square.
+
 * A tuning knob set in `estimate_control()` or `rotate_control()` together with a `type` preset no longer gives a warning (`efa_type_override`). The value you set is used.
 
 * Removed unnecessary warning from `efa_map()` that warned when the residual variance reached 0 and thus the search ended early.

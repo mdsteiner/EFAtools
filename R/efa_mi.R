@@ -3,463 +3,177 @@
 #' @author Andreas Soteriades, Markus Steiner
 #'
 #' @description
-#' Fits [efa_fit()] to each of several imputed datasets, aligns the
-#' factor solutions to a common factor space, and pools the resulting estimates
-#' and selected fit quantities across imputations.
+#' Fits [efa_fit()] to each of several imputed datasets, aligns the solutions, and
+#' pools the estimates, standard errors, and model fit across the imputations.
 #'
 #' @details
-#' `efa_mi()` is the multiple-imputation route to handling missing data:
-#' several imputed datasets are each fitted with [efa_fit()] and the solutions pooled.
-#' A single-fit alternative is full-information maximum likelihood, available
-#' directly in [efa_fit()] as `cor_method = "fiml"`, which EM-estimates a two-stage
-#' correlation from one raw dataset with missing values. Both feed the same
-#' correlation-scale EFA core and differ only in how the missingness is handled;
-#' FIML is intentionally not routed through `efa_mi()`, which is a multi-fit
-#' pooler by construction.
+#' Multiple imputation and full-information maximum likelihood (`cor_method = "fiml"`
+#' in [efa_fit()]) both assume that the values are missing at random (MAR). FIML is one
+#' fit and is the simpler choice when the factor model is the whole analysis. Multiple
+#' imputation is more flexible: the imputation model can use variables that are not in
+#' the factor model, and the same imputations can be used for other analyses.
 #'
-#' Both routes assume the values are missing at random (MAR). Which one to prefer
-#' is largely practical: FIML is a single, efficient fit and is the simpler
-#' default when the analysis model is the whole story, whereas multiple imputation
-#' is more flexible when the imputation model should draw on auxiliary variables
-#' not in the factor model, or when the same imputations feed several downstream
-#' analyses.
+#' ## Alignment
 #'
-#' ## Standard-error pooling routes
+#' Factor solutions are unique only up to rotation, so `efa_mi()` puts them into one
+#' orientation before it averages them. The reference is the *medoid* imputation, whose
+#' unrotated solution is closest to those of all the other imputations. Each rotated
+#' solution is aligned to the rotated solution of the medoid by a Procrustes rotation
+#' (an oblique one for oblique rotations, so that the factor correlations stay
+#' consistent). By default, the unrotated solutions are matched to that of the medoid by
+#' factor order and sign (see `align_unrotated`). Their mean is then rotated so that it
+#' satisfies the same identification constraint as the unrotated solution of a single
+#' fit. Because the medoid is a property of the set of imputations, the pooled solution
+#' does not depend on the order of `data_list` (except with
+#' `align_unrotated = "procrustes"`, which aligns the unrotated solutions to the first
+#' imputation).
 #'
-#' The pooling pathway is selected automatically from the `se` method recorded on
-#' the component [efa_fit()] fits, which must be identical across imputations:
+#' ## Pooling
 #'
-#' - `se = "none"`: no standard errors are pooled.
-#' - `se = "information"`: the per-imputation expected-information standard errors
-#'   are pooled with Rubin's (1987) rules (Wald intervals).
-#' - `se = "sandwich"`: the two-stage pooled-inputs (MI2S) approach fits a single
-#'   model on the Rubin-pooled correlation matrix and asymptotic covariance.
-#' - `se = "np-boot"`: the non-parametric bootstrap replicates are re-aligned to
-#'   the multiple-imputation target and Rubin-pooled.
+#' The aligned estimates are averaged. The structure matrix, the communalities, and the
+#' residuals come from the pooled solution and the mean correlation matrix. The standard
+#' errors depend on the `se` of the component fits:
 #'
-#' On the information and np-boot routes, if pooled standard errors cannot be
-#' produced (for example an unreliable analytic covariance or too few bootstrap
-#' replicates) the pool falls back to point-estimate-only pooling and downgrades
-#' `settings$se` to `"none"`. The MI2S route is the exception: its single fit
-#' fuses the point estimates and standard errors through the pooled asymptotic
-#' covariance, so a structural failure aborts directly rather than falling back.
+#' - `"none"`: no standard errors.
+#' - `"information"`: the analytic standard errors are pooled with Rubin's (1987)
+#'   rules. For a rotated loading, the within-imputation variance is the squared standard
+#'   error of the component fit, which depends on the rotation of that fit; `"np-boot"`
+#'   gives a fully consistent alternative.
+#' - `"np-boot"`: the bootstrap samples of each imputation are aligned like the point
+#'   estimates and pooled with Rubin's rules. Unless you give `b_boot`, each imputation
+#'   draws 200 samples: the samples only estimate the within-imputation variance, which
+#'   is then averaged over the imputations.
+#' - `"sandwich"`: the two-stage MI2S method (Chung & Cai, 2019; Sriutaisuk et al.,
+#'   2025). The correlation matrices and their asymptotic covariances are pooled, and one
+#'   model is fitted to the pooled values. Use 20 or more imputations, and about 100 when
+#'   much data are missing.
 #'
-#' ## Aligning solutions across imputations
+#' The confidence intervals are Wald intervals with Rubin's degrees of freedom, at the
+#' level `ci`. If the `"information"` or `"np-boot"` standard errors cannot be pooled, a
+#' warning tells you, the point estimates are returned, and `settings$se` is `"none"`.
 #'
-#' The same [efa_fit()] model is fitted to each imputed dataset and the solutions are
-#' put into a common factor space before averaging. For oblique solutions the
-#' factor intercorrelations are aligned together with the loadings so the model
-#' stays internally consistent.
+#' ## Model fit
 #'
-#' `target_method` controls how rotated solutions are aligned. `"first_target"`
-#' (the default) aligns every imputation to the first imputation's rotated
-#' solution by one Procrustes rotation each. `"consensus"` instead refines a
-#' centroid target by Generalized Procrustes Analysis (Gower 1975; van Ginkel &
-#' Kroonenberg 2014; Lorenzo-Seva & Van Ginkel 2016), starting from the *medoid*
-#' imputation's rotated solution -- the one closest in aligned squared distance to
-#' all the others. `"consensus"` is supported for orthogonal rotations only.
+#' For `estimator = "ML"` with Pearson correlations, the model chi-square is pooled with
+#' D4 (Chan & Meng, 2022), as in lavaan.mi: the model is fitted to the mean correlation
+#' matrix, and this statistic is corrected for the variance between the imputations. The
+#' other estimators have no likelihood, so their chi-square is pooled with D2 (Li et al.,
+#' 1991), which can be inaccurate when much information is missing. The p-value comes
+#' from the reference F distribution of the pooling method. RMSEA comes from the pooled
+#' chi-square, CFI and TLI are the means of the per-imputation values, and SRMR comes
+#' from the pooled residuals. AIC, BIC, and ECVI are descriptive values from the pooled
+#' chi-square; they are `NA` when the component fits do not give them. With
+#' `se = "sandwich"`, all fit indices come from the one fit to the pooled values.
 #'
-#' Factor loadings are only unique up to rotation; "gauge" here means which
-#' particular rotation, or orientation, a solution is expressed in. The two
-#' methods differ in the rotational gauge the pooled solution ends up in, and so
-#' in how it responds to the order of `data_list`. The GPA iteration moves its
-#' target toward the centroid but keeps the gauge of the solution it started from,
-#' so starting it at the medoid -- a property of the set, not of the list order --
-#' makes the pooled rotated solution invariant to that order, as the pooled
-#' unrotated solution already is. `"first_target"` anchors on the first imputation
-#' by construction, so an atypical first imputation fixes the orientation for
-#' every other one. Permuting `data_list` therefore moves the pooled pattern --
-#' by a few hundredths of a loading unit when imputations are similar, more when
-#' they disagree. For oblique rotations, the factor correlations move with it.
-#' Where the two anchors coincide -- and, more generally,
-#' where the imputations agree -- the two methods give effectively the same pooled
-#' estimate and `"consensus"` is simply the more expensive; where they do not, the
-#' pooled patterns differ by the rotation between the two gauges. Passing `start`
-#' through `consensus_args` overrides the medoid anchor and makes the consensus
-#' order dependent again.
+#' A warning that the component fits give is shown once, with the imputations that
+#' gave it.
 #'
-#' `align_unrotated` controls how unrotated loadings are aligned before pooling:
-#' `"signed_tucker_congruence"` (the default) matches them up to factor reordering
-#' and sign changes, `"procrustes"` aligns them to the first imputation by
-#' orthogonal Procrustes rotation, and `"none"` averages them as returned by
-#' [efa_fit()].
+#' @param data_list A list of two or more imputed datasets: data frames or matrices of
+#'   raw data, or correlation matrices (see argument `x` of [efa_fit()]). Convert a
+#'   `mids` object from \pkg{mice} with `mice::complete(x, "all")`.
+#' @param p `r lifecycle::badge("deprecated")` Use `ci` instead (through `...`), which
+#'   is the confidence level, as in [efa_fit()].
+#' @param align_unrotated How the unrotated solutions are aligned:
+#'   `"signed_tucker_congruence"` (the default) matches them to the medoid imputation by
+#'   factor order and sign, `"procrustes"` rotates them to the first imputation, and
+#'   `"none"` does not align them. `"procrustes"` can be more accurate when the unrotated
+#'   factors explain almost the same variance; `"none"` is correct only when all
+#'   imputations give the same factor order and signs.
+#' @param target_method,consensus_args `r lifecycle::badge("deprecated")` Ignored. The
+#'   rotated solutions are always aligned to the medoid imputation.
+#' @param fit_pool_method `r lifecycle::badge("deprecated")` Ignored. The chi-square is
+#'   pooled with D4 for ML on Pearson correlations and with D2 otherwise.
+#' @param rmsea_ci_level `r lifecycle::badge("deprecated")` Ignored. The RMSEA interval is
+#'   a 90% interval, as in [efa_fit()].
+#' @param rmsr_upper `r lifecycle::badge("deprecated")` Ignored. It never changed the
+#'   RMSR.
+#' @param procrustes_args A list of [efa_procrustes()] controls for the alignment of the
+#'   rotated solutions, for example `oblique_maxit`.
+#' @param ... Arguments to [efa_fit()], for example `n_factors`, `estimator`,
+#'   `rotation`, `se`, `N`, `estimate_control`, and `rotate_control`. `ci` also sets the
+#'   level of the pooled confidence intervals. `seed` seeds the whole call once, so the
+#'   result is reproducible and each imputation draws different bootstrap samples.
 #'
-#' The default anchors the matching on the *medoid* imputation (defined above)
-#' rather than on whichever imputation happens to come first, so the pooled
-#' *unrotated* solution does not depend on the order of `data_list`. The rotated
-#' solution is aligned separately, against a reference chosen by `target_method`,
-#' and still depends on that reference.
-#'
-#' The pooled unrotated matrix is then returned in the same gauge as a single
-#' [efa_fit()] fit. Its identifying constraint differs by extraction method -- a
-#' principal-axis extraction and a maximum-likelihood extraction fix the
-#' rotation differently (Anderson & Rubin 1956; Lawley & Maxwell 1971) -- and is
-#' read off each component fit automatically, so the pooled matrix can be
-#' compared element-by-element with an [efa_fit()] solution. A solution that
-#' meets neither constraint -- an improper one, say -- is left as aligned. The
-#' correction is a common orthogonal rotation, so communalities, the total
-#' variance accounted for, the model-implied correlation matrix, the residuals,
-#' and RMSR are unchanged; only the split of variance across factors moves.
-#' `"procrustes"` and `"none"` keep their first-imputation anchor and are
-#' returned as aligned.
-#'
-#' ## Pooling point estimates
-#'
-#' Point estimates are pooled by arithmetic averaging after alignment. For oblique
-#' rotations the structure matrix is recomputed from the pooled pattern matrix and
-#' pooled factor correlations, \eqn{Structure = \Lambda \Phi}, and communalities
-#' are the diagonal of the reproduced correlation matrix,
-#' \eqn{diag(\Lambda \Phi \Lambda')} for oblique rotations and
-#' \eqn{diag(\Lambda \Lambda')} otherwise. Residuals are not averaged across
-#' imputations; they are the pooled observed correlation matrix minus the
-#' model-implied correlation of the pooled solution, so RMSR/SRMR are based on
-#' these pooled residuals. Both are returned, though the print and summary methods
-#' show SRMR only.
-#'
-#' ## Pooling the model chi-square and fit indices
-#'
-#' The model chi-square and the indices derived from it (ECVI and the descriptive
-#' AIC/BIC) are pooled with the D2 rule (Li, Meng, Raghunathan &
-#' Rubin, 1991), not arithmetically averaged. RMSEA is pooled by the same rule but
-#' from a second D2 pool of the per-imputation discrepancies taken on the
-#' uncorrected \eqn{N - 1} scale. The printed RMSEA therefore does not reconcile
-#' by hand with the printed chi-square; the statistic it is formed from is
-#' `chi_cfi` in `mi_diagnostics`. Because D2 shrinks the pooled chi-square in
-#' proportion to the between-imputation variability, the pooled RMSEA can fall
-#' below the mean of the per-imputation RMSEAs; read it together with the
-#' per-imputation fit. The incremental indices CFI (Bentler, 1990) and TLI
-#' (Tucker & Lewis, 1973) are instead the average of the per-imputation indices,
-#' which keeps them consistent with the component fits and avoids out-of-range
-#' values; the separately pooled model and baseline chi-squares those indices
-#' would be formed from remain available in `mi_diagnostics`.
-#' AIC and BIC, if returned, are chi-square-derived descriptive quantities and are
-#' not likelihood-based MI information criteria. They are reported only where the
-#' component fits report them: whenever a component withholds them -- any
-#' `cor_method = "fiml"` fit, and any fit whose chi-square is a scaled statistic,
-#' such as `se = "sandwich"` -- the pooled AIC, BIC, and ECVI are `NA` too, matching
-#' what [efa_fit()] returns for a single such fit. On the sandwich/MI2S route the
-#' chi-square is the single fit's scaled statistic rather than a D2 pool.
-#'
-#' ## Bootstrap pooling (np-boot)
-#'
-#' If each component [efa_fit()] call was run with `se = "np-boot"`, pooled bootstrap SEs
-#' and Wald-type MI confidence intervals are computed for loadings, communalities,
-#' residuals, and, when applicable, factor correlations and structure
-#' coefficients. The unrotated bootstrap replicates are re-aligned to the final MI
-#' target before the within-imputation covariance is estimated, and Rubin pooling
-#' is applied with \eqn{T = Ubar + (1 + 1/m) B}. The confidence level of the pooled
-#' intervals is set by `p`, not by the component [efa_fit()] calls' `ci`.
-#'
-#' ## Analytic pooling (information)
-#'
-#' With `se = "information"`, the analytic unrotated-loading and uniqueness SEs
-#' returned by each fit are pooled element-wise with Rubin's rules
-#' (\eqn{T = Ubar + (1 + 1/m) B}), with Wald intervals on the plain Rubin (1987)
-#' degrees of freedom (the analytic loadings are asymptotically normal, so the
-#' Barnard-Rubin (1999) adjustment reduces to this form). NA
-#' propagation is fail-closed: if any imputation is NA at an element, all pooled
-#' outputs for that element are NA. When a rotation was requested, the rotated
-#' loadings, communalities, and (for oblique rotations) factor correlations and
-#' structure coefficients are pooled as well; residual SE pooling is available only
-#' on the bootstrap path. Under `align_unrotated = "procrustes"` the full unrotated
-#' covariance `vcov_unrot_loadings` (populated by `se = "information"`) is
-#' propagated through the alignment, so it must be present and reliable on every
-#' fit. The default alignment also mixes loading columns, through the common
-#' canonical-gauge rotation, and so propagates the same covariance; where a fit
-#' does not carry it, the unrotated standard errors are returned as `NA` rather
-#' than aborting, and the remaining families still pool.
-#'
-#' A rotated-loading standard error is conditional on the rotation criterion
-#' used (see References). For both orthogonal and oblique rotations the
-#' within-imputation variance is therefore each fit's own
-#' criterion-aware delta-method rotated SE (the quantity `efa_fit()` returns), reused
-#' after a signed-permutation alignment to the MI target, and the
-#' between-imputation variance is the sample variance of the aligned rotated
-#' loadings. This is a deliberate approximation -- each SE is conditional on its
-#' own fit's rotation optimum rather than on a common gauge -- and is flagged by
-#' `MI$<param>$method = "signed_permutation_approx"`. Communalities are
-#' rotation-invariant and pool element-wise. For a fully gauge-consistent rotated
-#' uncertainty, cross-check with `se = "np-boot"`.
-#'
-#' ## Two-stage pooling (sandwich / MI2S)
-#'
-#' With `se = "sandwich"` (robust SEs from a polychoric/tetrachoric or
-#' continuous-Pearson asymptotic covariance), pooling follows the two-stage,
-#' pooled-inputs approach (Chung & Cai 2019; Sriutaisuk, Liu, Chung, Kim & Gu
-#' 2025): the correlation matrix and the asymptotic covariance of its off-diagonal
-#' entries are Rubin-pooled across imputations, and a single `EFA` model is
-#' fitted to the pooled correlation with the pooled covariance, \eqn{\tilde\Gamma},
-#' as the robust meat (its diagonal as the weights for
-#' `estimator = "DWLS"`). Because there is only one fit and one rotational gauge, this
-#' route bypasses the per-imputation alignment: `target_method` and
-#' `align_unrotated` do not apply. The fitted object carries native scaled-shifted
-#' chi-square statistics and sandwich SEs that already reflect the
-#' multiple-imputation uncertainty, so the chi-square is not D2-pooled and the
-#' likelihood-ratio-based AIC/BIC/ECVI are `NA`; it is returned in the `mi_fit`
-#' slot, with the per-imputation `fits` retained for diagnostics. The pooled fit
-#' uses the same [estimate_control()] and [rotate_control()] tuning (including
-#' any rotation-engine extras) as the per-imputation fits. At least 20
-#' imputations are recommended for the scaled-shifted statistic, and more (around
-#' 100) at higher rates of missingness (Sriutaisuk et al. 2025). The
-#' polychoric/tetrachoric (ordinal) case is the primary, best-evaluated target; the
-#' continuous-Pearson case uses the same recipe but is less benchmarked.
-#'
-#' @section Conditions:
-#' Errors and warnings raised by `efa_mi()` are classed, with an `efa_pooled_`
-#' prefix (`efa_consensus_` for the consensus target) -- except the validation of `...`,
-#' which signals `efa_flat_knob_in_dots`, `efa_renamed_arg`, or `efa_unused_dots` -- so
-#' they can be caught programmatically. The message shown explains what went
-#' wrong and, where relevant, how to fix it.
-#'
-#' @param data_list A list of length \eqn{m}, where \eqn{m} is the number of
-#' imputations. Each list element is a data frame or matrix of raw data, or a
-#' correlation matrix. See argument `x` in [efa_fit()]. A `mids` object from
-#' \pkg{mice} must be converted first, with `mice::complete(x, "all")`.
-#' @param p Numeric in \eqn{(0, 1)}. One minus the confidence level for the
-#' pooled confidence intervals, whichever `se` method produced them
-#' (`"information"`, `"np-boot"`, or `"sandwich"`). For example, `p = .05`
-#' gives 95% intervals.
-#' @param target_method Character. How rotated solutions are aligned across imputations
-#' before pooling: `"first_target"` (the default) aligns every imputation to the first
-#' imputation's rotated solution, while `"consensus"` refines a centroid target by
-#' Generalized Procrustes Analysis, started from the medoid imputation so that the
-#' pooled rotated solution does not depend on the order of `data_list` (orthogonal
-#' rotations only). See *Aligning solutions across imputations* in Details.
-#' @param align_unrotated Character. How unrotated loadings are aligned before pooling:
-#' `"signed_tucker_congruence"` (the default; sign/permutation via Tucker congruence,
-#' anchored on the medoid imputation and returned in the extraction's canonical
-#' gauge), `"procrustes"` (orthogonal Procrustes to the first imputation), or
-#' `"none"`. See *Aligning solutions across imputations* in Details.
-#' @param fit_pool_method Character. Only `"D2"` is implemented for pooling
-#' chi-square-type fit. If no chi-square is available, only residual-based
-#' fit and descriptive quantities are returned. See *Pooling the model chi-square and
-#' fit indices* in Details.
-#' @param consensus_args List of additional arguments controlling the
-#' GPA-consensus iteration when `target_method = "consensus"`. Recognised tuning
-#' parameters include the convergence tolerances `tol` and `loss_tol`, the
-#' iteration bounds `min_iter` and `max_iter`, the target-update damping `alpha`,
-#' the multi-start controls `multi_start` and `starts`, and `start`, which
-#' overrides the medoid imputation the iteration is otherwise started from.
-#' @param procrustes_args List of [efa_procrustes()] algorithm controls for
-#' fixed-target alignment, for example `oblique_maxit` or `oblique_random_starts`.
-#' The loadings `A`, the alignment `Target`, the `rotation` family, and the
-#' cross-product `S` are derived from the imputations and cannot be set here.
-#' @param rmsea_ci_level Numeric. Confidence level for the RMSEA CI.
-#' @param rmsr_upper `r lifecycle::badge("deprecated")` Deprecated and ignored.
-#' `efa_mi()` now always computes RMSR the same way, from the unique
-#' off-diagonal residuals; SRMR is reported alongside it. Supplying it to
-#' [efa_mi()] signals a deprecation warning; the superseded [EFA_POOLED()]
-#' accepts it silently.
-#' @param ... Additional arguments passed to [efa_fit()] (e.g. `estimator`, `rotation`, `se`,
-#' `n_factors`, `N`). These select the estimator, rotation, standard-error method, and
-#' fit indices used for every imputation; see [efa_fit()] for the available options, their
-#' properties, and which combinations are valid. Two of them shape the pooled object
-#' rather than a single fit: `seed` sets the random state once for the whole
-#' `efa_mi()` call -- every component bootstrap and every random-start rotation draws
-#' from it, so a seeded call is reproducible as a whole, and the caller's random stream
-#' is restored afterwards -- and `b_boot` sets the number of bootstrap replicates drawn
-#' per imputation under `se = "np-boot"`, which is what the pooled within-imputation
-#' variances are estimated from and is recorded in `settings$b_boot`. The
-#' [estimate_control()] and
-#' [rotate_control()] objects are accepted through `...` as well, although they are not
-#' declared formals: pass them as `estimate_control =` / `rotate_control =` exactly as you
-#' would to [efa_fit()]. A name that is not an [efa_fit()] argument is rejected.
-#'
-#' @return A list of class `c("efa_mi", "EFA_POOLED", "efa", "EFA")` containing
-#' pooled estimates, residuals, fit indices, the individual fits, and MI
-#' diagnostics. The trailing legacy classes keep `inherits(x, "EFA_POOLED")` and
-#' the single-fit EFA accessors and S3 dispatch working. In
-#' addition to the slots inherited from [efa_fit()] (including `SE`, `CI`, and,
-#' on the bootstrap path, `replicates`), the object carries:
+#' @returns A list of class `c("efa_mi", "EFA_POOLED", "efa", "EFA")`. It has the slots
+#'   of an [efa_fit()] solution, with pooled values, and these additional slots:
 #' \describe{
-#' \item{SE, CI}{Pooled standard errors and confidence intervals, named as
-#' [efa_fit()] names them: where a pooled communality standard error and interval
-#' are produced, they are `SE$communalities` and `CI$communalities` on every route.
-#' The Rubin routes (`se = "information"`, `se = "np-boot"`) additionally return
-#' them under the compatibility alias `h2`, which holds the same values. The
-#' analytic route builds the communality family only when a rotation was requested;
-#' an unrotated analytic pool reports `uniquenesses` instead.}
-#' \item{fit_indices}{The pooled fit indices. Every route reports `chi`, `df`,
-#' `p_chi`, `CAF`, `CFI`, `TLI`, `RMSEA`, `RMSEA_LB`, `RMSEA_UB`, `AIC`, `BIC`,
-#' `ECVI`, `RMSR`, `SRMR`, `chi_null`, `df_null`, `p_null`, and `pool_method`
-#' under those names and in that order. `pool_method` records the rule the model
-#' chi-square was pooled with (`"D2"`); it is `NA` on the `se = "sandwich"` (MI2S)
-#' path, which fits once on the pooled inputs and reports that fit's own scaled
-#' statistic rather than pooling several. On that path a few extra scaled-statistic
-#' fields are appended after the common block, for advanced diagnostics.}
-#' \item{standardized_residuals}{The pooled residuals divided by their pooled
-#' bootstrap standard errors, with a zero diagonal. Returned on the
-#' `se = "np-boot"` path only, the one route that pools a residual standard error.}
-#' \item{MI}{Multiple-imputation diagnostics for each pooled parameter family.
-#' On the bootstrap path: `unrot_loadings`, `communalities`, `residuals`, optionally
-#' `rot_loadings`, `Phi`, `Structure`, and `fit_indices_descriptive`, plus
-#' integer vectors `bootstrap_source_failures` (replicates the component [efa_fit()]
-#' could not fit), `bootstrap_rotation_failures` (replicates whose Procrustes
-#' alignment to the target was invalid), and `bootstrap_rotation_valid` (those
-#' that entered the pool, `B - source - rotation` failures). Both paths use the
-#' plain Rubin (1987) df. On the analytic path (`se = "information"`):
-#' `unrot_loadings` and `uniquenesses`, plus, when a rotation was requested,
-#' `rot_loadings`, `communalities`, and (oblique) `Phi` and `Structure`. The
-#' communality family is keyed by its canonical name here, without the `SE`/`CI`
-#' alias, so each family is counted once in the printed FMI/RIV summary. Each per-family
-#' entry is a list with `RIV` (relative increase in variance), `FMI` (the
-#' fraction of missing information, reported as Rubin's asymptotic
-#' \eqn{\lambda = RIV / (1 + RIV)}), and `df`; the
-#' rotated families on the analytic path additionally carry a `method` string
-#' recording the gauge alignment used (`"gauge_invariant"` for communalities and
-#' `"signed_permutation_approx"` for rotated loadings and, for oblique rotations,
-#' factor correlations and structure coefficients). `fit_indices_descriptive`, on
-#' the bootstrap path, pools the bootstrap replicates of RMSEA, CFI, and TLI. It is
-#' present only when every component fit has them (see *Standard errors* in
-#' [efa_fit()]).}
-#' \item{mi_fit}{On the `se = "sandwich"` (MI2S) path only: the single [efa_fit()]
-#' fit on the pooled correlation matrix \eqn{\bar r} and pooled asymptotic
-#' covariance \eqn{\tilde\Gamma}. Its `orig_R` is \eqn{\bar r} and its `Gamma`
-#' is \eqn{\tilde\Gamma}; the pooled `SE` and `CI` are taken from it, as are the
-#' pooled `fit_indices` (put into the common order above and extended with
-#' `pool_method`, while `mi_fit` keeps [efa_fit()]'s own layout). `MI` is `NULL`
-#' on this path because the imputation uncertainty is carried by
-#' \eqn{\tilde\Gamma} rather than by per-parameter Rubin pooling.}
-#' \item{mi_diagnostics}{Diagnostics for the pooled model fit, `NULL` on the
-#' `se = "sandwich"` (MI2S) path, where there is one fit and no D2 pool. `m` is the
-#' number of imputations that entered the pool. `D2_F`, `D2_df1`, `D2_df2`,
-#' `D2_chi_asymptotic`, `ARIV` and `FMI` describe the D2 pool of the model
-#' chi-square (the average relative increase in variance and the fraction of
-#' missing information it implies), and `chi_bar_naive` is the plain mean of the
-#' per-imputation statistics for comparison; the `*_null` entries are the same
-#' quantities for the independence baseline. `D2_F` is the rule's raw statistic and
-#' is reported unfloored, so it is negative whenever the between-imputation
-#' variability of the component statistics exceeds the pooled discrepancy -- a
-#' diagnostic of the pool rather than a fit statistic. The reported fit is not
-#' affected: the pooled chi-square is floored at zero and its p-value is 1 in that
-#' case. `chi_cfi` and `chi_null_cfi` are the
-#' pooled model and baseline **chi-squares** on the common \eqn{N - 1}
-#' noncentrality scale. `chi_cfi` is the statistic the reported RMSEA is formed
-#' from; the pair also gives a reference CFI formed the conventional way,
-#' `1 - (chi_cfi - df) / (chi_null_cfi - df_null)` (and analogously for TLI) --
-#' a different quantity from the reported CFI/TLI, which average the
-#' per-imputation indices.}
-#' \item{mi_admissibility}{Admissibility and convergence of the component fits, kept on
-#' the pooled object so a saved solution carries the record independently of `fits`: `m`
-#' (the number of imputations that entered the pool), `heywood_imputations` (the indices
-#' of the fits with at least one Heywood case -- an improper solution where a variable's
-#' communality is at or above 1, or its uniqueness is fixed at the estimation
-#' boundary), `n_heywood_items` (the number of flagged variables per imputation),
-#' `nonconverged` (the indices whose extraction
-#' reported a non-zero convergence code), and `iter` (the iterations each extraction
-#' used). Averaging aligned solutions pulls boundary communalities back inside the
-#' admissible range, so a pooled matrix with no Heywood case can still rest on component
-#' fits that had them; `summary()` reports the pooled count together with these.}
-#' \item{fits}{The list of \eqn{m} component [efa_fit()] fits, in the order of
-#' `data_list`, kept for per-imputation diagnostics. On the MI2S path these are the
-#' per-imputation fits whose inputs were pooled, not the pooled fit itself (which
-#' is `mi_fit`).}
-#' \item{alignment}{Metadata from aligning the rotated solutions, `NULL` when no
-#' rotation was requested or on the MI2S path (one fit, one gauge). Under
-#' `target_method = "first_target"`: the `method` used, the `target` it aligned to,
-#' the per-imputation `target_rotations`, the indices of any
-#' `point_rotation_failures`, and whether every inner alignment `converged`. Under
-#' `target_method = "consensus"` it is the full [efa_procrustes()]-based GPA record:
-#' the converged `target`, the `aligned_loadings` and `aligned_phi`, the iteration
-#' `history`, convergence flags, and the multi-start summary.}
-#' \item{settings}{The component fits' [efa_fit()] settings with the pooling
-#' settings added: `pooled` (always `TRUE`), `pooled_N` and `N` (the mean N across
-#' imputations), `n_imputations`, `component_se` (the `se` the component fits
-#' used), `target_method`, `align_unrotated`, `fit_pool_method`, `p`, `ci` and
-#' `rmsea_ci_level`. `se` records what was actually pooled, so it
-#' is `"none"` when pooled standard errors could not be produced although the
-#' component fits computed them (`component_se` keeps the request).}
+#' \item{fit_indices}{The pooled fit indices. `pool_method` is the method that pooled the
+#'   chi-square (`"D4"` or `"D2"`), and `NA` when no chi-square was pooled or with
+#'   `se = "sandwich"`.}
+#' \item{MI}{For each pooled family of estimates: the relative increase in variance
+#'   (`RIV`), the fraction of missing information (`FMI`), and the degrees of freedom
+#'   (`df`). `NULL` with `se = "sandwich"`.}
+#' \item{mi_diagnostics}{The pooling of the model chi-square: the statistic `F`, its
+#'   reference degrees of freedom `df1` and `df2`, `ARIV`, `FMI`, the mean
+#'   per-imputation chi-square `chi_bar_naive`, the same values for the baseline model
+#'   (suffix `_null`), and `m`. `chi_cfi` and `chi_null_cfi` are the pooled model and
+#'   baseline chi-squares on the (N - 1) scale of RMSEA. `NULL` with `se = "sandwich"`.}
+#' \item{mi_admissibility}{The imputations with Heywood cases (`heywood_imputations`,
+#'   and `n_heywood_items` for each imputation), with an extraction that did not
+#'   converge (`nonconverged`), and with more than one rotation optimum
+#'   (`multiple_optima`; `NULL` when the fits do not record their optima), and the
+#'   iterations of each extraction (`iter`). A pooled
+#'   solution can be proper although some component fits are not.}
+#' \item{fits}{The component [efa_fit()] solutions, in the order of `data_list`.}
+#' \item{alignment}{The alignment of the rotated solutions: the medoid imputation
+#'   (`anchor`), its rotated solution (`target`), the Procrustes rotations
+#'   (`target_rotations`), the imputations without a valid rotation
+#'   (`point_rotation_failures`), and whether all rotations `converged`. `NULL` without
+#'   a rotation and with `se = "sandwich"`.}
+#' \item{mi_fit}{With `se = "sandwich"` only: the fit to the pooled correlation matrix
+#'   and asymptotic covariance.}
+#' \item{settings}{The settings of the component fits, with `N` the mean N of the
+#'   imputations, and `pooled`, `n_imputations`, `component_se` (the `se` of the
+#'   component fits), `ci`, and `seed`. `se` is `"none"` if the standard errors could not
+#'   be pooled.}
 #' }
 #'
-#'
 #' @references
-#' Anderson, T. W., & Rubin, H. (1956). Statistical inference in factor analysis.
-#' In *Proceedings of the Third Berkeley Symposium on Mathematical Statistics and
-#' Probability* (Vol. 5, pp. 111-150). University of California Press.
-#'
-#' Archer, C. O., & Jennrich, R. I. (1973). Standard errors for rotated factor
-#' loadings. *Psychometrika*, 38(4), 581-592.
-#'
-#' Barnard, J., & Rubin, D. B. (1999). Small-sample degrees of freedom with
-#' multiple imputation. *Biometrika*, 86(4), 948-955.
-#'
-#' Bentler, P. M. (1990). Comparative fit indexes in structural models.
-#' *Psychological Bulletin*, 107(2), 238-246.
+#' Chan, K. W., & Meng, X.-L. (2022). Multiple improvements of multiple imputation
+#' likelihood ratio tests. *Statistica Sinica*, 32(3), 1489-1514.
 #'
 #' Chung, S., & Cai, L. (2019). Alternative multiple imputation inference for
 #' categorical structural equation modeling. *Multivariate Behavioral
 #' Research*, 54(3), 323-337.
 #'
-#' Gower, J. C. (1975). Generalized Procrustes analysis. *Psychometrika*,
-#' 40(1), 33-51.
-#'
-#' Jennrich, R. I. (1973). Standard errors for obliquely rotated factor
-#' loadings. *Psychometrika*, 38(4), 593-604.
-#'
-#' Jennrich, R. I. (1974). Simplified formulae for standard errors in
-#' maximum-likelihood factor analysis. *British Journal of Mathematical and
-#' Statistical Psychology*, 27(1), 122-131.
-#'
-#' Lawley, D. N., & Maxwell, A. E. (1971). *Factor analysis as a statistical
-#' method* (2nd ed.). Butterworths.
-#'
 #' Li, K. H., Meng, X.-L., Raghunathan, T. E., & Rubin, D. B. (1991).
 #' Significance levels from repeated p-values with multiply-imputed data.
 #' *Statistica Sinica*, 1(1), 65-92.
 #'
-#' Lorenzo-Seva, U., & Van Ginkel, J. R. (2016). Multiple imputation of missing
-#' values in exploratory factor analysis of multidimensional scales. *Anales de
-#' Psicologia*, 32(2), 596-608.
-#'
 #' Rubin, D. B. (1987). *Multiple imputation for nonresponse in surveys*. Wiley.
-#'
-#' Schoenemann, P. H. (1966). A generalized solution of the orthogonal
-#' Procrustes problem. *Psychometrika*, 31(1), 1-10.
 #'
 #' Sriutaisuk, S., Liu, Y., Chung, S., Kim, H., & Gu, F. (2025). Evaluating
 #' imputation-based fit statistics in structural equation modeling with ordinal
 #' data: The MI2S approach. *Educational and Psychological Measurement*, 85(1),
 #' 82-113.
 #'
-#' Tucker, L. R., & Lewis, C. (1973). A reliability coefficient for maximum
-#' likelihood factor analysis. *Psychometrika*, 38(1), 1-10.
-#'
-#' van Ginkel, J. R., & Kroonenberg, P. M. (2014). Using generalized Procrustes
-#' analysis for multiple imputation in principal component analysis. *Journal of
-#' Classification*, 31(2), 242-269.
-#'
-#' Zhang, G., & Preacher, K. J. (2015). Factor rotation and standard errors in
-#' exploratory factor analysis. *Journal of Educational and Behavioral
-#' Statistics*, 40(6), 579-603.
-#'
-#' Zhang, G., Preacher, K. J., & Jennrich, R. I. (2012). The infinitesimal
-#' jackknife with exploratory factor analysis. *Psychometrika*, 77(4), 634-648.
-#'
 #' @family factor analysis
 #'
 #' @export
 #'
 #' @examples
+#' if (requireNamespace("mice", quietly = TRUE)) {
+#'   # Make 10% of the values missing, then impute them five times.
+#'   set.seed(1)
+#'   dat <- GRiPS_raw
+#'   dat[matrix(runif(prod(dim(dat))) < .1, nrow(dat))] <- NA
+#'   imp <- mice::complete(mice::mice(dat, m = 5, printFlag = FALSE), "all")
 #'
-#' # create a list of three datasets, mimicking a list you would obtain from
-#' # e.g. mice.
-#' dat_list <- lapply(1:3, function(x) GRiPS_raw[sample(1:nrow(GRiPS_raw), replace = TRUE),])
-#' mod <- efa_mi(dat_list, n_factors = 1, estimator = "ML")
-#' mod
+#'   mod <- efa_mi(imp, n_factors = 1, estimator = "ML")
+#'   print(mod)
 #'
-#' \donttest{
-#' # add computation of standard errors and CIs
-#' mod <- efa_mi(dat_list, n_factors = 1, estimator = "ML", se = "np-boot")
-#' mod
+#'   # Pooled standard errors and confidence intervals
+#'   mod_se <- efa_mi(imp, n_factors = 1, estimator = "ML", se = "information")
+#'   summary(mod_se)
 #' }
 efa_mi <- function(data_list,
-                   p = 0.05,
-                   target_method = c("first_target", "consensus"),
+                   p = lifecycle::deprecated(),
+                   target_method = lifecycle::deprecated(),
                    align_unrotated = c("signed_tucker_congruence", "none", "procrustes"),
-                   fit_pool_method = c("D2"),
-                   consensus_args = list(),
+                   fit_pool_method = lifecycle::deprecated(),
+                   consensus_args = lifecycle::deprecated(),
                    procrustes_args = list(),
-                   rmsea_ci_level = .90,
+                   rmsea_ci_level = lifecycle::deprecated(),
                    rmsr_upper = lifecycle::deprecated(),
                    ...) {
 
@@ -509,11 +223,8 @@ efa_mi <- function(data_list,
     )
   }
   lapply(data_list, checkmate::assert_multi_class, c("matrix", "data.frame"))
-  checkmate::assert_number(p, na.ok = FALSE, lower = 0, upper = 1)
-  checkmate::assert_list(consensus_args, null.ok = FALSE)
   checkmate::assert_list(procrustes_args, null.ok = FALSE)
   .efa_pooled_check_procrustes_args(procrustes_args)
-  checkmate::assert_number(rmsea_ci_level, na.ok = FALSE, lower = 0, upper = 1)
 
   # `rmsr_upper` never changed a returned value; the argument's documentation gives the
   # argument, and the warning below repeats it for the caller.
@@ -531,22 +242,55 @@ efa_mi <- function(data_list,
     )
   }
 
-  if (p <= 0 || p >= 1) {
-    cli::cli_abort("{.arg p} must be strictly between 0 and 1.", class = "efa_pooled_bad_p")
+  if (lifecycle::is_present(p)) {
+    lifecycle::deprecate_warn("1.2.0", "efa_mi(p)", "efa_mi(ci)",
+                              details = "`ci` is the confidence level, as in `efa_fit()`.")
+    checkmate::assert_number(p)
+    if (is.null(efa_args$ci)) efa_args$ci <- 1 - p
   }
-  if (rmsea_ci_level <= 0 || rmsea_ci_level >= 1) {
-    cli::cli_abort("{.arg rmsea_ci_level} must be strictly between 0 and 1.", class = "efa_pooled_bad_ci_level")
+  if (lifecycle::is_present(fit_pool_method)) {
+    lifecycle::deprecate_warn(
+      "1.2.0", "efa_mi(fit_pool_method)",
+      details = "The chi-square is pooled with D4 for ML on Pearson correlations and with D2 otherwise."
+    )
   }
-  if (!is.null(efa_args$ci) && length(efa_args$ci) == 1L &&
-      is.finite(efa_args$ci) &&
-      abs(as.numeric(efa_args$ci) - (1 - p)) > sqrt(.Machine$double.eps)) {
-    cli::cli_warn("{.fn efa_mi} uses {.arg p}, not the component {.fn efa_fit} argument {.arg ci}, to set pooled bootstrap/MI confidence intervals.",
-                  class = "efa_pooled_ci_ignored")
+  if (lifecycle::is_present(target_method) || lifecycle::is_present(consensus_args)) {
+    lifecycle::deprecate_warn(
+      "1.2.0", I("The `target_method` and `consensus_args` arguments of `efa_mi()`"),
+      details = "The rotated solutions are always aligned to the medoid imputation."
+    )
+  }
+  if (lifecycle::is_present(rmsea_ci_level)) {
+    lifecycle::deprecate_warn("1.2.0", "efa_mi(rmsea_ci_level)",
+                              details = "The RMSEA interval is a 90% interval, as in `efa_fit()`.")
+  }
+  # The pooled level is the component fits' `ci`. Check it here, so that a bad value is not
+  # reported as a failed imputation.
+  ci <- efa_args$ci %||% .95
+  if (!checkmate::test_number(ci) || ci <= 0 || ci >= 1) {
+    cli::cli_abort("{.arg ci} must be a number strictly between 0 and 1.",
+                   class = "efa_pooled_bad_ci")
   }
 
-  target_method <- .match_arg_ci(target_method)
+  # Bootstrap replicates only estimate the within-imputation variance of the Rubin-pooled
+  # Wald intervals, and that variance is averaged over the imputations, so fewer replicates
+  # per imputation than a single fit needs give a precise standard error.
+  se_request <- if (is.character(efa_args$se) && length(efa_args$se) == 1L) {
+    tryCatch(.match_arg_ci(efa_args$se, c("none", "information", "sandwich", "np-boot")),
+             efa_bad_choice = function(e) NA_character_)
+  }
+  if (identical(se_request, "np-boot") && is.null(efa_args$b_boot)) {
+    efa_args$b_boot <- 200L
+  }
+
+  # Seed once for the whole call, so that the imputations draw different bootstrap
+  # resamples and rotation starts; a seed passed on to each fit would repeat the same draws.
+  seed <- efa_args$seed
+  checkmate::assert_int(seed, null.ok = TRUE)
+  efa_args$seed <- NULL
+  .set_local_seed(seed)
+
   align_unrotated <- .match_arg_ci(align_unrotated)
-  fit_pool_method <- .match_arg_ci(fit_pool_method)
 
   m_imp <- length(data_list)
 
@@ -564,18 +308,29 @@ efa_mi <- function(data_list,
   old_keep_gamma <- .efa_state$keep_gamma
   .efa_state$keep_gamma <- TRUE
   on.exit(.efa_state$keep_gamma <- old_keep_gamma, add = TRUE)
+  # The component fits raise the same warning once per imputation; collect them and give
+  # each kind once, with the imputations that raised it.
+  fit_warnings <- list()
   for (d in seq_len(m_imp)) {
-    fits[[d]] <- tryCatch(
-      do.call(efa_fit, c(list(x = data_list[[d]]), efa_args)),
-      error = function(e) {
-        cli::cli_abort(
-          c("Imputation {d} could not be fitted.",
-            "i" = "Inspect {.code data_list[[{d}]]}, then re-fit or replace it."),
-          class = "efa_pooled_fit_failed", parent = e
-        )
+    fits[[d]] <- withCallingHandlers(
+      tryCatch(do.call(efa_fit, c(list(x = data_list[[d]]), efa_args)),
+               error = function(e) e),
+      warning = function(w) {
+        fit_warnings[[length(fit_warnings) + 1L]] <<- list(w = w, d = d)
+        invokeRestart("muffleWarning")
       }
     )
+    if (inherits(fits[[d]], "error")) {
+      # Give the warnings collected so far first; they often explain the failure.
+      .efa_pooled_rethrow_warnings(fit_warnings, m_imp)
+      cli::cli_abort(
+        c("Imputation {d} could not be fitted.",
+          "i" = "Inspect {.code data_list[[{d}]]}, then re-fit or replace it."),
+        class = "efa_pooled_fit_failed", parent = fits[[d]]
+      )
+    }
   }
+  .efa_pooled_rethrow_warnings(fit_warnings, m_imp)
   # `fits` is returned to the user, so it keeps whatever names `data_list` carried.
   names(fits) <- names(data_list)
 
@@ -609,13 +364,13 @@ efa_mi <- function(data_list,
   ## alignment and Rubin pooling used by the bootstrap/information routes below.
   ## -------------------------------------------------------------------------
   if (identical(route, "sandwich")) {
-    return(.efa_pooled_mi2s(
+    out <- .efa_pooled_mi2s(
       fits = fits, data_list = data_list, efa_args = efa_args,
       settings = settings, estimator = estimator, rotation = rotation,
-      rotation_type = rotation_type, target_method = target_method,
-      align_unrotated = align_unrotated, fit_pool_method = fit_pool_method,
-      p = p, rmsea_ci_level = rmsea_ci_level
-    ))
+      rotation_type = rotation_type, align_unrotated = align_unrotated, ci = ci
+    )
+    out$settings["seed"] <- list(seed)
+    return(out)
   }
 
   ## -------------------------------------------------------------------------
@@ -625,9 +380,16 @@ efa_mi <- function(data_list,
   unrot_loadings <- lapply(.extract_list_object(fits, "unrot_loadings"),
                            .change_class, "matrix")
 
+  # The medoid imputation is the common reference for the alignment. It is a property of
+  # the set of imputations, so the pooled solution does not depend on their order. Only the
+  # rotated alignment and the default unrotated alignment use it.
+  anchor <- if (rotation_type != "none" || align_unrotated == "signed_tucker_congruence") {
+    .efa_pooled_medoid_anchor(unrot_loadings)
+  }
   aligned_unrot <- .efa_pooled_align_unrotated_list(
     unrot_loadings = unrot_loadings,
-    align_unrotated = align_unrotated
+    align_unrotated = align_unrotated,
+    anchor = anchor
   )
   unrot_loadings_aligned <- aligned_unrot$loadings
   unrot_align_meta       <- aligned_unrot$meta
@@ -650,89 +412,49 @@ efa_mi <- function(data_list,
     rot_loadings_initial <- lapply(.extract_list_object(fits, "rot_loadings"),
                                    .change_class, "matrix")
 
-    if (target_method == "first_target") {
-      target_rotations <- vector("list", m_imp)
-      rot_loadings <- vector("list", m_imp)
-      phis <- vector("list", m_imp)
-      # One factor is aligned by sign only; an oblique Procrustes is neither
-      # needed nor well defined for a single column.
-      proc_rotation <- if (oblique) "oblique" else "orthogonal"
+    # Align each rotated solution to the rotated solution of the medoid imputation.
+    target_rotations <- vector("list", m_imp)
+    rot_loadings <- vector("list", m_imp)
+    phis <- vector("list", m_imp)
+    # One factor is aligned by sign only; an oblique Procrustes is neither
+    # needed nor well defined for a single column.
+    proc_rotation <- if (oblique) "oblique" else "orthogonal"
+    final_target <- rot_loadings_initial[[anchor]]
 
-      rot_loadings[[1]] <- rot_loadings_initial[[1]]
-      if (oblique) {
-        phis[[1]] <- fits[[1]]$Phi
+    point_rotation_failures <- logical(m_imp)
+    for (d in seq_len(m_imp)) {
+      if (d == anchor) {
+        rot_loadings[[d]] <- final_target
+        if (oblique) phis[[d]] <- fits[[d]]$Phi
+        next
       }
-
-      point_rotation_failures <- logical(m_imp)
-      for (d in 2:m_imp) {
-        target_rotations[[d]] <- do.call(
-          efa_procrustes,
-          c(list(A = unrot_loadings[[d]],
-                 Target = rot_loadings_initial[[1]],
-                 rotation = proc_rotation),
-            procrustes_args)
-        )
-        point_rotation_failures[d] <- isFALSE(target_rotations[[d]]$valid)
-        rot_loadings[[d]] <- target_rotations[[d]]$loadings
-        if (oblique) {
-          phis[[d]] <- target_rotations[[d]]$Phi
-        }
-      }
-
-      if (any(point_rotation_failures)) {
-        cli::cli_warn(
-          c("At least one fixed-target Procrustes alignment could not be aligned to a valid rotation.",
-            "i" = "The pooled point estimates still use the best available {.fn efa_procrustes} alignment; inspect {.code alignment$point_rotation_failures}."),
-          class = "efa_pooled_align_failed"
-        )
-      }
-
-      final_target <- rot_loadings_initial[[1]]
-      inner_converged <- vapply(target_rotations[-1L], function(x) {
-        isTRUE(x$valid) && (is.null(x$convergence) || isTRUE(x$convergence))
-      }, logical(1L))
-      alignment <- list(method = "first_target",
-                        target = final_target,
-                        target_rotations = target_rotations,
-                        point_rotation_failures = which(point_rotation_failures),
-                        converged = all(inner_converged))
-
-    } else if (target_method == "consensus") {
-      # The GPA iteration starts from one imputation's rotated solution and moves it
-      # toward the centroid, inheriting the rotational gauge of wherever it started, so
-      # the start decides the gauge of the pooled rotated solution. Start it at the
-      # medoid rather than at the first imputation: the medoid is a property of the set,
-      # so the converged target -- and with it the pooled rotated pattern -- no longer
-      # depends on the order of `data_list`. `"first_target"` keeps its documented
-      # first-imputation anchor, which is what its name promises. An explicit `start` in
-      # `consensus_args` wins; it is matched the way do.call() would match it, so a
-      # partially spelled one is not silently duplicated.
-      consensus_call <- consensus_args
-      start_supplied <- any(!is.na(pmatch(names(consensus_args), "start")))
-      if (!start_supplied) {
-        consensus_call$start <- .efa_pooled_medoid_anchor(rot_loadings_initial)
-      }
-      consensus <- do.call(
-        .gpa_consensus_target,
-        c(list(unrotated_list = unrot_loadings,
-               init_targets = rot_loadings_initial,
-               rotation = rotation_type),
-          consensus_call)
+      target_rotations[[d]] <- do.call(
+        efa_procrustes,
+        c(list(A = unrot_loadings[[d]], Target = final_target, rotation = proc_rotation),
+          procrustes_args)
       )
-
-      if (!isTRUE(consensus$converged)) {
-        cli::cli_warn(
-          c("Consensus Procrustes alignment did not meet its convergence criterion.",
-            "i" = "Inspect {.code alignment$history} and consider stricter or multi-start {.arg consensus_args}."),
-          class = "efa_pooled_align_failed"
-        )
-      }
-
-      rot_loadings <- consensus$aligned_loadings
-      phis <- consensus$aligned_phi
-      final_target <- consensus$target
-      alignment <- consensus
+      point_rotation_failures[d] <- isFALSE(target_rotations[[d]]$valid)
+      rot_loadings[[d]] <- target_rotations[[d]]$loadings
+      if (oblique) phis[[d]] <- target_rotations[[d]]$Phi
     }
+
+    if (any(point_rotation_failures)) {
+      cli::cli_warn(
+        c("At least one fixed-target Procrustes alignment could not be aligned to a valid rotation.",
+          "i" = "The pooled point estimates still use the best available {.fn efa_procrustes} alignment; inspect {.code alignment$point_rotation_failures}."),
+        class = "efa_pooled_align_failed"
+      )
+    }
+
+    inner_converged <- vapply(target_rotations[-anchor], function(x) {
+      isTRUE(x$valid) && (is.null(x$convergence) || isTRUE(x$convergence))
+    }, logical(1L))
+    alignment <- list(method = "medoid",
+                      anchor = anchor,
+                      target = final_target,
+                      target_rotations = target_rotations,
+                      point_rotation_failures = which(point_rotation_failures),
+                      converged = all(inner_converged))
 
     mean_rot_loadings <- .average_matrices(rot_loadings)
     rownames(mean_rot_loadings) <- var_names
@@ -855,9 +577,7 @@ efa_mi <- function(data_list,
     residuals = residuals,
     RMSR = RMSR,
     N = N_pool,
-    Ns = Ns,
-    pool_method = fit_pool_method,
-    rmsea_ci_level = rmsea_ci_level
+    Ns = Ns
   )
   fit_indices <- pooled_fit$fit_indices
   mi_diagnostics <- pooled_fit$mi_diagnostics
@@ -894,7 +614,7 @@ efa_mi <- function(data_list,
         fits = fits,
         unrot_loadings_aligned = unrot_loadings_aligned,
         align_meta = unrot_align_meta,
-        ci = 1 - p,
+        ci = ci,
         align_unrotated = align_unrotated,
         rotation_type = rotation_type,
         rot_loadings = rot_loadings,
@@ -928,7 +648,7 @@ efa_mi <- function(data_list,
       procrustes_args = procrustes_args,
       h2 = h2,
       residuals = residuals,
-      alpha = p
+      alpha = 1 - ci
     )
   }
 
@@ -971,12 +691,11 @@ efa_mi <- function(data_list,
     settings_pooled$se <- "none"
   }
   settings_pooled$n_imputations <- m_imp
-  settings_pooled$target_method <- target_method
   settings_pooled$align_unrotated <- align_unrotated
-  settings_pooled$fit_pool_method <- fit_pool_method
-  settings_pooled$p <- p
-  settings_pooled$ci <- 1 - p
-  settings_pooled$rmsea_ci_level <- rmsea_ci_level
+  settings_pooled["seed"] <- list(seed)
+  # The pooled solution is an average of aligned solutions, not a rotation optimum; the
+  # optima of the component fits are summarised in `mi_admissibility`.
+  settings_pooled$rotation_diagnostics <- NULL
   if (!is.null(boot_pooled) && !is.null(boot_pooled$n_boot)) {
     settings_pooled$b_boot <- boot_pooled$n_boot
   }
@@ -1040,6 +759,36 @@ efa_mi <- function(data_list,
   # comparing settings across imputations.
   val <- f$settings[[name]]
   if (is.null(val)) NA_character_ else as.character(val)
+}
+
+.efa_pooled_rethrow_warnings <- function(records, m) {
+  # Signal each kind of warning the component fits raised once, with its classes kept and a
+  # note that names the imputations that raised it. `records` holds list(w = condition,
+  # d = imputation index). A kind is the condition class; base warnings, which all share
+  # the class simpleWarning, are told apart by their message. The message shown is the
+  # first one; the note says when the details differ between imputations.
+  if (length(records) == 0L) return(invisible(NULL))
+  key <- vapply(records, function(r) {
+    if (inherits(r$w, "simpleWarning")) conditionMessage(r$w) else class(r$w)[[1L]]
+  }, character(1))
+  for (k in unique(key)) {
+    hits <- records[key == k]
+    w <- hits[[1L]]$w
+    imps <- unique(vapply(hits, function(r) r$d, integer(1)))
+    n_imps <- length(imps)
+    differ <- length(unique(vapply(hits, function(r) conditionMessage(r$w), ""))) > 1L
+    note <- paste(cli::symbol$info, cli::format_inline(
+      "Raised in {n_imps} of {m} imputations: {imps}.",
+      if (differ) " The details differ; this message is from imputation {imps[[1L]]}."
+    ))
+    if (inherits(w, "rlang_warning")) {
+      w$message <- c(w$message, "i" = note)
+    } else {
+      w$message <- paste0(conditionMessage(w), "\n", note)
+    }
+    rlang::cnd_signal(w)
+  }
+  invisible(NULL)
 }
 
 .efa_pooled_route <- function(fits) {
@@ -1163,13 +912,21 @@ efa_mi <- function(data_list,
     it <- f[["iter"]]
     if (is.numeric(it) && length(it) == 1L) as.integer(it) else NA_integer_
   }, integer(1))
+  # A rotation with several distinct optima can land in different solutions across
+  # imputations, which the alignment then has to reconcile. NULL when no fit records its
+  # optima (no rotation, or a rotation without random starts).
+  n_minima <- vapply(fits, function(f) {
+    as.numeric(f$settings$rotation_diagnostics$n_distinct_minima %||% NA_real_)
+  }, numeric(1))
+  multiple_optima <- if (all(is.na(n_minima))) NULL else which(n_minima > 1)
 
   list(
     m = length(fits),
     heywood_imputations = which(n_heywood > 0L),
     n_heywood_items = n_heywood,
     nonconverged = which(nonconverged),
-    iter = iter
+    iter = iter,
+    multiple_optima = multiple_optima
   )
 }
 
@@ -1252,9 +1009,8 @@ efa_mi <- function(data_list,
 }
 
 .efa_pooled_mi2s <- function(fits, data_list, efa_args, settings, estimator,
-                             rotation, rotation_type, target_method,
-                             align_unrotated, fit_pool_method, p,
-                             rmsea_ci_level) {
+                             rotation, rotation_type,
+                             align_unrotated, ci) {
   # Two-stage (MI2S) pooled-inputs route for component fits carrying sandwich
   # (robust) SEs. Pools the correlation matrix and its asymptotic covariance
   # across imputations (.efa_pooled_mi2s_inputs), then fits the model once on the
@@ -1326,11 +1082,10 @@ efa_mi <- function(data_list,
   }
 
   ## ---- Alignment settings do not apply to a single pooled fit ------------
-  if (!identical(target_method, "first_target") ||
-      !identical(align_unrotated, "signed_tucker_congruence")) {
+  if (!identical(align_unrotated, "signed_tucker_congruence")) {
     cli::cli_warn(
-      c("{.arg target_method} and {.arg align_unrotated} are ignored on the MI2S sandwich path.",
-        "i" = "MI2S pools the inputs and fits a single solution, so no per-imputation rotation alignment is performed."),
+      c("{.arg align_unrotated} is ignored with {.code se = \"sandwich\"}.",
+        "i" = "MI2S pools the inputs and fits a single solution, so the imputations are not aligned."),
       class = "efa_pooled_mi2s_alignment_ignored"
     )
   }
@@ -1370,7 +1125,7 @@ efa_mi <- function(data_list,
   core_args <- list(R = r_bar, N = N_pool, weights = weights, Gamma = Gamma_tilde,
                     np_boot = FALSE, estimator = estimator, rotation = rotation,
                     type = ec$type, rot_type = rc$type, n_factors = n_factors,
-                    se = "sandwich", ci = 1 - p, use = use_setting,
+                    se = "sandwich", ci = ci, use = use_setting,
                     cor_method = cor_method, max_iter = ec$max_iter,
                     init_comm = ec$init_comm, criterion = ec$criterion,
                     criterion_type = ec$criterion_type, abs_eigen = ec$abs_eigen,
@@ -1379,26 +1134,6 @@ efa_mi <- function(data_list,
                     varimax_type = rc$varimax_type, P_type = rc$p_type, k = rc$k,
                     randomStarts = rc$random_starts)
   mi_fit <- do.call(.efa_core, c(core_args, rc$extra_args))
-
-  # .efa_core()/EFA() compute RMSEA confidence bounds at a fixed 90% level; honor
-  # the requested rmsea_ci_level on the pooled object by recomputing the bounds
-  # from the single fit's pooled test statistic, matching how the information and
-  # bootstrap routes apply rmsea_ci_level (a no-op when rmsea_ci_level == 0.90).
-  fi <- mi_fit$fit_indices
-  # A finite point estimate is required as well as a finite statistic: only the bounds are
-  # re-solved here, so without one there is nothing for the new interval to be an interval
-  # around, and replacing the bounds would advertise a range for an undefined RMSEA.
-  if (!is.null(fi) && is.finite(fi$chi) && is.finite(fi$df) && fi$df > 0 &&
-      is.finite(fi$RMSEA)) {
-    # `fi$RMSEA` stays as .chi_fit_indices() computed it, so pass it in as the point estimate
-    # the new interval has to contain rather than letting the helper derive a second one from
-    # `fi$chi` and `N_pool`.
-    rmsea_ci <- .efa_pooled_rmsea_ci(fi$chi, fi$df, N_pool, point = fi$RMSEA,
-                                     level = rmsea_ci_level)
-    fi$RMSEA_LB <- unname(rmsea_ci[["lower"]])
-    fi$RMSEA_UB <- unname(rmsea_ci[["upper"]])
-    mi_fit$fit_indices <- fi
-  }
 
   # The pooled fit indices are the single fit's, reported under the same names and in
   # the same order as on the other routes so that code reading `names(fit_indices)`
@@ -1422,12 +1157,8 @@ efa_mi <- function(data_list,
   settings_pooled$component_se <- "sandwich"
   settings_pooled$se <- "sandwich"
   settings_pooled$n_imputations <- m_imp
-  settings_pooled$target_method <- target_method
   settings_pooled$align_unrotated <- align_unrotated
-  settings_pooled$fit_pool_method <- fit_pool_method
-  settings_pooled$p <- p
-  settings_pooled$ci <- 1 - p
-  settings_pooled$rmsea_ci_level <- rmsea_ci_level
+  settings_pooled$rotation_diagnostics <- NULL
 
   results <- list(
     h2 = mi_fit$h2,

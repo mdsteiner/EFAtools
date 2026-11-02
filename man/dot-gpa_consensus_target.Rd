@@ -86,13 +86,12 @@ run objects, and between-run Tucker congruence matrices.
 Internal helper that constructs a Generalized Procrustes Analysis (GPA)
 consensus target across a list of loading matrices and returns the aligned
 loadings, the centroid target, and convergence diagnostics. Used by
-\code{\link[=efa_mi]{efa_mi()}} under \code{target_method = "consensus"} to build a common
-rotation target across imputations. Oblique rotations are not supported
+\code{\link[=efa_group]{efa_group()}} to build a common rotation target across groups. Oblique
+rotations are not supported
 here: the iteration is degenerate for oblique transforms with more than
 one factor (cf. Lorenzo-Seva & Van Ginkel 2016, who use a Promin step on
 top of the centroid rather than iterated oblique Procrustes); callers
-should pass the unrotated solutions of an orthogonal rotation, or use
-\code{target_method = "first_target"}.
+should pass the unrotated solutions of an orthogonal rotation.
 }
 \details{
 The iteration alternates two steps:

@@ -5,13 +5,11 @@
   # to the order of `data_list`: the medoid is a property of the set. Cost is
   # O(D^2) cheap column matchings.
   #
-  # Aligning to a single arbitrarily chosen imputation is the usual approach --
-  # it is what the reference-target route below does, and what psych's
-  # fa.pooled() does -- but it makes the result depend on which imputation that
-  # is. The alternative in the literature is to drop the reference and iterate a
-  # Generalized Procrustes consensus instead (Gower 1975; van Ginkel &
-  # Kroonenberg 2014); choosing a central reference keeps the pooled estimate a
-  # plain average of matched solutions, which the consensus centroid is not.
+  # Aligning to a single arbitrarily chosen imputation, as psych's fa.pooled() does,
+  # makes the result depend on which imputation that is. The alternative in the
+  # literature is a Generalized Procrustes consensus (Gower 1975; van Ginkel &
+  # Kroonenberg 2014); a central reference keeps the pooled estimate a plain
+  # average of matched solutions, which the consensus centroid is not.
   D <- length(unrot_loadings)
   if (D < 2L) return(1L)
   Ls <- lapply(unrot_loadings, as.matrix)
@@ -137,7 +135,8 @@
 }
 
 .efa_pooled_align_unrotated_list <- function(unrot_loadings,
-                                             align_unrotated = c("signed_tucker_congruence", "none", "procrustes")) {
+                                             align_unrotated = c("signed_tucker_congruence", "none", "procrustes"),
+                                             anchor = NULL) {
   # Unrotated factor axes are arbitrary up to ordering and signs. This helper
   # puts them into a common orientation before simple arithmetic averaging.
   # Unlike the rotated solution below, this step should not seek simple
@@ -160,11 +159,11 @@
     return(list(loadings = unrot_loadings, meta = meta))
   }
 
-  # The signed-permutation default anchors on the medoid, so the pooled solution
-  # does not depend on the order of the imputation list. `procrustes` keeps its
-  # documented first-imputation anchor.
+  # The signed-permutation default anchors on the medoid (`anchor`, computed here when
+  # not given), so the pooled solution does not depend on the order of the imputation
+  # list. `procrustes` keeps its documented first-imputation anchor.
   anchor <- if (align_unrotated == "signed_tucker_congruence") {
-    .efa_pooled_medoid_anchor(unrot_loadings)
+    anchor %||% .efa_pooled_medoid_anchor(unrot_loadings)
   } else {
     1L
   }
@@ -229,30 +228,19 @@
   list(loadings = out, meta = meta)
 }
 
-.efa_pooled_rmsea_ci <- function(chi, df, N, point, level = .90) {
-  # RMSEA confidence bounds for a pooled test statistic: the same noncentral
-  # chi-square inversion .chi_fit_indices() uses for a single fit (.rmsea_lambda();
-  # Browne & Cudeck, 1992), at an arbitrary confidence `level` and on the pooled
-  # (N - 1) scale. The chi-square supplied here should already be the pooled
-  # statistic. An undefined bound is reported as NA rather than aborting.
-  # `point` is the RMSEA the caller reports alongside these bounds. It is required
-  # rather than re-derived here: the two callers report point estimates built on
-  # different statistics and scales, so a locally recomputed one would not be the
-  # value the interval has to contain.
+.efa_pooled_rmsea_ci <- function(chi, df, N, point) {
+  # 90% RMSEA confidence bounds for a pooled test statistic on the (N - 1) scale: the
+  # same noncentral chi-square inversion .chi_fit_indices() uses for a single fit
+  # (.rmsea_lambda(); Browne & Cudeck, 1992). An undefined bound is NA. `point` is the
+  # RMSEA reported with these bounds; the interval is withheld when it excludes it.
   if (is.na(chi) || is.na(df) || is.na(N) || df <= 0 || N <= 1) {
     return(c(lower = NA_real_, upper = NA_real_))
   }
 
   denom <- df * (N - 1)
-  if (!is.finite(denom) || denom <= 0) {
-    return(c(lower = NA_real_, upper = NA_real_))
-  }
-
-  alpha <- 1 - level
-  # Cap the bounds at 1 like the non-pooled .chi_fit_indices() RMSEA CI, so all
-  # pooled routes (information, bootstrap, MI2S) report RMSEA in [0, 1].
-  lower <- min(sqrt(.rmsea_lambda(chi, df, 1 - alpha / 2) / denom), 1)
-  upper <- min(sqrt(.rmsea_lambda(chi, df, alpha / 2) / denom), 1)
+  # Capped at 1 like the single-fit RMSEA CI.
+  lower <- min(sqrt(.rmsea_lambda(chi, df, .95) / denom), 1)
+  upper <- min(sqrt(.rmsea_lambda(chi, df, .05) / denom), 1)
 
   # Withhold an interval that does not contain the point estimate reported with it, by the
   # same rule .chi_fit_indices() applies to a single fit.
@@ -321,6 +309,65 @@
   )
 }
 
+.efa_pooled_D4 <- function(chis, chi_stack, df, ariv = NULL) {
+  # D4 (Chan & Meng, 2022) pools likelihood-ratio statistics: the statistic of the model
+  # fitted to the stacked imputations, deflated by the average relative increase in
+  # variance that the gap between the mean per-imputation statistic and the stacked one
+  # estimates. The formulas and the reference F(df, df2) are those of lavaan.mi's D4.
+  # `ariv` replaces the estimate from `chis` when the statistics are on another scale.
+  chis <- chis[is.finite(chis)]
+  M <- length(chis)
+  if (M < 2L || !is.finite(chi_stack) || !is.finite(df) || df <= 0) {
+    return(NULL)
+  }
+  Tbar <- mean(chis)
+  ARIV <- ariv %||% max(0, (M + 1) / (df * (M - 1)) * (Tbar - chi_stack))
+  F_D4 <- chi_stack / (df * (1 + ARIV))
+  df2 <- if (ARIV > 0) df * (M - 1) * (1 + 1 / ARIV)^2 else Inf
+  list(
+    F = F_D4,
+    chi = df * F_D4,
+    df1 = df,
+    df2 = df2,
+    p = stats::pf(F_D4, df1 = df, df2 = df2, lower.tail = FALSE),
+    ARIV = ARIV,
+    FMI = ARIV / (1 + ARIV),
+    Tbar = Tbar,
+    M = M
+  )
+}
+
+.efa_pooled_stacked_chis <- function(fits, pooled_R, N) {
+  # The statistics D4 needs from the stacked imputations, or NULL when D4 does not apply.
+  # D4 needs a likelihood that is linear in the sample moments, so it applies only to ML
+  # on Pearson correlations. Each imputation is standardized on its own, so the mean
+  # correlation matrix stands in for the stacked data, with imputation-specific means and
+  # standard deviations. Returns the model and baseline statistics on the Bartlett scale
+  # of the reported chi-square and on the (N - 1) scale of RMSEA, or NULL (so that D2 is
+  # used) when the mean correlation matrix cannot be fitted.
+  s <- fits[[1L]]$settings
+  if (!identical(s$estimator, "ML") || !identical(s$cor_method, "pearson") ||
+      !is.finite(N) || N <= 1) {
+    return(NULL)
+  }
+  p <- ncol(pooled_R)
+  q <- ncol(as.matrix(fits[[1L]]$unrot_loadings))
+  L <- tryCatch(
+    .estimate_model(pooled_R, method = "ML", n_factors = q, N = N,
+                    start_method = s$start_method %||% "psych", lean = TRUE,
+                    gof = FALSE)$unrot_loadings,
+    error = function(e) NULL
+  )
+  if (is.null(L)) return(NULL)
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  Fml <- .ml_discrepancy(Sigma, pooled_R)
+  if (!is.finite(Fml)) return(NULL)
+  list(model = Fml * .bartlett_mult(N, p, q), model_cfi = Fml * (N - 1),
+       null = .null_chisq(pooled_R, N),
+       null_cfi = .null_chisq(pooled_R, N, corrected = FALSE))
+}
+
 # The fit indices every pooled route reports, in the order they are reported in. The
 # routes reach them differently -- the Rubin routes pool the component statistics, the
 # two-stage route reads them off its single fit on the pooled inputs -- so the order is
@@ -347,9 +394,10 @@
                                     residuals,
                                     RMSR,
                                     N,
-                                    Ns,
-                                    pool_method = "D2",
-                                    rmsea_ci_level = .90) {
+                                    Ns) {
+
+  # D4 where the likelihood allows it (ML on Pearson correlations), D2 otherwise.
+  stack <- .efa_pooled_stacked_chis(fits, pooled_R, N)
 
   fit_list <- .extract_list_object(fits, "fit_indices")
   keep <- !vapply(fit_list, is.null, logical(1))
@@ -387,34 +435,67 @@
     }, numeric(1))
   }
 
-  # D2-pool a vector of per-imputation chi-squares at `dfree` degrees of freedom,
-  # or NULL when pooling does not apply (non-D2 request, no statistics, or a
-  # degenerate df). Shared by the reported model/baseline statistics and their
-  # (N - 1)-scaled diagnostic counterparts (chi_cfi / chi_null_cfi).
-  .pool_chi <- function(chi_stats, dfree) {
-    if (identical(pool_method, "D2") && length(chi_stats) > 0L &&
-        is.finite(dfree) && dfree > 0) {
-      .efa_pooled_D2(chi_stats, dfree)
-    } else {
-      NULL
+  # Pool a vector of per-imputation chi-squares at `dfree` degrees of freedom, or NULL
+  # when there are no statistics or the df is degenerate. `chi_stack` is the matching
+  # stacked statistic that D4 needs. Shared by the reported model/baseline statistics
+  # and their (N - 1)-scaled counterparts (chi_cfi / chi_null_cfi).
+  .pool_chi <- function(chi_stats, dfree, chi_stack, ariv = NULL) {
+    if (length(chi_stats) == 0L || !is.finite(dfree) || dfree <= 0) {
+      return(NULL)
     }
+    if (is.null(stack)) .efa_pooled_D2(chi_stats, dfree) else
+      .efa_pooled_D4(chi_stats, chi_stack, dfree, ariv)
   }
 
-  D2 <- .pool_chi(chis, df)
-  if (!is.null(D2)) {
-    chi <- D2$chi
-    p_chi <- D2$p
+  df_null <- p_vars * (p_vars - 1) / 2
+
+  # The model and baseline chi-squares pooled on the common (N - 1) noncentrality
+  # scale, the basis on which lavaan.mi forms pooled incremental indices. chi_cfi
+  # drives the reported RMSEA below; chi_null_cfi is exposed via mi_diagnostics so the
+  # pooled fit can be reconciled against that reference (the reported CFI/TLI are
+  # averaged per imputation). Each imputation's Bartlett-corrected chi is mapped back to
+  # the (N - 1) scale -- chi = F * mult implies F * (N - 1) = chi * (N - 1) / mult --
+  # before pooling, since D2 and D4 are non-linear in a constant rescaling. The model and
+  # baseline use different multipliers (the factor-count term (2q)/3 enters only the
+  # model), so a small-N imputation can pass one finiteness mask (ok_m / ok_n) and
+  # not the other. q is read from the first fit, valid because
+  # .efa_pooled_check_fits() pins an equal factor count across imputations. D4 estimates
+  # the average relative increase in variance on this likelihood scale, as lavaan.mi does,
+  # and uses it for the Bartlett-corrected statistics too.
+  chi_cfi <- NA_real_
+  chi_null_cfi <- NA_real_
+  pool_cfi <- pool_null_cfi <- NULL
+  if (length(chis) > 0L && is.finite(df) && df > 0) {
+    q <- ncol(as.matrix(fits[[1L]]$unrot_loadings))
+    mult_model <- .bartlett_mult(Ns_kept, p_vars, q)
+    mult_null <- .bartlett_mult(Ns_kept, p_vars)
+    chis_cfi <- rep(NA_real_, length(chis))
+    ok_m <- is.finite(Ns_kept) & is.finite(mult_model) & mult_model > 0
+    chis_cfi[ok_m] <- chis[ok_m] * (Ns_kept[ok_m] - 1) / mult_model[ok_m]
+    chis_null_cfi <- rep(NA_real_, length(chis_null))
+    ok_n <- is.finite(Ns_kept) & is.finite(mult_null) & mult_null > 0
+    chis_null_cfi[ok_n] <- chis_null[ok_n] * (Ns_kept[ok_n] - 1) / mult_null[ok_n]
+
+    pool_cfi <- .pool_chi(chis_cfi, df, stack$model_cfi)
+    if (!is.null(pool_cfi)) chi_cfi <- pool_cfi$chi
+    pool_null_cfi <- .pool_chi(chis_null_cfi, df_null, stack$null_cfi)
+    if (!is.null(pool_null_cfi)) chi_null_cfi <- pool_null_cfi$chi
+  }
+
+  pool <- .pool_chi(chis, df, stack$model, ariv = pool_cfi$ARIV)
+  if (!is.null(pool)) {
+    chi <- pool$chi
+    p_chi <- pool$p
   } else {
     chi <- NA_real_
     p_chi <- NA_real_
   }
 
-  df_null <- p_vars * (p_vars - 1) / 2
-  D2_null <- .pool_chi(chis_null, df_null)
+  pool_null <- .pool_chi(chis_null, df_null, stack$null, ariv = pool_null_cfi$ARIV)
 
-  if (!is.null(D2_null)) {
-    chi_null <- D2_null$chi
-    p_null <- D2_null$p
+  if (!is.null(pool_null)) {
+    chi_null <- pool_null$chi
+    p_null <- pool_null$p
   } else if (is.finite(N) && N > 1) {
     chi_null <- .null_chisq(pooled_R, N)
     p_null <- stats::pchisq(chi_null, df_null, lower.tail = FALSE)
@@ -440,44 +521,11 @@
   CFI <- inc_means[[1L]]
   TLI <- inc_means[[2L]]
 
-  # The model and baseline chi-squares D2-pooled on the common (N - 1) noncentrality
-  # scale, the basis on which lavaan.mi/semTools form pooled incremental indices.
-  # chi_cfi is the (N - 1)-scaled pooled model statistic that drives the reported RMSEA
-  # below; chi_null_cfi is exposed via mi_diagnostics so the pooled fit can be reconciled
-  # against that reference (the reported CFI/TLI are averaged per imputation, not formed
-  # from these). Each imputation's Bartlett-corrected chi is mapped back to the
-  # (N - 1) scale -- chi = F * mult implies F * (N - 1) = chi * (N - 1) / mult, with
-  # .bartlett_mult() shared with .gof()/.null_chisq() so the multiplier cannot drift
-  # -- before pooling, since D2 is non-linear in a constant rescaling. The model and
-  # baseline use different multipliers (the factor-count term (2q)/3 enters only the
-  # model), so a small-N imputation can pass one finiteness mask (ok_m / ok_n) and
-  # not the other; the model mask ok_m gates the RMSEA statistic, ok_n the chi_null_cfi
-  # diagnostic. q is read from the first fit, valid because .efa_pooled_check_fits()
-  # pins an equal factor count across imputations.
-  chi_cfi <- NA_real_
-  chi_null_cfi <- NA_real_
-  if (identical(pool_method, "D2") && length(chis) > 0L && is.finite(df) && df > 0) {
-    q <- ncol(as.matrix(fits[[1L]]$unrot_loadings))
-    mult_model <- .bartlett_mult(Ns_kept, p_vars, q)
-    mult_null <- .bartlett_mult(Ns_kept, p_vars)
-    chis_cfi <- rep(NA_real_, length(chis))
-    ok_m <- is.finite(Ns_kept) & is.finite(mult_model) & mult_model > 0
-    chis_cfi[ok_m] <- chis[ok_m] * (Ns_kept[ok_m] - 1) / mult_model[ok_m]
-    chis_null_cfi <- rep(NA_real_, length(chis_null))
-    ok_n <- is.finite(Ns_kept) & is.finite(mult_null) & mult_null > 0
-    chis_null_cfi[ok_n] <- chis_null[ok_n] * (Ns_kept[ok_n] - 1) / mult_null[ok_n]
-
-    D2_cfi <- .pool_chi(chis_cfi, df)
-    if (!is.null(D2_cfi)) chi_cfi <- D2_cfi$chi
-    D2_null_cfi <- .pool_chi(chis_null_cfi, df_null)
-    if (!is.null(D2_null_cfi)) chi_null_cfi <- D2_null_cfi$chi
-  }
-
   # AIC, BIC and ECVI are chi-square-derived information criteria with no standard
   # interpretation once the component statistic is a scaled one (the Satorra-Bentler
   # corrected two-stage statistic of Yuan, Marshall & Bentler, 2002, and its
   # scaled-shifted variants), so .gof() withholds them from every fit that reports
-  # such a statistic. A D2 pool cannot rehabilitate them, so take the components'
+  # such a statistic. A pooled statistic cannot rehabilitate them, so take the components'
   # decision rather than recomputing from the pooled chi-square: a component that
   # produced a chi-square but no AIC withheld it deliberately. Reading it off the
   # returned indices covers every route at once -- the corrected `chi_scaled_type =
@@ -505,15 +553,14 @@
     # Capped at 1 as .chi_fit_indices() caps the single-fit RMSEA, so the point estimate and
     # the bounds below (also capped) stay on one scale.
     RMSEA <- min(.rmsea_point(chi_cfi, df, N), 1)
-    rmsea_ci <- .efa_pooled_rmsea_ci(chi_cfi, df, N, point = RMSEA,
-                                     level = rmsea_ci_level)
+    rmsea_ci <- .efa_pooled_rmsea_ci(chi_cfi, df, N, point = RMSEA)
   } else {
     RMSEA <- NA_real_
     rmsea_ci <- c(lower = NA_real_, upper = NA_real_)
   }
 
   # These mirror the chi-square-derived quantities used elsewhere in EFAtools.
-  # Under MI/D2 pooling they are descriptive only, not likelihood-based MI AIC/BIC,
+  # Under MI pooling they are descriptive only, not likelihood-based MI AIC/BIC,
   # and they are withheld entirely when the component fits withheld them (see
   # `withheld_components` above).
   AIC <- if (!withheld_components && is.finite(chi) && is.finite(df)) {
@@ -559,31 +606,28 @@
       chi_null = chi_null,
       df_null = df_null,
       p_null = p_null,
-      pool_method = pool_method
+      pool_method = if (is.null(pool)) NA_character_ else if (is.null(stack)) "D2" else "D4"
     )),
     mi_diagnostics = list(
-      D2_F = if (!is.null(D2)) D2$F else NA_real_,
-      D2_df1 = if (!is.null(D2)) D2$df1 else NA_real_,
-      D2_df2 = if (!is.null(D2)) D2$df2 else NA_real_,
-      D2_chi_asymptotic = if (!is.null(D2)) D2$chi else NA_real_,
-      chi_bar_naive = if (!is.null(D2)) D2$Tbar else if (length(chis) > 0L) mean(chis, na.rm = TRUE) else NA_real_,
-      D2_null_F = if (!is.null(D2_null)) D2_null$F else NA_real_,
-      D2_null_df1 = if (!is.null(D2_null)) D2_null$df1 else NA_real_,
-      D2_null_df2 = if (!is.null(D2_null)) D2_null$df2 else NA_real_,
-      D2_null_chi_asymptotic = if (!is.null(D2_null)) D2_null$chi else NA_real_,
-      chi_null_bar_naive = if (!is.null(D2_null)) D2_null$Tbar else if (length(chis_null) > 0L) mean(chis_null, na.rm = TRUE) else NA_real_,
-      ARIV = if (!is.null(D2)) D2$ARIV else NA_real_,
-      FMI = if (!is.null(D2)) D2$FMI else NA_real_,
-      ARIV_null = if (!is.null(D2_null)) D2_null$ARIV else NA_real_,
-      FMI_null = if (!is.null(D2_null)) D2_null$FMI else NA_real_,
-      # Pooled model and baseline chi-squares on the common (N - 1) noncentrality
-      # scale -- the lavaan.mi/semTools basis for pooled incremental indices, kept
-      # for reconciliation against that reference. The reported CFI/TLI average the
-      # per-imputation indices instead; these are diagnostic and distinct from the
-      # reported chi / chi_null, which keep their Bartlett multipliers.
+      F = pool$F %||% NA_real_,
+      df1 = pool$df1 %||% NA_real_,
+      df2 = pool$df2 %||% NA_real_,
+      ARIV = pool$ARIV %||% NA_real_,
+      FMI = pool$FMI %||% NA_real_,
+      chi_bar_naive = pool$Tbar %||% if (length(chis)) mean(chis, na.rm = TRUE) else NA_real_,
+      F_null = pool_null$F %||% NA_real_,
+      df1_null = pool_null$df1 %||% NA_real_,
+      df2_null = pool_null$df2 %||% NA_real_,
+      ARIV_null = pool_null$ARIV %||% NA_real_,
+      FMI_null = pool_null$FMI %||% NA_real_,
+      chi_null_bar_naive = pool_null$Tbar %||%
+        if (length(chis_null)) mean(chis_null, na.rm = TRUE) else NA_real_,
+      # Pooled model and baseline chi-squares on the (N - 1) noncentrality scale, the
+      # lavaan.mi basis for pooled incremental indices, kept for reconciliation. The
+      # reported chi / chi_null keep their Bartlett multipliers.
       chi_cfi = chi_cfi,
       chi_null_cfi = chi_null_cfi,
-      m = if (!is.null(D2)) D2$M else length(fits)
+      m = pool$M %||% length(fits)
     )
   )
 }
@@ -699,31 +743,13 @@
   }, numeric(1))
 }
 
-.efa_pooled_rubin_core <- function(Qbar, Ubar, B, m, N_pool = Inf,
-                                   alpha = 0.05) {
-  # Element-wise Rubin-style pooling core, shared by the bootstrap (analytic SEs
-  # absent) and analytic (per-imputation marginal SEs available) paths.
-  #
-  # Qbar  pooled point estimate per parameter (vector or matrix-as-vector).
-  # Ubar  mean within-imputation variance (vector).
-  # B     between-imputation variance (sample, m-1 denominator) (vector).
-  # m     number of imputations.
-  # N_pool complete-data sample size for Barnard-Rubin small-sample df. When
-  #        non-finite, the plain Rubin (1987) df ν_old = (m-1)(1 + 1/r)^2 is
-  #        used (lavaan.mi convention). When finite, the Barnard & Rubin
-  #        (1999, Biometrika 86) adjustment is applied:
-  #           ν_obs = ((ν_com + 1)/(ν_com + 3)) ν_com (1 - λ),  ν_com = N_pool - 1
-  #           ν_BR  = 1 / (1/ν_old + 1/ν_obs)
-  #        Every pooling route in the package reports the asymptotically normal
-  #        reference and so passes N_pool = Inf; the finite-N_pool branch is a
-  #        tested extension point, kept because it is the only place the
-  #        small-sample reference is implemented. It reproduces
-  #        mice::pool.scalar(n = N_pool) up to the documented lambda-vs-gamma FMI
-  #        convention below, and is exercised by the test suite.
-  # alpha 1 - confidence level for the Wald interval.
-  #
-  # Returns a list(se, ci, RIV, FMI, df). Bootstrap callers receive the same
-  # df as before (N_pool defaults to Inf for byte-identical behavior).
+.efa_pooled_rubin_core <- function(Qbar, Ubar, B, m, alpha = 0.05) {
+  # Element-wise Rubin (1987) pooling, shared by the bootstrap and analytic routes.
+  # Qbar is the pooled estimate, Ubar the mean within-imputation variance, B the
+  # between-imputation variance (m - 1 denominator), m the number of imputations, and
+  # alpha one minus the confidence level. The df is Rubin's (m - 1)(1 + 1/r)^2: the
+  # complete-data inference is z-based (nu_com = Inf), so the Barnard and Rubin (1999)
+  # small-sample df equals it, as in lavaan.mi. Returns list(se, Tot, ci, RIV, FMI, df).
   Tot <- Ubar + (1 + 1 / m) * B
   Tot[is.finite(Tot) & Tot < 0 & abs(Tot) < sqrt(.Machine$double.eps)] <- 0
   se <- sqrt(Tot)
@@ -734,36 +760,19 @@
   r[!has_U & is.finite(B) & B > 0] <- Inf
   r[!is.finite(B) & !is.infinite(r)] <- NA_real_
 
-  df_old <- rep(Inf, length(se))
+  df <- rep(Inf, length(se))
   finite_pos_r <- is.finite(r) & r > 0
-  df_old[finite_pos_r] <- (m - 1) * (1 + 1 / r[finite_pos_r])^2
-  df_old[is.infinite(r)] <- m - 1
-  df_old[is.na(r)] <- NA_real_
+  df[finite_pos_r] <- (m - 1) * (1 + 1 / r[finite_pos_r])^2
+  df[is.infinite(r)] <- m - 1
+  df[is.na(r)] <- NA_real_
 
   # Reported FMI is Rubin's asymptotic lambda = r / (1 + r) (the limiting fraction
   # of missing information; equals lavaan.mi's `fmi`), not mice's finite-m gamma
-  # = (r + 2/(df_old + 3)) / (r + 1), which adds a small-m correction. The two
+  # = (r + 2/(df + 3)) / (r + 1), which adds a small-m correction. The two
   # agree as m grows; lambda is the conventional EFA/SEM-MI reporting choice.
   fmi <- r / (1 + r)
   fmi[is.infinite(r)] <- 1
   fmi[is.nan(fmi)] <- 0
-
-  if (is.finite(N_pool) && N_pool > 1) {
-    nu_com <- N_pool - 1
-    nu_obs <- ((nu_com + 1) / (nu_com + 3)) * nu_com * (1 - fmi)
-    # ν_BR = 1/(1/ν_old + 1/ν_obs). When ν_old is Inf (no between-variance),
-    # 1/ν_old = 0 and ν_BR collapses to ν_obs (the complete-data t reference).
-    df <- 1 / (1 / df_old + 1 / nu_obs)
-    df[is.infinite(df_old)] <- nu_obs[is.infinite(df_old)]
-    # When fmi -> 1 (Ubar = 0, B > 0), ν_obs -> 0 and the BR formula collapses
-    # to 0, sending qt(., 0) to NaN. Fall back to the plain-Rubin ν_old in that
-    # regime so the Wald interval is well-defined (wide, but finite).
-    no_obs <- is.finite(nu_obs) & nu_obs == 0
-    df[no_obs] <- df_old[no_obs]
-    df[is.na(df_old)] <- NA_real_
-  } else {
-    df <- df_old
-  }
 
   ci <- .efa_pooled_make_ci(Qbar, se, df, alpha)
 
@@ -795,7 +804,7 @@
   B_mi <- .efa_pooled_col_vars(q_mat)
 
   est <- if (is.null(est_override)) q_bar else est_override
-  core <- .efa_pooled_rubin_core(est, U_bar, B_mi, m, N_pool = Inf, alpha = alpha)
+  core <- .efa_pooled_rubin_core(est, U_bar, B_mi, m, alpha = alpha)
 
   list(
     est = est,
@@ -857,12 +866,7 @@
   Qbar[na] <- NA_real_; Ubar[na] <- NA_real_; B[na] <- NA_real_
 
   est <- if (is.null(est_override)) Qbar else est_override
-  # Plain Rubin (1987) df (N_pool = Inf): analytic information-matrix loadings are
-  # asymptotically normal (Wald-z), so the complete-data reference is normal
-  # (nu_com = Inf) and the Barnard-Rubin small-sample adjustment does not apply -- it
-  # reduces to plain Rubin. This matches lavaan.mi, which reports df -> Inf for
-  # asymptotically-normal SEM parameters.
-  .efa_pooled_rubin_core(est, Ubar, B, m, N_pool = Inf, alpha = alpha)
+  .efa_pooled_rubin_core(est, Ubar, B, m, alpha = alpha)
 }
 
 .efa_pooled_assemble_family <- function(pool, reshape, method = NULL) {

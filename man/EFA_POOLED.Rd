@@ -18,53 +18,24 @@ EFA_POOLED(
 )
 }
 \arguments{
-\item{data_list}{A list of length \eqn{m}, where \eqn{m} is the number of
-imputations. Each list element is a data frame or matrix of raw data, or a
-correlation matrix. See argument \code{x} in \code{\link[=efa_fit]{efa_fit()}}. A \code{mids} object from
-\pkg{mice} must be converted first, with \code{mice::complete(x, "all")}.}
+\item{data_list}{A list of two or more imputed datasets: data frames or matrices of
+raw data, or correlation matrices (see argument \code{x} of \code{\link[=efa_fit]{efa_fit()}}). Convert a
+\code{mids} object from \pkg{mice} with \code{mice::complete(x, "all")}.}
 
-\item{p}{Numeric in \eqn{(0, 1)}. One minus the confidence level for the
-pooled confidence intervals, whichever \code{se} method produced them
-(\code{"information"}, \code{"np-boot"}, or \code{"sandwich"}). For example, \code{p = .05}
-gives 95\% intervals.}
+\item{p}{Numeric in (0, 1). One minus the confidence level of the pooled intervals.}
 
-\item{target_method}{Character. How rotated solutions are aligned across imputations
-before pooling: \code{"first_target"} (the default) aligns every imputation to the first
-imputation's rotated solution, while \code{"consensus"} refines a centroid target by
-Generalized Procrustes Analysis, started from the medoid imputation so that the
-pooled rotated solution does not depend on the order of \code{data_list} (orthogonal
-rotations only). See \emph{Aligning solutions across imputations} in Details.}
+\item{target_method, consensus_args, fit_pool_method, rmsea_ci_level, rmsr_upper}{Kept
+for compatibility and ignored; see \code{\link[=efa_mi]{efa_mi()}}.}
 
-\item{align_unrotated}{Character. How unrotated loadings are aligned before pooling:
-\code{"signed_tucker_congruence"} (the default; sign/permutation via Tucker congruence,
-anchored on the medoid imputation and returned in the extraction's canonical
-gauge), \code{"procrustes"} (orthogonal Procrustes to the first imputation), or
-\code{"none"}. See \emph{Aligning solutions across imputations} in Details.}
+\item{align_unrotated}{How the unrotated solutions are aligned:
+\code{"signed_tucker_congruence"} (the default) matches them to the medoid imputation by
+factor order and sign, \code{"procrustes"} rotates them to the first imputation, and
+\code{"none"} does not align them. \code{"procrustes"} can be more accurate when the unrotated
+factors explain almost the same variance; \code{"none"} is correct only when all
+imputations give the same factor order and signs.}
 
-\item{fit_pool_method}{Character. Only \code{"D2"} is implemented for pooling
-chi-square-type fit. If no chi-square is available, only residual-based
-fit and descriptive quantities are returned. See \emph{Pooling the model chi-square and
-fit indices} in Details.}
-
-\item{consensus_args}{List of additional arguments controlling the
-GPA-consensus iteration when \code{target_method = "consensus"}. Recognised tuning
-parameters include the convergence tolerances \code{tol} and \code{loss_tol}, the
-iteration bounds \code{min_iter} and \code{max_iter}, the target-update damping \code{alpha},
-the multi-start controls \code{multi_start} and \code{starts}, and \code{start}, which
-overrides the medoid imputation the iteration is otherwise started from.}
-
-\item{procrustes_args}{List of \code{\link[=efa_procrustes]{efa_procrustes()}} algorithm controls for
-fixed-target alignment, for example \code{oblique_maxit} or \code{oblique_random_starts}.
-The loadings \code{A}, the alignment \code{Target}, the \code{rotation} family, and the
-cross-product \code{S} are derived from the imputations and cannot be set here.}
-
-\item{rmsea_ci_level}{Numeric. Confidence level for the RMSEA CI.}
-
-\item{rmsr_upper}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Deprecated and ignored.
-\code{efa_mi()} now always computes RMSR the same way, from the unique
-off-diagonal residuals; SRMR is reported alongside it. Supplying it to
-\code{\link[=efa_mi]{efa_mi()}} signals a deprecation warning; the superseded \code{\link[=EFA_POOLED]{EFA_POOLED()}}
-accepts it silently.}
+\item{procrustes_args}{A list of \code{\link[=efa_procrustes]{efa_procrustes()}} controls for the alignment of the
+rotated solutions, for example \code{oblique_maxit}.}
 
 \item{...}{Additional arguments passed to \code{\link[=efa_mi]{efa_mi()}} and from there to \code{\link[=efa_fit]{efa_fit()}}, in
 the flat form of the former interface (e.g. \code{method}, \code{rotation}, \code{type}, \code{max_iter},

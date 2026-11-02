@@ -19,14 +19,12 @@
       
       Pooled EFA across 2 imputations performed with estimator = 'ML' and
         rotation = 'none' (N = 250).
-      Pooling settings: align_unrotated = 'signed_tucker_congruence',
-        fit_pool_method = 'D2'.
       
       -- Pooled Model Diagnostics ----------------------------------------------------
       
       N: 250
       Imputations: 2
-      Pooling: align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'
+      Chi-square pooling: D4
       Bootstrap samples per imputation: 6
       Valid target-rotated samples: 6 out of 6 per imputation
       Heywood cases: 0
@@ -69,7 +67,7 @@
       
       -- Model Fit -------------------------------------------------------------------
       
-      D2-pooled χ²(20) = <num>, p = <num>
+      D4-pooled χ²(20) = <num>, p = <num>
       CFI (avg. over imputations): <num>
       TLI (avg. over imputations): <num>
       RMSEA [90% CI]: <num> [ <num>; <num>]
@@ -77,10 +75,7 @@
       AIC: <num>
       BIC: <num>
       ECVI: <num>
-      Note: the pooled χ² is the D2 statistic; its p uses the D2 reference F(20, <num>),
-      not the χ²(20) tail.
-      Note: CFI and TLI are averaged over the imputations, not formed from the
-      separately pooled model and baseline statistics in `mi_diagnostics`.
+      Note: the p of the pooled χ² uses the reference F(20, <num>).
       
       Note: Bootstrap/MI CIs based on 6 bootstrap samples per imputation.
       
@@ -109,8 +104,6 @@
       
       Pooled EFA across 3 imputations performed with estimator = 'PAF' and
         rotation = 'promax' (N = 500).
-      Pooling settings: target_method = 'first_target',
-        align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'.
       
       -- Rotated Loadings ------------------------------------------------------------
       
@@ -157,8 +150,6 @@
       TLI (avg. over imputations): <num>
       RMSEA [90% CI]: <num> [ <num>; <num>]
       SRMR: <num>
-      Note: CFI and TLI are averaged over the imputations, not formed from the
-      separately pooled model and baseline statistics in `mi_diagnostics`.
 
 # print.efa_mi output is stable (ML, unrotated)
 
@@ -168,8 +159,6 @@
       
       Pooled EFA across 3 imputations performed with estimator = 'ML' and
         rotation = 'none' (N = 810).
-      Pooling settings: align_unrotated = 'signed_tucker_congruence',
-        fit_pool_method = 'D2'.
       
       -- Unrotated Loadings ----------------------------------------------------------
       
@@ -191,15 +180,11 @@
       
       -- Model Fit -------------------------------------------------------------------
       
-      D2-pooled χ²(20) = <num>, p = <num>
+      D4-pooled χ²(20) = <num>, p = <num>
       CFI (avg. over imputations): <num>
       TLI (avg. over imputations): <num>
       RMSEA [90% CI]: <num> [ <num>; <num>]
       SRMR: <num>
-      Note: the pooled χ² is the D2 statistic; its p uses the D2 reference F(20, <num>),
-      not the χ²(20) tail.
-      Note: CFI and TLI are averaged over the imputations, not formed from the
-      separately pooled model and baseline statistics in `mi_diagnostics`.
 
 # summary.efa_mi output is stable (PAF, promax)
 
@@ -209,16 +194,13 @@
       
       Pooled EFA across 3 imputations performed with estimator = 'PAF' and
         rotation = 'promax' (N = 500).
-      Pooling settings: target_method = 'first_target',
-        align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'.
       
       -- Pooled Model Diagnostics ----------------------------------------------------
       
       N: 500
       Imputations: 3
-      Pooling: target_method = 'first_target',
-        align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'
-      Alignment: method = 'first_target', converged
+      Chi-square pooling: D2
+      Alignment: method = 'medoid', converged
       Heywood cases: 0
       Factor intercorrelations > <num>: none
       
@@ -298,8 +280,6 @@
       AIC: <num>
       BIC: <num>
       ECVI: <num>
-      Note: CFI and TLI are averaged over the imputations, not formed from the
-      separately pooled model and baseline statistics in `mi_diagnostics`.
       
       -- Residual Diagnostics --------------------------------------------------------
       
@@ -319,14 +299,12 @@
       
       Pooled EFA across 3 imputations performed with estimator = 'ML' and
         rotation = 'none' (N = 810).
-      Pooling settings: align_unrotated = 'signed_tucker_congruence',
-        fit_pool_method = 'D2'.
       
       -- Pooled Model Diagnostics ----------------------------------------------------
       
       N: 810
       Imputations: 3
-      Pooling: align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'
+      Chi-square pooling: D4
       Heywood cases: 0
       
       -- Unrotated Loadings ----------------------------------------------------------
@@ -355,7 +333,7 @@
       
       -- Model Fit -------------------------------------------------------------------
       
-      D2-pooled χ²(20) = <num>, p = <num>
+      D4-pooled χ²(20) = <num>, p = <num>
       CFI (avg. over imputations): <num>
       TLI (avg. over imputations): <num>
       RMSEA [90% CI]: <num> [ <num>; <num>]
@@ -363,10 +341,7 @@
       AIC: <num>
       BIC: <num>
       ECVI: <num>
-      Note: the pooled χ² is the D2 statistic; its p uses the D2 reference F(20, <num>),
-      not the χ²(20) tail.
-      Note: CFI and TLI are averaged over the imputations, not formed from the
-      separately pooled model and baseline statistics in `mi_diagnostics`.
+      Note: the p of the pooled χ² uses the reference F(20, <num>).
       
       -- Residual Diagnostics --------------------------------------------------------
       

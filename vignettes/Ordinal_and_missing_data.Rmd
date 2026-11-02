@@ -222,8 +222,8 @@ dat_list <- lapply(seq_len(imp$m), function(i) mice::complete(imp, i))
 ```
 
 `efa_mi()` fits the same `efa_fit()` model to each imputed dataset — the extraction,
-rotation, and standard-error options are passed through `...` — aligns the solutions to a
-common factor space (rotation is only identified up to reflection and permutation, so the
+rotation, and standard-error options are passed through `...` — aligns the solutions to
+the medoid imputation (a factor solution is unique only up to rotation, so the
 imputations must be matched before averaging), and pools them.
 
 ```{r, eval = mice_ok}
@@ -232,11 +232,10 @@ efa_pooled
 ```
 
 The pooled loadings recover the three factors. Point estimates are averaged across the
-imputations after alignment. The model chi-square, and the AIC/BIC derived from it, are
-pooled with the same rule as RMSEA, but applied to a different discrepancy scale — which is
-why the printout labels the pooled chi-square **D2-pooled**, and why you should not expect it
-to reconcile by hand with the pooled RMSEA. The incremental CFI
-and TLI are instead averaged across the per-imputation fits. Requesting standard errors in
+imputations after alignment. For maximum likelihood, the model chi-square is pooled with
+the D4 rule (Chan & Meng, 2022), which the printout shows as **D4-pooled**; RMSEA comes from
+the same pooled statistic. The incremental CFI and TLI are instead averaged across the
+per-imputation fits. Requesting standard errors in
 the call (for example `se = "information"` or `se = "np-boot"`) additionally pools them with
 Rubin's rules, so the between-imputation variability inflates the pooled standard errors.
 Because multiple imputation propagates the extra uncertainty from the missing data, its

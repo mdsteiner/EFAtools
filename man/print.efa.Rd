@@ -142,7 +142,7 @@ disabled (for example when captured into a file or stripped with
 \details{
 The methods are shared by single-imputation \code{efa} objects and pooled
 \code{efa_mi} objects. For \code{efa_mi} objects the header reports the number
-of imputations and the alignment/pooling settings; confidence intervals and a
+of imputations, and \code{summary()} reports the pooling settings; confidence intervals and a
 multiple-imputation uncertainty summary are shown by \code{summary()} when the
 pooled object carries bootstrap/MI quantities.
 
