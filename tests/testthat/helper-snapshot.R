@@ -29,16 +29,14 @@ scrub_num <- function(lines) {
   lines
 }
 
-# Like scrub_num, but also masks integer percentages and the effective number of solutions
-# each fit index is averaged over. The efa_average() print reports
-# error/convergence/Heywood/admissibility rates as `round(mean(...) * 100)` over many inner
-# solutions, and the Model Fit block counts the solutions that reached a usable fit index;
-# both are driven by the same per-solution convergence and Heywood outcomes, which can flip
-# across BLAS implementations. The snapshot therefore pins the wording but not those counts.
-# (The deterministic grid size - the "N EFAs" sentence and the "of N" denominators - is left
-# verbatim.)
-scrub_num_pct <- function(lines) {
-  lines <- gsub("[0-9]+%", "<pct>", lines)
-  lines <- gsub("averaged over [0-9]+ of", "averaged over <n> of", lines)
-  scrub_num(lines)
+# Like scrub_num, but also masks the counts of the efa_average() print that follow the
+# convergence and Heywood outcomes of the fits, which can change across BLAS implementations:
+# the averaged, admissible, and chi-square EFAs. The grid size is kept. The lines are joined
+# first, because a count can wrap to the next line.
+scrub_num_counts <- function(lines) {
+  txt <- paste(lines, collapse = "\n")
+  txt <- gsub("(Averaged\\s+EFAs:\\s+)[0-9]+", "\\1<n>", txt)
+  txt <- gsub("(factor\\):\\s+)[0-9]+", "\\1<n>", txt)
+  txt <- gsub("(available\\s+for\\s+)[0-9]+", "\\1<n>", txt)
+  scrub_num(strsplit(txt, "\n", fixed = TRUE)[[1]])
 }

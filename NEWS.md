@@ -39,6 +39,13 @@
   * `print()` shows the bootstrap confidence intervals of the congruences and lists the largest flagged cells. The minimum and the median of the differences are no longer printed; they stay in `$diffs`.
   * The bootstrap is faster, because the group fits no longer rotate their replicates.
 
+* `efa_average()` changes:
+  * A solution whose rotation did not converge is now excluded from the averaging. Before, it was averaged, and the summary showed it as converged. The new column `rot_converged` of `implementations_grid` shows these solutions.
+  * `rotation = "oblique"` and `rotation = "orthogonal"` no longer include the bifactor rotations. A bifactor rotation looks for a general factor, so its average with simple-structure rotations mixes different factor structures. A rotation vector that mixes a bifactor rotation with other rotations gives a warning (`efa_avg_bifactor_mixed`).
+  * An invalid `k_simplimax` or `k_promax` now gives an error before the EFAs are fitted. If all EFAs give an error, `efa_average()` now stops with the error message (`efa_avg_all_failed`), and does not return an empty result.
+  * Raw data no longer give a message that the correlations are calculated from the data (`efa_fit()` gives no such message either). With one factor and the default `rotation`, there is no longer a message that no rotation is done. The progress steps after the fits are no longer shown.
+  * `print()` is shorter: it gives the number of averaged EFAs and the reasons for the exclusions, not percentages. The table of indicator-to-factor correspondences is replaced by one line when all solutions have the same salient loadings.
+
 * A tuning knob set in `estimate_control()` or `rotate_control()` together with a `type` preset no longer gives a warning (`efa_type_override`). The value you set is used.
 
 * Removed unnecessary warning from `efa_map()` that warned when the residual variance reached 0 and thus the search ended early.

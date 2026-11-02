@@ -4,39 +4,16 @@
       print(efa_def, plot = FALSE)
     Output
       
-      Averaging performed with averaging method mean (trim = 0) across 72 EFAs,
-      varying the following settings: init_comm, criterion_type, k_promax, p_type,
-      and varimax_type.
+      Averaging method: mean. Varied settings: init_comm, criterion_type, k_promax,
+      p_type, and varimax_type.
       
-      The error rate is at <pct>. Of the solutions that did not result in an error, <pct>
-      converged. Of the solutions that converged, <pct> contained Heywood cases and <pct>
-      were admissible.
+      All 72 EFAs were averaged. Admissible (at least two salient loadings on each
+      factor): <n>.
       
       == Indicator-to-Factor Correspondences =========================================
       
-      For each cell, the proportion of solutions including the respective
-      indicator-to-factor correspondence. A salience threshold of <num> was used to
-      determine indicator-to-factor correspondences.
-      
-            F1 F2 F3
-      V1 <num> <num> <num>
-      V2 <num> <num> <num>
-      V3 <num> <num> <num>
-      V4 <num> <num> <num>
-      V5 <num> <num> <num>
-      V6 <num> <num> <num>
-      V7 <num> <num> <num>
-      V8 <num> <num> <num>
-      V9 <num> <num> <num>
-      V10 <num> <num> <num>
-      V11 <num> <num> <num>
-      V12 <num> <num> <num>
-      V13 <num> <num> <num>
-      V14 <num> <num> <num>
-      V15 <num> <num> <num>
-      V16 <num> <num> <num>
-      V17 <num> <num> <num>
-      V18 <num> <num> <num>
+      All averaged solutions have the same salient loadings (absolute value of at
+      least <num>).
       
       == Loadings ====================================================================
       
@@ -118,17 +95,22 @@
       
       == Model Fit ===================================================================
       
-      The fit indices are the mean of the per-solution fit indices, not the fit of
-      the averaged loadings printed above, which are a cell-wise summary rather than
-      a fitted solution.
-      
-      CAF, RMSR, and SRMR averaged over <n> of 72 solutions.
+      Each value is the mean of the fit indices of the solutions, not the fit of the
+      averaged loadings.
       
              M (SD) [Min; Max]
+      χ²: <num> ( <num>) [ <num>; <num>]
+      df: 102
+      p: <num> ( <num>) [ <num>; <num>]
+      CFI: <num> ( <num>) [ <num>; <num>]
+      TLI: <num> ( <num>) [ <num>; <num>]
+      RMSEA: <num> ( <num>) [ <num>; <num>]
+      AIC: <num> ( <num>) [ <num>; <num>]
+      BIC: <num> ( <num>) [ <num>; <num>]
+      ECVI: <num> ( <num>) [ <num>; <num>]
       CAF: <num> ( <num>) [ <num>; <num>]
       RMSR: <num> ( <num>) [ <num>; <num>]
       SRMR: <num> ( <num>) [ <num>; <num>]
-      df: 102
 
 ---
 
@@ -136,39 +118,16 @@
       print(efa_all_none, stat = c("average", "sd", "min", "max"), plot = FALSE)
     Output
       
-      Averaging performed with averaging method mean (trim = 0) across 12 EFAs,
-      varying the following settings: estimator, init_comm, criterion_type,
+      Averaging method: mean. Varied settings: estimator, init_comm, criterion_type,
       abs_eigen, max_iter, and start_method.
       
-      The error rate is at <pct>. Of the solutions that did not result in an error, <pct>
-      converged. Of the solutions that converged, <pct> contained Heywood cases and <pct>
-      were admissible.
+      All 12 EFAs were averaged. Admissible (at least two salient loadings on each
+      factor): <n>.
       
       == Indicator-to-Factor Correspondences =========================================
       
-      For each cell, the proportion of solutions including the respective
-      indicator-to-factor correspondence. A salience threshold of <num> was used to
-      determine indicator-to-factor correspondences.
-      
-            F1 F2 F3
-      V1 <num> <num> <num>
-      V2 <num> <num> <num>
-      V3 <num> <num> <num>
-      V4 <num> <num> <num>
-      V5 <num> <num> <num>
-      V6 <num> <num> <num>
-      V7 <num> <num> <num>
-      V8 <num> <num> <num>
-      V9 <num> <num> <num>
-      V10 <num> <num> <num>
-      V11 <num> <num> <num>
-      V12 <num> <num> <num>
-      V13 <num> <num> <num>
-      V14 <num> <num> <num>
-      V15 <num> <num> <num>
-      V16 <num> <num> <num>
-      V17 <num> <num> <num>
-      V18 <num> <num> <num>
+      All averaged solutions have the same salient loadings (absolute value of at
+      least <num>).
       
       == Loadings ====================================================================
       
@@ -292,12 +251,8 @@
       
       == Model Fit ===================================================================
       
-      The fit indices are the mean of the per-solution fit indices, not the fit of
-      the averaged loadings printed above, which are a cell-wise summary rather than
-      a fitted solution.
-      
-      Chi-square-based indices averaged over <n> of 12 solutions.
-      CAF, RMSR, and SRMR averaged over <n> of 12 solutions.
+      Each value is the mean of the fit indices of the solutions, not the fit of the
+      averaged loadings.
       
              M (SD) [Min; Max]
       χ²: <num> ( <num>) [ <num>; <num>]
@@ -319,19 +274,17 @@
       print(efa_all_md, plot = FALSE)
     Output
       
-      Averaging performed with averaging method median across 183 EFAs, varying the
-      following settings: estimator, init_comm, criterion_type, abs_eigen, max_iter,
-      start_method, rotation, k_promax, p_type, and varimax_type.
+      Averaging method: median. Varied settings: estimator, init_comm,
+      criterion_type, abs_eigen, max_iter, start_method, rotation, k_promax, p_type,
+      and varimax_type.
       
-      The error rate is at <pct>. Of the solutions that did not result in an error, <pct>
-      converged. Of the solutions that converged, <pct> contained Heywood cases and <pct>
-      were admissible.
+      All 171 EFAs were averaged. Admissible (at least two salient loadings on each
+      factor): <n>.
       
       == Indicator-to-Factor Correspondences =========================================
       
-      For each cell, the proportion of solutions including the respective
-      indicator-to-factor correspondence. A salience threshold of <num> was used to
-      determine indicator-to-factor correspondences.
+      The proportion of solutions in which each loading is salient (absolute value of
+      at least <num>).
       
             F1 F2 F3
       V1 <num> <num> <num>
@@ -426,19 +379,15 @@
       
       -- Range (max − min) -----------------------------------------------------------
       
-                       F1 F2 F3
+                      F1 F2 F3
       SS loadings <num> <num> <num>
       Prop Tot Var <num> <num> <num>
       Prop Comm Var <num> <num> <num>
       
       == Model Fit ===================================================================
       
-      The fit indices are the median of the per-solution fit indices, not the fit of
-      the averaged loadings printed above, which are a cell-wise summary rather than
-      a fitted solution.
-      
-      Chi-square-based indices averaged over <n> of 183 solutions.
-      CAF, RMSR, and SRMR averaged over <n> of 183 solutions.
+      Each value is the median of the fit indices of the solutions, not the fit of
+      the averaged loadings.
       
              Md (SD) [Min; Max]
       χ²: <num> ( <num>) [ <num>; <num>]

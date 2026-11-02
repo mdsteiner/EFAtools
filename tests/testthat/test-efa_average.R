@@ -128,10 +128,9 @@ test_that("warnings raised while averaging reach the caller", {
 })
 
 test_that("an impossible N is rejected at the argument, not inside the grid", {
-  # efa_average() runs every grid cell inside try(), so an N that efa_fit() refuses would
-  # otherwise be recorded as a per-cell failure and surface as an unexplained
-  # all-solutions-excluded result. It is rejected up front instead, with the same condition
-  # class efa_fit() uses, while NA still means "sample size unknown".
+  # efa_average() runs every grid cell inside try(), so an N that efa_fit() refuses is
+  # rejected before the fits, with the same condition class efa_fit() uses. NA still means
+  # "sample size unknown".
   expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, N = 0,
                            show_progress = FALSE),
                class = "efa_invalid_argument")
@@ -583,7 +582,8 @@ test_that("errors are thrown correctly", {
   # 50-iteration cap now stops that solution short of convergence, so it is
   # excluded with a warning; suppress that incidental warning to assert the target
   # condition (as the n_factors = 1 cases below already do).
-  expect_message(suppressWarnings(
+  # Raw data give no message that the correlations are computed (as in efa_fit()).
+  expect_no_message(suppressWarnings(
     efa_average(GRiPS_raw, n_factors = 2, estimator = "PAF", type = c("EFAtools", "psych"), show_progress = FALSE),
     classes = "efa_avg_excluded_solutions"),
                  class = "efa_cor_from_data")
@@ -604,7 +604,8 @@ test_that("errors are thrown correctly", {
                  class = "efa_just_identified")
   expect_warning(suppressWarnings(efa_average(cor_nposdef, n_factors = 1, N = 10, estimator = "PAF",
                      type = c("EFAtools", "psych"), show_progress = FALSE), classes = c("efa_just_identified", "efa_avg_excluded_solutions")), class = "efa_cor_smoothed")
-  expect_message(efa_average(GRiPS_raw, n_factors = 1, estimator = "PAF", type = c("EFAtools", "psych"), show_progress = FALSE),
+  expect_message(efa_average(GRiPS_raw, n_factors = 1, estimator = "PAF", type = c("EFAtools", "psych"),
+                             rotation = "promax", show_progress = FALSE),
                  class = "efa_avg_single_factor_rotation")
   expect_warning(efa_average(GRiPS_raw, n_factors = 1, estimator = "PAF", type = c("EFAtools"),
                              rotation = "none", show_progress = FALSE),
@@ -649,66 +650,33 @@ test_that("the single-combination shortcut still records the seed", {
 })
 
 test_that("the grid progress bar declares exactly the steps it signals", {
-  # progressr is inert in a non-interactive session and every other test in this file
-  # runs with show_progress = FALSE, so this is the only place the progress accounting
-  # is exercised. Sending more updates than the progressor declares makes
-  # with_progress() warn that it is "no longer listening to this progressor"; the
-  # warning then also styles the returned object's auto-printed output as warning
-  # output. Small grids are the exposed case: they report on every EFA, so the per-EFA
-  # updates alone complete the progressor.
+  # progressr is inert in a non-interactive session and the other tests use
+  # show_progress = FALSE, so the progress bar is only tested here. The bar gets one tick
+  # for each EFA; more ticks than declared steps make with_progress() warn.
   withr::local_options(progressr.enable = TRUE)
-
-  # 3 EFAs (one per estimator at the EFAtools preset), the grid from @examples. Grids
-  # of ten or fewer report on every EFA, so stepsize is 1.
   expect_no_warning(
     efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                 estimator = c("PAF", "ULS", "ML"), type = "EFAtools",
                 start_method = "psych"))
-
-  # 24 unrotated PAF EFAs, enough for stepsize to exceed 1 (round(24/10) = 2). That is
-  # the branch in which the declared steps stop being a whole number of updates, so it
-  # needs its own case; the cheap unrotated PAF grid keeps it fast.
-  expect_no_warning(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
-                estimator = "PAF", type = "none", rotation = "none",
-                init_comm = c("smc", "mac", "unity"),
-                criterion = c(1e-3, 1e-4),
-                criterion_type = c("sum", "max_individual"),
-                abs_eigen = c(TRUE, FALSE)))
 })
 
-test_that("the Model Fit block reports the effective n per index class", {
-  # The print snapshot masks these counts (they follow the per-solution convergence and
-  # Heywood outcomes, which move across BLAS implementations), so the wiring - which grid
-  # column feeds which printed line - is pinned here instead.
+test_that("the Model Fit block reports a smaller n for the chi-square-based indices", {
   local_reproducible_output()
   set.seed(42)
+  res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                     estimator = c("PAF", "ML"), type = "EFAtools",
+                     rotation = "promax", start_method = "psych",
+                     show_progress = FALSE)
 
-  # The two index classes are counted on their own columns, so they can be averaged over
-  # different numbers of solutions.
-  mixed <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
-                       estimator = c("PAF", "ML"), type = "EFAtools",
-                       rotation = "promax", start_method = "psych",
-                       show_progress = FALSE)
-  grid <- mixed$implementations_grid
-  n_chisq <- sum(!is.na(grid$chisq))
-  n_resid <- sum(!is.na(grid$srmr))
+  # Both solutions have a chi-square, so no count is shown.
+  out <- paste(cli::ansi_strip(format(res)), collapse = " ")
+  expect_no_match(out, "chi-square-based indices are available", fixed = TRUE)
 
-  out <- paste(cli::ansi_strip(format(mixed)), collapse = " ")
-  expect_match(out, paste0("Chi-square-based indices averaged over ", n_chisq,
-                           " of ", nrow(grid), " solution"), fixed = TRUE)
-  expect_match(out, paste0("CAF, RMSR, and SRMR averaged over ", n_resid,
-                           " of ", nrow(grid), " solution"), fixed = TRUE)
-
-  # Without N no chi-square-based index is reported at all, so that line is absent.
-  paf <- suppressWarnings(
-    efa_average(test_models$baseline$cormat, n_factors = 3,
-                estimator = "PAF", type = c("EFAtools", "psych"),
-                rotation = "promax", show_progress = FALSE))
-  out_paf <- paste(cli::ansi_strip(format(paf)), collapse = " ")
-  expect_no_match(out_paf, "Chi-square-based indices", fixed = TRUE)
-  expect_match(out_paf, paste0("CAF, RMSR, and SRMR averaged over ",
-                               sum(!is.na(paf$implementations_grid$srmr)), " of "),
+  # A solution without a chi-square (e.g., a model-implied matrix that is not positive
+  # definite) is reported.
+  res$implementations_grid$chisq[1] <- NA
+  out <- paste(cli::ansi_strip(format(res)), collapse = " ")
+  expect_match(out, "The chi-square-based indices are available for 1 of the 2 averaged solutions.",
                fixed = TRUE)
 })
 
@@ -721,12 +689,16 @@ test_that("the Model Fit block names the aggregation it reports", {
                start_method = "psych", show_progress = FALSE)
 
   mn <- paste(cli::ansi_strip(format(do.call(efa_average, args))), collapse = " ")
-  expect_match(mn, "the mean of the per-solution fit indices", fixed = TRUE)
+  expect_match(mn, "the mean of the fit indices of the solutions", fixed = TRUE)
+  expect_match(mn, "Averaging method: mean.", fixed = TRUE)
 
   md <- paste(cli::ansi_strip(format(do.call(efa_average, c(args, averaging = "median")))),
               collapse = " ")
-  expect_match(md, "the median of the per-solution fit indices", fixed = TRUE)
-  expect_no_match(md, "the average of the per-solution fit indices", fixed = TRUE)
+  expect_match(md, "the median of the fit indices of the solutions", fixed = TRUE)
+
+  tm <- paste(cli::ansi_strip(format(do.call(efa_average, c(args, trim = 0.2)))),
+              collapse = " ")
+  expect_match(tm, "Averaging method: mean (trim = 0.2).", fixed = TRUE)
 })
 
 test_that("a trim that the median cannot use is flagged", {
@@ -750,7 +722,7 @@ test_that("a trim that the median cannot use is flagged", {
   )
 })
 
-test_that("an all-failed averaging grid returns an empty (NA) result", {
+test_that("an averaging grid without converged solutions returns an empty (NA) result", {
   skip_if_not_slow()
   # When every solution fails (here all runs hit max_iter and do not converge),
   # the averaged result is NA rather than an error or an average over an empty set.
@@ -785,14 +757,14 @@ test_that("print output is stable", {
   local_reproducible_output()
 
   # default view (oblique -> Phi section, average + range)
-  expect_snapshot(print(efa_def, plot = FALSE), transform = scrub_num_pct)
+  expect_snapshot(print(efa_def, plot = FALSE), transform = scrub_num_counts)
 
   # all statistics, no Phi (orthogonal-free rotation = "none")
   expect_snapshot(print(efa_all_none, stat = c("average", "sd", "min", "max"),
-                        plot = FALSE), transform = scrub_num_pct)
+                        plot = FALSE), transform = scrub_num_counts)
 
   # median averaging (Md / Median labels)
-  expect_snapshot(print(efa_all_md, plot = FALSE), transform = scrub_num_pct)
+  expect_snapshot(print(efa_all_md, plot = FALSE), transform = scrub_num_counts)
 })
 
 test_that("format.efa_average is the source of truth", {
@@ -832,6 +804,126 @@ test_that("the average-loading plot is visually stable", {
   vdiffr::expect_doppelganger("efa_average loading plot", plot(avg))
 })
 
+test_that("a solution whose rotation did not converge is excluded", {
+  # The rotation warning of each fit is muffled in the grid, so it is recorded instead.
+  real_fit_row <- .avg_fit_row
+  testthat::local_mocked_bindings(
+    .avg_fit_row = function(row, ...) {
+      if (row$estimator == "ML") {
+        cli::cli_warn("Not converged.", class = "efa_rotation_no_convergence")
+      }
+      real_fit_row(row, ...)
+    }
+  )
+  expect_warning(
+    res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
+                start_method = "psych", show_progress = FALSE),
+    class = "efa_avg_excluded_solutions")
+  grid <- res$implementations_grid
+  expect_identical(grid$rot_converged, c(TRUE, FALSE))
+  expect_identical(grid$admissible, c(TRUE, FALSE))
+  expect_true(is.na(grid$chisq[2]))
+  # Only the PAF solution is averaged.
+  expect_equal(unclass(res$loadings$average),
+               unclass(res$efa_list[[1]]$rot_loadings), ignore_attr = TRUE)
+})
+
+test_that("the shorthand rotations exclude the bifactor rotations, and a mix warns", {
+  grid <- .build_avg_grid("ML", "EFAtools", "oblique", NA, NA, NA, NA, NA, "psych",
+                          4, TRUE, "norm", 1e-5, "kaiser", 18)
+  expect_false("bifactorQ" %in% grid$rotation)
+  grid <- .build_avg_grid("ML", "EFAtools", "orthogonal", NA, NA, NA, NA, NA, "psych",
+                          4, TRUE, "norm", 1e-5, "kaiser", 18)
+  expect_false("bifactorT" %in% grid$rotation)
+
+  expect_warning(
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+                rotation = c("oblimin", "bifactorQ"), type = "EFAtools",
+                show_progress = FALSE, seed = 1),
+    class = "efa_avg_bifactor_mixed")
+  # No warning when the call aborts for mixed rotation kinds, or when one factor is not rotated.
+  expect_no_warning(
+    expect_error(
+      efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+                  rotation = c("promax", "bifactorT"), show_progress = FALSE),
+      class = "efa_rotation_mismatch"),
+    class = "efa_avg_bifactor_mixed")
+  expect_no_warning(suppressMessages(
+    efa_average(test_models$baseline$cormat, n_factors = 1, N = 500,
+                estimator = c("PAF", "ML"), type = "EFAtools", start_method = "psych",
+                rotation = c("oblimin", "bifactorQ"), show_progress = FALSE)),
+    class = "efa_avg_bifactor_mixed")
+})
+
+test_that("argument errors are not hidden in the grid", {
+  # An invalid k_simplimax or k_promax is rejected before the fits.
+  expect_error(
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+                rotation = "simplimax", type = "EFAtools", k_simplimax = 0.5,
+                show_progress = FALSE),
+    class = "efa_invalid_argument")
+  expect_error(
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+                rotation = "promax", k_promax = c(4, 0), show_progress = FALSE),
+    class = "efa_invalid_argument")
+
+  # If every fit gives an error, efa_average() stops and shows the error. Braces in the
+  # message would make cli fail with another condition class.
+  testthat::local_mocked_bindings(
+    .avg_fit_row = function(...) stop("Bad {setting}.\nSecond line.")
+  )
+  expect_error(
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                estimator = c("ML", "ULS"), type = "EFAtools", start_method = "psych",
+                show_progress = FALSE),
+    class = "efa_avg_all_failed")
+})
+
+test_that("a fit that gave an error has no rotation convergence flag", {
+  real_fit_row <- .avg_fit_row
+  testthat::local_mocked_bindings(
+    .avg_fit_row = function(row, ...) {
+      if (row$estimator == "ML") stop("Failed.")
+      real_fit_row(row, ...)
+    }
+  )
+  # The warning carries the message; braces in it must not break cli.
+  testthat::local_mocked_bindings(
+    .avg_fit_row = function(row, ...) {
+      if (row$estimator == "ML") stop("Failed {x}.")
+      real_fit_row(row, ...)
+    }
+  )
+  expect_warning(
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
+                start_method = "psych", show_progress = FALSE),
+    class = "efa_avg_excluded_solutions")
+  testthat::local_mocked_bindings(
+    .avg_fit_row = function(row, ...) {
+      if (row$estimator == "ML") stop("Failed.")
+      real_fit_row(row, ...)
+    }
+  )
+  expect_warning(
+    res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                       estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
+                       start_method = "psych", show_progress = FALSE),
+    class = "efa_avg_excluded_solutions")
+  grid <- res$implementations_grid
+  expect_identical(grid$errors, c(FALSE, TRUE))
+  expect_identical(grid$rot_converged, c(TRUE, NA))
+  expect_identical(grid$error_m[2], "Failed.")
+})
+
+test_that("one factor with the default rotation gives no message", {
+  expect_no_message(
+    efa_average(test_models$baseline$cormat, n_factors = 1, N = 500,
+                estimator = c("PAF", "ML"), type = "EFAtools", start_method = "psych",
+                show_progress = FALSE))
+})
+
 test_that("a vector-valued precision is recycled across the grid", {
   skip_if_not_slow()
   # A vector precision is expanded into the grid; each EFA must receive its own
@@ -860,61 +952,44 @@ test_that("problematic solutions are summarised in a single warning", {
   )
 })
 
-# The rates summary reads only the implementations_grid, so the denominator states below can
-# be exercised without fitting anything.
+# The rates summary reads only the implementations_grid, so it can be tested without fits.
 rates_text <- function(grid) {
   paste(cli::ansi_strip(cli::cli_format_method(.efa_emit_average_rates(grid))),
         collapse = " ")
 }
 
-test_that("each rate names the denominator it is computed over", {
+test_that("the summary counts the averaged EFAs and gives one reason for each exclusion", {
   local_reproducible_output()
-  # Convergence is assessed for every solution that did not error, but Heywood cases and
-  # admissibility only for those that then converged. Here: 2 errored, 2 did not converge,
-  # and 6 converged (3 Heywood, 1 proper but not salient, 2 admissible). The Heywood and
-  # admissibility denominators are therefore 6, not the 8 that did not error - over 8 the
-  # Heywood rate would read 38% rather than 50%.
+  # 2 errors, 2 estimations that did not converge, 3 Heywood cases (one of them also with a
+  # rotation that did not converge), 1 rotation that did not converge, and 2 averaged EFAs,
+  # one of them admissible.
   grid <- data.frame(
-    errors     = c(rep(TRUE, 2), rep(FALSE, 8)),
-    converged  = c(rep(NA, 2), rep(1, 2), rep(0, 6)),
-    heywood    = c(rep(NA, 4), rep(TRUE, 3), rep(FALSE, 3)),
-    admissible = c(rep(NA, 4), rep(FALSE, 4), rep(TRUE, 2))
+    errors        = c(rep(TRUE, 2), rep(FALSE, 8)),
+    converged     = c(rep(NA, 2), rep(1, 2), rep(0, 6)),
+    rot_converged = c(rep(NA, 4), FALSE, TRUE, TRUE, FALSE, TRUE, TRUE),
+    heywood       = c(rep(NA, 4), rep(TRUE, 3), rep(FALSE, 3)),
+    admissible    = c(rep(NA, 4), rep(FALSE, 5), TRUE)
   )
 
   out <- rates_text(grid)
-  expect_match(out, "The error rate is at 20%.", fixed = TRUE)
-  expect_match(out, "Of the solutions that did not result in an error, 75% converged.",
-               fixed = TRUE)
-  expect_match(out,
-               "Of the solutions that converged, 50% contained Heywood cases and 33% were admissible.",
-               fixed = TRUE)
-})
-
-test_that("Heywood cases and admissibility are not reported when no solution converged", {
-  local_reproducible_output()
-  # Nothing reached the stage at which either is assessed, so both rates are undefined
-  # rather than 0%.
-  grid <- data.frame(errors = FALSE, converged = c(1, 1), heywood = NA, admissible = NA)
-
-  out <- rates_text(grid)
-  expect_no_match(out, "NaN", fixed = TRUE)
-  expect_match(out, "Of the solutions that did not result in an error, 0% converged.",
-               fixed = TRUE)
-  expect_match(out,
-               "No solution converged, so Heywood cases and admissibility could not be assessed.",
+  expect_match(out, "Averaged EFAs: 2 of 10.", fixed = TRUE)
+  expect_match(out, "Admissible (at least two salient loadings on each factor): 1.", fixed = TRUE)
+  expect_match(out, paste("Excluded: 2 errors, 2 estimations that did not converge,",
+                          "3 Heywood cases, and 1 rotation that did not converge."),
                fixed = TRUE)
 })
 
-test_that("only the error rate is reported when every EFA errored", {
+test_that("the summary covers grids without exclusions and without averaged EFAs", {
   local_reproducible_output()
-  # No model was fitted at all, so convergence is undefined too.
-  grid <- data.frame(errors = TRUE, converged = c(NA, NA), heywood = NA, admissible = NA)
+  ok <- data.frame(errors = FALSE, converged = c(0, 0), heywood = FALSE,
+                   admissible = c(TRUE, FALSE))
+  expect_match(rates_text(ok), "All 2 EFAs were averaged.", fixed = TRUE)
 
-  out <- rates_text(grid)
+  # A grid saved without `rot_converged` still works.
+  none <- data.frame(errors = FALSE, converged = c(1, 1), heywood = NA, admissible = NA)
+  out <- rates_text(none)
   expect_no_match(out, "NaN", fixed = TRUE)
-  expect_match(out, "The error rate is at 100%.", fixed = TRUE)
-  expect_match(out,
-               "No solution could be fitted, so convergence, Heywood cases, and admissibility could not be assessed.",
+  expect_match(out, "None of the 2 EFAs were averaged. Excluded: 2 estimations that did not converge.",
                fixed = TRUE)
 })
 
@@ -943,9 +1018,9 @@ test_that("admissibility is reported as an outcome, not a varied setting", {
   # Force mixed admissibility so the column would surface in the varied-settings
   # list if it were (incorrectly) treated as a setting.
   obj$implementations_grid$admissible[1] <- !obj$implementations_grid$admissible[1]
-  out <- paste(cli::ansi_strip(utils::capture.output(print(obj, plot = FALSE))),
-               collapse = " ")
-  # "admissible" appears only in the convergence summary, never in the settings list.
+  out <- tolower(paste(cli::ansi_strip(utils::capture.output(print(obj, plot = FALSE))),
+                       collapse = " "))
+  # "admissible" appears only in the summary, never in the settings list.
   expect_equal(unname(lengths(gregexpr("admissible", out, fixed = TRUE))), 1L)
 })
 
@@ -967,7 +1042,7 @@ test_that("settings varied equally across the grid are still listed", {
     )), class = "efa_average")
 
   out <- paste(cli::ansi_strip(format(obj)), collapse = " ")
-  expect_match(out, "settings: estimator and rotation")
+  expect_match(out, "Varied settings: estimator and rotation.", fixed = TRUE)
 })
 
 test_that("averaged fit indices match the per-model grid means", {

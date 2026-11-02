@@ -1,10 +1,59 @@
-# Helpers for averaging many EFA solutions: build the per-rotation parameter grid, extract
-# and align factors across runs by congruence, and aggregate loadings, communalities,
-# variances, and fit indices.
+# Helpers for averaging many EFA solutions: build the grid of settings, fit one grid row,
+# extract and align the factors across the fits by congruence, and aggregate loadings,
+# communalities, variances, and fit indices.
+
+# Fit one row of the averaging grid with efa_fit(). Settings that the grid leaves NA (not used by
+# that estimator or rotation) fall back to the efa_fit() defaults. All fits use the eigenvalue
+# order, because the averaging realigns the factors anyway, and a large iteration budget, so
+# that a criterion-based rotation can reach `precision`.
+.avg_fit_row <- function(row, R, n_factors, N) {
+  na_or <- function(x, default) if (is.na(x)) default else x
+  efa_fit(R, n_factors, N = N, estimator = row$estimator, rotation = row$rotation,
+          estimate_control = estimate_control(
+            type = "none", init_comm = row$init_comm, criterion = row$criterion,
+            criterion_type = row$criterion_type, max_iter = row$max_iter,
+            abs_eigen = row$abs_eigen, start_method = na_or(row$start_method, "psych")),
+          rotate_control = rotate_control(
+            type = "none", normalize = na_or(row$normalize, TRUE),
+            precision = na_or(row$precision, 1e-5), order_type = "eigen",
+            varimax_type = row$varimax_type, p_type = row$P_type,
+            k = if (row$rotation == "promax") row$k_promax else row$k_simplimax,
+            maxit = 5e4))
+}
+
+# Fit row `i` of the averaging grid for future_lapply(). The warnings of the fit are muffled
+# (efa_average() summarises the exclusions once). A rotation that did not converge is
+# recorded, so that its solution is excluded; `rot_converged` is NA without a rotation or
+# when the fit gave an error. A namespace function, so that the workers do not get the
+# environment of efa_average(), which can hold large raw data.
+.avg_run_row <- function(i, grid, R, n_factors, N, tick) {
+  rot_converged <- if (grid$rotation[i] == "none") NA else TRUE
+  fit <- try(withCallingHandlers(
+    .avg_fit_row(grid[i, ], R, n_factors, N),
+    warning = function(w) {
+      if (inherits(w, "efa_rotation_no_convergence")) rot_converged <<- FALSE
+      invokeRestart("muffleWarning")
+    }), silent = TRUE)
+  if (inherits(fit, "try-error")) rot_converged <- NA
+  tick()
+  list(fit = fit, rot_converged = rot_converged)
+}
+
+# The message of a fit that gave an error, without ANSI styles.
+.avg_error_text <- function(e) cli::ansi_strip(conditionMessage(attr(e, "condition")))
+
+# TRUE for the grid rows that are excluded from the averaging: an error, an estimation or a
+# rotation that did not converge, or a Heywood case. Grids without `rot_converged` come from
+# objects saved before that column existed.
+.avg_excluded <- function(grid) {
+  rot_failed <- if (is.null(grid$rot_converged)) FALSE else grid$rot_converged %in% FALSE
+  (grid$errors | grid$converged != 0 | grid$heywood | rot_failed) %in% TRUE
+}
 
 ### extract data from efa_list
-.extract_data <- function(efa_list, R, n_factors, n_efa, rotation, salience_threshold) {
-
+# `rot_converged` is FALSE for the fits whose rotation did not converge (NA without rotation).
+.extract_data <- function(efa_list, R, n_factors, n_efa, rotation, salience_threshold,
+                          rot_converged = rep(NA, n_efa)) {
 
   L <- array(NA_real_, c(ncol(R), n_factors, n_efa))
   L_corres <- array(NA, c(ncol(R), n_factors, n_efa))
@@ -14,8 +63,6 @@
   } else {
     vars_accounted <- array(NA_real_, c(2, n_factors, n_efa))
   }
-
-
 
   if (any(rotation %in% c(.oblq_rotations, "oblique"))) {
     extract_phi <- TRUE
@@ -57,19 +104,16 @@
       if (inherits(efa_temp, "try-error")) {
 
         errors[row_i] <- TRUE
-        error_m[row_i] <- efa_temp[[1]]
+        error_m[row_i] <- .avg_error_text(efa_temp)
 
       } else {
         converged[row_i] <- efa_temp$convergence
 
         if (efa_temp$convergence == 0) {
-          # Use the fit's Heywood flag so improper solutions are excluded
-          # consistently across estimators (a communality >= 1, or an ML/ULS
-          # uniqueness pinned at the estimation boundary).
           has_heywood <- length(efa_temp$heywood) > 0
           heywood[row_i] <- has_heywood
 
-          if (!has_heywood) {
+          if (!has_heywood && !isFALSE(rot_converged[row_i])) {
 
             aic[row_i] <- efa_temp$fit_indices$AIC
             bic[row_i] <- efa_temp$fit_indices$BIC
@@ -94,11 +138,7 @@
             temp_corres <- abs(efa_temp[[load_ind]]) >= salience_threshold
             L_corres[,, row_i] <-temp_corres
 
-            # Admissible: no error, converged, no Heywood case, and at least two salient
-            # loadings on every factor. The first three hold on this branch, so only the
-            # salience count is left to check. The check lives here, where temp_corres was
-            # just assigned, rather than relying on `||` short-circuiting to keep it from
-            # reading the previous solution's correspondences.
+            # The solution is not excluded, so only the salience count is left to check.
             admissible[row_i] <- all(colSums(temp_corres) >= 2)
 
           } else {
@@ -115,8 +155,28 @@
       }
     }
 
-  # remove data from nonconverged EFAs
-  excl <- which(converged != 0 | errors | heywood)
+  for_grid <- data.frame(
+    errors = errors,
+    error_m = error_m,
+    converged = converged,
+    rot_converged = rot_converged,
+    heywood = heywood,
+    admissible = admissible,
+    chisq = chisq,
+    p_chi = p_chi,
+    caf = caf,
+    cfi = cfi,
+    rmsea = rmsea,
+    aic = aic,
+    bic = bic,
+    srmr = srmr,
+    tli = tli,
+    ecvi = ecvi,
+    rmsr = rmsr
+  )
+
+  # remove the data of the excluded solutions
+  excl <- which(.avg_excluded(for_grid))
   if (length(excl) > 0) {
     L <- L[,, -excl, drop = FALSE]
     L_corres <- L_corres[,, -excl, drop = FALSE]
@@ -133,24 +193,7 @@
     extract_phi = extract_phi,
     h2 = h2,
     vars_accounted = vars_accounted,
-    for_grid = data.frame(
-      errors = errors,
-      error_m = error_m,
-      converged = converged,
-      heywood = heywood,
-      admissible = admissible,
-      chisq = chisq,
-      p_chi = p_chi,
-      caf = caf,
-      cfi = cfi,
-      rmsea = rmsea,
-      aic = aic,
-      bic= bic,
-      srmr = srmr,
-      tli = tli,
-      ecvi = ecvi,
-      rmsr = rmsr
-    )
+    for_grid = for_grid
   )
 
   return(out)
@@ -456,99 +499,22 @@
 
 }
 
+# Grid of one estimator and type for the requested rotations. "oblique" and "orthogonal" select
+# all rotations of that kind except the bifactor rotation, whose general factor gives a
+# different factor structure. The list names prefix the row names of the grid.
 .type_grid <- function(estimator, init_comm, criterion, criterion_type,
                        abs_eigen, max_iter, start_method, rotation, k_promax, normalize,
                        P_type, precision, varimax_type, k_simplimax) {
 
-  t_grid_list <- list()
-  if ("none" %in% rotation) {
-    if (length(rotation) == 1) {
-
-      t_grid_list[["nn"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                         criterion = criterion, criterion_type = criterion_type,
-                                         abs_eigen = abs_eigen, max_iter = max_iter,
-                                         start_method = start_method,
-                                         rotation = "none",
-                                         k_promax = NA, normalize = NA, P_type = NA,
-                                         precision = NA, varimax_type = NA,
-                                         k_simplimax = NA, stringsAsFactors = FALSE)
-
-    } else {
-
-      cli::cli_abort(
-        c("{.code rotation = \"none\"} was used but {.arg rotation} has length > 1.",
-          "i" = "Can only average EFAs with rotations of the same type: {.val none}, {.val orthogonal}, or {.val oblique}."),
-        class = "efa_rotation_length"
-      )
-
-    }
-  } else if ("oblique" %in% rotation) {
-    if (length(rotation) == 1) {
-
-      t_grid_list[["blq"]] <- .oblq_grid(estimator = estimator, init_comm = init_comm,
-                                         criterion = criterion, criterion_type = criterion_type,
-                                         abs_eigen = abs_eigen, max_iter = max_iter,
-                                         start_method = start_method,
-                                         rotation = .oblq_rotations,
-                                         k_promax = k_promax, normalize = normalize,
-                                         P_type = P_type, precision = precision,
-                                         varimax_type = varimax_type, k_simplimax = k_simplimax)
-
-    } else {
-
-      cli::cli_abort(
-        c("{.code rotation = \"oblique\"} was used but {.arg rotation} has length > 1.",
-          "i" = "Can only average EFAs with rotations of the same type: {.val none}, {.val orthogonal}, or {.val oblique}."),
-        class = "efa_rotation_length"
-      )
-
-    }
-
-  } else if ("orthogonal" %in% rotation) {
-
-    if (length(rotation) == 1) {
-
-      t_grid_list[["rth"]] <- .orth_grid(estimator = estimator, init_comm = init_comm,
-                                         criterion = criterion, criterion_type = criterion_type,
-                                         abs_eigen = abs_eigen, max_iter = max_iter,
-                                         start_method = start_method,
-                                         rotation = .orth_rotations,
-                                         normalize = normalize, precision = precision,
-                                         varimax_type = varimax_type)
-
-    } else {
-
-      cli::cli_abort(
-        c("{.code rotation = \"orthogonal\"} was used but {.arg rotation} has length > 1.",
-          "i" = "Can only average EFAs with rotations of the same type: {.val none}, {.val orthogonal}, or {.val oblique}."),
-        class = "efa_rotation_length"
-      )
-
-    }
-
-  } else if (all(rotation %in% .oblq_rotations)) {
-
-    t_grid_list[["blq2"]] <- .oblq_grid(estimator = estimator, init_comm = init_comm,
-                                        criterion = criterion, criterion_type = criterion_type,
-                                        abs_eigen = abs_eigen, max_iter = max_iter,
-                                        start_method = start_method,
-                                        rotation = rotation,
-                                        k_promax = k_promax, normalize = normalize,
-                                        P_type = P_type, precision = precision,
-                                        varimax_type = varimax_type, k_simplimax = k_simplimax)
-
-  } else if (all(rotation %in% .orth_rotations)) {
-
-    t_grid_list[["rth2"]] <- .orth_grid(estimator = estimator, init_comm = init_comm,
-                                        criterion = criterion, criterion_type = criterion_type,
-                                        abs_eigen = abs_eigen, max_iter = max_iter,
-                                        start_method = start_method,
-                                        rotation = rotation,
-                                        normalize = normalize, precision = precision,
-                                        varimax_type = varimax_type)
-
-  } else if (any(rotation %in% .oblq_rotations) &&
-             any(rotation %in% .orth_rotations)) {
+  shorthand <- intersect(c("none", "oblique", "orthogonal"), rotation)
+  if (length(shorthand) > 0 && length(rotation) > 1) {
+    cli::cli_abort(
+      c("{.code rotation = \"{shorthand[1]}\"} cannot be combined with other rotations.",
+        "i" = "Can only average EFAs with rotations of the same type: {.val none}, {.val orthogonal}, or {.val oblique}."),
+      class = "efa_rotation_length"
+    )
+  }
+  if (any(rotation %in% .oblq_rotations) && any(rotation %in% .orth_rotations)) {
     cli::cli_abort(
       c("{.arg rotation} mixes oblique and orthogonal rotations, but only rotations of the same kind can be averaged.",
         "*" = "Oblique rotations: {.val {(.oblq_rotations)}}.",
@@ -557,39 +523,60 @@
     )
   }
 
-  return(do.call(rbind, t_grid_list))
+  oblq <- function(rot) {
+    .oblq_grid(estimator = estimator, init_comm = init_comm, criterion = criterion,
+               criterion_type = criterion_type, abs_eigen = abs_eigen,
+               max_iter = max_iter, start_method = start_method, rotation = rot,
+               k_promax = k_promax, normalize = normalize, P_type = P_type,
+               precision = precision, varimax_type = varimax_type,
+               k_simplimax = k_simplimax)
+  }
+  orth <- function(rot) {
+    .orth_grid(estimator = estimator, init_comm = init_comm, criterion = criterion,
+               criterion_type = criterion_type, abs_eigen = abs_eigen,
+               max_iter = max_iter, start_method = start_method, rotation = rot,
+               normalize = normalize, precision = precision, varimax_type = varimax_type)
+  }
+
+  t_grid_list <- list()
+  if ("none" %in% rotation) {
+    t_grid_list[["nn"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
+                                       criterion = criterion, criterion_type = criterion_type,
+                                       abs_eigen = abs_eigen, max_iter = max_iter,
+                                       start_method = start_method,
+                                       rotation = "none",
+                                       k_promax = NA, normalize = NA, P_type = NA,
+                                       precision = NA, varimax_type = NA,
+                                       k_simplimax = NA, stringsAsFactors = FALSE)
+  } else if ("oblique" %in% rotation) {
+    t_grid_list[["blq"]] <- oblq(setdiff(.oblq_rotations, "bifactorQ"))
+  } else if ("orthogonal" %in% rotation) {
+    t_grid_list[["rth"]] <- orth(setdiff(.orth_rotations, "bifactorT"))
+  } else if (all(rotation %in% .oblq_rotations)) {
+    t_grid_list[["blq2"]] <- oblq(rotation)
+  } else {
+    t_grid_list[["rth2"]] <- orth(rotation)
+  }
+
+  do.call(rbind, t_grid_list)
 }
 
 ### assemble the full implementation grid for efa_average()
-# Stack the per-(estimator, type) parameter grids into one grid of EFA() argument
-# combinations. The three named types (EFAtools/psych/SPSS) take their tuning
-# arguments from the shared `.efa_presets` table (the same source EFA() resolves),
-# so an averaged sub-analysis matches EFA(type = <that type>); type "none" forwards
-# the user-supplied arguments. Each estimator keeps only the arguments it uses
-# (PAF: starting communalities and convergence criterion; ML: starting values),
-# mirroring EFA() itself. Estimators are processed in the order PAF, ML, ULS and types
-# in the order EFAtools, psych, SPSS, none, so the row order and names of the
-# assembled grid are stable.
+# Stack the grids of each estimator and type into one grid of efa_fit() settings. The named
+# types take their settings from `.efa_presets` (through .resolve_settings(), as efa_fit()
+# does); type "none" takes the user arguments. Each estimator keeps only the settings it uses;
+# the others are NA, so that a model that two types share is fitted once. The fixed order of
+# estimators and types keeps the row order and names stable.
 .build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
                             criterion_type, abs_eigen, max_iter, start_method,
                             k_promax, normalize, P_type, precision, varimax_type,
                             k_simplimax) {
 
-  # Tags used to build the grid-list names (e.g. "ftls_pf", "nn_ml"), kept
-  # identical to the names the grid is assembled under so row names stay stable.
   estimator_tag <- c(PAF = "pf", ML = "ml", ULS = "ls")
   type_tag   <- c(EFAtools = "ftls", psych = "psch", SPSS = "spss", none = "nn")
 
-  # The communality/start arguments each estimator uses; the rest stay NA. The
-  # iteration cap (`max_iter`) is one of the PAF arguments, since only the
-  # principal-axis iterations consume it, so it is NA for ML and ULS just as the
-  # other PAF settings are. On a PAF row it comes from the `.efa_presets` PAF
-  # block for a named type (SPSS 25, psych 50, EFAtools 300) and from the user
-  # for type "none": the cap is part of what distinguishes the implementations,
-  # so two PAF rows differing only in it are genuinely different models. Leaving
-  # it NA elsewhere keeps an ML or ULS row that a named type and type "none"
-  # resolve to identically a single row, rather than the same fit repeated once
-  # per type.
+  # The estimation settings of each estimator. `max_iter` is a PAF setting: the iteration
+  # limit is part of what makes the PAF implementations different.
   estimator_args <- function(m, from_user, paf = NULL) {
     switch(m,
       PAF = if (from_user) {
@@ -622,17 +609,7 @@
         rest <- list(k_promax = k_promax, normalize = normalize, P_type = P_type,
                      precision = precision, varimax_type = varimax_type)
       } else {
-        # Resolve named-type tuning arguments through .resolve_settings() -- the
-        # same resolver EFA() uses -- with EFA()'s default user arguments
-        # (normalize on, everything else unset), so an averaged sub-analysis
-        # matches EFA(type = t) in its estimation and rotation tuning: PAF's
-        # convergence settings and iteration cap (max_iter) come from the PAF
-        # block, the promax/varimax settings from the PROMAX block. `precision`
-        # is not a preset, so it keeps EFA()'s default. The one deliberate
-        # exception is order_type, hard-coded "eigen" when the grid is run: the
-        # averaging re-aligns every solution to the first by congruence, so a
-        # per-fit factor order (SPSS's "ss_factors") would never survive into the
-        # averaged result anyway.
+        # `precision` is not a preset, so a named type keeps the efa_fit() default.
         paf <- .resolve_settings(
           type = t,
           user = list(init_comm = NA, criterion = NA, criterion_type = NA,

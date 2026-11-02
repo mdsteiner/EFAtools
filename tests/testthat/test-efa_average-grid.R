@@ -374,7 +374,7 @@ test_that(".type_grid works", {
                               "abs_eigen", "max_iter", "start_method", "rotation", "k_promax",
                               "normalize", "P_type", "precision", "varimax_type",
                               "k_simplimax"))
-  expect_equal(nrow(tg_ob), 112)
+  expect_equal(nrow(tg_ob), 104)
   expect_equal(sum(is.na(tg_ob$varimax_type)),
                nrow(tg_ob) - sum(tg_ob$rotation == "promax"))
   expect_equal(sum(is.na(tg_ob$k_promax)),
@@ -385,7 +385,7 @@ test_that(".type_grid works", {
                nrow(tg_ob) - sum(tg_ob$rotation == "simplimax"))
   expect_equal(sort(unique(tg_ob$rotation)),
                sort(c("promax", "oblimin", "quartimin", "simplimax",
-                 "bentlerQ", "geominQ", "bifactorQ")))
+                 "bentlerQ", "geominQ")))
 
   expect_s3_class(tg_ob2, "data.frame")
   expect_named(tg_ob2, c("estimator", "init_comm", "criterion", "criterion_type",
@@ -409,12 +409,12 @@ test_that(".type_grid works", {
                         "abs_eigen", "max_iter", "start_method", "rotation", "k_promax",
                         "normalize", "P_type", "precision", "varimax_type",
                         "k_simplimax"))
-  expect_equal(nrow(tg_orth), 56)
+  expect_equal(nrow(tg_orth), 48)
   expect_equal(sum(is.na(tg_orth$varimax_type)),
                nrow(tg_orth) - sum(tg_orth$rotation == "varimax"))
   expect_equal(sort(unique(tg_orth$rotation)),
                sort(c("varimax", "quartimax", "equamax",
-                      "bentlerT", "geominT", "bifactorT")))
+                      "bentlerT", "geominT")))
 
   expect_s3_class(tg_orth2, "data.frame")
   expect_named(tg_orth2, c("estimator", "init_comm", "criterion", "criterion_type",

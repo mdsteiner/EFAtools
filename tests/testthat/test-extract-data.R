@@ -40,7 +40,7 @@ test_that(".extract_data works", {
   expect_type(ext_a, "list")
   expect_named(ext_a, c("L", "L_corres", "phi", "extract_phi", "h2",
                         "vars_accounted", "for_grid"))
-  expect_named(ext_a$for_grid, c("errors", "error_m", "converged", "heywood",
+  expect_named(ext_a$for_grid, c("errors", "error_m", "converged", "rot_converged", "heywood",
                                  "admissible", "chisq", "p_chi", "caf", "cfi",
                                  "rmsea", "aic", "bic", "srmr", "tli", "ecvi",
                                  "rmsr"))
@@ -81,7 +81,7 @@ test_that(".extract_data works", {
   expect_type(ext_er, "list")
   expect_named(ext_er, c("L", "L_corres", "phi", "extract_phi", "h2",
                          "vars_accounted", "for_grid"))
-  expect_named(ext_er$for_grid, c("errors", "error_m", "converged", "heywood",
+  expect_named(ext_er$for_grid, c("errors", "error_m", "converged", "rot_converged", "heywood",
                                   "admissible", "chisq", "p_chi", "caf", "cfi",
                                   "rmsea", "aic", "bic", "srmr", "tli", "ecvi",
                                   "rmsr"))
@@ -122,7 +122,7 @@ test_that(".extract_data works", {
   expect_type(ext_rot, "list")
   expect_named(ext_rot, c("L", "L_corres", "phi", "extract_phi", "h2",
                           "vars_accounted", "for_grid"))
-  expect_named(ext_rot$for_grid, c("errors", "error_m", "converged", "heywood",
+  expect_named(ext_rot$for_grid, c("errors", "error_m", "converged", "rot_converged", "heywood",
                                    "admissible", "chisq", "p_chi", "caf", "cfi",
                                    "rmsea", "aic", "bic", "srmr", "tli", "ecvi",
                                    "rmsr"))
@@ -158,5 +158,15 @@ test_that(".extract_data works", {
   expect_equal(dim(ext_rot$vars_accounted), c(3, 3, 3))
 })
 
+
+test_that(".extract_data excludes a solution whose rotation did not converge", {
+  ext <- .extract_data(efa_list_rot, test_models$baseline$cormat, 3, 3, "promax", .3,
+                       rot_converged = c(TRUE, FALSE, TRUE))
+  expect_equal(dim(ext$L)[3], 2)
+  expect_equal(dim(ext$phi)[3], 2)
+  expect_equal(ext$for_grid$admissible, c(TRUE, FALSE, TRUE))
+  expect_equal(ext$for_grid$heywood, c(FALSE, FALSE, FALSE))
+  expect_true(is.na(ext$for_grid$chisq[2]))
+})
 
 rm(efa_list, ext_a, efa_list_er, ext_er, efa_list_rot, ext_rot)

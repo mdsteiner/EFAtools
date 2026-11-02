@@ -12,14 +12,12 @@
 \arguments{
 \item{x}{An object of class \code{efa_average} (output from \code{\link[=efa_average]{efa_average()}}).}
 
-\item{stat}{character. A vector with the statistics to print. Possible inputs
-are "average", "sd", "range", "min", and "max". Default is "average" and
-"range".}
+\item{stat}{character. The statistics to print: any combination of "average",
+"sd", "range", "min", and "max". Default is "average" and "range".}
 
-\item{plot}{logical. Whether a plot of the average and min- max loadings should
-be created. Default is FALSE. If more than 10 factors are extracted, no plot is
-created. Only used by \code{print()}; \code{\link[=plot.efa_average]{plot.efa_average()}} draws the same plot and
-returns it, so it is the route to take when the plot object itself is wanted.}
+\item{plot}{logical. If TRUE, \code{print()} also draws the plot of the average,
+minimum, and maximum loadings (for at most 10 factors). Default is FALSE. To get
+the plot object, use \code{\link[=plot.efa_average]{plot.efa_average()}}.}
 
 \item{...}{Not used; for consistency with the generic.}
 }
@@ -28,17 +26,12 @@ returns it, so it is the route to take when the plot object itself is wanted.}
 character vector with the report lines.
 }
 \description{
-\code{print()} shows a summarised output of the \code{\link[=efa_average]{efa_average()}} function: the
-averaging settings, the error/convergence/Heywood/admissibility rates, the
-indicator-to-factor correspondences, the averaged loadings (and, for oblique
-solutions, the factor intercorrelations), the variances accounted for, and the
-model fit. \code{format()} assembles the same report and returns it as a character
-vector; by default (\code{plot = FALSE}) \code{print()} is \code{cat(format(x), sep = "\\n")}.
-With \code{plot = TRUE} it additionally draws the loading plot, which is the one
-thing \code{format()} cannot return: the printed lines are the same, but the call
-has a side effect beyond them. The lines follow the active console theme, so
-they are plain when colours are disabled (for example when captured into a file
-or stripped with \code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
+\code{print()} shows a summary of an \code{\link[=efa_average]{efa_average()}} result: the averaging method, the
+varied settings, the number of averaged and excluded EFAs, the
+indicator-to-factor correspondences, the loadings (and, for oblique solutions,
+the factor intercorrelations), the variances accounted for, and the model fit.
+\code{format()} returns the same lines as a character vector. The lines follow the
+active console theme, so they are plain when colours are disabled.
 }
 \examples{
 \donttest{

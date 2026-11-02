@@ -1,25 +1,18 @@
 #' Print and format an efa_average object
 #'
-#' `print()` shows a summarised output of the [efa_average()] function: the
-#' averaging settings, the error/convergence/Heywood/admissibility rates, the
-#' indicator-to-factor correspondences, the averaged loadings (and, for oblique
-#' solutions, the factor intercorrelations), the variances accounted for, and the
-#' model fit. `format()` assembles the same report and returns it as a character
-#' vector; by default (`plot = FALSE`) `print()` is `cat(format(x), sep = "\n")`.
-#' With `plot = TRUE` it additionally draws the loading plot, which is the one
-#' thing `format()` cannot return: the printed lines are the same, but the call
-#' has a side effect beyond them. The lines follow the active console theme, so
-#' they are plain when colours are disabled (for example when captured into a file
-#' or stripped with [cli::ansi_strip()]).
+#' `print()` shows a summary of an [efa_average()] result: the averaging method, the
+#' varied settings, the number of averaged and excluded EFAs, the
+#' indicator-to-factor correspondences, the loadings (and, for oblique solutions,
+#' the factor intercorrelations), the variances accounted for, and the model fit.
+#' `format()` returns the same lines as a character vector. The lines follow the
+#' active console theme, so they are plain when colours are disabled.
 #'
 #' @param x An object of class `efa_average` (output from [efa_average()]).
-#' @param stat character. A vector with the statistics to print. Possible inputs
-#' are "average", "sd", "range", "min", and "max". Default is "average" and
-#' "range".
-#' @param plot logical. Whether a plot of the average and min- max loadings should
-#' be created. Default is FALSE. If more than 10 factors are extracted, no plot is
-#' created. Only used by `print()`; [plot.efa_average()] draws the same plot and
-#' returns it, so it is the route to take when the plot object itself is wanted.
+#' @param stat character. The statistics to print: any combination of "average",
+#' "sd", "range", "min", and "max". Default is "average" and "range".
+#' @param plot logical. If TRUE, `print()` also draws the plot of the average,
+#' minimum, and maximum loadings (for at most 10 factors). Default is FALSE. To get
+#' the plot object, use [plot.efa_average()].
 #' @param ...  Not used; for consistency with the generic.
 #'
 #' @returns `print()` returns its argument `x` invisibly. `format()` returns a
@@ -41,9 +34,8 @@ print.efa_average <- function(x, stat = c("average", "range"),
                               plot = FALSE, ...) {
   cat(format(x, stat = stat, ...), sep = "\n")
 
-  # Plotting is a genuine side-effect, so it stays in print() (format() is text-only). Skip it
-  # when no solution survived: the loadings are all NA and format() has already flagged this.
-  if (isTRUE(plot) && !.efa_average_no_solutions(x$implementations_grid)) {
+  # No plot when no solution was averaged: the loadings are all NA.
+  if (isTRUE(plot) && !all(.avg_excluded(x$implementations_grid))) {
 
     if (ncol(x$loadings$average) <= 10) {
 
@@ -72,69 +64,55 @@ format.efa_average <- function(x, stat = c("average", "range"), ...) {
   checkmate::assert_subset(stat, c("average", "sd", "range", "min", "max"),
                            empty.ok = FALSE)
 
-  # extract settings
   settings <- x$settings
   N <- settings$N
   grid <- x$implementations_grid
+  excluded <- .avg_excluded(grid)
   averaging <- settings$averaging
 
-  # settings that were varied: keep only the grid columns that correspond to EFA
-  # settings. The per-model outcome columns appended to the grid (errors,
-  # convergence, Heywood/admissibility flags, fit indices) are never part of the
-  # settings list, so this excludes them without a column to maintain.
-  varied_settings <- grid[, intersect(names(grid), names(settings)), drop = FALSE]
-  # vapply keeps one count per column: apply() would simplify to a matrix when every
-  # column has the same number of distinct values, and the count would then run over
-  # the cells instead of the columns.
-  n_unique <- vapply(varied_settings, function(z) length(unique(z[!is.na(z)])),
-                     integer(1))
-  varied_settings <- names(n_unique[n_unique > 1])
-  # The grid and settings keep the historical key `P_type`; the argument is `p_type`, so
-  # display it under that name.
-  varied_settings[varied_settings == "P_type"] <- "p_type"
+  # The settings that vary across the grid. The outcome columns of the grid are not in
+  # `settings`, so the intersection keeps only the setting columns.
+  varied <- grid[, intersect(names(grid), names(settings)), drop = FALSE]
+  n_unique <- vapply(varied, function(z) length(unique(z[!is.na(z)])), integer(1))
+  varied <- .knob_display_names(names(n_unique)[n_unique > 1])
 
-  # quantities embedded in the averaging sentence (the rates are built by
-  # .efa_emit_average_rates() from the grid alone)
-  no_efas <- nrow(grid)
-  averaging_method <- if (averaging == "median") {
+  method <- if (averaging == "median") {
     "median"
-  } else {
+  } else if (isTRUE(settings$trim > 0)) {
     paste0("mean (trim = ", settings$trim, ")")
+  } else {
+    "mean"
   }
 
   cli::cli_format_method({
 
-    # Prose sentences wrap to the console width; the varied settings collapse into a
-    # comma-and-"and" list automatically (each value emphasised individually).
     cli::cli_text("")
-    cli::cli_text("Averaging performed with averaging method {.strong {averaging_method}} across {.strong {no_efas}} EFAs, varying the following settings: {.strong {varied_settings}}.")
+    cli::cli_text("Averaging method: {.strong {method}}. Varied settings: {.strong {varied}}.")
+    .efa_emit_average_rates(grid, excluded)
 
-    cli::cli_text("")
-    .efa_emit_average_rates(grid)
-
-    # If no solutions were achieved across which averaging could be performed, flag it and stop
-    # after the summary (there are no loadings or fit indices to show). Otherwise show the full
-    # report.
-    if (.efa_average_no_solutions(grid)) {
+    if (all(excluded)) {
 
       cli::cli_text("")
-      cli::cli_alert_warning("No solutions were achieved across which averaging was possible. Best try again with a different number of factors.",
-                             wrap = TRUE)
+      cli::cli_alert_warning("No solution is left to average.")
 
     } else {
 
       fit <- x$fit_indices
       rownames(fit) <- fit$index
 
-      # Indicator-to-factor correspondences
       .efa_section_rule("Indicator-to-Factor Correspondences")
-      salience_threshold <- settings$salience_threshold
+      threshold <- settings$salience_threshold
+      corres <- x$ind_fac_corres
       cli::cli_text("")
-      cli::cli_text("For each cell, the proportion of solutions including the respective indicator-to-factor correspondence. A salience threshold of {.strong {salience_threshold}} was used to determine indicator-to-factor correspondences.")
-      cli::cli_text("")
-      .efa_emit_lines(format(
-        structure(x$ind_fac_corres, class = c("efa_loadings", "LOADINGS")),
-        cutoff = 1e-4, digits = 2))
+      if (all(corres == 0 | corres == 1)) {
+        cli::cli_text("All averaged solutions have the same salient loadings (absolute value of at least {.strong {threshold}}).")
+      } else {
+        cli::cli_text("The proportion of solutions in which each loading is salient (absolute value of at least {.strong {threshold}}).")
+        cli::cli_text("")
+        .efa_emit_lines(format(
+          structure(corres, class = c("efa_loadings", "LOADINGS")),
+          cutoff = 1e-4, digits = 2))
+      }
 
       # Loadings
       .efa_section_rule("Loadings")
@@ -159,24 +137,16 @@ format.efa_average <- function(x, stat = c("average", "range"), ...) {
 
       .efa_section_rule("Model Fit")
       cli::cli_text("")
-      # `averaging` is exactly "mean" or "median", so it names the aggregation the block
-      # actually reports (the header below abbreviates the same choice as M or Md).
-      cli::cli_text("The fit indices are the {averaging} of the per-solution fit indices, not the fit of the averaged loadings printed above, which are a cell-wise summary rather than a fitted solution.")
+      cli::cli_text("Each value is the {averaging} of the fit indices of the solutions, not the fit of the averaged loadings.")
 
-      # Effective n per index class. .extract_data() records a solution's fit indices only
-      # once it converged without a Heywood case, and a solution can carry the residual-based
-      # indices without the chi-square-based ones, so the two classes can be averaged over
-      # different numbers of solutions. Each class is counted on the column that defines it
-      # (`chisq` for the chi-square-based indices, `srmr` for the residual-based ones; CAF can
-      # be NA alone), which is the non-missing count the averaging itself used.
-      n_resid <- sum(!is.na(grid$srmr))
+      # A solution can have the residual-based indices without a chi-square (e.g., when its
+      # model-implied correlation matrix is not positive definite).
       chisq_based <- !is.na(N)
-      cli::cli_text("")
-      if (chisq_based) {
-        n_chisq <- sum(!is.na(grid$chisq))
-        cli::cli_text("Chi-square-based indices averaged over {n_chisq} of {no_efas} solution{?s}.")
+      n_avg <- sum(!excluded)
+      n_chisq <- sum(!is.na(grid$chisq))
+      if (chisq_based && n_chisq < n_avg) {
+        cli::cli_text("The chi-square-based indices are available for {n_chisq} of the {n_avg} averaged solutions.")
       }
-      cli::cli_text("CAF, RMSR, and SRMR averaged over {n_resid} of {no_efas} solution{?s}.")
       cli::cli_text("")
       cli::cli_verbatim(paste0("       ", if (averaging == "mean") "M" else "Md",
                                " (SD) [Min; Max]"))
@@ -214,65 +184,43 @@ format.efa_average <- function(x, stat = c("average", "range"), ...) {
   })
 }
 
-# TRUE when no fitted solution survived to be averaged (every run errored, did not converge,
-# or was a Heywood case), so there are no loadings or fit indices to report. Consumed by both
-# format() (to flag it and stop after the summary) and print() (to suppress plotting).
-.efa_average_no_solutions <- function(grid) {
-  all((grid$converged != 0 | grid$errors | grid$heywood) %in% TRUE)
-}
+# Emit the number of averaged and admissible EFAs and the reasons for the exclusions. Each
+# excluded EFA has one reason, in the order error, estimation, Heywood case, rotation, so that
+# the counts add up.
+.efa_emit_average_rates <- function(grid, excluded = .avg_excluded(grid)) {
 
-# Emit the error/convergence/Heywood/admissibility summary for an implementations grid.
-#
-# Each conditional rate has its own denominator, because .extract_data() records an outcome
-# only once the preceding stage succeeded: `converged` is set for every solution that did not
-# error, while `heywood` and `admissible` are set only for those that then converged (the
-# unassessed entries stay NA and drop out of the rate). Name the denominator each rate is
-# conditioned on, and drop a clause when its denominator is empty: mean(<all NA>, na.rm =
-# TRUE) is NaN, and a rate over no solutions is undefined rather than 0%. Each rate is
-# therefore computed on the branch that reports it, which leaves an empty denominator no
-# variable to sit in.
-.efa_emit_average_rates <- function(grid) {
+  n <- length(excluded)
+  n_avg <- sum(!excluded)
+  n_adm <- sum(grid$admissible[!excluded] %in% TRUE)
 
-  pct <- function(x) paste0(round(mean(x, na.rm = TRUE) * 100), "%")
+  err <- grid$errors %in% TRUE
+  est <- !err & !(grid$converged %in% 0)
+  hey <- !err & !est & grid$heywood %in% TRUE
+  rot <- excluded & !err & !est & !hey
 
-  error_pct <- pct(grid$errors)
-  clauses <- "The error rate is at {.strong {error_pct}}."
+  count <- function(k, one, many) if (k > 0) paste(k, if (k == 1) one else many)
+  reasons <- c(
+    count(sum(err), "error", "errors"),
+    count(sum(est), "estimation that did not converge", "estimations that did not converge"),
+    count(sum(hey), "Heywood case", "Heywood cases"),
+    count(sum(rot), "rotation that did not converge", "rotations that did not converge"))
 
-  # `%in% TRUE` keeps an NA flag from propagating into the condition, as in
-  # .efa_average_no_solutions() above.
-  if (all(grid$errors %in% TRUE)) {
-
-    clauses <- c(clauses, "No solution could be fitted, so convergence, Heywood cases, and admissibility could not be assessed.")
-
+  admissible <- "Admissible (at least two salient loadings on each factor): {.strong {n_adm}}."
+  cli::cli_text("")
+  if (n_avg == n) {
+    cli::cli_text(paste("All {.strong {n}} EFAs were averaged.", admissible))
+  } else if (n_avg > 0) {
+    cli::cli_text(paste("Averaged EFAs: {.strong {n_avg}} of {n}.", admissible,
+                        "Excluded: {reasons}."))
   } else {
-
-    converged_pct <- pct(grid$converged == 0)
-    clauses <- c(clauses, "Of the solutions that did not result in an error, {.strong {converged_pct}} converged.")
-
-    if (!any(grid$converged == 0, na.rm = TRUE)) {
-
-      clauses <- c(clauses, "No solution converged, so Heywood cases and admissibility could not be assessed.")
-
-    } else {
-
-      heywood_pct <- pct(grid$heywood)
-      admissible_pct <- pct(grid$admissible)
-      clauses <- c(clauses, "Of the solutions that converged, {.strong {heywood_pct}} contained Heywood cases and {.strong {admissible_pct}} were admissible.")
-
-    }
-
+    cli::cli_text("None of the {n} EFAs were averaged. Excluded: {reasons}.")
   }
-
-  # A single cli_text() so the clauses wrap as one paragraph rather than one block each.
-  cli::cli_text(paste(clauses, collapse = " "))
 
   invisible(NULL)
 }
 
-# Emit a double-ruled (==) header for a major efa_average section: a blank line followed by
-# the rule, mirroring the original `cat(rule(line = 2))` spacing (the following blank, if any,
-# is supplied by the next element). The double rule keeps the major/minor (==/--) visual
-# hierarchy, with the minor sub-rules emitted by `.print_efa_rule()`.
+# Emit a blank line and a double-ruled (==) header for a major efa_average section. The minor
+# sections use the single rule of `.print_efa_rule()`.
 .efa_section_rule <- function(title) {
   cli::cli_text("")
   cli::cli_verbatim(cli::rule(left = cli::style_bold(title), line = 2))
