@@ -1,7 +1,7 @@
 # EFAtools 1.1.0.9000
 
 * `efa_fit()` changes:
-  * The default rotation is now oblimin (`rotation = "oblimin"`). With one factor, no rotation is done. `efa_group()` and `efa_mi()` use the same default; for this oblique default, `efa_group()` aligns the groups to the first group unless `reference_group` is given. `EFA()` and `EFA_POOLED()` keep no rotation as their default.
+  * The default rotation is now oblimin (`rotation = "oblimin"`). With one factor, no rotation is done. `efa_group()` and `efa_mi()` use the same default. `EFA()` and `EFA_POOLED()` keep no rotation as their default.
   * PAF now gives the same chi-square-based fit indices as ULS (chi-square, CFI, TLI, RMSEA, AIC, BIC, ECVI), because a converged PAF solution is the ULS solution (Jöreskog & van Thillo, 1971). Thus, PAF without `N` now also gives a warning that these indices are not available. `efa_average()` and `efa_mi()` report them for PAF too.
   * `print()` shows the chi-square, CFI, TLI, RMSEA, and SRMR. `summary()` adds AIC, BIC, and ECVI. CAF is not printed, because a correctly specified model gives a CAF near 0.5, not near 1. A CAF that cannot be computed is now `NA`, not 0, and gives no warning.
   * With `se = "np-boot"`, the bootstrap intervals of RMSEA, CFI, and TLI now come from cases transformed so that their misfit equals the estimated misfit (Yuan, Hayashi, & Yanagihara, 2007). The earlier intervals moved toward worse fit, because each resample added sampling misfit. Their coverage was often much too low (Zhang & Savalei, 2016). `print()` and `summary()` show the intervals of CFI and TLI. The other fit indices no longer get bootstrap standard errors or intervals. The new intervals need `cor_method = "pearson"`, no missing values in the analysed cases, and a chi-square with df > 0; otherwise, `SE`, `CI`, and `replicates` have no `fit_indices`. The additional fits make the bootstrap slower. In `efa_mi()`, `fit_indices_descriptive` now pools these replicates of RMSEA, CFI, and TLI.
@@ -27,6 +27,17 @@
   * `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, ...) that do not depend on the pooling method; `D2_chi_asymptotic` was removed, because it is `fit_indices$chi`.
   * `summary()` no longer shows the rotation optima of the first imputation. `mi_admissibility$multiple_optima` gives the imputations with more than one rotation optimum, and `summary()` shows them.
   * `print()` no longer shows the pooling settings, and no longer repeats that CFI and TLI are averaged. `summary()` gives the pooling method and the reference F distribution of the pooled chi-square.
+
+* `efa_group()` changes:
+  * An oblique rotation now also uses the symmetric consensus target (Lorenzo-Seva, Kiers, & ten Berge, 2002). `efa_group()` applies the oblique criterion to the consensus of the groups. Then it rotates each group to this target by oblique Procrustes rotation, so each group keeps its own factor correlations. Before, the first group was the reference. Thus, the result changed with the order of the groups, and each call gave a message. `reference_group` still selects a reference group.
+  * The bootstrap confidence intervals of the congruences are now basic bootstrap intervals (Davison & Hinkley, 1997), with an upper limit of at most 1. The replicate congruences are lower than the estimate, so the percentile intervals were too low. In a simulation with 150 cases per group and a true congruence below 1, the 95% percentile intervals contained the true congruence in 35% of the samples, and the basic intervals in 91%. When the true congruence is exactly 1, the intervals usually do not contain it. A basic interval can lie above the estimate.
+  * The `invariance` verdict now comes from the congruence itself, not from the lower limit of its interval. With the lower limit, factors from the same population were almost never "equal" at 150 cases per group. `$invariance` has a new column `phi_upper`. A congruence below .85 is now "below fair", not "incongruent", because Lorenzo-Seva and ten Berge (2006) give no label for this range.
+  * With a bootstrap, a cell is now flagged only when its difference is at least `delta` and its Benjamini-Hochberg adjusted p-value (from the bootstrap standard error) is below `1 - ci`. `$flags` has the new columns `p_value` and `p_adjusted`. Before, about 40% of the cells were flagged at 150 cases per group from the same population.
+  * `groups` can be the name of a column of `x`.
+  * A warning from the group fits is now given once, with the groups that gave it. The warning about a missing `N` for the fit indices is no longer given, because `efa_group()` does not report fit indices.
+  * A `delta` with a geomin rotation no longer gives a warning.
+  * `print()` shows the bootstrap confidence intervals of the congruences and lists the largest flagged cells. The minimum and the median of the differences are no longer printed; they stay in `$diffs`.
+  * The bootstrap is faster, because the group fits no longer rotate their replicates.
 
 * A tuning knob set in `estimate_control()` or `rotate_control()` together with a `type` preset no longer gives a warning (`efa_type_override`). The value you set is used.
 

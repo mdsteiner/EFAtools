@@ -24,9 +24,10 @@ efa_group(
 of per-group data sets -- either raw data frames/matrices or correlation
 matrices (all of one kind).}
 
-\item{groups}{A vector with one value per row of \code{x}, giving each row's group.
-Only used when \code{x} is a single raw data set; leave \code{NULL} when \code{x} is a list.
-Rows with a missing group value are dropped with a warning.}
+\item{groups}{A vector with one value per row of \code{x}, or the name of the column of \code{x}
+that holds the groups (this column is then not analysed). Only used when \code{x} is a
+single raw data set; leave \code{NULL} when \code{x} is a list. Rows with a missing group value
+are dropped with a warning.}
 
 \item{n_factors}{numeric. The common number of factors extracted in every
 group.}
@@ -37,54 +38,42 @@ value per group. Ignored for raw data, where \code{N} is taken from each group's
 data. Default is \code{NA}.}
 
 \item{reference_group}{The group to align the others to (a group name or an
-integer index). If \code{NULL} (default), orthogonal and unrotated solutions use
-the symmetric consensus target; oblique solutions with more than one factor
-fall back to the first group as reference. Supplying a value forces the
-reference alignment.}
+integer index). If \code{NULL} (default), the groups are aligned to the symmetric
+consensus target.}
 
-\item{b_boot}{numeric. The number of non-parametric bootstrap replicates used to
-form percentile confidence intervals for the between-group Tucker congruences.
-\code{0} (the default) skips the bootstrap and returns the congruence point estimates
-only. Bootstrapping requires raw data; it is skipped with a warning for
-correlation-matrix input.}
+\item{b_boot}{numeric. The number of non-parametric bootstrap replicates used for the
+confidence intervals of the congruences and the loading differences, and for the
+p-values of the loading differences. \code{0} (the default) skips the bootstrap.
+Bootstrapping requires raw data; it is skipped with a warning for correlation-matrix
+input.}
 
-\item{ci}{numeric. The confidence level for the bootstrap congruence intervals, a
-single value in \verb{(0, 1)}. Default is \code{0.95}.}
+\item{ci}{numeric. The confidence level of the bootstrap intervals, a single value in
+\verb{(0, 1)}. \code{1 - ci} is also the significance level of the adjusted p-values that
+flag a loading difference. Default is \code{0.95}.}
 
-\item{seed}{numeric or \code{NULL}. An optional seed making the analysis reproducible. It
-covers the per-group fits, some of whose rotations draw random starts, whether or not a
-bootstrap is run. With a bootstrap, it also makes the result independent of how many
-parallel workers are used (bootstrap replicates run with
-\link[future.apply:future_lapply]{future_lapply()}, configurable via \code{\link[future:plan]{future::plan()}}). The
-caller's random-number stream is restored afterwards, leaving no side effect. Default is
-\code{NULL}.}
+\item{seed}{numeric or \code{NULL}. An optional seed that makes the analysis reproducible,
+also for rotations with random starts. With a seed, the result does not depend on the
+number of parallel bootstrap workers (\link[future.apply:future_lapply]{future_lapply()},
+set with \code{\link[future:plan]{future::plan()}}). The random-number stream of the caller is restored
+afterwards. Default is \code{NULL}.}
 
-\item{delta}{numeric. The salience threshold for the per-item loading-difference flag
-table: an item's loading on a factor is flagged for a group pair when the groups'
-aligned loadings differ by at least \code{delta} in absolute value. This is a descriptive
-salience heuristic, not a significance test; common alternatives are \code{0.15} and \code{0.20}.
-The threshold applies to whatever loading metric the chosen rotation produces (pattern
-coefficients for an oblique rotation). \code{0} flags every cell. Default is \code{0.1}.
+\item{delta}{numeric. The salience threshold of the loading-difference flags: a cell is
+flagged for a group pair only when the absolute difference of the aligned loadings is
+at least \code{delta} (pattern coefficients for an oblique rotation). \code{0} removes this
+condition. Default is \code{0.1}. To set the geomin criterion parameter, which has the same
+name, use \code{rotate_control(delta = ...)}.}
 
-The geomin rotations take a criterion parameter of the same name. A \code{delta} given
-directly is always this salience threshold and never reaches the rotation; give the
-geomin parameter as \code{rotate_control(delta = ...)}. With \code{rotation = "geominT"} or
-\code{"geominQ"}, a supplied \code{delta} gives a warning that says which of the two applies.}
-
-\item{invariance}{logical. Whether to add an approximate-invariance verdict per factor and
-group pair from the Lorenzo-Seva and ten Berge (2006) congruence bands (see \emph{Value}).
+\item{invariance}{logical. Whether to add a similarity verdict per factor and group
+pair from the Lorenzo-Seva and ten Berge (2006) congruence bands (see \emph{Value}).
 Default is \code{FALSE}.}
 
-\item{se}{Not used. \code{efa_group()} itself sets the standard-error method of the
-per-group \code{\link[=efa_fit]{efa_fit()}} calls, so a supplied value is dropped with a warning. Ask for
-bootstrap confidence intervals of the between-group congruences with \code{b_boot}.
-Default is \code{NULL}.}
+\item{se}{Not used. \code{efa_group()} sets the standard-error method of the per-group
+\code{\link[=efa_fit]{efa_fit()}} calls itself, so a supplied value is dropped with a warning. Use \code{b_boot}
+for bootstrap intervals. Default is \code{NULL}.}
 
 \item{...}{Additional arguments passed to \code{\link[=efa_fit]{efa_fit()}} for every group (for
-example \code{estimator}, \code{rotation}, or \code{cor_method}). The \code{\link[=estimate_control]{estimate_control()}} and
-\code{\link[=rotate_control]{rotate_control()}} objects are accepted through \code{...} as well, although they are not
-declared formals: pass them as \verb{estimate_control =} / \verb{rotate_control =} exactly
-as you would to \code{\link[=efa_fit]{efa_fit()}}. A name that is not an \code{\link[=efa_fit]{efa_fit()}} argument is rejected.}
+example \code{estimator}, \code{rotation}, \code{cor_method}, \code{estimate_control}, or
+\code{rotate_control}). A name that is not an \code{\link[=efa_fit]{efa_fit()}} argument is an error.}
 }
 \value{
 An object of class \code{efa_group}, a list containing:
@@ -96,54 +85,52 @@ reference group's own loadings.}
 an oblique rotation; \code{NULL} otherwise.}
 \item{congruence}{Tucker congruence between the aligned group loadings, a list
 with: \code{matrices}, a nested list whose \verb{[[g]][[h]]} element is the
-factor-by-factor congruence matrix between the aligned loadings of groups
-\code{g} and \code{h}; \code{matched}, a groups-by-groups-by-factors array of the
-matched-factor congruences (the diagonal of each pairwise matrix); and
-\code{degenerate}, a groups-by-groups logical matrix flagging pairs whose
-congruence is undefined (for example, a near-zero factor), for which the
-corresponding entries are \code{NA}. When \code{b_boot > 0} (raw data), three further
-elements are added: \code{matched_se}, the bootstrap standard error of each
-matched congruence; \code{matched_ci}, a list of \code{lower} and \code{upper} percentile
-confidence limits (each a groups-by-groups-by-factors array); and \code{n_boot},
-the number of bootstrap replicates that aligned in every group and so
-contributed to the intervals (a replicate whose fit did not converge is
-retained, as in \code{\link[=efa_fit]{efa_fit()}}).}
+factor-by-factor congruence matrix between groups \code{g} and \code{h}; \code{matched}, a
+groups-by-groups-by-factors array of the matched-factor congruences (the diagonal of
+each pairwise matrix); and \code{degenerate}, a groups-by-groups logical matrix flagging
+pairs whose congruence is undefined (for example, a near-zero factor), for which the
+entries are \code{NA}. With a bootstrap (\code{b_boot > 0}, raw data), also: \code{matched_se}, the
+bootstrap standard error of each matched congruence; \code{matched_ci}, a list of \code{lower}
+and \code{upper} basic bootstrap confidence limits (Davison & Hinkley, 1997), each a
+groups-by-groups-by-factors array; and \code{n_boot}, the number of bootstrap replicates
+that aligned in every group. The replicate congruences are lower than the estimate,
+and the basic interval corrects for this. Thus, the interval can lie above the
+estimate, and its upper limit is often 1.}
 \item{diffs}{A data frame with one row per group pair summarising the differences
 between their aligned loadings: the mean, median, minimum, and maximum absolute
 difference, the root-mean-square difference (\code{rmse}), and \code{n_flagged}, the number of
-loading cells whose absolute difference reaches \code{delta}.}
+flagged cells.}
 \item{flags}{A data frame with one row per group pair, item, and factor giving the signed
-loading difference (\code{diff}), its absolute value (\code{abs_diff}), and \code{flagged}, whether it
-reaches \code{delta}. When a bootstrap was run (\code{b_boot > 0}, raw data), \code{ci_lower},
-\code{ci_upper}, and \code{ci_excludes_0} add the percentile confidence interval for the
-difference and whether it excludes zero; otherwise these are \code{NA}.}
+loading difference (\code{diff}), its absolute value (\code{abs_diff}), and whether it is
+\code{flagged}. With a bootstrap, \code{ci_lower} and \code{ci_upper} give the percentile confidence
+interval of the difference, \code{ci_excludes_0} whether it excludes zero, \code{p_value} the
+two-sided p-value of the difference from its bootstrap standard error (normal
+approximation; Efron & Tibshirani, 1993), and \code{p_adjusted} the Benjamini-Hochberg adjusted p-value over all
+rows; otherwise these are \code{NA}. The interval and the p-value use different
+approximations, so near the limit they can disagree.}
 \item{invariance}{When \code{invariance = TRUE}, a data frame with one row per group pair and
-factor giving the matched Tucker congruence (\code{phi}), its bootstrap CI lower bound
-(\code{phi_lower}, \code{NA} without a bootstrap), and an approximate-invariance \code{verdict} based on
-the Lorenzo-Seva and ten Berge (2006) similarity bands: \code{phi >= 0.95} is "equal" and
-\verb{[0.85, 0.95)} is "fair"; congruences \verb{< 0.85}, below their bands, are labelled
-"incongruent". The verdict is read from \code{phi_lower} when a bootstrap is available
-(conservative) and from \code{phi} otherwise. A wide interval therefore lowers the verdict:
-\code{phi} = 0.989 with \code{phi_lower} = 0.726 is labelled "incongruent", because the band is
-applied to the lower bound. Tucker's congruence is invariant to a
-proportional rescaling of a factor's loadings, so a factor can be graded "equal"
-even when one group's loadings on it are uniformly stronger; read the verdict
-alongside \code{diffs}. \code{NULL} when \code{invariance = FALSE}.}
-\item{efa}{The named list of per-group \code{\link[=efa_fit]{efa_fit()}} objects (each retains its own
+factor giving the matched Tucker congruence (\code{phi}), its bootstrap confidence limits
+(\code{phi_lower}, \code{phi_upper}; \code{NA} without a bootstrap), and a \code{verdict} from the
+Lorenzo-Seva and ten Berge (2006) bands of \code{phi}: "equal" for \code{phi >= 0.95}, "fair"
+for \verb{[0.85, 0.95)}, and "below fair" for \code{phi < 0.85}. The bands describe the size of
+the congruence; they are not a test. Tucker's congruence does not change when a
+factor's loadings are multiplied by a constant, so a factor can be "equal" even when
+one group's loadings on it are uniformly stronger; read the verdict together with
+\code{diffs}. \code{NULL} when \code{invariance = FALSE}.}
+\item{efa}{The named list of per-group \code{\link[=efa_fit]{efa_fit()}} objects (each keeps its own
 diagnostics, e.g. \code{heywood}).}
-\item{alignment}{The alignment result: the consensus object (see
-\code{\link[=efa_procrustes]{efa_procrustes()}}), or a list with the reference group, the target, and the
-per-group Procrustes results. On the consensus path, this is the raw Procrustes
-iteration output: its \code{target}/\code{aligned_loadings} are in a different (pre-gauge)
-orientation than the gauged \code{target}/\code{loadings} returned above. Use \code{target}/\code{loadings}
-above for comparisons.}
+\item{alignment}{The alignment result. On the consensus path, this is the consensus
+object (see \code{\link[=efa_procrustes]{efa_procrustes()}}). Its \code{target} and \code{aligned_loadings} have the
+orientation before the rotation criterion. For an oblique rotation, its \code{procrustes}
+element holds the oblique Procrustes result of each group. On the reference path, this
+is a list with the reference group, the target, and the Procrustes result of each
+group. Use \code{target} and \code{loadings} above for comparisons.}
 \item{settings}{A list of the settings used, including the per-group \code{N}, the
-alignment method, the group that seeded the consensus frame (\code{alignment_start},
-\code{NULL} on the reference path), the orientation the shared frame was put in
-(\code{gauge}: the rotation's own name, \code{"principal_axes"}, or \code{"identity"} for a
+alignment method, the group that started the consensus iteration
+(\code{alignment_start}, \code{NULL} on the reference path), the orientation of the consensus
+target (\code{gauge}: the rotation's own name, \code{"principal_axes"}, or \code{"identity"} for a
 single factor; \code{NULL} on the reference path), the rotation, the estimator, the
-input type, whether a bootstrap is available (\code{can_bootstrap}, \code{FALSE} for
-correlation-matrix input), and \code{seed} (\code{NULL} when none was supplied).}
+input type, whether a bootstrap is available (\code{can_bootstrap}), and \code{seed}.}
 }
 \description{
 Fit an exploratory factor analysis in each of several groups at a common
@@ -155,52 +142,36 @@ or to a chosen reference group (see \emph{Alignment}).
 \details{
 \subsection{Input}{
 
-Groups can be supplied in two ways: raw data together with a grouping vector
-(\code{x} a data frame or matrix, \code{groups} one value per row), or a named list of
-per-group data sets in \code{x} (with \code{groups} left \code{NULL}). The list may hold raw
-data frames or correlation matrices (supply \code{N}), but not a mix of the two.
-All groups must contain the same items in the same order; a different item set
-or order is an error rather than being silently reordered.
+Groups can be supplied in two ways: raw data together with a grouping vector or
+column name (\code{x} a data frame or matrix, \code{groups} one value per row or the name of a
+column of \code{x}), or a named list of per-group data sets in \code{x} (with \code{groups} left
+\code{NULL}). The list may hold raw data frames or correlation matrices (supply \code{N}), but
+not a mix of the two. All groups must contain the same items in the same order; a
+different item set or order is an error.
 
 Every group is fitted at the same \code{n_factors}. Extra arguments in \code{...} (for example
-\code{estimator}, \code{rotation}, \code{cor_method}, or an \code{\link[=estimate_control]{estimate_control()}} / \code{\link[=rotate_control]{rotate_control()}}
-carrying the tuning knobs) are forwarded unchanged to each \code{\link[=efa_fit]{efa_fit()}} call, so the
-estimator and rotation are common to all groups.
-
-The requested number of factors must be small enough, relative to the number of items,
-for the \code{n_factors}-factor model to be identified for the shared item set. Unlike a single
-\code{\link[=efa_fit]{efa_fit()}} fit -- which only warns on an under-identified model -- a multigroup fit aborts
-when this fails, because a shared alignment target across an under-identified group is not
-interpretable.
+\code{estimator}, \code{rotation}, \code{cor_method}, or an \code{\link[=estimate_control]{estimate_control()}} / \code{\link[=rotate_control]{rotate_control()}})
+are given unchanged to each \code{\link[=efa_fit]{efa_fit()}} call, so the estimator and rotation are common to
+all groups. The \code{n_factors}-factor model must be identified (non-negative degrees of
+freedom) for the shared items; otherwise \code{efa_group()} gives an error.
 }
 
 \subsection{Alignment}{
 
 A factor solution is identified only up to a rotation of its factors, so the
 per-group solutions must be brought into a common orientation before their
-loadings can be compared. Two strategies are available and are chosen
-automatically:
+loadings can be compared. Two strategies are available:
 \itemize{
-\item \strong{Consensus} (the default for orthogonal rotations and for unrotated
-solutions): a symmetric target is built across all groups using Generalized Procrustes
-Analysis (Gower, 1975), and every group's loadings are rotated to it. Because this
-target's own orientation is arbitrary, it is then rotated once more into a fixed
-convention (called the gauge), and the same transform is applied to every group. The
-gauge uses the same simple-structure criterion as the requested rotation, applied to the
-target itself, so the shared loadings are in the same kind of frame as the per-group
-solutions they summarise. Where no rotation criterion identifies a unique frame (an
-unrotated solution, or a two-factor \code{bifactorT} request), the target's principal-axes
-orientation is used instead. Either way the columns are ordered by decreasing sum of
-squares and signed by their column sums, and the shared orientation -- and hence every
-reported congruence, difference, and flag -- does not depend on the order the groups are
-supplied, to well beyond the precision loadings are reported at.
-\item \strong{Reference}: every group's loadings are aligned by Procrustes rotation to
-one reference group's loadings, which are kept fixed. This path is used when
-\code{reference_group} is given, and is used automatically for oblique rotations
-because the consensus iteration is not defined for oblique transforms with
-more than one factor. When an oblique rotation triggers the reference path
-without an explicit \code{reference_group}, the first group is used and a message
-reports this; the requested rotation is never silently changed.
+\item \strong{Consensus} (the default): \code{efa_group()} builds a symmetric target from all groups
+by Generalized Procrustes Analysis of their unrotated loadings (Gower, 1975). Then it
+applies the requested rotation criterion to this target (Lorenzo-Seva et al., 2002).
+For an orthogonal rotation, every group gets the same orthogonal transform. For an
+oblique rotation, every group gets an oblique Procrustes rotation to the target
+(Browne, 1972), so each group keeps its own factor intercorrelations. An unrotated
+solution, and a two-factor bifactor rotation, use the principal axes of the target.
+The result does not depend on the order of the groups.
+\item \strong{Reference}: when \code{reference_group} is given, every group's loadings are aligned
+by Procrustes rotation to the loadings of that group, which are kept fixed.
 }
 
 In both cases the returned per-group loadings share the column order and sign
@@ -209,50 +180,65 @@ of the returned \code{target}.
 
 \subsection{Comparing the aligned loadings}{
 
-Because the per-group loadings share one orientation, they can be compared cell by cell.
-\code{efa_group()} reports a per-pair summary of their differences (\code{diffs}) and a per-item,
-per-factor flag table (\code{flags}) marking cells whose absolute difference reaches \code{delta}; a
-bootstrap (\code{b_boot > 0}) additionally reports, for every cell, whether its difference's
-confidence interval excludes zero. With \code{invariance = TRUE}, each factor and group pair also gets an
-approximate-invariance verdict based on the matched Tucker congruence (see \emph{Value} for the
-similarity bands and how a bootstrap is used).
+Because the per-group loadings share one orientation, they can be compared cell by
+cell. \code{diffs} summarises the differences per group pair and \code{flags} gives them per item
+and factor. A cell is flagged when its absolute difference is at least \code{delta}. With a
+bootstrap (\code{b_boot > 0}), a flagged cell must also have a significant difference. Its
+p-value comes from the bootstrap standard error. After the Benjamini-Hochberg (1995)
+adjustment over all cells, it must be below \code{1 - ci}. The adjustment is necessary because
+many cells are tested at the same time. With \code{invariance = TRUE}, each factor and group
+pair also gets a similarity verdict from the matched Tucker congruence (see \emph{Value}).
 }
 }
 \examples{
-# Raw data split by a grouping vector (unrotated, consensus alignment)
+# Raw data split by a grouping vector
 g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))
 mg <- efa_group(GRiPS_raw, groups = g, n_factors = 1)
-mg$loadings
+mg
 
-# Per-pair difference summary and the per-item salience-flag table
+# Per-pair difference summary and the per-item flag table
 mg$diffs
-mg$flags
+head(mg$flags)
 
 \donttest{
-# Percentile bootstrap confidence intervals for the between-group congruences, with an
-# approximate-invariance verdict read conservatively off the congruence CI lower bound
+# Bootstrap confidence intervals and adjusted p-values, with a similarity verdict
 mg_ci <- efa_group(GRiPS_raw, groups = g, n_factors = 1, b_boot = 100, seed = 42,
                    invariance = TRUE)
-mg_ci$congruence$matched_ci
-mg_ci$invariance
+mg_ci
 
-# A named list of correlation matrices sharing the same items, common
-# three-factor model, orthogonal rotation -> symmetric consensus target
+# A named list of correlation matrices sharing the same items, with the default
+# oblique rotation
 bands <- list(age_6_8 = WJIV_ages_6_8$cormat, age_14_19 = WJIV_ages_14_19$cormat)
 Ns <- c(WJIV_ages_6_8$N, WJIV_ages_14_19$N)
-efa_group(bands, n_factors = 3, N = Ns, rotation = "varimax")
+efa_group(bands, n_factors = 3, N = Ns)
 
-# An oblique rotation aligns to a reference group (reported via a message)
-efa_group(bands, n_factors = 3, N = Ns, rotation = "promax")
+# Align to a reference group instead
+efa_group(bands, n_factors = 3, N = Ns, reference_group = "age_6_8")
 }
 
 }
 \references{
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical
+and powerful approach to multiple testing. \emph{Journal of the Royal Statistical Society:
+Series B}, 57, 289-300. doi: 10.1111/j.2517-6161.1995.tb02031.x
+
+Browne, M. W. (1972). Oblique rotation to a partially specified target. \emph{British
+Journal of Mathematical and Statistical Psychology}, 25, 207-212.
+doi: 10.1111/j.2044-8317.1972.tb00492.x
+
+Davison, A. C., & Hinkley, D. V. (1997). \emph{Bootstrap Methods and Their Application}.
+Cambridge University Press.
+
 Efron, B., & Tibshirani, R. J. (1993). \emph{An Introduction to the Bootstrap}.
 Chapman & Hall.
 
 Gower, J. C. (1975). Generalized Procrustes analysis. \emph{Psychometrika}, 40,
 33-51. doi: 10.1007/BF02291478
+
+Lorenzo-Seva, U., Kiers, H. A. L., & ten Berge, J. M. F. (2002). Techniques for
+oblique factor rotation of two or more loading matrices to a mixture of simple
+structure and optimal agreement. \emph{British Journal of Mathematical and Statistical
+Psychology}, 55, 337-360. doi: 10.1348/000711002760554624
 
 Lorenzo-Seva, U., and ten Berge, J. M. F. (2006). Tucker's congruence coefficient as a
 meaningful index of factor similarity. \emph{Methodology}, 2, 57-64.

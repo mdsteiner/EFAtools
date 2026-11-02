@@ -23,13 +23,13 @@ Two views of an \code{\link[=efa_group]{efa_group()}} result, selected by \code{
 \details{
 \itemize{
 \item \code{"congruence"} (the default) plots the matched Tucker congruence of each factor
-between every group pair, with a percentile bootstrap confidence interval when one
+between every group pair, with a bootstrap confidence interval when one
 was computed (\code{b_boot > 0}). The Lorenzo-Seva and ten Berge (2006) reference bands
 (\code{.95} "equal", \code{.85} "fair") are drawn so a factor's cross-group similarity can be
 read against them at a glance.
 \item \code{"differences"} draws a heatmap of the signed cross-group loading differences (item
-by factor, one panel per group pair). Cells whose absolute difference reaches the
-salience threshold \code{delta} are outlined.
+by factor, one panel per group pair). The flagged cells (see \code{\link[=efa_group]{efa_group()}}) are
+outlined.
 }
 }
 \examples{

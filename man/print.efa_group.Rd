@@ -22,16 +22,14 @@ Default is 3.}
 vector with the report lines.
 }
 \description{
-\code{print()} turns an \code{\link[=efa_group]{efa_group()}} result into a sectioned report: a header recapping
-the groups, the common number of factors, the estimator, the rotation, and the
-alignment; a group-pair table of the matched Tucker congruences between the aligned
-loadings; a per-pair summary of the cross-group loading differences (with the salient
-and, when a bootstrap was run, the confidence-interval flags); and, when
-\code{invariance = TRUE}, a group-pair by factor grid of the approximate-invariance verdicts.
-\code{format()} assembles the same report and returns it as a character vector; \code{print()} is
+\code{print()} shows an \code{\link[=efa_group]{efa_group()}} result as a report in sections: a header with the
+groups, the common number of factors, the estimator, the rotation, and the alignment;
+the matched Tucker congruences per group pair (with bootstrap confidence intervals
+when a bootstrap was run); a per-pair summary of the loading differences and the
+largest flagged cells; and, when \code{invariance = TRUE}, the similarity verdicts.
+\code{format()} returns the same report as a character vector; \code{print()} is
 \code{cat(format(x), sep = "\\n")}. The lines follow the active console theme, so they are
-plain when colours are disabled (for example when captured into a file or stripped with
-\code{\link[cli:ansi_strip]{cli::ansi_strip()}}). \code{print()} does not draw a plot; use \code{\link[=plot.efa_group]{plot.efa_group()}}.
+plain when colours are disabled. \code{print()} does not draw a plot; use \code{\link[=plot.efa_group]{plot.efa_group()}}.
 }
 \examples{
 g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))

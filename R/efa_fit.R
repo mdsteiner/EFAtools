@@ -853,7 +853,7 @@ efa_fit <- function(x, n_factors, N = NA,
 
   # Bootstrap intervals of RMSEA, CFI, and TLI from transformed cases (.yhy_fit_boot()). The
   # transformation is linear, so it needs Pearson correlations.
-  if (se == "np-boot" && cor_method == "pearson" && !isTRUE(.efa_state$no_fit_boot)) {
+  if (se == "np-boot" && cor_method == "pearson" && !isTRUE(.efa_state$unrot_boot_only)) {
     out <- .yhy_fit_boot(out, x, rows, boot_idx, use = use, ci = ci,
                          method = estimator, n_factors = n_factors, N = N, type = ec$type,
                          max_iter = ec$max_iter, init_comm = ec$init_comm,
@@ -878,8 +878,8 @@ efa_fit <- function(x, n_factors, N = NA,
 
 # Package-level state of efa_fit(): `keep_gamma` is set by efa_mi() while it fits the
 # imputations, because its sandwich route pools the per-imputation `Gamma` that efa_fit()
-# otherwise drops. `no_fit_boot` is set by efa_group(), which reads only the replicate
-# loadings, to skip the bootstrap of the fit indices.
+# otherwise drops. `unrot_boot_only` is set by efa_group(), which reads only the unrotated
+# replicate loadings, to skip the bootstrap of the fit indices and the rotated replicates.
 .efa_state <- new.env(parent = emptyenv())
 
 # Reject the estimator, rotation, standard-error, and correlation-method combinations that
@@ -1188,6 +1188,8 @@ efa_fit <- function(x, n_factors, N = NA,
         NULL
       }
     }
+    # efa_group() reads only the unrotated replicates, so it skips the rotated alignment.
+    if (isTRUE(.efa_state$unrot_boot_only)) boot_rot <- "none"
     boot_out <- .compute_se_ci(fit_out, L_rot, se_method = se,
                                boot_fits = boot_fits, boot_rot = boot_rot,
                                ci = ci, b = b_boot, N = N, rot_info = rot_info,

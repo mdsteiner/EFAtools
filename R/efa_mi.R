@@ -322,7 +322,7 @@ efa_mi <- function(data_list,
     )
     if (inherits(fits[[d]], "error")) {
       # Give the warnings collected so far first; they often explain the failure.
-      .efa_pooled_rethrow_warnings(fit_warnings, m_imp)
+      .rethrow_fit_warnings(fit_warnings, m_imp)
       cli::cli_abort(
         c("Imputation {d} could not be fitted.",
           "i" = "Inspect {.code data_list[[{d}]]}, then re-fit or replace it."),
@@ -330,7 +330,7 @@ efa_mi <- function(data_list,
       )
     }
   }
-  .efa_pooled_rethrow_warnings(fit_warnings, m_imp)
+  .rethrow_fit_warnings(fit_warnings, m_imp)
   # `fits` is returned to the user, so it keeps whatever names `data_list` carried.
   names(fits) <- names(data_list)
 
@@ -761,12 +761,13 @@ efa_mi <- function(data_list,
   if (is.null(val)) NA_character_ else as.character(val)
 }
 
-.efa_pooled_rethrow_warnings <- function(records, m) {
+.rethrow_fit_warnings <- function(records, m, unit = "imputation") {
   # Signal each kind of warning the component fits raised once, with its classes kept and a
-  # note that names the imputations that raised it. `records` holds list(w = condition,
-  # d = imputation index). A kind is the condition class; base warnings, which all share
-  # the class simpleWarning, are told apart by their message. The message shown is the
-  # first one; the note says when the details differ between imputations.
+  # note that names the components that raised it. `records` holds list(w = condition,
+  # d = component index or name); `unit` names a component in the note. A kind is the
+  # condition class; base warnings, which all share the class simpleWarning, are told apart
+  # by their message. The message shown is the first one; the note says when the details
+  # differ between components.
   if (length(records) == 0L) return(invisible(NULL))
   key <- vapply(records, function(r) {
     if (inherits(r$w, "simpleWarning")) conditionMessage(r$w) else class(r$w)[[1L]]
@@ -774,12 +775,12 @@ efa_mi <- function(data_list,
   for (k in unique(key)) {
     hits <- records[key == k]
     w <- hits[[1L]]$w
-    imps <- unique(vapply(hits, function(r) r$d, integer(1)))
-    n_imps <- length(imps)
+    ids <- unique(unlist(lapply(hits, function(r) r$d)))
+    n_ids <- length(ids)
     differ <- length(unique(vapply(hits, function(r) conditionMessage(r$w), ""))) > 1L
     note <- paste(cli::symbol$info, cli::format_inline(
-      "Raised in {n_imps} of {m} imputations: {imps}.",
-      if (differ) " The details differ; this message is from imputation {imps[[1L]]}."
+      "Raised in {n_ids} of {m} {unit}s: {ids}.",
+      if (differ) " The details differ; this message is from {unit} {ids[[1L]]}."
     ))
     if (inherits(w, "rlang_warning")) {
       w$message <- c(w$message, "i" = note)

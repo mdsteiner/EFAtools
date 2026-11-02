@@ -3,13 +3,13 @@
 #' Two views of an [efa_group()] result, selected by `type`:
 #'
 #' - `"congruence"` (the default) plots the matched Tucker congruence of each factor
-#'   between every group pair, with a percentile bootstrap confidence interval when one
+#'   between every group pair, with a bootstrap confidence interval when one
 #'   was computed (`b_boot > 0`). The Lorenzo-Seva and ten Berge (2006) reference bands
 #'   (`.95` "equal", `.85` "fair") are drawn so a factor's cross-group similarity can be
 #'   read against them at a glance.
 #' - `"differences"` draws a heatmap of the signed cross-group loading differences (item
-#'   by factor, one panel per group pair). Cells whose absolute difference reaches the
-#'   salience threshold `delta` are outlined.
+#'   by factor, one panel per group pair). The flagged cells (see [efa_group()]) are
+#'   outlined.
 #'
 #' @param x An object of class `efa_group` (output from [efa_group()]).
 #' @param type character. Which plot to draw: `"congruence"` (per-factor congruence with
@@ -104,7 +104,7 @@ plot.efa_group <- function(x, type = c("congruence", "differences"), ...) {
 }
 
 # Heatmap of the signed cross-group loading differences (item by factor), one panel per
-# group pair; cells reaching the salience threshold `delta` are outlined. Returns a ggplot.
+# group pair; the flagged cells are outlined. Returns a ggplot.
 #' @importFrom rlang .data
 .gg_group_differences <- function(x) {
   d <- x$flags
@@ -132,7 +132,10 @@ plot.efa_group <- function(x, type = c("congruence", "differences"), ...) {
     ggplot2::facet_wrap(ggplot2::vars(.data$pair)) +
     ggplot2::labs(x = "Factor", y = NULL, fill = "Loading\ndifference",
                   title = "Cross-group loading differences",
-                  subtitle = paste0("Outlined cells: |difference| >= ",
-                                    .efa_group_delta_str(x$settings$delta))) +
+                  subtitle = paste0(
+                    "Outlined cells: |difference| >= ", .efa_group_delta_str(x$settings$delta),
+                    if (x$settings$b_boot > 0L) {
+                      paste0(" and adjusted p < ", .efa_group_delta_str(1 - x$settings$ci))
+                    })) +
     .gg_theme()
 }

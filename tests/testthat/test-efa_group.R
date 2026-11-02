@@ -287,8 +287,8 @@ test_that("a criterion parameter set on the fits also reaches the gauge", {
 
   # normalization likewise reaches it, and from the fit settings rather than the control
   expect_false(isTRUE(all.equal(
-    .consensus_gauge(M, "geominT", "orthogonal", normalize = TRUE)$Q,
-    .consensus_gauge(M, "geominT", "orthogonal", normalize = FALSE)$Q,
+    .consensus_gauge(M, "geominT", "orthogonal", list(normalize = TRUE))$Q,
+    .consensus_gauge(M, "geominT", "orthogonal", list(normalize = FALSE))$Q,
     tolerance = 1e-3)))
 })
 
@@ -330,14 +330,21 @@ test_that(".consensus_gauge falls back where no criterion identifies a frame", {
   expect_identical(one$Q, diag(1))
   expect_identical(one$gauge, "identity")
 
-  # nothing to borrow from an unrotated or an oblique request, and nothing to run for a
-  # rotation with no orthogonal engine of its own
-  for (args in list(list("none", "none"), list("promax", "oblique"),
-                    list("not_a_rotation", "orthogonal"))) {
-    g <- .consensus_gauge(M, args[[1L]], args[[2L]])
-    expect_equal(g$Q, pa, info = args[[1L]])
-    expect_identical(g$gauge, "principal_axes", info = args[[1L]])
-  }
+  # nothing to borrow from an unrotated request; a rotation that fails falls back with a
+  # warning
+  g <- .consensus_gauge(M, "none", "none")
+  expect_equal(abs(g$Q), abs(pa))
+  expect_identical(g$gauge, "principal_axes")
+  expect_warning(g <- .consensus_gauge(M, "not_a_rotation", "orthogonal"),
+                 class = "efa_group_gauge_failed")
+  expect_equal(abs(g$Q), abs(pa))
+  expect_identical(g$gauge, "principal_axes")
+
+  # an oblique criterion returns the rotated target and no orthogonal transform
+  g <- .consensus_gauge(M, "oblimin", "oblique")
+  expect_null(g$Q)
+  expect_identical(g$gauge, "oblimin")
+  expect_identical(dim(g$target), dim(M))
 
   # ... whereas a criterion rotation really runs its engine. Orthogonality alone would not
   # show that -- the principal-axes fallback is orthogonal too -- so check that the frame
@@ -379,21 +386,61 @@ test_that("reference alignment keeps the reference group fixed", {
 })
 
 
-test_that("an oblique rotation routes to reference-Procrustes with a note", {
+test_that("an oblique rotation uses the consensus target and keeps a Phi per group", {
   bands <- list(a = cmat, b = cmat)
-
-  # The note fires and the requested rotation is not silently changed. The fit it announces
-  # is captured from that same call, so the routing is read off the run that was asserted on.
-  expect_message(
-    mg <- efa_group(bands, n_factors = 3, N = 500, rotation = "promax"),
-    class = "efa_group_oblique_reference"
+  expect_no_message(
+    mg <- efa_group(bands, n_factors = 3, N = 500, rotation = "promax")
   )
 
-  expect_identical(mg$settings$alignment, "reference")
+  expect_identical(mg$settings$alignment, "consensus")
+  expect_identical(mg$settings$gauge, "promax")
   expect_identical(mg$settings$rotation, "promax")
-  expect_false(is.null(mg$Phi))
   expect_length(mg$Phi, 2)
   expect_identical(dim(mg$Phi[[1]]), c(3L, 3L))
+  expect_named(mg$alignment$procrustes, c("a", "b"))
+  # identical data -> both groups align to the same pattern and factor correlations
+  expect_equal(mg$loadings$a, mg$loadings$b, tolerance = 1e-6, ignore_attr = TRUE)
+  expect_equal(mg$Phi$a, mg$Phi$b, tolerance = 1e-6, ignore_attr = TRUE)
+})
+
+
+test_that("the oblique consensus does not depend on the group order", {
+  skip_on_cran()
+  # A reference group would anchor on whichever group is first; the consensus does not.
+  for (rot in c("oblimin", "promax", "geominQ")) {
+    mg1 <- suppressWarnings(efa_group(wj_trio, n_factors = 3, N = wj_trio_N,
+                                      rotation = rot, seed = 11))
+    mg2 <- suppressWarnings(efa_group(wj_trio[3:1], n_factors = 3, N = wj_trio_N[3:1],
+                                      rotation = rot, seed = 11))
+    expect_equal(mg1$target, mg2$target, tolerance = 1e-6, ignore_attr = TRUE, info = rot)
+    for (g in c("a", "b", "c")) {
+      expect_equal(mg1$loadings[[g]], mg2$loadings[[g]], tolerance = 1e-6,
+                   ignore_attr = TRUE, info = paste(rot, g))
+      expect_equal(mg1$Phi[[g]], mg2$Phi[[g]], tolerance = 1e-6,
+                   ignore_attr = TRUE, info = paste(rot, g))
+    }
+    flagged <- function(fl) {
+      fl <- fl[fl$flagged, ]
+      sort(paste(pmin(fl$group_1, fl$group_2), pmax(fl$group_1, fl$group_2),
+                 fl$indicator, fl$factor))
+    }
+    expect_identical(flagged(mg1$flags), flagged(mg2$flags), info = rot)
+  }
+  # the groups keep their own factor correlations
+  expect_false(isTRUE(all.equal(mg1$Phi$a, mg1$Phi$c, tolerance = 1e-3)))
+})
+
+
+test_that("the consensus target is rotated by the requested oblique criterion", {
+  skip_on_cran()
+  # simplimax has no screen-and-triage stage, so it needs its own engine arguments
+  for (rot in c("simplimax", "bentlerQ", "quartimin")) {
+    expect_no_warning(
+      mg <- efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = rot, seed = 11),
+      class = "efa_group_gauge_failed"
+    )
+    expect_identical(mg$settings$gauge, rot)
+  }
 })
 
 
@@ -639,6 +686,43 @@ test_that("rows with a missing group value are dropped with a classed warning", 
 })
 
 
+test_that("groups can name a column of x, which is then not analysed", {
+  x <- as.data.frame(GRiPS_raw)
+  x$grp <- rep(c("a", "b"), length.out = nrow(x))
+  by_name <- efa_group(x, groups = "grp", n_factors = 1)
+  by_vector <- efa_group(GRiPS_raw, groups = x$grp, n_factors = 1)
+
+  expect_identical(rownames(by_name$target), colnames(GRiPS_raw))
+  expect_equal(by_name$loadings, by_vector$loadings)
+  # a single name that is no column is a length error, as before
+  expect_error(efa_group(GRiPS_raw, groups = "grp", n_factors = 1),
+               class = "efa_group_groups_length")
+})
+
+
+test_that("a warning from the group fits is given once and names the groups", {
+  # Correlation matrices without N: the missing-N warning concerns fit indices, which
+  # efa_group() does not report, so it is not given at all.
+  cms <- list(a = wj_trio$a, b = wj_trio$b)
+  expect_no_warning(efa_group(cms, n_factors = 2, rotation = "varimax"))
+
+  # An improper solution in both groups gives one Heywood warning, not two.
+  withr::local_seed(1)
+  x <- cbind(GRiPS_raw, copy = GRiPS_raw[, 1] + stats::rnorm(nrow(GRiPS_raw), sd = 0.01))
+  g <- rep(c("g1", "g2"), length.out = nrow(x))
+  w <- list()
+  withCallingHandlers(
+    efa_group(x, groups = g, n_factors = 2, rotation = "varimax", seed = 1),
+    warning = function(cnd) {
+      w[[length(w) + 1L]] <<- cnd
+      invokeRestart("muffleWarning")
+    }
+  )
+  classes <- vapply(w, function(cnd) class(cnd)[[1L]], "")
+  expect_identical(sum(classes == "efa_heywood"), 1L)
+})
+
+
 # Bootstrap percentile CIs for the between-group Tucker congruences. GRiPS_raw is well
 # conditioned, so every replicate should fit; a genuine (not identical-group) split
 # keeps the congruences comfortably below the 1.0 ceiling so the point estimate sits
@@ -679,7 +763,7 @@ test_that("a bootstrap adds percentile CIs to the matched congruences", {
 
   # The fit-index bootstrap is skipped only while efa_group() runs.
   expect_identical(fit_boot_calls, 0L)
-  expect_false(.efa_state$no_fit_boot)
+  expect_false(isTRUE(.efa_state$unrot_boot_only))
 })
 
 
@@ -791,9 +875,11 @@ test_that("bootstrap replicate failures are dropped with a classed warning", {
   c2 <- jitter_cube()
   c2[, , c(2, 5, 8)] <- NA_real_  # three unfittable replicates in group 2
   cubes <- list(g1 = c1, g2 = c2)
+  matched <- array(0.99, c(2, 2, 2),
+                   dimnames = list(c("g1", "g2"), c("g1", "g2"), c("F1", "F2")))
 
   expect_warning(
-    res <- .efa_group_boot_congruence(cubes, target, "orthogonal", 0.95),
+    res <- .efa_group_boot(cubes, target, FALSE, 0.95, matched = matched),
     class = "efa_group_boot_failed"
   )
   # Only the replicates complete in both groups are used.
@@ -803,7 +889,7 @@ test_that("bootstrap replicate failures are dropped with a classed warning", {
   # Every replicate failing is a hard error, not an empty interval.
   all_na <- list(g1 = array(NA_real_, c(p, k, b)), g2 = array(NA_real_, c(p, k, b)))
   expect_error(
-    .efa_group_boot_congruence(all_na, target, "orthogonal", 0.95),
+    .efa_group_boot(all_na, target, FALSE, 0.95, matched = matched),
     class = "efa_group_boot_all_failed"
   )
 })
@@ -860,54 +946,35 @@ test_that("a supplied se is dropped with a classed warning", {
 })
 
 
-test_that("a delta given with a geomin rotation reports which reading was applied", {
-  # `delta` names both the salience threshold and the geomin criterion parameter, and the
-  # formal takes the name. The criterion parameter can therefore only be set through
-  # rotate_control(); the warning gives the reading applied and the route to the other one.
-  expect_warning(
-    mg <- suppressMessages(
-      efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT",
-                delta = 0.001, seed = 1)),
-    class = "efa_group_delta_ambiguous"
-  )
+test_that("a delta given directly is the flag threshold, not the geomin parameter", {
+  # The geomin criterion parameter can only be set through rotate_control().
+  mg <- suppressMessages(
+    efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT",
+              delta = 0.001, seed = 1))
   expect_identical(mg$settings$delta, 0.001)
 
-  # The reading the warning states: the flag threshold moves, the rotation does not.
+  # The flag threshold moves, the rotation does not.
   base <- suppressMessages(
     efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT", seed = 1))
   expect_equal(mg$loadings, base$loadings)
   expect_true(all(mg$diffs$n_flagged > base$diffs$n_flagged))
 
-  # The other reading, which only rotate_control() can express, does move the rotation.
+  # rotate_control() moves the rotation. Movement, not its size: the criterion optimum at
+  # this delta is ill-conditioned, so the threshold only has to clear numerical noise.
   rc <- suppressMessages(
     efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT", seed = 1,
               rotate_control = rotate_control(delta = 0.001)))
   expect_identical(rc$settings$delta, 0.1)
-  # Movement, not its size: the criterion optimum at this delta is ill-conditioned, so the
-  # threshold only has to clear numerical noise (~1e-8), not the 0.024 measured here.
   expect_gt(max(abs(unlist(rc$loadings) - unlist(base$loadings))), 1e-3)
-
-  # Silent where the two readings cannot be confused: a rotation without a `delta`
-  # criterion parameter, and a `delta` left at its default.
-  expect_no_warning(
-    suppressMessages(
-      efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "varimax",
-                delta = 0.001, seed = 1)),
-    class = "efa_group_delta_ambiguous"
-  )
-  expect_no_warning(
-    suppressMessages(
-      efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT", seed = 1)),
-    class = "efa_group_delta_ambiguous"
-  )
 })
 
 
-test_that("efa_group uses efa_fit()'s oblimin default and aligns to the first group", {
+test_that("efa_group uses efa_fit()'s oblimin default with the consensus target", {
   g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))
-  expect_message(mg <- efa_group(GRiPS_raw[, 1:6], groups = g, n_factors = 2, seed = 1),
-                 class = "efa_group_oblique_reference")
+  expect_no_message(mg <- efa_group(GRiPS_raw[, 1:6], groups = g, n_factors = 2, seed = 1))
   expect_identical(mg$efa[[1]]$settings$rotation, "oblimin")
+  expect_identical(mg$settings$alignment, "consensus")
+  expect_identical(mg$settings$gauge, "oblimin")
 })
 
 
@@ -918,7 +985,7 @@ test_that("efa_group uses efa_fit()'s oblimin default and aligns to the first gr
 test_that(".invariance_band maps congruences to the Lorenzo-Seva & ten Berge bands", {
   expect_identical(
     .invariance_band(c(0.98, 0.95, 0.90, 0.85, 0.8499, 0.50, NA)),
-    c("equal", "equal", "fair", "fair", "incongruent", "incongruent", NA)
+    c("equal", "equal", "fair", "fair", "below fair", "below fair", NA)
   )
 })
 
@@ -935,7 +1002,8 @@ test_that(".efa_group_diffs flags an injected non-invariant loading and summaris
 
   # Flag table: one row per item x factor, exactly the injected cell flagged.
   expect_named(dd$flags, c("group_1", "group_2", "indicator", "factor", "diff",
-                           "abs_diff", "flagged", "ci_lower", "ci_upper", "ci_excludes_0"))
+                           "abs_diff", "flagged", "ci_lower", "ci_upper", "ci_excludes_0",
+                           "p_value", "p_adjusted"))
   expect_identical(nrow(dd$flags), 8L)
   expect_equal(sum(dd$flags$flagged), 1)
   row <- dd$flags[dd$flags$flagged, ]
@@ -947,6 +1015,7 @@ test_that(".efa_group_diffs flags an injected non-invariant loading and summaris
   expect_true(all(is.na(dd$flags$ci_lower)))
   expect_true(all(is.na(dd$flags$ci_upper)))
   expect_true(all(is.na(dd$flags$ci_excludes_0)))
+  expect_true(all(is.na(dd$flags$p_adjusted)))
 
   # Diffs summary: one row for the single pair.
   expect_named(dd$diffs, c("group_1", "group_2", "mean_abs_diff", "median_abs_diff",
@@ -964,65 +1033,70 @@ test_that(".efa_group_diffs flags an injected non-invariant loading and summaris
 })
 
 
-test_that(".efa_group_diffs pairs each flag with whether the bootstrap CI excludes zero", {
+test_that(".efa_group_diffs adds the bootstrap results and flags on adjusted p-values", {
   L1 <- matrix(c(0.70, 0.65, 0.10, 0.15,
                  0.12, 0.10, 0.72, 0.68), nrow = 4, ncol = 2,
                dimnames = list(paste0("i", 1:4), c("F1", "F2")))
-  loadings <- list(g1 = L1, g2 = L1)
+  L2 <- L1
+  L2["i2", "F1"] <- L1["i2", "F1"] + 0.25
+  L2["i3", "F2"] <- L1["i3", "F2"] - 0.25
+  loadings <- list(g1 = L1, g2 = L2)
 
-  # A synthetic difference-CI cube (groups x groups x items x factors) for the g1-g2 pair:
-  # most cells bracket zero; (i2, F1) is a strictly positive interval and (i3, F2) a strictly
-  # negative one, so both exclude zero.
+  # Synthetic bootstrap results (groups x groups x items x factors) for the g1-g2 pair:
+  # (i2, F1) has a negative interval and a small SE, (i3, F2) a positive interval but a
+  # larger SE, and every other cell brackets zero.
   gn <- c("g1", "g2"); it <- paste0("i", 1:4); fn <- c("F1", "F2")
-  lower <- array(NA_real_, dim = c(2, 2, 4, 2), dimnames = list(gn, gn, it, fn))
-  upper <- lower
-  lo_slice <- matrix(-0.05, 4, 2); up_slice <- matrix(0.05, 4, 2)
-  lo_slice[2, 1] <- 0.10; up_slice[2, 1] <- 0.30    # (i2, F1): excludes 0 (positive)
-  lo_slice[3, 2] <- -0.30; up_slice[3, 2] <- -0.10  # (i3, F2): excludes 0 (negative)
-  lower[1, 2, , ] <- lo_slice
-  upper[1, 2, , ] <- up_slice
-  diff_ci <- list(lower = lower, upper = upper)
+  cube <- function(v) {
+    a <- array(NA_real_, dim = c(2, 2, 4, 2), dimnames = list(gn, gn, it, fn))
+    a[1, 2, , ] <- v
+    a
+  }
+  lo <- matrix(-0.05, 4, 2); up <- matrix(0.05, 4, 2); se <- matrix(0.1, 4, 2)
+  lo[2, 1] <- -0.35; up[2, 1] <- -0.15; se[2, 1] <- 0.05
+  lo[3, 2] <- 0.05; up[3, 2] <- 0.45; se[3, 2] <- 0.11
+  boot <- list(lower = cube(lo), upper = cube(up), se = cube(se))
 
-  fl <- .efa_group_diffs(loadings, delta = 0.10, diff_ci = diff_ci)$flags
-
-  expect_equal(sum(fl$ci_excludes_0), 2)
+  dd <- .efa_group_diffs(loadings, delta = 0.10, boot = boot, alpha = 0.05)
+  fl <- dd$flags
   i2F1 <- fl$indicator == "i2" & fl$factor == "F1"
   i3F2 <- fl$indicator == "i3" & fl$factor == "F2"
-  expect_true(fl$ci_excludes_0[i2F1])
-  expect_true(fl$ci_excludes_0[i3F2])
-  expect_equal(fl$ci_lower[i2F1], 0.10)
-  expect_equal(fl$ci_upper[i2F1], 0.30)
-  # A cell whose interval brackets zero is not marked.
-  expect_false(fl$ci_excludes_0[fl$indicator == "i1" & fl$factor == "F1"])
+
+  expect_identical(which(fl$ci_excludes_0), which(i2F1 | i3F2))
+  expect_equal(fl$ci_lower[i2F1], -0.35)
+  expect_equal(fl$p_value, 2 * stats::pnorm(-fl$abs_diff / as.vector(se)))
+  expect_equal(fl$p_adjusted, stats::p.adjust(fl$p_value, method = "BH"))
+  # Both cells reach delta, but only (i2, F1) keeps an adjusted p below alpha: (i3, F2)
+  # has p = .023, adjusted to .023 * 8 / 2 = .09.
+  expect_identical(which(fl$flagged), which(i2F1))
+  expect_identical(dd$diffs$n_flagged, 1L)
 })
 
 
-test_that(".efa_group_invariance reads the verdict conservatively off the CI lower bound", {
+test_that(".efa_group_invariance grades the point congruence and adds the CI", {
   gn <- c("g1", "g2"); fn <- c("F1", "F2")
-  matched <- array(NA_real_, dim = c(2, 2, 2), dimnames = list(gn, gn, fn))
-  matched[1, 2, ] <- c(0.99, 0.97); matched[2, 1, ] <- c(0.99, 0.97)
-  matched[1, 1, ] <- 1; matched[2, 2, ] <- 1
-  lower <- array(NA_real_, dim = c(2, 2, 2), dimnames = list(gn, gn, fn))
-  # F1's lower bound stays in the "equal" band; F2's drops into "fair" though its point is "equal".
-  lower[1, 2, ] <- c(0.96, 0.88); lower[2, 1, ] <- c(0.96, 0.88)
-  lower[1, 1, ] <- 1; lower[2, 2, ] <- 1
+  sym <- function(v) {
+    a <- array(1, dim = c(2, 2, 2), dimnames = list(gn, gn, fn))
+    a[1, 2, ] <- v; a[2, 1, ] <- v
+    a
+  }
+  matched <- sym(c(0.99, 0.97))
+  ci <- list(lower = sym(c(0.96, 0.88)), upper = sym(c(0.995, 0.99)))
 
-  inv <- .efa_group_invariance(list(matched = matched,
-                                    matched_ci = list(lower = lower)))
-
-  expect_named(inv, c("group_1", "group_2", "factor", "phi", "phi_lower", "verdict"))
+  inv <- .efa_group_invariance(list(matched = matched, matched_ci = ci))
+  expect_named(inv, c("group_1", "group_2", "factor", "phi", "phi_lower", "phi_upper",
+                      "verdict"))
   expect_identical(nrow(inv), 2L)  # one pair x two factors
-  expect_identical(inv$verdict[inv$factor == "F1"], "equal")
-  expect_identical(inv$verdict[inv$factor == "F2"], "fair")  # conservative: point 0.97 would be "equal"
-  expect_equal(inv$phi[inv$factor == "F2"], 0.97)
-  expect_equal(inv$phi_lower[inv$factor == "F2"], 0.88)
+  # the band of the point estimate, whatever the interval
+  expect_identical(inv$verdict, c("equal", "equal"))
+  expect_equal(inv$phi_lower, c(0.96, 0.88))
+  expect_equal(inv$phi_upper, c(0.995, 0.99))
 
-  # Without a bootstrap the verdict is point-based and phi_lower is left NA.
+  # Without a bootstrap the limits are NA.
   inv_pt <- .efa_group_invariance(list(matched = matched))
   expect_identical(inv_pt$verdict, c("equal", "equal"))
   expect_true(all(is.na(inv_pt$phi_lower)))
 
-  # A degenerate (NA) congruence yields an NA verdict rather than "incongruent".
+  # A degenerate (NA) congruence yields an NA verdict.
   matched_deg <- matched
   matched_deg[1, 2, 2] <- NA; matched_deg[2, 1, 2] <- NA
   inv_deg <- .efa_group_invariance(list(matched = matched_deg))
@@ -1064,15 +1138,15 @@ test_that("efa_group always returns diffs/flags and gates the invariance verdict
 
 test_that("a bootstrap fills the flag CIs and the point difference sits inside them", {
   skip_on_cran()
-  # An oblique rotation routes to the reference-Procrustes path. The displayed diff (from the
-  # aligned point loadings) and the bootstrap difference CI (from the re-aligned replicate
-  # cubes) must share one coordinate frame, so every point diff must lie inside its interval.
+  # The oblique consensus path. The displayed diff (from the aligned point loadings) and the
+  # bootstrap difference CI (from the re-aligned replicate cubes) must share one coordinate
+  # frame, so every point diff must lie inside its interval.
   g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))
   mg <- suppressMessages(suppressWarnings(
     efa_group(GRiPS_raw, groups = g, n_factors = 2, rotation = "promax",
               estimator = "PAF", b_boot = 60, seed = 2024)))
 
-  expect_identical(mg$settings$alignment, "reference")
+  expect_identical(mg$settings$alignment, "consensus")
 
   fl <- mg$flags
   # The bootstrap populates the interval columns.
@@ -1097,7 +1171,14 @@ test_that("a bootstrap fills the flag CIs and the point difference sits inside t
 # NUMBER OF DIGITS (6/12 to 12/12) moves the padding rather than the digits and would otherwise
 # still change the scrubbed line. scrub_num cannot absorb that padding on its own -- it only
 # eats leading whitespace for tokens that carry a decimal point.
-scrub_group <- function(lines) sub("\\s*[0-9]+/[0-9]+", " <flagged>", scrub_num(lines))
+#
+# The flagged-cell list is masked the same way: which cell ranks tenth, and how many cells
+# are flagged, can change with the same drift.
+scrub_group <- function(lines) {
+  lines <- sub("\\s*[0-9]+/[0-9]+", " <flagged>", scrub_num(lines))
+  lines <- sub("largest of [0-9]+", "largest of <n>", lines)
+  sub("^\\S+ vs \\S+\\s+\\S+\\s+F[0-9]+\\s+<num>$", "<cell>", lines)
+}
 
 # Two full WJIV age bands are the standard report fixture: two genuinely different groups
 # over the whole item set, so every section of the printout has something to say. varimax
@@ -1126,9 +1207,10 @@ test_that("print and format render the efa_group report", {
                         rotation = "varimax", invariance = TRUE)
   expect_snapshot(print(mg_ident), transform = scrub_group)
 
-  # oblique rotation -> reference-alignment header, no invariance section
-  mg_ob <- suppressMessages(suppressWarnings(
-    efa_group(wj_pair, n_factors = 3, N = wj_pair_N, rotation = "promax")))
+  # oblique rotation aligned to a reference group, no invariance section
+  mg_ob <- suppressWarnings(
+    efa_group(wj_pair, n_factors = 3, N = wj_pair_N, rotation = "promax",
+              reference_group = "age_6_8"))
   expect_snapshot(print(mg_ob), transform = scrub_group)
 })
 
@@ -1141,8 +1223,7 @@ test_that("print reports the bootstrap congruence intervals and verdicts", {
   mg <- suppressMessages(suppressWarnings(
     efa_group(GRiPS_raw, groups = g, n_factors = 1, b_boot = 50, seed = 42,
               invariance = TRUE)))
-  # the congruence section notes the CIs, the differences section notes the
-  # CI-excluding-0 count, and the invariance heading reads off the CI lower bound
+  # the congruence cells carry their CIs, and the flag rule names the adjusted p-value
   expect_snapshot(print(mg), transform = scrub_group)
 })
 
@@ -1177,7 +1258,7 @@ test_that("print points out an 'equal' verdict that rests on scale-invariance", 
   # The pointer is keyed off the salience threshold, so it stays silent when `delta = 0`
   # (which flags every cell by construction) and when the groups genuinely agree.
   shows_pointer <- function(x) {
-    any(grepl("proportional rescaling", format(x), fixed = TRUE))
+    any(grepl("multiplied by a constant", format(x), fixed = TRUE))
   }
   expect_true(shows_pointer(mg))
 
@@ -1192,9 +1273,8 @@ test_that("print points out an 'equal' verdict that rests on scale-invariance", 
 })
 
 
-test_that("the report wraps its header and splits its tables to the console width", {
-  # A narrow console with four groups: the header no longer fits on one line and the
-  # six-column difference table no longer fits in one block.
+test_that("the report wraps its header to the console width", {
+  # A narrow console with four groups: the header no longer fits on one line.
   local_reproducible_output(width = 60)
   withr::local_options(cli.width = 60)
 

@@ -29,12 +29,26 @@
       
       -- Loading differences ---------------------------------------------------------
       
-      Absolute loading differences by group pair (salience threshold |Δ| ≥ <num>):
+      Absolute loading differences by group pair:
       
-                            mean  median   min   max  rmse  flagged
-      age_6_8 vs age_14_19 <num> <num> <num> <num> <num> <flagged>
+                            mean   max  rmse  flagged
+      age_6_8 vs age_14_19 <num> <num> <num> <flagged>
       
-      -- Approximate invariance ------------------------------------------------------
+      Flagged cells (|Δ| ≥ <num>), the 10 largest of <n> (all in `$flags`):
+      
+                             item   factor   diff
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      
+      -- Factor similarity -----------------------------------------------------------
       
       Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num> equal, ≥ <num> fair):
       
@@ -63,14 +77,16 @@
       
       -- Loading differences ---------------------------------------------------------
       
-      Absolute loading differences by group pair (salience threshold |Δ| ≥ <num>):
+      Absolute loading differences by group pair:
       
-              mean  median   min   max  rmse  flagged
-      a vs b <num> <num> <num> <num> <num> <flagged>
-      a vs c <num> <num> <num> <num> <num> <flagged>
-      b vs c <num> <num> <num> <num> <num> <flagged>
+              mean   max  rmse  flagged
+      a vs b <num> <num> <num> <flagged>
+      a vs c <num> <num> <num> <flagged>
+      b vs c <num> <num> <num> <flagged>
       
-      -- Approximate invariance ------------------------------------------------------
+      No cell is flagged (|Δ| ≥ <num>).
+      
+      -- Factor similarity -----------------------------------------------------------
       
       Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num> equal, ≥ <num> fair):
       
@@ -99,10 +115,24 @@
       
       -- Loading differences ---------------------------------------------------------
       
-      Absolute loading differences by group pair (salience threshold |Δ| ≥ <num>):
+      Absolute loading differences by group pair:
       
-                            mean  median   min   max  rmse  flagged
-      age_6_8 vs age_14_19 <num> <num> <num> <num> <num> <flagged>
+                            mean   max  rmse  flagged
+      age_6_8 vs age_14_19 <num> <num> <num> <flagged>
+      
+      Flagged cells (|Δ| ≥ <num>), the 10 largest of <n> (all in `$flags`):
+      
+                             item   factor   diff
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
 
 # print reports the bootstrap congruence intervals and verdicts
 
@@ -117,25 +147,25 @@
       
       -- Factor congruence -----------------------------------------------------------
       
-      Tucker's congruence between the aligned group loadings (matched factors):
+      Tucker's congruence between the aligned group loadings (matched factors), with
+      95% bootstrap confidence intervals (50 replicates):
       
-                 F1
-      g1 vs g2 <num>
-      
-      i 95% percentile bootstrap CIs (50 replicates) are in `$congruence$matched_ci`.
+                        F1
+      g1 vs g2 <num> [ <num>, <num>]
       
       -- Loading differences ---------------------------------------------------------
       
-      Absolute loading differences by group pair (salience threshold |Δ| ≥ <num>):
+      Absolute loading differences by group pair:
       
-                mean  median   min   max  rmse  flagged
-      g1 vs g2 <num> <num> <num> <num> <num> <flagged>
+                mean   max  rmse  flagged
+      g1 vs g2 <num> <num> <num> <flagged>
       
-      i 1 loading has a bootstrap CI excluding 0 (see `$flags`).
+      No cell is flagged (|Δ| ≥ <num> and Benjamini-Hochberg adjusted bootstrap p <
+       <num>).
       
-      -- Approximate invariance ------------------------------------------------------
+      -- Factor similarity -----------------------------------------------------------
       
-      Congruence bands (Lorenzo-Seva & ten Berge, 2006), read off the CI lower bound:
+      Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num> equal, ≥ <num> fair):
       
                   F1
       g1 vs g2  equal
@@ -160,12 +190,22 @@
       
       -- Loading differences ---------------------------------------------------------
       
-      Absolute loading differences by group pair (salience threshold |Δ| ≥ <num>):
+      Absolute loading differences by group pair:
       
-                mean  median   min   max  rmse  flagged
-      g1 vs g2 <num> <num> <num> <num> <num> <flagged>
+                mean   max  rmse  flagged
+      g1 vs g2 <num> <num> <num> <flagged>
       
-      -- Approximate invariance ------------------------------------------------------
+      Flagged cells (|Δ| ≥ <num>):
+      
+                item  factor  diff
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      
+      -- Factor similarity -----------------------------------------------------------
       
       Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num> equal, ≥ <num> fair):
       
@@ -173,10 +213,10 @@
       g1 vs g2  equal  equal
       
       i Every factor is graded "equal" while the aligned loadings differ by up to
-       <num> on average: Tucker's congruence is invariant to a proportional rescaling
-      of a factor's loadings, so read the verdicts alongside `$diffs`.
+       <num> on average: Tucker's congruence does not change when a factor's loadings
+      are multiplied by a constant, so read the verdicts together with `$diffs`.
 
-# the report wraps its header and splits its tables to the console width
+# the report wraps its header to the console width
 
     Code
       print(mg)
@@ -204,26 +244,32 @@
       
       -- Loading differences -------------------------------------
       
-      Absolute loading differences by group pair (salience
-      threshold |Δ| ≥ <num>):
+      Absolute loading differences by group pair:
       
-                              mean  median   min   max  rmse
-      age_6_8 vs age_9_13 <num> <num> <num> <num> <num>
-      age_6_8 vs age_14_19 <num> <num> <num> <num> <num>
-      age_6_8 vs age_20_39 <num> <num> <num> <num> <num>
-      age_9_13 vs age_14_19 <num> <num> <num> <num> <num>
-      age_9_13 vs age_20_39 <num> <num> <num> <num> <num>
-      age_14_19 vs age_20_39 <num> <num> <num> <num> <num>
+                              mean   max  rmse  flagged
+      age_6_8 vs age_9_13 <num> <num> <num> <flagged>
+      age_6_8 vs age_14_19 <num> <num> <num> <flagged>
+      age_6_8 vs age_20_39 <num> <num> <num> <flagged>
+      age_9_13 vs age_14_19 <num> <num> <num> <flagged>
+      age_9_13 vs age_20_39 <num> <num> <num> <flagged>
+      age_14_19 vs age_20_39 <num> <num> <num> <flagged>
       
-                              flagged
-      age_6_8 vs age_9_13 <flagged>
-      age_6_8 vs age_14_19 <flagged>
-      age_6_8 vs age_20_39 <flagged>
-      age_9_13 vs age_14_19 <flagged>
-      age_9_13 vs age_20_39 <flagged>
-      age_14_19 vs age_20_39 <flagged>
+      Flagged cells (|Δ| ≥ <num>), the 10 largest of <n> (all in
+      `$flags`):
       
-      -- Approximate invariance ----------------------------------
+                              item   factor   diff
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      <cell>
+      
+      -- Factor similarity ---------------------------------------
       
       Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num>
       equal, ≥ <num> fair):

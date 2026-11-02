@@ -178,6 +178,8 @@
   if (!is.null(screen_keep)) args$screen_keep <- screen_keep
   if (!is.null(triage_maxit)) args$triage_maxit <- triage_maxit
   if (!is.null(triage_improve_tol)) args$triage_improve_tol <- triage_improve_tol
+  # Not every entry has the screen-and-triage stage (simplimax has none).
+  args <- args[names(args) %in% names(formals(entry))]
   res <- do.call(entry, c(list(unclass(L)), crit, args))
   .warn_rotation_no_convergence(res$convergence, maxit)
   # `converged` is the flag of the start whose solution is RETURNED, which the aggregate

@@ -796,9 +796,7 @@ test_that("the fit-index bootstrap changes no other result and no random-number 
     list(fit = fit, next_draw = stats::runif(1))
   }
   with_yhy <- run()
-  .efa_state$no_fit_boot <- TRUE
-  on.exit(.efa_state$no_fit_boot <- FALSE, add = TRUE)
-  without <- run()
+  without <- testthat::with_mocked_bindings(run(), .yhy_fit_boot = function(out, ...) out)
 
   expect_identical(with_yhy$next_draw, without$next_draw)
   expect_null(without$fit$SE$fit_indices)
