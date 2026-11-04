@@ -11,6 +11,7 @@
   * `efa_fit()` no longer has `...`. Give the rotation-engine arguments `gam`, `delta`, and `maxit` to `rotate_control()`.
   * Raw data no longer give the message that correlations are computed from the raw data.
   * The parallel workers of the bootstrap now also compute the correlations of the resamples, which take most of the time for polychoric and FIML correlations. A parallel plan is thus much faster there. This change alone leaves the results for a given seed unchanged.
+  * With `se = "np-boot"`, the correlation matrix of each resample now gets the same checks and smoothing as that of the sample. A resample that the sample analysis would refuse is dropped. Before, the resample matrices were not smoothed: with polychoric, tetrachoric, or pairwise-deleted correlations, ML kept only a few replicates or stopped with an error, and ULS and PAF fitted matrices that were not positive definite.
   * A fit with `se = "sandwich"` no longer returns `Gamma`, which needs about 11 MB at 50 variables.
   * The printed header shows `N` and a correlation type other than Pearson, and the Heywood alert names the variables. A just-identified model (df = 0) shows only SRMR and df.
   * The tables of analytic confidence intervals name their covariance (expected information, robust sandwich, or two-stage FIML sandwich).
@@ -46,6 +47,8 @@
   * An invalid `k_simplimax` or `k_promax` now gives an error before the EFAs are fitted. If all EFAs give an error, `efa_average()` now stops with the error message (`efa_avg_all_failed`), and does not return an empty result.
   * Raw data no longer give a message that the correlations are calculated from the data (`efa_fit()` gives no such message either). With one factor and the default `rotation`, there is no longer a message that no rotation is done. The progress steps after the fits are no longer shown.
   * `print()` is shorter: it gives the number of averaged EFAs and the reasons for the exclusions, not percentages. The table of indicator-to-factor correspondences is replaced by one line when all solutions have the same salient loadings.
+
+* Spearman correlations with the default `use = "pairwise.complete.obs"` are now computed much faster for data without missing values.
 
 * A tuning knob set in `estimate_control()` or `rotate_control()` together with a `type` preset no longer gives a warning (`efa_type_override`). The value you set is used.
 

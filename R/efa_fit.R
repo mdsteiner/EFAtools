@@ -266,8 +266,15 @@
 #'   framework; by default they run sequentially, but registering a plan with
 #'   [future::plan()] runs them in parallel instead, as the examples show. With a fixed
 #'   `seed` the bootstrap is reproducible and yields the same result regardless of the
-#'   number of workers. Under `cor_method = "fiml"` each resample also re-runs the EM
-#'   moment estimation and is therefore slow, so a smaller `b_boot` may be advisable.
+#'   number of workers. The correlation matrix of each resample gets the same checks and
+#'   smoothing as that of the sample. A resample is dropped if the sample analysis would
+#'   refuse its matrix: a singular matrix, or under `type = "SPSS"` a matrix that is not
+#'   positive definite. With polychoric or tetrachoric correlations, or with pairwise
+#'   deletion, many resamples can have a matrix that is not positive definite. Under
+#'   `type = "SPSS"`, the bootstrap then uses only the remaining resamples, and the standard
+#'   errors can be too small; `SE$valid_replicates` gives the number of resamples used.
+#'   Under `cor_method = "fiml"` each resample also re-runs the EM moment estimation and is
+#'   therefore slow, so a smaller `b_boot` may be advisable.
 #'
 #'   The intervals of RMSEA, CFI, and TLI come from a second set of fits. A resample of
 #'   the raw cases adds sampling misfit to the misfit of the sample, which moves these
@@ -769,6 +776,10 @@ efa_fit <- function(x, n_factors, N = NA,
   # bootstrap resamples) and leaves the caller's random-number stream as it was.
   .set_local_seed(seed)
 
+  # Only PAF has a fallback (a pseudo-inverse start) for a singular matrix, so only the psych
+  # preset with PAF skips the check. The bootstrap replicates use the same two checks.
+  check_singular <- !(ec$type == "psych" && estimator == "PAF")
+  posdef_abort <- ec$type == "SPSS"
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
                              N_policy = "optional", inform_from_data = FALSE,
                              # The sandwich needs the full asymptotic covariance of the
@@ -777,10 +788,7 @@ efa_fit <- function(x, n_factors, N = NA,
                                     else if (estimator == "DWLS") "diag" else "none",
                              dwls = estimator == "DWLS",
                              fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol,
-                             # Only PAF has a fallback (a pseudo-inverse start) for a singular
-                             # matrix, so only the psych preset with PAF skips the check.
-                             check_singular = !(ec$type == "psych" && estimator == "PAF"),
-                             posdef_abort = ec$type == "SPSS")
+                             check_singular = check_singular, posdef_abort = posdef_abort)
   N <- prep$N
 
   # Pairwise deletion estimates each correlation from its own subset of cases, but N counts every
@@ -834,7 +842,8 @@ efa_fit <- function(x, n_factors, N = NA,
     boot_idx <- lapply(seq_len(b_boot), function(i) sample(rows, size = N, replace = TRUE))
     boot_rep <- .boot_rep_maker(x, cor_method = cor_method, use = use,
                                 dwls = estimator == "DWLS",
-                                fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol)
+                                fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol,
+                                check_singular = check_singular, posdef_abort = posdef_abort)
   }
 
   core_args <- list(
@@ -853,6 +862,7 @@ efa_fit <- function(x, n_factors, N = NA,
   # transformation is linear, so it needs Pearson correlations.
   if (se == "np-boot" && cor_method == "pearson" && !isTRUE(.efa_state$unrot_boot_only)) {
     out <- .yhy_fit_boot(out, x, rows, boot_idx, use = use, ci = ci,
+                         check_singular = check_singular, posdef_abort = posdef_abort,
                          method = estimator, n_factors = n_factors, N = N, type = ec$type,
                          max_iter = ec$max_iter, init_comm = ec$init_comm,
                          criterion = ec$criterion, criterion_type = ec$criterion_type,
@@ -1228,16 +1238,20 @@ efa_fit <- function(x, n_factors, N = NA,
 # that computes its correlation matrix (plus the DWLS weights). It runs inside
 # the parallel workers, because polychoric and FIML correlations take much longer than the fit to
 # them. It closes over the raw data only, so a parallel plan sends the data once; the indices
-# travel as the elements of the parallel map, so each worker gets only its own share. A
-# degenerate resample (a constant column, a failed polychoric or EM estimation) gives NULL, and
-# the replicate is dropped.
-.boot_rep_maker <- function(x, cor_method, use, dwls, fiml_max_iter, fiml_tol) {
+# travel as the elements of the parallel map, so each worker gets only its own share. The matrix
+# is screened and smoothed as the point estimate is (.screen_cor(), with the same
+# `check_singular` and `posdef_abort`), so every replicate uses the same estimator. A resample
+# that the point estimate would refuse, or a degenerate one (a constant column, a failed
+# polychoric or EM estimation), gives NULL, and the replicate is dropped.
+.boot_rep_maker <- function(x, cor_method, use, dwls, fiml_max_iter, fiml_tol,
+                            check_singular = TRUE, posdef_abort = FALSE) {
   force(x); force(cor_method); force(use); force(dwls); force(fiml_max_iter); force(fiml_tol)
+  force(check_singular); force(posdef_abort)
   vars <- colnames(x)
   function(ind) {
     xi <- x[ind, , drop = FALSE]
-    rep_i <- tryCatch(suppressWarnings(
-      if (.is_poly_cor(cor_method)) {
+    rep_i <- tryCatch(suppressWarnings({
+      cor_i <- if (.is_poly_cor(cor_method)) {
         poly <- .polychoric(xi, nearest_pd = FALSE, binary_only = cor_method == "tetra",
                             acov = if (dwls) "diag" else "none", label_acov = FALSE)
         list(R = poly$R, W = if (dwls) .poly_weight_matrix(poly$acov, ncol(xi)))
@@ -1247,8 +1261,19 @@ efa_fit <- function(x, n_factors, N = NA,
         em <- .fiml_em_moments(xi, max_iter = fiml_max_iter, tol = fiml_tol)
         list(R = stats::cov2cor(em$sigma))
       } else {
-        list(R = stats::cor(xi, use = use, method = cor_method))
-      }), error = function(e) NULL)
+        list(R = stats::cor(xi, use = .rank_cor_use(xi, use, cor_method),
+                            method = cor_method))
+      }
+      # The DWLS weights stay those of the unsmoothed matrix, as for the point estimate.
+      screened <- .screen_cor(cor_i$R, check_singular = check_singular,
+                              posdef_abort = posdef_abort)
+      if (screened$status %in% c("singular", "not_posdef")) {
+        NULL
+      } else {
+        cor_i$R <- screened$R
+        cor_i
+      }
+    }), error = function(e) NULL)
     if (!is.null(rep_i)) dimnames(rep_i$R) <- list(vars, vars)
     rep_i
   }
@@ -1292,10 +1317,12 @@ efa_fit <- function(x, n_factors, N = NA,
 # TLI is CFI rescaled by a constant, so its interval behaves in the same way (Zhang & Savalei,
 # 2016, p. 394). The other fit indices get no interval: SRMR had poor coverage under both
 # bootstraps, and Zhang and Savalei did not study the others. The replicate fits draw no random
-# numbers, so they leave the caller's random-number stream as it was. `...` goes to
+# numbers, so they leave the caller's random-number stream as it was. `check_singular` and
+# `posdef_abort` screen the replicates as in .boot_rep_maker(); `...` goes to
 # .estimate_model(). Returns `out` unchanged where the transformation is undefined: with missing
 # values in the analysed cases (it is linear in the cases), without a chi-square, or with df <= 0.
-.yhy_fit_boot <- function(out, x, rows, boot_idx, use, ci, ...) {
+.yhy_fit_boot <- function(out, x, rows, boot_idx, use, ci, check_singular = TRUE,
+                          posdef_abort = FALSE, ...) {
   fit <- out$fit_indices
   if (!isTRUE(fit$df > 0) || !is.finite(fit$chi)) return(out)
   x_rows <- data.matrix(x[rows, , drop = FALSE])
@@ -1310,7 +1337,8 @@ efa_fit <- function(x, n_factors, N = NA,
   x_yhy <- matrix(NA_real_, nrow(x), ncol(x), dimnames = list(NULL, colnames(x)))
   x_yhy[rows, ] <- yhy$data
   boot_rep <- .boot_rep_maker(x_yhy, cor_method = "pearson", use = use, dwls = FALSE,
-                              fiml_max_iter = NA, fiml_tol = NA)
+                              fiml_max_iter = NA, fiml_tol = NA,
+                              check_singular = check_singular, posdef_abort = posdef_abort)
   # One warning about non-converged replicates is enough: these fits enter the percentiles in
   # the same way as those of the case bootstrap, which has already warned.
   fits <- suppressWarnings(
@@ -1358,7 +1386,7 @@ efa_fit <- function(x, n_factors, N = NA,
 # numerically singular or R_hat is not positive definite.
 .yhy_transform <- function(z, R_hat, N, df) {
   # R is taken from the cases, so that the transformed cases have exactly R_a. It needs an
-  # inverse square root. The rank tolerance p * eps is the one of .prepare_cor_input(), which
+  # inverse square root. The rank tolerance p * eps is the one of .screen_cor(), which
   # explains it; the psych preset of PAF lets a singular R through (smoothed).
   R <- crossprod(z) / (nrow(z) - 1)
   ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values

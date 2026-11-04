@@ -333,11 +333,23 @@
 # complete cases and resampling/correlation run on complete data).
 .is_listwise_use <- function(use) use %in% c("complete.obs", "na.or.complete")
 
+# The `use` to give stats::cor(). For Spearman under "pairwise.complete.obs", stats::cor()
+# ranks the data again for each pair in an R loop. Without missing values, "everything" gives
+# the same matrix up to rounding and ranks each column once (about 20 times faster at 20
+# variables).
+.rank_cor_use <- function(x, use, cor_method) {
+  if (use == "pairwise.complete.obs" && cor_method == "spearman" && !anyNA(x)) {
+    "everything"
+  } else {
+    use
+  }
+}
+
 # Project a symmetric matrix onto the positive definite correlation matrices: floor the
 # eigenvalues, rescale the spectrum to keep the trace at p, rebuild, and standardise back to a
 # unit diagonal. Same construction and same floor as psych::cor.smooth(), so the two agree
 # wherever both act; used where cor.smooth() declines to act on a matrix that is still not
-# positive definite (see .prepare_cor_input()).
+# positive definite (see .screen_cor()).
 .project_cor_pd <- function(R) {
   eig_tol <- 1e-12                       # cor.smooth()'s own `eig.tol`, and its 100x floor
   e <- eigen(R, symmetric = TRUE)
@@ -348,6 +360,89 @@
   out <- stats::cov2cor(e$vectors %*% (ev * t(e$vectors)))
   dimnames(out) <- dimnames(R)
   out
+}
+
+# Screen a correlation matrix for the analyses: status "singular" when it has no usable inverse
+# (tested only if `check_singular`), "not_posdef" when it is not positive definite and
+# `posdef_abort` refuses it, "smoothed" when it was not positive definite and was smoothed, and
+# "ok" otherwise. Returns list(R, status), with R smoothed on "smoothed". .prepare_cor_input()
+# turns the status into a condition and the bootstrap replicates (.boot_rep_maker()) drop a
+# refused resample, so the point estimate and its replicates make the same decisions.
+.screen_cor <- function(R, check_singular = TRUE, posdef_abort = FALSE) {
+  # One symmetric eigendecomposition answers both checks below, so no separate p x p inverse
+  # is built and discarded as a singularity test. For a symmetric matrix
+  # min(|lambda|) / max(|lambda|) is exactly the reciprocal 2-norm condition number, and
+  # min(lambda) < .Machine$double.eps is the positive-definiteness test. max(|lambda|) >= 1
+  # here because R always carries a unit diagonal, so the ratio is well defined.
+  #
+  # The singularity threshold is p * .Machine$double.eps, the standard numerical-rank
+  # tolerance (as in MASS::ginv and LAPACK's own rank estimates), NOT a bare epsilon. A
+  # backward-stable symmetric eigensolver returns eigenvalues with absolute error of order
+  # eps * ||R||_2 (Golub & Van Loan, 2013, Matrix Computations, 4th ed., sec. 8.1; Higham,
+  # 2002, Accuracy and Stability of Numerical Algorithms, 2nd ed., ch. 5), so for an exactly
+  # rank-deficient matrix the computed min(|lambda|) IS that rounding error: testing it
+  # against eps alone compares a quantity against the noise floor that produced it, and the
+  # verdict becomes a coin flip. Measured on 495 rank-deficient correlation matrices
+  # (p = 4 to 40; a duplicated item, an item equal to the sum of two others, two redundant
+  # items), a bare epsilon missed 124 of them while p * eps missed none.
+  #
+  # This threshold refuses every matrix that solve() refuses:
+  # kappa_1 <= p * kappa_2 for a symmetric matrix (the norm-equivalence bounds in Golub & Van
+  # Loan, sec. 2.3), so solve()'s gate (reciprocal 1-norm
+  # condition number below eps) implies min(|lambda|) / max(|lambda|) < p * eps. It also
+  # refuses a narrow band just above it -- 47 of the 600 matrices in that sweep -- which is
+  # the intended direction: a correlation matrix with a condition number above 1 / (p * eps)
+  # carries no usable inverse. Well-conditioned data is nowhere near the threshold; every
+  # correlation matrix shipped with the package sits at 1e13 to 1e15 times eps.
+  #
+  # The two checks are NOT interchangeable and both are kept, in this order: an indefinite
+  # matrix can be perfectly well conditioned (it is smoothed, not refused -- only the
+  # eigenvalue test sees it, which is why the singularity test takes the absolute value and
+  # the smoothing test does not), and a positive definite matrix can be numerically singular
+  # (it is refused before any smoothing is attempted). The smoothing threshold stays at a bare
+  # eps because it is pinned to psych::cor.smooth()'s own trigger, not to a rank tolerance.
+  ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
+
+  if (check_singular &&
+      min(abs(ev)) / max(abs(ev)) < ncol(R) * .Machine$double.eps) {
+    return(list(R = R, status = "singular"))
+  }
+
+  # The threshold matches psych::cor.smooth()'s own trigger (smallest eigenvalue below
+  # .Machine$double.eps), so a matrix that has already been smoothed - whose eigenvalue floor
+  # sits well above this - is not re-flagged on each downstream call (e.g. inside efa_hull()
+  # -> efa_parallel() -> efa_fit()).
+  if (min(ev) >= .Machine$double.eps) return(list(R = R, status = "ok"))
+  if (posdef_abort) return(list(R = R, status = "not_posdef"))
+
+  # Muffle only cor.smooth's routine "smoothing was done" note (the caller reports the
+  # smoothing in its own terms); let its serious "eigen values are NA" failure warning
+  # propagate so an unrepairable matrix is not silently accepted.
+  R <- withCallingHandlers(
+    psych::cor.smooth(R),
+    warning = function(w) {
+      if (grepl("smoothing was done", conditionMessage(w), fixed = TRUE)) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+
+  # cor.smooth() decides for itself whether to act, and it decides from an eigendecomposition
+  # that asks for the eigenvectors, whereas the eigenvalues above are values-only. LAPACK runs
+  # a different driver for each, so their smallest eigenvalues differ by the rounding of the
+  # decomposition itself (of order eps * ||R||). For a matrix that is singular to working
+  # precision that rounding IS the eigenvalue, so the two verdicts disagree on a substantial
+  # share of such matrices -- measured at two in five over a sweep of exactly rank-deficient
+  # correlation matrices of order 5 to 40 -- and cor.smooth() then returns the matrix
+  # untouched, leaving a matrix reported as smoothed still indefinite. Which side of the
+  # disagreement a build lands on is a property of its LAPACK, so verify the result here and
+  # project it on the same eigenvalue floor when it was left alone.
+  if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) <
+      .Machine$double.eps) {
+    R <- .project_cor_pd(R)
+  }
+
+  list(R = R, status = "smoothed")
 }
 
 # Detect or compute the correlation matrix, check invertibility, and smooth a
@@ -593,7 +688,8 @@
       # letting an untranslated base condition print ahead of, and in competition with, the
       # package's own diagnosis.
       R <- withCallingHandlers(
-        try(stats::cor(x, use = use, method = cor_method), silent = TRUE),
+        try(stats::cor(x, use = .rank_cor_use(x, use, cor_method), method = cor_method),
+            silent = TRUE),
         warning = function(w) invokeRestart("muffleWarning"))
       if (inherits(R, "try-error") || anyNA(R)) {
         if (anyNA(x)) {
@@ -722,46 +818,11 @@
 
   }
 
-  # One symmetric eigendecomposition answers both checks below, so no separate p x p inverse
-  # is built and discarded as a singularity test. For a symmetric matrix
-  # min(|lambda|) / max(|lambda|) is exactly the reciprocal 2-norm condition number, and
-  # min(lambda) < .Machine$double.eps is the positive-definiteness test. max(|lambda|) >= 1
-  # here because R always carries a unit diagonal, so the ratio is well defined.
-  #
-  # The singularity threshold is p * .Machine$double.eps, the standard numerical-rank
-  # tolerance (as in MASS::ginv and LAPACK's own rank estimates), NOT a bare epsilon. A
-  # backward-stable symmetric eigensolver returns eigenvalues with absolute error of order
-  # eps * ||R||_2 (Golub & Van Loan, 2013, Matrix Computations, 4th ed., sec. 8.1; Higham,
-  # 2002, Accuracy and Stability of Numerical Algorithms, 2nd ed., ch. 5), so for an exactly
-  # rank-deficient matrix the computed min(|lambda|) IS that rounding error: testing it
-  # against eps alone compares a quantity against the noise floor that produced it, and the
-  # verdict becomes a coin flip. Measured on 495 rank-deficient correlation matrices
-  # (p = 4 to 40; a duplicated item, an item equal to the sum of two others, two redundant
-  # items), a bare epsilon missed 124 of them while p * eps missed none.
-  #
-  # This threshold refuses everything solve() refused, which is what the check did before:
-  # kappa_1 <= p * kappa_2 for a symmetric matrix (the norm-equivalence bounds in Golub & Van
-  # Loan, sec. 2.3), so solve()'s gate (reciprocal 1-norm
-  # condition number below eps) implies min(|lambda|) / max(|lambda|) < p * eps. It also
-  # refuses a narrow band just above it -- 47 of the 600 matrices in that sweep -- which is
-  # the intended direction: a correlation matrix with a condition number above 1 / (p * eps)
-  # carries no usable inverse. Well-conditioned data is nowhere near the threshold; every
-  # correlation matrix shipped with the package sits at 1e13 to 1e15 times eps.
-  #
-  # The two checks are NOT interchangeable and both are kept, in this order: an indefinite
-  # matrix can be perfectly well conditioned (it is smoothed, not refused -- only the
-  # eigenvalue test sees it, which is why the singularity test takes the absolute value and
-  # the smoothing test does not), and a positive definite matrix can be numerically singular
-  # (it is refused before any smoothing is attempted). The smoothing threshold stays at a bare
-  # eps because it is pinned to psych::cor.smooth()'s own trigger, not to a rank tolerance.
-  ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
-  # The number of variables sets the rank tolerance below and is reported by the abort that
-  # tolerance triggers, so both read the one value.
-  p_R <- ncol(R)
+  # .screen_cor() makes the singularity, positive-definiteness, and smoothing decisions, which
+  # the bootstrap replicates share; the conditions are raised here.
+  screened <- .screen_cor(R, check_singular = check_singular, posdef_abort = posdef_abort)
 
-  # Check if the correlation matrix is invertible, if it is not, stop with message
-  if (check_singular &&
-      min(abs(ev)) / max(abs(ev)) < p_R * .Machine$double.eps) {
+  if (screened$status == "singular") {
     # The offending matrix travels with the condition, so a caller that wants to name
     # the culprits (efa_screen() reports the perfectly correlated pairs) does not have
     # to recompute a correlation matrix this function has already built.
@@ -778,6 +839,7 @@
     # several of them do not constrain N at all (N_policy = "none" leaves it NA). An absent,
     # missing, or multi-valued N must fall through to the general hint rather than turn a
     # classed condition into an unclassed comparison error.
+    p_R <- ncol(R)
     hint <- if (isTRUE(N <= p_R)) {
       "With N = {N} and {p_R} variables the correlation matrix cannot have full rank.
        N must be larger than the number of variables."
@@ -788,55 +850,21 @@
                    class = "efa_cor_singular", R = R, call = error_call)
   }
 
-  # Check if correlation matrix is positive definite, if it is not, either stop
-  # (SPSS type) or smooth the matrix and surface a single classed warning.
-  # The threshold matches psych::cor.smooth()'s own trigger (smallest eigenvalue
-  # below .Machine$double.eps), so a matrix that has already been smoothed - whose
-  # eigenvalue floor sits well above this - is not re-flagged on each downstream
-  # call (e.g. inside HULL -> PARALLEL -> EFA).
-  if (min(ev) < .Machine$double.eps) {
+  if (screened$status == "not_posdef") {
+    cli::cli_abort(
+      "The correlation matrix is not positive definite; no further analyses are performed.",
+      class = "efa_cor_not_posdef", call = error_call)
+  }
 
-    if (posdef_abort) {
-      cli::cli_abort(
-        "The correlation matrix is not positive definite; no further analyses are performed.",
-        class = "efa_cor_not_posdef", call = error_call)
-    }
-
-    # Muffle only cor.smooth's routine "smoothing was done" note (re-surfaced
-    # below as a classed warning); let its serious "eigen values are NA" failure
-    # warning propagate so an unrepairable matrix is not silently accepted.
-    R <- withCallingHandlers(
-      psych::cor.smooth(R),
-      warning = function(w) {
-        if (grepl("smoothing was done", conditionMessage(w), fixed = TRUE)) {
-          invokeRestart("muffleWarning")
-        }
-      }
-    )
-
-    # cor.smooth() decides for itself whether to act, and it decides from an eigendecomposition
-    # that asks for the eigenvectors, whereas the eigenvalues above are values-only. LAPACK runs
-    # a different driver for each, so their smallest eigenvalues differ by the rounding of the
-    # decomposition itself (of order eps * ||R||). For a matrix that is singular to working
-    # precision that rounding IS the eigenvalue, so the two verdicts disagree on a substantial
-    # share of such matrices -- measured at two in five over a sweep of exactly rank-deficient
-    # correlation matrices of order 5 to 40 -- and cor.smooth() then returns the matrix
-    # untouched, leaving a matrix reported as smoothed still indefinite. Which side of the
-    # disagreement a build lands on is a property of its LAPACK, so verify the result here and
-    # project it on the same eigenvalue floor when it was left alone.
-    if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) <
-        .Machine$double.eps) {
-      R <- .project_cor_pd(R)
-    }
-
-    # The remedy is named as the eigenvalue floor rather than as cor.smooth(), because on the
-    # branch above it is .project_cor_pd() that applies it.
+  if (screened$status == "smoothed") {
+    R <- screened$R
+    # The remedy is named as the eigenvalue floor rather than as cor.smooth(), because
+    # .screen_cor() may have applied it through .project_cor_pd() instead.
     cli::cli_warn(
       c("The correlation matrix was not positive definite; it has been smoothed.",
         "i" = "Its smallest eigenvalues were floored, as in {.fun psych::cor.smooth}; inspect the results carefully."),
       class = "efa_cor_smoothed"
     )
-
   }
 
   list(R = R, N = N, is_cormat = is_cormat, weights = weights, Gamma = Gamma,

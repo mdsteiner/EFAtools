@@ -3,6 +3,7 @@
 #include <RcppArmadillo.h>
 #include <roptim.h>
 #include <algorithm>
+#include <limits>
 #include "eig_utils.h"
 
 using namespace Rcpp;
@@ -16,6 +17,26 @@ static void check_n_fac(int n_fac, arma::uword n_cols) {
     Rcpp::stop("n_fac must be at least 1 and smaller than the number of "
                "variables (got n_fac = %d for %d variables).",
                n_fac, static_cast<int>(n_cols));
+  }
+}
+
+// Input guards of the compiled fitters, run before any optimiser starts. An error raised
+// inside the optimiser (from its objective) would cross R's C routine lbfgsb; a non-finite
+// objective makes lbfgsb call R's error(), a longjmp that skips the C++ destructors.
+static void check_finite_R(const arma::mat& R) {
+  if (!R.is_finite()) {
+    Rcpp::stop("The correlation matrix must contain only finite values.");
+  }
+}
+
+// `start` holds one starting uniqueness per variable.
+static void check_start(const arma::vec& start, const arma::mat& R) {
+  if (start.n_elem != R.n_rows) {
+    Rcpp::stop("start must have length %d (nrow(R)), not %d.",
+               static_cast<int>(R.n_rows), static_cast<int>(start.n_elem));
+  }
+  if (!start.is_finite()) {
+    Rcpp::stop("start must contain only finite values.");
   }
 }
 
@@ -126,8 +147,12 @@ protected:
     // eigenvectors are ever used, so those are taken without copying the p x p reversal.
     arma::vec lambda = arma::flipud(eigval);
 
-    // objective: -sum(log(e) - e) over the smallest p - n_fac eigenvalues
-    arma::vec e = lambda.tail(lambda.n_elem - n_fac_);
+    // objective: -sum(log(e) - e) over the smallest p - n_fac eigenvalues. For a positive
+    // definite R these are positive, but rounding can make a near-zero one zero or negative
+    // at a small psi; the floor keeps the objective finite (large), so the optimiser steps back
+    // instead of R's lbfgsb stopping with an error.
+    arma::vec e = arma::clamp(lambda.tail(lambda.n_elem - n_fac_),
+                              std::numeric_limits<double>::min(), arma::datum::inf);
     f = -(arma::accu(arma::log(e) - e) - n_fac_ + (int)R_.n_rows);
 
     // factor loadings from the leading n_fac eigenpairs (also used by the gradient)
@@ -334,6 +359,16 @@ static OptResult run_lbfgsb(Functor& f, const arma::vec& start, double lower) {
 Rcpp::List fit_ml_cpp(const arma::mat& R, const int n_fac, arma::vec start,
                       const double lower) {
   FaFunctor f(R, n_fac);
+  check_finite_R(R);
+  check_start(start, R);
+  // The ML objective takes the log of the eigenvalues of D^-1/2 R D^-1/2, which has the same
+  // number of negative eigenvalues as R (Sylvester's law of inertia), so it is defined only for
+  // a positive definite R. A plain Cholesky factorisation tests this; is_sympd() would also
+  // refuse positive definite matrices that are near singular.
+  arma::mat chol_R;
+  if (!arma::chol(chol_R, R)) {
+    Rcpp::stop("Maximum likelihood needs a positive definite correlation matrix.");
+  }
   OptResult res = run_lbfgsb(f, start, lower);
 
   // Evaluate at the returned optimum so the cached loadings match it (the
@@ -373,6 +408,8 @@ arma::vec grad_ml(arma::vec psi, const arma::mat& R, const int n_fac) {
 Rcpp::List fit_uls_cpp(const arma::mat& R, const int n_fac, arma::vec start,
                        const double lower) {
   UlsFunctor f(R, n_fac);
+  check_finite_R(R);
+  check_start(start, R);
   OptResult res = run_lbfgsb(f, start, lower);
 
   // Evaluate at the returned optimum so the cached loadings match it (the
@@ -420,6 +457,7 @@ arma::vec grad_uls(arma::vec psi, const arma::mat& R, const int n_fac) {
 Rcpp::List fit_dwls_cpp(const arma::mat& R, const int n_fac, const arma::mat& W) {
   // weighted-ULS warm start over psi (numerical gradient; box [floor, 1])
   EigenPsiDwlsFunctor wf(R, W, n_fac);
+  check_finite_R(R);
   roptim::Roptim<EigenPsiDwlsFunctor> wopt("L-BFGS-B");
   // same uniqueness floor as the ML/ULS fitters; see .uniqueness_floor in R/estimate_model.R
   wopt.set_lower(arma::vec(R.n_rows).fill(0.005));
@@ -433,10 +471,10 @@ Rcpp::List fit_dwls_cpp(const arma::mat& R, const int n_fac, const arma::mat& W)
   // polish's own tolerance, so a longer budget buys eigendecompositions and nothing else.
   wopt.control.maxit = 50;
   // squared-multiple-correlation start (uniqueness = 1 / diag(R^-1)), clamped off the box.
-  // Use a non-throwing inverse so an indefinite (e.g. an unsmoothed bootstrap resample) but
-  // invertible R still yields a warm start, matching how ULS/ML tolerate such matrices
-  // (their eigen extraction clips negative eigenvalues); the start only needs to be roughly
-  // right. Fall back to a flat 0.5 start if R is singular.
+  // Use a non-throwing inverse so an indefinite but invertible R still yields a warm start,
+  // matching how ULS tolerates such matrices (its eigen extraction clips negative
+  // eigenvalues); the start only needs to be roughly right. Fall back to a flat 0.5 start if
+  // R is singular.
   arma::mat Rinv;
   bool inv_ok = arma::inv_sympd(Rinv, R) || arma::inv(Rinv, R);
   arma::vec psi = inv_ok

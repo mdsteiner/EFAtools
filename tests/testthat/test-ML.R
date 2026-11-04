@@ -51,3 +51,39 @@ test_that("settings are returned correctly", {
 })
 
 rm(ML_test, ML_test_2)
+
+test_that("the compiled fitters check their inputs before the optimiser starts", {
+  # An error from inside the optimiser would cross R's C routine lbfgsb.
+  R_npd <- diag(4)
+  R_npd[1:3, 1:3] <- matrix(c(1, .6, .6, .6, 1, -.6, .6, -.6, 1), 3)
+  R_nan <- diag(4)
+  R_nan[1, 2] <- R_nan[2, 1] <- NaN
+  start <- rep(.5, 4)
+
+  expect_error(.fit_ml_cpp(R_npd, 1L, start, .005), class = "Rcpp::exception")
+  expect_error(.fit_ml_cpp(diag(4), 1L, start[-1], .005), class = "Rcpp::exception")
+  expect_error(.fit_uls_cpp(diag(4), 1L, start[-1], .005), class = "Rcpp::exception")
+  expect_error(.fit_ml_cpp(diag(4), 1L, replace(start, 2, NA), .005),
+               class = "Rcpp::exception")
+  expect_error(.fit_uls_cpp(diag(4), 1L, replace(start, 2, Inf), .005),
+               class = "Rcpp::exception")
+  expect_error(.fit_ml_cpp(R_nan, 1L, start, .005), class = "Rcpp::exception")
+  expect_error(.fit_uls_cpp(R_nan, 1L, start, .005), class = "Rcpp::exception")
+  expect_error(.fit_dwls_cpp(R_nan, 1L, matrix(1, 4, 4)), class = "Rcpp::exception")
+  # ULS clips negative eigenvalues, so it still fits an indefinite matrix.
+  expect_true(all(is.finite(.fit_uls_cpp(R_npd, 1L, start, .005)$loadings)))
+})
+
+test_that("ML fits a positive definite matrix that is near singular", {
+  # Smallest eigenvalue about 3.5e-14 after cov2cor(): above the rank tolerance p * eps
+  # (4.4e-15), so the matrix passes the screen, and the optimiser must not stop at a
+  # non-finite objective.
+  set.seed(4)
+  p <- 20
+  V <- qr.Q(qr(matrix(stats::rnorm(p * p), p)))
+  ev <- c(seq(6, 0.5, length.out = p - 1), 1e-13)
+  R <- stats::cov2cor(V %*% (ev * t(V)))
+  expect_equal(.screen_cor(R)$status, "ok")
+  fit <- .fit_ml_cpp(R, 2L, rep(.5, p), .005)
+  expect_true(all(is.finite(fit$loadings)))
+})

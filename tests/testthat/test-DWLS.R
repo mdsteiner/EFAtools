@@ -169,8 +169,8 @@ test_that("DWLS leaves psi NULL so a near-1 communality is not a false boundary 
 })
 
 test_that(".fit_dwls_cpp tolerates an indefinite (non-positive-definite) correlation matrix", {
-  # bootstrap replicate matrices are fed in unsmoothed and can be indefinite; the warm-start
-  # inverse must not throw (as inv_sympd would), so DWLS tolerates the same resamples ULS does.
+  # the warm-start inverse must not throw on an indefinite matrix (as inv_sympd would), so
+  # DWLS tolerates the same matrices ULS does.
   R_npd <- matrix(c(1, 0.6, 0.6, 0.6, 1, -0.6, 0.6, -0.6, 1), 3)
   expect_lt(min(eigen(R_npd, symmetric = TRUE, only.values = TRUE)$values), 0)
   W <- matrix(c(0, 2, 3, 2, 0, 1.5, 3, 1.5, 0), 3)

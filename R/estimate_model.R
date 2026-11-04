@@ -18,7 +18,7 @@
 #
 # A squared multiple correlation is a squared correlation and so lies in [0, 1], but the
 # expression only respects that bound for a positive definite R: on an indefinite or
-# ill-conditioned matrix (an unsmoothed bootstrap resample, say) it escapes the range and
+# ill-conditioned matrix (one singular to working precision, say) it escapes the range and
 # would otherwise be written straight onto a correlation diagonal or handed to the
 # optimiser as a start outside its box. Clamp it, as psych::smc() does.
 #
@@ -29,7 +29,7 @@
 # matrix is singular to working precision. Both then reach solve()'s own singularity
 # error, which callers rely on -- .parallel_sim_eig() rejects a simulated draw on it.
 # The p^2 factor is deliberately more generous than the p * eps rank tolerance used on
-# eigenvalue ratios elsewhere (.prepare_cor_input()): the two quantities are not on the
+# eigenvalue ratios elsewhere (.screen_cor()): the two quantities are not on the
 # same scale, and the asymmetry favours caution, because a needless fallback only repeats
 # the calculation solve() would have done anyway while a missed one turns a rejected draw
 # into an accepted degenerate one.

@@ -390,6 +390,63 @@ test_that("a replicate that cannot be target-rotated warns with its own class", 
   expect_true(all(is.finite(res$SE$unrot_loadings)))
 })
 
+# Binary items whose tetrachoric matrix is indefinite in the sample (smallest eigenvalue about
+# -0.19) and in almost every resample.
+boot_tetra_data <- function() {
+  set.seed(1)
+  n <- 80
+  p <- 12
+  z <- outer(stats::rnorm(n), rep(.6, p)) + matrix(stats::rnorm(n * p, sd = .8), n)
+  thr <- matrix(rep(c(-1, -.5, 0, .5, 1, 1.3), length.out = p), n, p, byrow = TRUE)
+  x <- (z > thr) * 1
+  colnames(x) <- paste0("V", seq_len(p))
+  x
+}
+
+boot_maker <- function(x, cor_method, ...) {
+  .boot_rep_maker(x, cor_method = cor_method, use = "pairwise.complete.obs", dwls = FALSE,
+                  fiml_max_iter = NA, fiml_tol = NA, ...)
+}
+
+test_that("np-boot fits indefinite tetrachoric resamples after smoothing", {
+  fit <- suppressWarnings(efa_fit(boot_tetra_data(), n_factors = 1, cor_method = "tetra",
+                                  estimator = "ML", se = "np-boot", b_boot = 20, seed = 1))
+  expect_gte(fit$SE$valid_replicates, 18)
+  expect_true(all(is.finite(fit$SE$unrot_loadings)))
+})
+
+test_that("a replicate matrix is screened and smoothed as the point estimate", {
+  x <- boot_tetra_data()
+  cls <- character()
+  prep <- withCallingHandlers(
+    .prepare_cor_input(x, cor_method = "tetra", inform_from_data = FALSE),
+    warning = function(w) {
+      cls <<- c(cls, class(w)[1])
+      invokeRestart("muffleWarning")
+    })
+  expect_true("efa_cor_smoothed" %in% cls)
+
+  # The resample of all rows in their order is the sample itself.
+  rep_all <- boot_maker(x, "tetra")(seq_len(nrow(x)))
+  expect_equal(rep_all$R, prep$R, tolerance = 1e-12)
+  expect_gt(min(eigen(rep_all$R, symmetric = TRUE, only.values = TRUE)$values), 1e-12)
+
+  # The SPSS preset refuses an indefinite matrix, so its replicate is dropped.
+  expect_null(boot_maker(x, "tetra", posdef_abort = TRUE)(seq_len(nrow(x))))
+})
+
+test_that("a singular replicate is dropped unless the point estimate skips that check", {
+  set.seed(2)
+  x <- matrix(stats::rnorm(300), 50)
+  x <- cbind(x, x[, 1])
+  colnames(x) <- paste0("V", seq_len(ncol(x)))
+  ind <- seq_len(nrow(x))
+  expect_null(boot_maker(x, "pearson")(ind))
+  # The psych preset with PAF skips the singularity check; the replicate is kept.
+  kept <- boot_maker(x, "pearson", check_singular = FALSE)(ind)
+  expect_true(all(is.finite(kept$R)))
+})
+
 test_that("b_boot below two is rejected", {
   # A bootstrap standard error is the dispersion across replicates: at b_boot = 1 every SE is the
   # sd() of a single value and comes back NA, and the interval collapses onto that replicate. That

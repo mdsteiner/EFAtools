@@ -534,8 +534,15 @@ its intervals are bootstrap percentile intervals. The replicates run with the \c
 framework; by default they run sequentially, but registering a plan with
 \code{\link[future:plan]{future::plan()}} runs them in parallel instead, as the examples show. With a fixed
 \code{seed} the bootstrap is reproducible and yields the same result regardless of the
-number of workers. Under \code{cor_method = "fiml"} each resample also re-runs the EM
-moment estimation and is therefore slow, so a smaller \code{b_boot} may be advisable.
+number of workers. The correlation matrix of each resample gets the same checks and
+smoothing as that of the sample. A resample is dropped if the sample analysis would
+refuse its matrix: a singular matrix, or under \code{type = "SPSS"} a matrix that is not
+positive definite. With polychoric or tetrachoric correlations, or with pairwise
+deletion, many resamples can have a matrix that is not positive definite. Under
+\code{type = "SPSS"}, the bootstrap then uses only the remaining resamples, and the standard
+errors can be too small; \code{SE$valid_replicates} gives the number of resamples used.
+Under \code{cor_method = "fiml"} each resample also re-runs the EM moment estimation and is
+therefore slow, so a smaller \code{b_boot} may be advisable.
 
 The intervals of RMSEA, CFI, and TLI come from a second set of fits. A resample of
 the raw cases adds sampling misfit to the misfit of the sample, which moves these
