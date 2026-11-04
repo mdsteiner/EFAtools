@@ -439,13 +439,13 @@ static arma::vec kaiser_weights(const arma::mat& A) {
 // here once. Kaiser normalization scales the rows before rotation, and because the weights act
 // on rows while the rotation right-multiplies they cancel in the final loadings, so the rotated
 // loadings are reported as L %*% Th (the documented reproduction identity). `crit` must be a
-// RotationCriterion subclass.
+// RotationCriterion subclass. Every random start is fully optimized, the usual remedy for local
+// minima (Browne, 2001): the criterion value at a start does not predict the basin the start
+// reaches, so a screen of the starts by that value can discard every start in the global basin.
 template <typename Crit>
 static Rcpp::List make_orth_entry(const arma::mat& L, const Crit& crit,
                                   double eps, bool normalize, int random_starts,
-                                  int maxit, int max_line_search, double step0,
-                                  int screen_keep, int triage_maxit,
-                                  double triage_improve_tol) {
+                                  int maxit, int max_line_search, double step0) {
   const arma::uword k = L.n_cols;
 
   arma::mat A_work = L;
@@ -460,7 +460,8 @@ static Rcpp::List make_orth_entry(const arma::mat& L, const Crit& crit,
 
   GpfSummary summary = run_gpf_multistart(
     manifold, T_primary, eps, maxit, max_line_search, step0,
-    random_starts, screen_keep, triage_maxit, triage_improve_tol
+    random_starts, /*screen_keep=*/0, /*triage_maxit=*/0, /*triage_improve_tol=*/0.0,
+    /*full_multistart=*/true
   );
   const GpfFit& best_fit = summary.best_fit;
 
@@ -482,17 +483,13 @@ static Rcpp::List make_orth_entry(const arma::mat& L, const Crit& crit,
 // criterion-specific validation and functor. Here the rotation acts through solve(t(T)), so the
 // Kaiser weights again cancel and the rotated loadings reproduce L %*% t(solve(Th)); the rotated
 // loadings and the factor correlations Phi are reconstructed from the winning transformation by
-// finalize_oblique() (shared with the Procrustes oblique entry point). `full_multistart` selects
-// the full-multistart strategy that the strongly multimodal simplimax criterion needs;
-// `allow_stall_convergence` separately enables its piecewise-smooth objective-stall rule. Both
-// default off for the smooth criteria.
+// finalize_oblique() (shared with the Procrustes oblique entry point). Every random start is
+// fully optimized, as in make_orth_entry. `allow_stall_convergence` enables the piecewise-smooth
+// objective-stall rule that simplimax needs; it is off for the smooth criteria.
 template <typename Crit>
 static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
                                   double eps, bool normalize, int random_starts,
                                   int maxit, int max_line_search, double step0,
-                                  int screen_keep, int triage_maxit,
-                                  double triage_improve_tol,
-                                  bool full_multistart = false,
                                   bool allow_stall_convergence = false) {
   const arma::uword k = L.n_cols;
 
@@ -508,8 +505,8 @@ static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
 
   GpfSummary summary = run_gpf_multistart(
     manifold, T_primary, eps, maxit, max_line_search, step0,
-    random_starts, screen_keep, triage_maxit, triage_improve_tol,
-    full_multistart, allow_stall_convergence
+    random_starts, /*screen_keep=*/0, /*triage_maxit=*/0, /*triage_improve_tol=*/0.0,
+    /*full_multistart=*/true, allow_stall_convergence
   );
   const GpfFit& best_fit = summary.best_fit;
 
@@ -541,10 +538,8 @@ static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
 //' polar (singular value) projection. `kappa = 0` is the quartimax criterion and
 //' `kappa = ncol(A) / (2 * nrow(A))` is the equamax criterion.
 //'
-//' Additional random orthogonal starts may be requested. To bound runtime the solver
-//' screens each random start by its objective, runs a short triage optimization on the
-//' best-screened starts, and fully optimizes only those that improve on the current
-//' incumbent by at least `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @param L Numeric matrix. The unrotated loading matrix (variables by factors).
 //' @param kappa Numeric scalar in `[0, 1]`. The Crawford-Ferguson parameter.
@@ -556,12 +551,6 @@ static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
 //' @param max_line_search Integer scalar. Maximum number of step-halving attempts after
 //'   the initial trial step in each line-search phase.
 //' @param step0 Numeric scalar. Initial step size used in the projected-gradient update.
-//' @param screen_keep Integer scalar. Number of screened random starts retained for
-//'   triage optimization.
-//' @param triage_maxit Integer scalar. Number of short optimization iterations used in
-//'   the triage stage.
-//' @param triage_improve_tol Numeric scalar. Relative improvement required for a triaged
-//'   start to be promoted to full optimization.
 //'
 //' @returns A named list with the rotated loadings, the orthogonal rotation matrix `Th`
 //'   (with `L %*% Th` reproducing the rotated loadings), the attained criterion value, and
@@ -585,21 +574,16 @@ Rcpp::List rotate_cf_orth(const arma::mat& L,
                           int random_starts = 0,
                           int maxit = 1000,
                           int max_line_search = 10,
-                          double step0 = 1.0,
-                          int screen_keep = 5,
-                          int triage_maxit = 25,
-                          double triage_improve_tol = 0.0) {
+                          double step0 = 1.0) {
   validate_gpf_input(L, "Orthogonal");
   if (!is_valid_scalar_cpp(kappa) || kappa < 0.0 || kappa > 1.0) {
     Rcpp::stop("kappa must be a finite scalar in [0, 1].");
   }
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   CfCriterion crit(kappa);
   return make_orth_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Oblique oblimin factor rotation
@@ -613,10 +597,8 @@ Rcpp::List rotate_cf_orth(const arma::mat& L,
 //' space, performs a non-monotone line search, and retracts back onto the manifold
 //' by column normalization. `gam = 0` is the quartimin criterion.
 //'
-//' Additional random starts may be requested. To bound runtime the solver screens each
-//' random start by its objective, runs a short triage optimization on the best-screened
-//' starts, and fully optimizes only those that improve on the current incumbent by at
-//' least `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //' @param gam Numeric scalar. The oblimin parameter; `gam = 0` is the quartimin criterion
@@ -647,21 +629,16 @@ Rcpp::List rotate_oblimin(const arma::mat& L,
                           int random_starts = 0,
                           int maxit = 1000,
                           int max_line_search = 10,
-                          double step0 = 1.0,
-                          int screen_keep = 5,
-                          int triage_maxit = 25,
-                          double triage_improve_tol = 0.0) {
+                          double step0 = 1.0) {
   validate_gpf_input(L, "Oblique");
   if (!is_valid_scalar_cpp(gam)) {
     Rcpp::stop("gam must be a finite scalar.");
   }
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   ObliminCriterion crit(gam);
   return make_oblq_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Orthogonal geomin factor rotation
@@ -677,10 +654,8 @@ Rcpp::List rotate_oblimin(const arma::mat& L,
 //' loadings offset by `delta`; it is prone to local minima, so additional random starts are
 //' recommended.
 //'
-//' Additional random orthogonal starts may be requested. To bound runtime the solver screens
-//' each random start by its objective, runs a short triage optimization on the best-screened
-//' starts, and fully optimizes only those that improve on the current incumbent by at least
-//' `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //' @param delta Numeric scalar. The geomin offset added to the squared loadings; must be a
@@ -708,21 +683,16 @@ Rcpp::List rotate_geomin_orth(const arma::mat& L,
                               int random_starts = 0,
                               int maxit = 1000,
                               int max_line_search = 10,
-                              double step0 = 1.0,
-                              int screen_keep = 5,
-                              int triage_maxit = 25,
-                              double triage_improve_tol = 0.0) {
+                              double step0 = 1.0) {
   validate_gpf_input(L, "Orthogonal");
   if (!is_valid_scalar_cpp(delta) || delta <= 0.0) {
     Rcpp::stop("delta must be a positive finite scalar.");
   }
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   GeominCriterion crit(delta);
   return make_orth_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Oblique geomin factor rotation
@@ -738,10 +708,8 @@ Rcpp::List rotate_geomin_orth(const arma::mat& L,
 //' squared loadings offset by `delta`; it is prone to local minima, so additional random
 //' starts are recommended.
 //'
-//' Additional random starts may be requested. To bound runtime the solver screens each random
-//' start by its objective, runs a short triage optimization on the best-screened starts, and
-//' fully optimizes only those that improve on the current incumbent by at least
-//' `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //' @param delta Numeric scalar. The geomin offset added to the squared loadings; must be a
@@ -770,21 +738,16 @@ Rcpp::List rotate_geomin_oblq(const arma::mat& L,
                               int random_starts = 0,
                               int maxit = 1000,
                               int max_line_search = 10,
-                              double step0 = 1.0,
-                              int screen_keep = 5,
-                              int triage_maxit = 25,
-                              double triage_improve_tol = 0.0) {
+                              double step0 = 1.0) {
   validate_gpf_input(L, "Oblique");
   if (!is_valid_scalar_cpp(delta) || delta <= 0.0) {
     Rcpp::stop("delta must be a positive finite scalar.");
   }
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   GeominCriterion crit(delta);
   return make_oblq_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Orthogonal Bentler factor rotation
@@ -799,10 +762,8 @@ Rcpp::List rotate_geomin_oblq(const arma::mat& L,
 //' The Bentler criterion measures the departure of the cross-products of squared loadings from a
 //' diagonal pattern; it is prone to local minima, so additional random starts are recommended.
 //'
-//' Additional random orthogonal starts may be requested. To bound runtime the solver screens
-//' each random start by its objective, runs a short triage optimization on the best-screened
-//' starts, and fully optimizes only those that improve on the current incumbent by at least
-//' `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //'
@@ -827,18 +788,13 @@ Rcpp::List rotate_bentler_orth(const arma::mat& L,
                                int random_starts = 0,
                                int maxit = 1000,
                                int max_line_search = 10,
-                               double step0 = 1.0,
-                               int screen_keep = 5,
-                               int triage_maxit = 25,
-                               double triage_improve_tol = 0.0) {
+                               double step0 = 1.0) {
   validate_gpf_input(L, "Orthogonal");
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   BentlerCriterion crit;
   return make_orth_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Oblique Bentler factor rotation
@@ -854,10 +810,8 @@ Rcpp::List rotate_bentler_orth(const arma::mat& L,
 //' squared loadings from a diagonal pattern; it is prone to local minima, so additional random
 //' starts are recommended.
 //'
-//' Additional random starts may be requested. To bound runtime the solver screens each random
-//' start by its objective, runs a short triage optimization on the best-screened starts, and
-//' fully optimizes only those that improve on the current incumbent by at least
-//' `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //'
@@ -883,18 +837,13 @@ Rcpp::List rotate_bentler_oblq(const arma::mat& L,
                                int random_starts = 0,
                                int maxit = 1000,
                                int max_line_search = 10,
-                               double step0 = 1.0,
-                               int screen_keep = 5,
-                               int triage_maxit = 25,
-                               double triage_improve_tol = 0.0) {
+                               double step0 = 1.0) {
   validate_gpf_input(L, "Oblique");
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   BentlerCriterion crit;
   return make_oblq_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Orthogonal bifactor factor rotation
@@ -911,10 +860,8 @@ Rcpp::List rotate_bentler_oblq(const arma::mat& L,
 //' when each variable loads on the general factor plus at most one group factor. The criterion is
 //' prone to local minima, so additional random starts are recommended.
 //'
-//' Additional random orthogonal starts may be requested. To bound runtime the solver screens
-//' each random start by its objective, runs a short triage optimization on the best-screened
-//' starts, and fully optimizes only those that improve on the current incumbent by at least
-//' `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //'
@@ -939,18 +886,13 @@ Rcpp::List rotate_bifactor_orth(const arma::mat& L,
                                 int random_starts = 0,
                                 int maxit = 1000,
                                 int max_line_search = 10,
-                                double step0 = 1.0,
-                                int screen_keep = 5,
-                                int triage_maxit = 25,
-                                double triage_improve_tol = 0.0) {
+                                double step0 = 1.0) {
   validate_gpf_input(L, "Orthogonal");
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   BifactorCriterion crit;
   return make_orth_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Oblique bifactor factor rotation
@@ -968,10 +910,8 @@ Rcpp::List rotate_bifactor_orth(const arma::mat& L,
 //' group factor. The criterion is prone to local minima, so additional random starts are
 //' recommended.
 //'
-//' Additional random starts may be requested. To bound runtime the solver screens each random
-//' start by its objective, runs a short triage optimization on the best-screened starts, and
-//' fully optimizes only those that improve on the current incumbent by at least
-//' `triage_improve_tol`.
+//' You can request additional random starts. The solver fully optimizes every start and
+//' returns the solution with the lowest criterion value.
 //'
 //' @inheritParams .rotate_cf_orth
 //'
@@ -997,18 +937,13 @@ Rcpp::List rotate_bifactor_oblq(const arma::mat& L,
                                 int random_starts = 0,
                                 int maxit = 1000,
                                 int max_line_search = 10,
-                                double step0 = 1.0,
-                                int screen_keep = 5,
-                                int triage_maxit = 25,
-                                double triage_improve_tol = 0.0) {
+                                double step0 = 1.0) {
   validate_gpf_input(L, "Oblique");
-  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts,
-                       screen_keep, triage_maxit, triage_improve_tol);
+  validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   BifactorCriterion crit;
   return make_oblq_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, screen_keep, triage_maxit,
-                         triage_improve_tol);
+                         max_line_search, step0);
 }
 
 //' Oblique simplimax factor rotation
@@ -1030,10 +965,8 @@ Rcpp::List rotate_bifactor_oblq(const arma::mat& L,
 //'
 //' The criterion is strongly prone to local minima, so the solver fully optimizes the identity
 //' start together with `random_starts` random orthogonal starts and keeps the solution with the
-//' lowest criterion value. Fully optimizing every start -- rather than the screen-and-triage
-//' strategy used for the smooth criteria, which assumes the rational start lies in the global
-//' basin -- is the standard remedy for the local minima of complexity-based rotation criteria
-//' (Kiers, 1994; Browne, 2001).
+//' lowest criterion value, which is the standard remedy for the local minima of complexity-based
+//' rotation criteria (Kiers, 1994; Browne, 2001).
 //'
 //' @inheritParams .rotate_cf_orth
 //' @param k Integer scalar. The number of "close-to-zero" loadings the criterion targets; must
@@ -1081,19 +1014,13 @@ Rcpp::List rotate_simplimax_oblq(const arma::mat& L,
     Rcpp::stop("k must be an integer in [1, nrow(L) * ncol(L)].");
   }
 
-  // simplimax is strongly multimodal, so the engine's full-multistart mode fully optimizes every
-  // start and keeps the lowest-criterion solution (Kiers, 1994; Browne, 2001), rather than the
-  // screen-and-triage heuristic the smooth criteria use (its early-iteration objective screen is
-  // uninformative for this criterion). The engine's non-monotone line search (Grippo, Lampariello,
-  // & Lucidi, 1986) handles its piecewise-smoothness. The screen and triage controls are unused in
-  // full-multistart mode.
+  // The engine's non-monotone line search (Grippo, Lampariello, & Lucidi, 1986) handles the
+  // piecewise-smoothness; the stall rule reports convergence where the gradient test cannot.
   validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   SimplimaxCriterion crit(static_cast<arma::uword>(k));
   return make_oblq_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, /*screen_keep=*/0, /*triage_maxit=*/0,
-                         /*triage_improve_tol=*/0.0, /*full_multistart=*/true,
-                         /*allow_stall_convergence=*/true);
+                         max_line_search, step0, /*allow_stall_convergence=*/true);
 }
 
 // Rotated solution of a single warm-started re-rotation (loadings, and Phi when oblique).

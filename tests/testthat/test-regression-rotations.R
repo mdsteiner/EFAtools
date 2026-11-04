@@ -221,10 +221,9 @@ test_that("simplimax routes through the native oblique GPF engine", {
   # k smallest squared loadings at every evaluation (k = nrow(L) by default), so it is only
   # piecewise smooth and strongly multimodal: its gradient jumps as loadings cross the kth-smallest threshold (the
   # native engine uses a non-monotone line search to step across the kinks) and the global minimum
-  # depends on the random restarts. The native engine therefore fully optimizes every restart and
-  # keeps the lowest-criterion solution -- the standard remedy for the local minima of
-  # complexity-based criteria (Kiers, 1994; Browne, 2001) -- rather than the screen-and-triage
-  # heuristic the smooth criteria use.
+  # depends on the random restarts. The native engine fully optimizes every restart and keeps
+  # the lowest-criterion solution -- the standard remedy for the local minima of
+  # complexity-based criteria (Kiers, 1994; Browne, 2001).
   #
   # Because the criterion is multimodal, native and GPArotation draw independent restart sequences
   # and need not reach the SAME minimizer -- and neither engine's attained VALUE is a stable
@@ -307,7 +306,7 @@ test_that("simplimax holds its contract at the released default random-start bud
   def <- suppressWarnings(.rotate_model(unrot, rotation = "simplimax", type = "EFAtools"))
   rd <- def$settings$rotation_diagnostics
 
-  # (a) simplimax runs full multistart: every requested start is optimized, none screened
+  # (a) every requested start is optimized
   expect_equal(rd$n_starts_total, 101L)
   expect_equal(rd$n_optimized, rd$n_starts_total)
 
@@ -423,14 +422,9 @@ test_that("geominQ routes through the native geomin GPF engine", {
     unrot_fx <- unrot_fixture(fx_name)
     Lx <- unclass(unrot_fx$unrot_loadings)
 
-    # geominQ uses a wider multistart by default than the bare compiled entry (the oblique geomin
-    # criterion is multimodal enough that the two best-screened starts can both miss the global
-    # basin), so the direct call is given the same per-criterion settings the public path applies,
-    # ensuring both optimize identically.
     set.seed(seed)
-    native <- do.call(.rotate_geomin_oblq,
-                      c(list(Lx, delta = 0.01, eps = 1e-5, normalize = TRUE, random_starts = 100),
-                        .gpf_multistart_defaults$geominQ))
+    native <- .rotate_geomin_oblq(Lx, delta = 0.01, eps = 1e-5, normalize = TRUE,
+                                  random_starts = 100)
     set.seed(seed)
     ref <- suppressWarnings(GPArotation::geominQ(Lx, delta = 0.01, normalize = TRUE,
                                                  eps = 1e-5, randomStarts = 100))

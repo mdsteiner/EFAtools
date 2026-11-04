@@ -65,10 +65,8 @@ optimizer step across the kinks where a strictly monotone descent would stall.
 
 The criterion is strongly prone to local minima, so the solver fully optimizes the identity
 start together with \code{random_starts} random orthogonal starts and keeps the solution with the
-lowest criterion value. Fully optimizing every start -- rather than the screen-and-triage
-strategy used for the smooth criteria, which assumes the rational start lies in the global
-basin -- is the standard remedy for the local minima of complexity-based rotation criteria
-(Kiers, 1994; Browne, 2001).
+lowest criterion value, which is the standard remedy for the local minima of complexity-based
+rotation criteria (Kiers, 1994; Browne, 2001).
 }
 \references{
 Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and

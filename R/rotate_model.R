@@ -163,24 +163,13 @@
 # oblique rotations -- the factor correlations `$Phi` (orthogonal entries return no `Phi`).
 # Passing the criterion arguments explicitly via `crit` keeps them out of the partial-matching
 # path; the trailing `...` simply absorbs the controls the engine-table closures forward
-# through. The screen-and-triage multistart controls (`screen_keep`, `triage_maxit`,
-# `triage_improve_tol`) are forwarded only when a criterion overrides the compiled entry's default
-# (a `NULL` leaves that default in place); they are set per criterion by `.gpf_multistart_defaults`
-# below. simplimax's entry takes no such controls (it always runs full multistart), and its closure
-# passes none, so they are never forwarded to it.
+# through. Every entry fully optimizes each random start.
 .gpf_native <- function(entry, L, crit = list(), eps = 1e-5, normalize = TRUE,
-                        randomStarts = 100, maxit = 1000L,
-                        screen_keep = NULL, triage_maxit = NULL,
-                        triage_improve_tol = NULL, ...) {
+                        randomStarts = 100, maxit = 1000L, ...) {
   .assert_rotation_args(crit, maxit, L)
-  args <- list(eps = eps, normalize = normalize,
-               random_starts = randomStarts, maxit = maxit)
-  if (!is.null(screen_keep)) args$screen_keep <- screen_keep
-  if (!is.null(triage_maxit)) args$triage_maxit <- triage_maxit
-  if (!is.null(triage_improve_tol)) args$triage_improve_tol <- triage_improve_tol
-  # Not every entry has the screen-and-triage stage (simplimax has none).
-  args <- args[names(args) %in% names(formals(entry))]
-  res <- do.call(entry, c(list(unclass(L)), crit, args))
+  res <- do.call(entry, c(list(unclass(L)), crit,
+                          list(eps = eps, normalize = normalize,
+                               random_starts = randomStarts, maxit = maxit)))
   .warn_rotation_no_convergence(res$convergence, maxit)
   # `converged` is the flag of the start whose solution is RETURNED, which the aggregate
   # per-start counts below cannot reconstruct: the winner is chosen by lowest criterion
@@ -208,22 +197,6 @@
                                               list(delta = .gpf_crit(list(...), "delta", 0.01)),
                                               ...),
   bifactorQ = function(L, k, ...) .gpf_native(.rotate_bifactor_oblq, L, list(), ...)
-)
-
-# Per-criterion screen-and-triage multistart overrides for the native gradient-projection
-# rotations. The compiled entries triage the five best-screened random starts by default
-# (screen_keep = 5, triage_maxit = 25); two already reach the global criterion optimum for every
-# criterion except geominQ across a panel of real correlation matrices, and five is a cheap safety
-# margin (a small, single-digit-millisecond cost
-# per rotation) against harder, unseen data. The oblique geomin criterion (geominQ) is multimodal
-# enough to need more: its best-screened starts can all miss the global basin, so it triages more
-# starts for longer (screen_keep = 10, triage_maxit = 50), recovering the global optimum on every
-# tested matrix while staying far cheaper than fully optimizing all starts. A criterion absent from
-# this list uses the compiled default. (geominT, the orthogonal geomin, reaches the global optimum
-# at the default; simplimax is omitted because it always runs full multistart, not
-# screen-and-triage.)
-.gpf_multistart_defaults <- list(
-  geominQ = list(screen_keep = 10, triage_maxit = 50)
 )
 
 # Names a rotation's engine can consume as extras, kept in lockstep with the engine tables
@@ -374,20 +347,15 @@
 }
 
 # Summarise a multistart rotation run for the output: how many starts were available in
-# total, how many of them were actually optimized, how many converged to a genuine local
-# optimum, how many distinct optima they found, and the spread and best value of the
-# attained criterion. `all_values` and `all_converged` are the per-start criterion values
-# and convergence flags returned by the native rotation engines, one entry per OPTIMIZED
-# start, so `length(all_values)` is the number of optimizations that actually ran. Under the
-# screen-and-triage strategy that is far fewer than the number of random starts: the starts
-# that are not among the best-screened have their objective evaluated at the start point and
-# are then discarded, so they can never yield a local optimum and are not counted here.
-# `n_starts_total` includes the rational (identity) start alongside the `randomStarts` random
-# ones, so it bounds `n_converged` from above. The distinct-optima count and spread are taken
-# over the CONVERGED starts only: the screen-and-triage engine leaves the starts it does not
-# promote at a short, unconverged triage iterate, which is not a local optimum and must not
-# be counted as one (those starts have `all_converged == 0`). The best criterion value is the
-# lowest attained over all finite starts (the selected solution).
+# total, how many of them were optimized, how many converged to a genuine local optimum, how
+# many distinct optima they found, and the spread and best value of the attained criterion.
+# `all_values` and `all_converged` are the per-start criterion values and convergence flags
+# returned by the native rotation engines, one entry per optimized start. Every start is
+# optimized, so `n_optimized` equals `n_starts_total` (the `randomStarts` random starts plus
+# the rational start); the field is kept for the output contract. The distinct-optima count
+# and spread are taken over the CONVERGED starts only, because a start that stopped at
+# `maxit` is not a local optimum. The best criterion value is the lowest attained over all
+# finite starts (the selected solution).
 # `converged` is the convergence flag of the start that WON, i.e. of the solution actually
 # returned. It is reported separately from `n_converged` because the two can disagree: the
 # winner is the lowest-criterion start, and a start that stopped short of the tolerance at a
@@ -475,13 +443,9 @@
 
     .warn_bifactor_trivial(rotation, ncol(L))
 
-    ms <- .gpf_multistart_defaults[[rotation]]
     AV <- .orth_engines[[rotation]](L, eps = precision,
                                     normalize = resolved$normalize,
-                                    randomStarts = randomStarts,
-                                    screen_keep = ms$screen_keep,
-                                    triage_maxit = ms$triage_maxit,
-                                    triage_improve_tol = ms$triage_improve_tol, ...)
+                                    randomStarts = randomStarts, ...)
     settings$rotation_diagnostics <- .rotation_diagnostics(AV$all_values,
                                                            AV$all_converged, randomStarts,
                                                            AV$converged)
@@ -511,13 +475,9 @@
       settings$k <- k
     }
 
-    ms <- .gpf_multistart_defaults[[rotation]]
     AV <- .oblq_engines[[rotation]](L, k = k, eps = precision,
                                     normalize = resolved$normalize,
-                                    randomStarts = randomStarts,
-                                    screen_keep = ms$screen_keep,
-                                    triage_maxit = ms$triage_maxit,
-                                    triage_improve_tol = ms$triage_improve_tol, ...)
+                                    randomStarts = randomStarts, ...)
     settings$rotation_diagnostics <- .rotation_diagnostics(AV$all_values,
                                                            AV$all_converged, randomStarts,
                                                            AV$converged)

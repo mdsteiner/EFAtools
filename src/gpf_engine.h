@@ -11,9 +11,8 @@
 
 // Gradient-projection (GP) manifold optimizer shared by the rotation solvers. The
 // solver structure -- the projected-gradient iteration with a non-monotone line
-// search, and the screen -> triage -> optimize multi-start orchestration -- is
-// identical across solvers; only three operations differ between them and are
-// supplied by a `Manifold` strategy:
+// search, and the multi-start orchestration -- is identical across solvers; only the
+// operations below differ between them and are supplied by a `Manifold` strategy:
 //
 //   GpfState compute(const arma::mat& T) const;            // objective + projected gradient at T
 //   double   screen_objective(const arma::mat& T) const;   // objective at T alone
@@ -420,11 +419,10 @@ GpfFit run_single_gpf_fit(const Manifold& manifold,
 // fit by objective value. With the default `full_multistart == false`, extra starts use a
 // two-stage strategy to bound runtime: cheap objective screening, short triage optimization, then
 // full optimization only for starts that improve on the incumbent by at least triage_improve_tol
-// (appropriate when the rational start usually lies in the global basin, as for the smooth
-// criteria). With `full_multistart == true`, every random start is fully optimized once and the
-// screen/triage controls are ignored -- the right strategy for a strongly multimodal criterion
-// whose early-iteration screen is uninformative (the simplimax criterion). Random orthogonal
-// starts are drawn serially with R::rnorm.
+// (used by the oblique Procrustes solver). With `full_multistart == true`, every random start is
+// fully optimized once and the screen/triage controls are ignored -- the strategy of the
+// criterion rotations, whose start-point objective does not predict the basin a start reaches.
+// Random orthogonal starts are drawn serially with R::rnorm.
 template <typename Manifold>
 GpfSummary run_gpf_multistart(const Manifold& manifold,
                               const arma::mat& T_primary,
@@ -461,14 +459,11 @@ GpfSummary run_gpf_multistart(const Manifold& manifold,
   int n_fully_optimized = 1;
 
   if (random_starts > 0 && full_multistart) {
-    // Full multistart: fully optimize every random start once and keep the best. This is the
-    // standard remedy for criteria whose rational (identity) start is not in the global basin
-    // (Kiers, 1994; Browne, 2001); the screen-and-triage heuristic below assumes it is, so its
-    // early-iteration objective screen is uninformative for them. Random orthogonal starts are
-    // drawn serially with R::rnorm in the same order as the screen loop, so the RNG stream is
-    // consumed identically. Only the per-start all_* diagnostics are recorded here; the screen
-    // diagnostics (screen_values, screen_start_indices, n_triaged) describe the screen-and-triage
-    // path and stay empty/zero in this mode (the rotation entry points read only best_fit).
+    // Full multistart: fully optimize every random start once and keep the best, the standard
+    // remedy for local minima (Kiers, 1994; Browne, 2001). Random orthogonal starts are drawn
+    // serially with R::rnorm in the same order as the screen loop, so the RNG stream is consumed
+    // identically. Only the per-start all_* diagnostics are recorded here; the screen diagnostics
+    // (screen_values, screen_start_indices, n_triaged) stay empty/zero in this mode.
     for (int s = 0; s < random_starts; ++s) {
       arma::mat Tstart = random_orthogonal_start_cpp(k);
       GpfFit fit = run_single_gpf_fit(manifold, Tstart, eps, maxit, max_line_search,
@@ -479,7 +474,7 @@ GpfSummary run_gpf_multistart(const Manifold& manifold,
       summary.all_iterations.push_back(fit.iterations);
       summary.all_start_indices.push_back(s + 2);
       if (gpf_fit_is_better(fit, best_fit)) {
-        best_fit = fit;
+        best_fit = std::move(fit);
         best_start_index = s + 2;
       }
     }

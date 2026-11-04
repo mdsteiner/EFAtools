@@ -433,7 +433,6 @@ test_that("the oblique consensus does not depend on the group order", {
 
 test_that("the consensus target is rotated by the requested oblique criterion", {
   skip_on_cran()
-  # simplimax has no screen-and-triage stage, so it needs its own engine arguments
   for (rot in c("simplimax", "bentlerQ", "quartimin")) {
     expect_no_warning(
       mg <- efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = rot, seed = 11),

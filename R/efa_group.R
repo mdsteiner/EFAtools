@@ -715,7 +715,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
 # same optimum as rotating M: a different group order, which hands over M Q0, gives the same
 # target. Two measures protect this against a solver that finds a local optimum: M is first
 # put in its principal axes (exactly order-invariant), and the solver runs at a tolerance of
-# 1e-10 with a wide multistart budget (`random_starts` is pinned for the same reason). Kaiser
+# 1e-10 with a fixed 100 random starts, independent of `random_starts`. Kaiser
 # normalization and the criterion parameters are taken from the fits, because they change
 # what the criterion optimizes. The principal axes are used when no criterion identifies a
 # frame -- an unrotated solution, or a bifactor rotation with two factors, whose criterion is
@@ -737,8 +737,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
   }
 
   normalize <- rot_settings$normalize %||% TRUE
-  strong <- list(eps = 1e-10, normalize = normalize, randomStarts = 100L,
-                 screen_keep = 20L, triage_maxit = 100L, triage_improve_tol = 0)
+  strong <- list(eps = 1e-10, normalize = normalize, randomStarts = 100L)
   err <- NULL
   res <- tryCatch(
     withCallingHandlers(

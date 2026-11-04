@@ -229,10 +229,8 @@
 #' polar (singular value) projection. `kappa = 0` is the quartimax criterion and
 #' `kappa = ncol(A) / (2 * nrow(A))` is the equamax criterion.
 #'
-#' Additional random orthogonal starts may be requested. To bound runtime the solver
-#' screens each random start by its objective, runs a short triage optimization on the
-#' best-screened starts, and fully optimizes only those that improve on the current
-#' incumbent by at least `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @param L Numeric matrix. The unrotated loading matrix (variables by factors).
 #' @param kappa Numeric scalar in `[0, 1]`. The Crawford-Ferguson parameter.
@@ -244,12 +242,6 @@
 #' @param max_line_search Integer scalar. Maximum number of step-halving attempts after
 #'   the initial trial step in each line-search phase.
 #' @param step0 Numeric scalar. Initial step size used in the projected-gradient update.
-#' @param screen_keep Integer scalar. Number of screened random starts retained for
-#'   triage optimization.
-#' @param triage_maxit Integer scalar. Number of short optimization iterations used in
-#'   the triage stage.
-#' @param triage_improve_tol Numeric scalar. Relative improvement required for a triaged
-#'   start to be promoted to full optimization.
 #'
 #' @returns A named list with the rotated loadings, the orthogonal rotation matrix `Th`
 #'   (with `L %*% Th` reproducing the rotated loadings), the attained criterion value, and
@@ -265,8 +257,8 @@
 #' in orthogonal rotation. *Psychometrika*, 35, 321-332.
 #'
 #' @keywords internal
-.rotate_cf_orth <- function(L, kappa, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_cf_orth`, L, kappa, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_cf_orth <- function(L, kappa, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_cf_orth`, L, kappa, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Oblique oblimin factor rotation
@@ -280,10 +272,8 @@
 #' space, performs a non-monotone line search, and retracts back onto the manifold
 #' by column normalization. `gam = 0` is the quartimin criterion.
 #'
-#' Additional random starts may be requested. To bound runtime the solver screens each
-#' random start by its objective, runs a short triage optimization on the best-screened
-#' starts, and fully optimizes only those that improve on the current incumbent by at
-#' least `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #' @param gam Numeric scalar. The oblimin parameter; `gam = 0` is the quartimin criterion
@@ -306,8 +296,8 @@
 #' *Psychometrika*, 31, 313-323.
 #'
 #' @keywords internal
-.rotate_oblimin <- function(L, gam = 0.0, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_oblimin`, L, gam, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_oblimin <- function(L, gam = 0.0, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_oblimin`, L, gam, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Orthogonal geomin factor rotation
@@ -323,10 +313,8 @@
 #' loadings offset by `delta`; it is prone to local minima, so additional random starts are
 #' recommended.
 #'
-#' Additional random orthogonal starts may be requested. To bound runtime the solver screens
-#' each random start by its objective, runs a short triage optimization on the best-screened
-#' starts, and fully optimizes only those that improve on the current incumbent by at least
-#' `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #' @param delta Numeric scalar. The geomin offset added to the squared loadings; must be a
@@ -346,8 +334,8 @@
 #' *Multivariate Behavioral Research*, 36, 111-150.
 #'
 #' @keywords internal
-.rotate_geomin_orth <- function(L, delta = 0.01, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_geomin_orth`, L, delta, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_geomin_orth <- function(L, delta = 0.01, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_geomin_orth`, L, delta, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Oblique geomin factor rotation
@@ -363,10 +351,8 @@
 #' squared loadings offset by `delta`; it is prone to local minima, so additional random
 #' starts are recommended.
 #'
-#' Additional random starts may be requested. To bound runtime the solver screens each random
-#' start by its objective, runs a short triage optimization on the best-screened starts, and
-#' fully optimizes only those that improve on the current incumbent by at least
-#' `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #' @param delta Numeric scalar. The geomin offset added to the squared loadings; must be a
@@ -387,8 +373,8 @@
 #' *Multivariate Behavioral Research*, 36, 111-150.
 #'
 #' @keywords internal
-.rotate_geomin_oblq <- function(L, delta = 0.01, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_geomin_oblq`, L, delta, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_geomin_oblq <- function(L, delta = 0.01, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_geomin_oblq`, L, delta, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Orthogonal Bentler factor rotation
@@ -403,10 +389,8 @@
 #' The Bentler criterion measures the departure of the cross-products of squared loadings from a
 #' diagonal pattern; it is prone to local minima, so additional random starts are recommended.
 #'
-#' Additional random orthogonal starts may be requested. To bound runtime the solver screens
-#' each random start by its objective, runs a short triage optimization on the best-screened
-#' starts, and fully optimizes only those that improve on the current incumbent by at least
-#' `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #'
@@ -424,8 +408,8 @@
 #' Psychological Measurement*, 65, 676-696.
 #'
 #' @keywords internal
-.rotate_bentler_orth <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_bentler_orth`, L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_bentler_orth <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_bentler_orth`, L, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Oblique Bentler factor rotation
@@ -441,10 +425,8 @@
 #' squared loadings from a diagonal pattern; it is prone to local minima, so additional random
 #' starts are recommended.
 #'
-#' Additional random starts may be requested. To bound runtime the solver screens each random
-#' start by its objective, runs a short triage optimization on the best-screened starts, and
-#' fully optimizes only those that improve on the current incumbent by at least
-#' `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #'
@@ -463,8 +445,8 @@
 #' Psychological Measurement*, 65, 676-696.
 #'
 #' @keywords internal
-.rotate_bentler_oblq <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_bentler_oblq`, L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_bentler_oblq <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_bentler_oblq`, L, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Orthogonal bifactor factor rotation
@@ -481,10 +463,8 @@
 #' when each variable loads on the general factor plus at most one group factor. The criterion is
 #' prone to local minima, so additional random starts are recommended.
 #'
-#' Additional random orthogonal starts may be requested. To bound runtime the solver screens
-#' each random start by its objective, runs a short triage optimization on the best-screened
-#' starts, and fully optimizes only those that improve on the current incumbent by at least
-#' `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #'
@@ -502,8 +482,8 @@
 #' 76, 537-549.
 #'
 #' @keywords internal
-.rotate_bifactor_orth <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_bifactor_orth`, L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_bifactor_orth <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_bifactor_orth`, L, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Oblique bifactor factor rotation
@@ -521,10 +501,8 @@
 #' group factor. The criterion is prone to local minima, so additional random starts are
 #' recommended.
 #'
-#' Additional random starts may be requested. To bound runtime the solver screens each random
-#' start by its objective, runs a short triage optimization on the best-screened starts, and
-#' fully optimizes only those that improve on the current incumbent by at least
-#' `triage_improve_tol`.
+#' You can request additional random starts. The solver fully optimizes every start and
+#' returns the solution with the lowest criterion value.
 #'
 #' @inheritParams .rotate_cf_orth
 #'
@@ -543,8 +521,8 @@
 #' 76, 537-549.
 #'
 #' @keywords internal
-.rotate_bifactor_oblq <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0, screen_keep = 5L, triage_maxit = 25L, triage_improve_tol = 0.0) {
-    .Call(`_EFAtools_rotate_bifactor_oblq`, L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol)
+.rotate_bifactor_oblq <- function(L, eps = 1e-5, normalize = TRUE, random_starts = 0L, maxit = 1000L, max_line_search = 10L, step0 = 1.0) {
+    .Call(`_EFAtools_rotate_bifactor_oblq`, L, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
 #' Oblique simplimax factor rotation
@@ -566,10 +544,8 @@
 #'
 #' The criterion is strongly prone to local minima, so the solver fully optimizes the identity
 #' start together with `random_starts` random orthogonal starts and keeps the solution with the
-#' lowest criterion value. Fully optimizing every start -- rather than the screen-and-triage
-#' strategy used for the smooth criteria, which assumes the rational start lies in the global
-#' basin -- is the standard remedy for the local minima of complexity-based rotation criteria
-#' (Kiers, 1994; Browne, 2001).
+#' lowest criterion value, which is the standard remedy for the local minima of complexity-based
+#' rotation criteria (Kiers, 1994; Browne, 2001).
 #'
 #' @inheritParams .rotate_cf_orth
 #' @param k Integer scalar. The number of "close-to-zero" loadings the criterion targets; must

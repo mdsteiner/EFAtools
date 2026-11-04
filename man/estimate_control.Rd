@@ -118,9 +118,9 @@ the solution; promax's power has no such restriction.}
 \item{random_starts}{numeric. The number of random starts used by the
 criterion-based rotations to guard against local minima. A single whole number
 of at least 0, where \code{0} runs the rotation from its warm start only; default
-\code{100}. The default suffices for the smooth criteria; \code{simplimax} remains
-materially start-dependent at it, so raise it there (see the \emph{Rotations} section
-of \code{\link[=efa_fit]{efa_fit()}}).}
+\code{100}. Each start is fully optimized, so the run time grows with this number.
+\code{simplimax} stays start-dependent at the default, so raise it there (see the
+\emph{Rotations} section of \code{\link[=efa_fit]{efa_fit()}}).}
 
 \item{...}{Additional arguments forwarded to the rotation engine. Only the names
 a rotation engine can consume are accepted: \code{maxit} (a whole number of at least 0

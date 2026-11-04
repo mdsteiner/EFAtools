@@ -351,9 +351,9 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 #' @param random_starts numeric. The number of random starts used by the
 #'   criterion-based rotations to guard against local minima. A single whole number
 #'   of at least 0, where `0` runs the rotation from its warm start only; default
-#'   `100`. The default suffices for the smooth criteria; `simplimax` remains
-#'   materially start-dependent at it, so raise it there (see the *Rotations* section
-#'   of [efa_fit()]).
+#'   `100`. Each start is fully optimized, so the run time grows with this number.
+#'   `simplimax` stays start-dependent at the default, so raise it there (see the
+#'   *Rotations* section of [efa_fit()]).
 #' @param ... Additional arguments forwarded to the rotation engine. Only the names
 #'   a rotation engine can consume are accepted: `maxit` (a whole number of at least 0
 #'   bounding a *single* gradient-projection optimization -- the multi-start search runs

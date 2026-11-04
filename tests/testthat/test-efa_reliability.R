@@ -1593,7 +1593,7 @@ test_that("an efa_fit() solution is scored per its rotation", {
   R <- tcrossprod(L)
   diag(R) <- 1
   dimnames(R) <- list(paste0("V", 1:18), paste0("V", 1:18))
-  pop <- efa_fit(R, N = 1000, n_factors = 4, estimator = "ML", rotation = "bifactorT")
+  pop <- efa_fit(R, N = 1000, n_factors = 4, estimator = "ML", rotation = "bifactorT", seed = 1)
   Lp <- unclass(pop$rot_loadings)
   g_col <- which.max(apply(abs(Lp), 2, min))
   expect_false(g_col == 1L)

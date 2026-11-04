@@ -250,8 +250,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rotate_cf_orth
-Rcpp::List rotate_cf_orth(const arma::mat& L, double kappa, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_cf_orth(SEXP LSEXP, SEXP kappaSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_cf_orth(const arma::mat& L, double kappa, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_cf_orth(SEXP LSEXP, SEXP kappaSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -263,16 +263,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_cf_orth(L, kappa, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_cf_orth(L, kappa, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_oblimin
-Rcpp::List rotate_oblimin(const arma::mat& L, double gam, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_oblimin(SEXP LSEXP, SEXP gamSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_oblimin(const arma::mat& L, double gam, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_oblimin(SEXP LSEXP, SEXP gamSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -284,16 +281,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_oblimin(L, gam, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_oblimin(L, gam, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_geomin_orth
-Rcpp::List rotate_geomin_orth(const arma::mat& L, double delta, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_geomin_orth(SEXP LSEXP, SEXP deltaSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_geomin_orth(const arma::mat& L, double delta, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_geomin_orth(SEXP LSEXP, SEXP deltaSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -305,16 +299,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_geomin_orth(L, delta, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_geomin_orth(L, delta, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_geomin_oblq
-Rcpp::List rotate_geomin_oblq(const arma::mat& L, double delta, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_geomin_oblq(SEXP LSEXP, SEXP deltaSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_geomin_oblq(const arma::mat& L, double delta, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_geomin_oblq(SEXP LSEXP, SEXP deltaSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -326,16 +317,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_geomin_oblq(L, delta, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_geomin_oblq(L, delta, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_bentler_orth
-Rcpp::List rotate_bentler_orth(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_bentler_orth(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_bentler_orth(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_bentler_orth(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -346,16 +334,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_bentler_orth(L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_bentler_orth(L, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_bentler_oblq
-Rcpp::List rotate_bentler_oblq(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_bentler_oblq(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_bentler_oblq(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_bentler_oblq(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -366,16 +351,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_bentler_oblq(L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_bentler_oblq(L, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_bifactor_orth
-Rcpp::List rotate_bifactor_orth(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_bifactor_orth(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_bifactor_orth(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_bifactor_orth(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -386,16 +368,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_bifactor_orth(L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_bifactor_orth(L, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
 // rotate_bifactor_oblq
-Rcpp::List rotate_bifactor_oblq(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, int screen_keep, int triage_maxit, double triage_improve_tol);
-RcppExport SEXP _EFAtools_rotate_bifactor_oblq(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP screen_keepSEXP, SEXP triage_maxitSEXP, SEXP triage_improve_tolSEXP) {
+Rcpp::List rotate_bifactor_oblq(const arma::mat& L, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
+RcppExport SEXP _EFAtools_rotate_bifactor_oblq(SEXP LSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -406,10 +385,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    Rcpp::traits::input_parameter< int >::type screen_keep(screen_keepSEXP);
-    Rcpp::traits::input_parameter< int >::type triage_maxit(triage_maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type triage_improve_tol(triage_improve_tolSEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_bifactor_oblq(L, eps, normalize, random_starts, maxit, max_line_search, step0, screen_keep, triage_maxit, triage_improve_tol));
+    rcpp_result_gen = Rcpp::wrap(rotate_bifactor_oblq(L, eps, normalize, random_starts, maxit, max_line_search, step0));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -495,14 +471,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EFAtools_parallel_sim", (DL_FUNC) &_EFAtools_parallel_sim, 5},
     {"_EFAtools_polychoric_cpp", (DL_FUNC) &_EFAtools_polychoric_cpp, 3},
     {"_EFAtools_bvn_rect_cpp", (DL_FUNC) &_EFAtools_bvn_rect_cpp, 5},
-    {"_EFAtools_rotate_cf_orth", (DL_FUNC) &_EFAtools_rotate_cf_orth, 11},
-    {"_EFAtools_rotate_oblimin", (DL_FUNC) &_EFAtools_rotate_oblimin, 11},
-    {"_EFAtools_rotate_geomin_orth", (DL_FUNC) &_EFAtools_rotate_geomin_orth, 11},
-    {"_EFAtools_rotate_geomin_oblq", (DL_FUNC) &_EFAtools_rotate_geomin_oblq, 11},
-    {"_EFAtools_rotate_bentler_orth", (DL_FUNC) &_EFAtools_rotate_bentler_orth, 10},
-    {"_EFAtools_rotate_bentler_oblq", (DL_FUNC) &_EFAtools_rotate_bentler_oblq, 10},
-    {"_EFAtools_rotate_bifactor_orth", (DL_FUNC) &_EFAtools_rotate_bifactor_orth, 10},
-    {"_EFAtools_rotate_bifactor_oblq", (DL_FUNC) &_EFAtools_rotate_bifactor_oblq, 10},
+    {"_EFAtools_rotate_cf_orth", (DL_FUNC) &_EFAtools_rotate_cf_orth, 8},
+    {"_EFAtools_rotate_oblimin", (DL_FUNC) &_EFAtools_rotate_oblimin, 8},
+    {"_EFAtools_rotate_geomin_orth", (DL_FUNC) &_EFAtools_rotate_geomin_orth, 8},
+    {"_EFAtools_rotate_geomin_oblq", (DL_FUNC) &_EFAtools_rotate_geomin_oblq, 8},
+    {"_EFAtools_rotate_bentler_orth", (DL_FUNC) &_EFAtools_rotate_bentler_orth, 7},
+    {"_EFAtools_rotate_bentler_oblq", (DL_FUNC) &_EFAtools_rotate_bentler_oblq, 7},
+    {"_EFAtools_rotate_bifactor_orth", (DL_FUNC) &_EFAtools_rotate_bifactor_orth, 7},
+    {"_EFAtools_rotate_bifactor_oblq", (DL_FUNC) &_EFAtools_rotate_bifactor_oblq, 7},
     {"_EFAtools_rotate_simplimax_oblq", (DL_FUNC) &_EFAtools_rotate_simplimax_oblq, 8},
     {"_EFAtools_rotation_se_jacobian", (DL_FUNC) &_EFAtools_rotation_se_jacobian, 8},
     {"_EFAtools_simulate_cfm_mvn", (DL_FUNC) &_EFAtools_simulate_cfm_mvn, 3},

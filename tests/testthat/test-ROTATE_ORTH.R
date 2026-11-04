@@ -232,24 +232,30 @@ test_that("orthogonal loadings and rotmat are reflected/reordered consistently",
                ignore_attr = TRUE, tolerance = 1e-6)
 })
 
-test_that("the multi-start screen retains the lowest-criterion starts", {
-  # As on the oblique manifold: under a zero-iteration budget every optimization reports the
-  # criterion at the start it was handed, so the starts kept by a smaller screen must be the
-  # minima of the criterion values seen when every start is kept (same seed, same draws).
-  L <- unclass(unrot$unrot_loadings)
+test_that("every random start is optimized and the lowest criterion is returned", {
+  # Population bifactor structure with a strong group factor. A search that optimizes only the
+  # starts with the lowest criterion at the start point returned, for some seeds, a local optimum
+  # that mixes the general factor with the strong group factor.
+  Lp <- matrix(0, 18, 4)
+  Lp[, 1] <- .40
+  Lp[1:6, 2] <- .75; Lp[7:12, 3] <- .30; Lp[13:18, 4] <- .30
+  R <- tcrossprod(Lp)
+  diag(R) <- 1
+  A <- unclass(efa_fit(R, N = 1000, n_factors = 4, estimator = "ML",
+                       rotation = "none")$unrot_loadings)
 
-  set.seed(31)
-  all_kept <- .rotate_cf_orth(L, kappa = 0, random_starts = 20L, screen_keep = 20L,
-                              triage_maxit = 0L, maxit = 0L)
-  set.seed(31)
-  three_kept <- .rotate_cf_orth(L, kappa = 0, random_starts = 20L, screen_keep = 3L,
-                                triage_maxit = 0L, maxit = 0L)
-
-  # entry 1 is the primary (identity) start in both runs; the rest are the random ones
-  expect_length(all_kept$all_values, 21L)
-  expect_length(three_kept$all_values, 4L)
-  expect_equal(sort(three_kept$all_values[-1]),
-               sort(all_kept$all_values[-1])[1:3])
+  fits <- lapply(1:3, function(s) {
+    set.seed(s)
+    .rotate_bifactor_orth(A, random_starts = 100L)
+  })
+  for (f in fits) {
+    expect_length(f$all_values, 101L)
+    expect_equal(f$value, min(f$all_values))
+    # the engine keeps the general factor in column 1; it recovers the population loadings
+    expect_equal(abs(f$loadings[, 1]), Lp[, 1], tolerance = .01)
+  }
+  expect_equal(fits[[2]]$value, fits[[1]]$value, tolerance = 1e-6)
+  expect_equal(fits[[3]]$value, fits[[1]]$value, tolerance = 1e-6)
 })
 
 rm(unrot, equa, unrot_1, equa_1, quarti, bentT, geoT, bifacT)

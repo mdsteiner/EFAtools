@@ -91,11 +91,8 @@ test_that("every oblique rotation labels its factor columns", {
 test_that("maxit bounds every optimization the multistart solver runs", {
   skip_on_cran()
 
-  # The screen-and-triage stage has its own short iteration budget, but it must still
-  # respect a user-supplied `maxit`: with maxit = 1 no start can converge, so the fit warns
-  # whether or not random starts are in play. Before the cap was applied to the triage
-  # stage, the random-start fit silently returned a fully converged triage solution and the
-  # two calls below disagreed about whether the same maxit had converged.
+  # Every start is optimized under the same `maxit`: with maxit = 1 no start can converge, so
+  # the fit warns whether or not random starts are in play.
   expect_warning(
     efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
             rotation = "geominQ", rotate_control = rotate_control(maxit = 1)),
@@ -477,27 +474,6 @@ test_that("the native oblique solutions satisfy the oblique structure invariants
     expect_equal(diag(res$Phi), rep(1, ncol(res$rot_loadings)), ignore_attr = TRUE,
                  info = nm)
   }
-})
-
-test_that("the multi-start screen retains the lowest-criterion starts", {
-  # The screen must rank a random start by the criterion value the solver itself reports at
-  # that start. Under a zero-iteration budget every optimization returns exactly that value,
-  # so screening all starts lists the criterion at all of them, and screening the same starts
-  # (same seed, same draws) with a smaller keep must retain their minima.
-  L <- unclass(unrot$unrot_loadings)
-
-  set.seed(31)
-  all_kept <- .rotate_oblimin(L, gam = 0, random_starts = 20L, screen_keep = 20L,
-                              triage_maxit = 0L, maxit = 0L)
-  set.seed(31)
-  three_kept <- .rotate_oblimin(L, gam = 0, random_starts = 20L, screen_keep = 3L,
-                                triage_maxit = 0L, maxit = 0L)
-
-  # entry 1 is the primary (identity) start in both runs; the rest are the random ones
-  expect_length(all_kept$all_values, 21L)
-  expect_length(three_kept$all_values, 4L)
-  expect_equal(sort(three_kept$all_values[-1]),
-               sort(all_kept$all_values[-1])[1:3])
 })
 
 rm(unrot, obli, unrot_1, obli_1, quarti, simpli, bentQ, geoQ, bifacQ)

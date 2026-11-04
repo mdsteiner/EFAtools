@@ -1699,16 +1699,18 @@ format.summary.efa <- function(x, ...) {
   }
 
   # Distinct local optima the rotation found across the random starts that converged (only
-  # for the gradient-projection rotations). Both counts are reported because the solver
-  # optimizes only the most promising of the available starts. An object without
-  # `n_starts_total` omits the line rather than render a garbled one.
+  # for the gradient-projection rotations). The optimized count is shown only when it is
+  # smaller than the total, which an object saved by an earlier version can hold. An object
+  # without `n_starts_total` omits the line rather than render a garbled one.
   rot_diag <- spec$rotation_diagnostics
   if (!is.null(rot_diag) && isTRUE(rot_diag$n_converged >= 1L) &&
       !is.null(rot_diag$n_starts_total)) {
+    n_opt <- rot_diag$n_optimized
+    partial <- !is.null(n_opt) && n_opt < rot_diag$n_starts_total
     .efa_print_key_value(
       "Rotation local optima",
       paste0(rot_diag$n_distinct_minima, " distinct from ",
-             rot_diag$n_optimized, " of ", rot_diag$n_starts_total, " starts")
+             if (partial) paste0(n_opt, " of "), rot_diag$n_starts_total, " starts")
     )
   }
   # A pooled solution is not a rotation optimum; name the component fits that found more

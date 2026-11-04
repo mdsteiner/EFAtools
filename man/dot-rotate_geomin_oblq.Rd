@@ -12,10 +12,7 @@
   random_starts = 0L,
   maxit = 1000L,
   max_line_search = 10L,
-  step0 = 1,
-  screen_keep = 5L,
-  triage_maxit = 25L,
-  triage_improve_tol = 0
+  step0 = 1
 )
 }
 \arguments{
@@ -37,15 +34,6 @@ rotation and reverse it afterwards.}
 the initial trial step in each line-search phase.}
 
 \item{step0}{Numeric scalar. Initial step size used in the projected-gradient update.}
-
-\item{screen_keep}{Integer scalar. Number of screened random starts retained for
-triage optimization.}
-
-\item{triage_maxit}{Integer scalar. Number of short optimization iterations used in
-the triage stage.}
-
-\item{triage_improve_tol}{Numeric scalar. Relative improvement required for a triaged
-start to be promoted to full optimization.}
 }
 \value{
 A named list with the rotated loadings, the transformation matrix \code{Th}
@@ -67,10 +55,8 @@ column normalization. The geomin criterion sums the per-variable geometric mean 
 squared loadings offset by \code{delta}; it is prone to local minima, so additional random
 starts are recommended.
 
-Additional random starts may be requested. To bound runtime the solver screens each random
-start by its objective, runs a short triage optimization on the best-screened starts, and
-fully optimizes only those that improve on the current incumbent by at least
-\code{triage_improve_tol}.
+You can request additional random starts. The solver fully optimizes every start and
+returns the solution with the lowest criterion value.
 }
 \references{
 Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and

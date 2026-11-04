@@ -655,10 +655,9 @@ test_that("EFA records rotation diagnostics for multistart rotations", {
   # the convergence status of the solution that is actually returned, so a saved fit can be
   # audited for it after the fact rather than only through the transient warning
   expect_true(rd$converged)
-  # 100 random starts plus the rational (identity) start; only a few of them are ever
-  # optimized under the screen-and-triage strategy.
+  # 100 random starts plus the rational (identity) start, and every one is optimized.
   expect_equal(rd$n_starts_total, 101L)
-  expect_lte(rd$n_optimized, rd$n_starts_total)
+  expect_equal(rd$n_optimized, rd$n_starts_total)
   # The distinct-optima count is taken over the converged starts only, so it is at least
   # one (the rational start converges here) and never exceeds the converged count, which
   # in turn can never exceed the number of optimized starts.
@@ -669,8 +668,7 @@ test_that("EFA records rotation diagnostics for multistart rotations", {
   expect_true(is.finite(rd$criterion_best))
   expect_gte(rd$criterion_spread, 0)
 
-  # simplimax also records diagnostics. It runs full multistart, so every requested random
-  # start is optimized and the two counts coincide.
+  # simplimax also records diagnostics.
   efa_simp <- suppressWarnings(
     EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
         rotation = "simplimax", randomStarts = 20)
@@ -688,11 +686,8 @@ test_that("EFA records rotation diagnostics for multistart rotations", {
   local_reproducible_output()
   geo_summary <- utils::capture.output(print(summary(efa_geo)))
   expect_true(any(grepl("Rotation local optima", geo_summary, fixed = TRUE)))
-  # The line reports the starts that were actually optimized alongside the total, so it
-  # cannot overstate the evidence by counting screened-and-discarded starts as optima.
   expect_true(any(grepl(
-    paste0(rd$n_distinct_minima, " distinct from ", rd$n_optimized,
-           " of ", rd$n_starts_total, " starts"),
+    paste0(rd$n_distinct_minima, " distinct from ", rd$n_starts_total, " starts"),
     geo_summary, fixed = TRUE)))
   promax_summary <- utils::capture.output(print(summary(efa_psych)))
   expect_false(any(grepl("Rotation local optima", promax_summary, fixed = TRUE)))

@@ -191,22 +191,22 @@
 #' - **simplimax** drives the `k` smallest loadings toward zero. Its criterion is only
 #'   piecewise smooth and strongly multimodal, which makes it by far the most
 #'   start-dependent rotation offered here: different random seeds can reach noticeably
-#'   different solutions. Because every start is fully optimised (there is no screening
-#'   stage), raising `random_starts` to several hundred costs proportionally more time but
-#'   buys a better optimum.
+#'   different solutions. Raising `random_starts` to several hundred costs proportionally
+#'   more time but can give a lower criterion value.
 #' - **bentlerQ** is the oblique Bentler invariant pattern simplicity criterion.
 #' - **geominQ** is the oblique geomin criterion; it handles complex (cross-loading)
-#'   structure well but is multimodal, so it benefits from more `random_starts` (and uses a
-#'   more thorough multi-start search internally).
+#'   structure well but is multimodal, so it benefits from more `random_starts`.
 #' - **bifactorQ** is the oblique (correlated) Jennrich-Bentler bifactor criterion, with the
 #'   same two-group-factor requirement as **bifactorT**.
 #'
 #' The criterion-based rotations (all except varimax and promax) are fitted by gradient
-#' projection with `random_starts` random starts to guard against local minima; the
-#' complexity criteria (simplimax and geominQ in particular) are the most multimodal. The
-#' starts are drawn from the random-number generator, so different starts can reach
-#' genuinely different optima and such a fit is reproducible only when the generator is
-#' controlled: pass `seed`, or call [base::set.seed()] beforehand.
+#' projection. To guard against local minima, each of the `random_starts` random starts is
+#' fully optimized, and the solution with the lowest criterion value is returned. Thus, the
+#' run time increases with `random_starts`; decrease it in [rotate_control()] for a faster
+#' fit. The complexity criteria (simplimax and geominQ in particular) are the most
+#' multimodal. The starts are drawn from the random-number generator, so different starts
+#' can reach genuinely different optima and such a fit is reproducible only when the
+#' generator is controlled: pass `seed`, or call [base::set.seed()] beforehand.
 #'
 #' ## Standard errors
 #'
@@ -430,9 +430,7 @@
 #'    tolerance (reported separately from the counts below because the returned solution
 #'    is the one with the lowest criterion value, which need not be a converged one).
 #'  - `n_starts_total`: the `random_starts` random starts plus the rational start.
-#'  - `n_optimized`: how many of those starts were actually optimized -- fewer than
-#'    `n_starts_total` whenever the solver screens the random starts and optimizes only
-#'    the most promising ones.
+#'  - `n_optimized`: how many of those starts were optimized; equal to `n_starts_total`.
 #'  - `n_converged`: how many optimized starts reached the convergence tolerance.
 #'  - `n_distinct_minima`: how many distinct local optima those converged starts found;
 #'    more than one means the criterion is multimodal on these data.
