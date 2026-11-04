@@ -19,6 +19,14 @@ Guttman, L. (1955). The determinacy of factor score matrices with
 implications for five other basic problems of common-factor theory.
 \emph{British Journal of Statistical Psychology, 8}, 65-81.
 
+Harman, H. H. (1976). \emph{Modern factor analysis} (3rd ed.). University of
+Chicago Press.
+
+Beauducel, A., & Spohn, F. (2014). Retained-components factor
+transformation: Factor loadings and factor score predictors in the column
+space of retained components. \emph{Journal of Modern Applied Statistical
+Methods, 13}(2), 106-130.
+
 ten Berge, J. M. F., Krijnen, W. P., Wansbeek, T., & Shapiro, A. (1999).
 Some new results on correlation-preserving factor scores prediction methods.
 \emph{Linear Algebra and its Applications, 289}, 311-318.
@@ -87,8 +95,9 @@ Details for the \code{"components"}-method scale caveat).}
 \item{score_cor}{The \code{m} by \code{m} score-factor correlation matrix; its diagonal
 is the determinacy (validity) of each score and its off-diagonals the
 univocality.}
-\item{determinacy}{A data frame with, per factor, the determinacy \code{rho}, the
-squared determinacy \code{rho2}, and Guttman's indeterminacy index \code{guttman}.}
+\item{determinacy}{A data frame with, per factor, the determinacy \code{rho} of the
+returned scores, the squared determinacy \code{rho2}, and Guttman's indeterminacy
+index \code{guttman} of the model.}
 \item{settings}{A list of the settings used, including the number of supplied
 observations \code{n_obs} and the number of them that could be scored \code{n_scored}.}
 }
@@ -108,8 +117,12 @@ scoring correlation matrix into weights in a different way:
 \item{\code{"Bartlett"}}{Bartlett's (1937) scores.}
 \item{\code{"Anderson"}}{Anderson & Rubin's (1956) scores.}
 \item{\code{"tenBerge"}}{ten Berge, Krijnen, Wansbeek & Shapiro's (1999) scores.}
-\item{\code{"Harman"}}{Harman's (1976) scores, based on an idealized variable (a
-hypothetical variable that would correlate perfectly with the factor).}
+\item{\code{"Harman"}}{Harman's (1976) idealized-variable scores: the scores that
+reproduce the standardized data from the pattern loadings \code{Lambda} with the
+smallest squared error, \verb{W = Lambda (Lambda' Lambda)^-1} (Beauducel &
+Spohn, 2014). Like Bartlett scores, they are conditionally unbiased. When
+all uniquenesses are equal, they are the Bartlett scores. The weights are
+different from those that the code of \code{psych::factor.scores()} calculates.}
 \item{\code{"components"}}{Component scores. These are formed from the raw,
 uncentered data (\code{X \%*\% W}) rather than the standardized data, so unlike
 the other methods they are on the scale of the input variables. The
@@ -121,20 +134,23 @@ The determinacy (validity) of a score is its correlation with the factor it
 estimates, computed from the returned weights; for regression scores it is the
 multiple correlation between the factor and the observed variables (Guttman,
 1955; Grice, 2001). The off-diagonal score-factor correlations give the
-univocality (the correlation of a score with the \emph{other} factors). Guttman's
-(1955) indeterminacy index, \verb{2 rho^2 - 1}, is the minimum correlation between
-two equally valid sets of scores. For a \code{method} other than \code{"regression"}
-both quantities are specific to those scores: the determinacy is the method's
-own score-factor correlation (never larger than the regression value), and
-the reported \code{guttman} follows from it.
+univocality (the correlation of a score with the \emph{other} factors). For a
+\code{method} other than \code{"regression"}, the determinacy is the method's own
+score-factor correlation, which is never larger than the regression value.
+Guttman's (1955) indeterminacy index, \verb{2 rho^2 - 1}, is the minimum
+correlation between two equally valid sets of factor values. It is a property
+of the model, so it uses the regression determinacy and is the same for each
+\code{method}. Thus, \code{guttman} equals \verb{2 rho^2 - 1} of the reported \code{rho} only for
+\code{method = "regression"}.
 
 Determinacies close to 1 mean the scores stand in for the factor with little
 loss; Grice (2001) regards values of about .90 and above as the level required
 before scores are interpreted for individual cases, and treats lower values as
 usable only for group-level research. The Guttman index makes the same point
-more sharply, because a factor score is never the factor: at \code{rho = .90} two
-equally valid sets of scores can still correlate as low as .62, and at
-\code{rho = .80} as low as .28, so the rank order of cases is not unique.
+more sharply, because a factor score is never the factor: at a regression
+determinacy of .90, two equally valid sets of factor values can still
+correlate as low as .62, and at .80 as low as .28, so the rank order of cases
+is not unique.
 
 Which \code{method} to prefer follows from what the scores are for. Regression
 scores correlate most highly with the factor, but they are biased towards it

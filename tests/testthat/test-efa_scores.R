@@ -46,11 +46,18 @@ test_that("the determinacy table is consistent with score_cor", {
   expect_named(fs_ob_cor$determinacy, c("rho", "rho2", "guttman"))
   expect_identical(rownames(fs_ob_cor$determinacy), colnames(fs_ob_cor$weights))
 
-  # The determinacy is the score_cor diagonal; rho2 and guttman are its transforms.
+  # The determinacy is the score_cor diagonal and rho2 its square; for regression
+  # scores, guttman is 2 rho^2 - 1.
   expect_equal(fs_ob_cor$determinacy$rho, diag(fs_ob_cor$score_cor),
                ignore_attr = TRUE)
   expect_equal(fs_ob_cor$determinacy$rho2, fs_ob_cor$determinacy$rho^2)
   expect_equal(fs_ob_cor$determinacy$guttman, 2 * fs_ob_cor$determinacy$rho^2 - 1)
+
+  # guttman is a property of the model: other methods report the regression value.
+  fs_bart <- suppressMessages(efa_scores(test_models$baseline$cormat, f = efa_ob,
+                                         method = "Bartlett"))
+  expect_equal(fs_bart$determinacy$guttman, fs_ob_cor$determinacy$guttman,
+               tolerance = 1e-10)
 })
 
 test_that("settings record the resolved method and dimensions", {

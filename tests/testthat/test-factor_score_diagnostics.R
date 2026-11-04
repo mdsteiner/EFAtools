@@ -53,13 +53,19 @@ test_that("determinacy follows psych's cap-at-1 / non-positive-to-NA convention"
   over <- EFAtools:::.factor_score_diagnostics(W = matrix(1), R = matrix(1),
                                                S = matrix(2))
   expect_equal(unname(over$determinacy), 1)            # capped from 2
-  expect_equal(unname(over$guttman), 1)                # 2 * 1^2 - 1
+  expect_equal(unname(over$guttman), 1)                # rho^2 = 4, capped at 1
 
-  # A negative score-factor "correlation" is set to NA (and propagates to guttman).
+  # A negative score-factor "correlation" is set to NA. The Guttman index does not use
+  # W: rho^2 = S' R^-1 S = .25, so 2 * .25 - 1 = -.5.
   neg <- EFAtools:::.factor_score_diagnostics(W = matrix(1), R = matrix(1),
                                               S = matrix(-0.5))
   expect_true(is.na(neg$determinacy))
-  expect_true(is.na(neg$guttman))
+  expect_equal(unname(neg$guttman), -0.5, tolerance = 1e-12)
+
+  # A zero structure gives rho = 0, so the index is -1 (not NA).
+  zero <- EFAtools:::.factor_score_diagnostics(W = matrix(1), R = matrix(1),
+                                               S = matrix(0))
+  expect_equal(unname(zero$guttman), -1)
 
   # A non-PD R (here a 1x1 "correlation" of -1) makes diag(C) < 0, so the score sd and
   # the validity are NaN; the guard must report NA (not a leaked NaN). Warnings from the
@@ -99,8 +105,8 @@ test_that("the Guttman index matches its closed form", {
   # Guttman's indeterminacy index is the minimum correlation between two sets of factor
   # scores equally consistent with the model: G = 2 rho^2 - 1, where rho is the multiple
   # correlation between a factor and its regression scores, rho_j^2 = s_j' R^-1 s_j taken
-  # on the structure matrix S = Lambda Phi (Guttman, 1955, Psychometrika, 20(3), 173-197,
-  # doi:10.1007/BF02289047). The check evaluates that definition directly, independently of
+  # on the structure matrix S = Lambda Phi (Guttman, 1955, British Journal of Statistical
+  # Psychology, 8, 65-81). The check evaluates that definition directly, independently of
   # the weight matrix the implementation routes through. Cross-validated once against
   # fungible::fsIndeterminacy on this fixture, which agrees to 4.4e-16.
   rho <- sqrt(diag(t(S) %*% solve(R) %*% S))

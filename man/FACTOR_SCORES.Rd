@@ -65,7 +65,9 @@ squared multiple correlation with the observed variables (the value
 it is smaller, because no estimator correlates more highly with the factor
 than the regression estimator does. Earlier versions returned psych's default
 \code{Grice = FALSE} validity coefficient, so the slot is not comparable across
-versions.
+versions. \code{method = "Harman"} now gives Harman's (1976) idealized-variable
+weights (see \code{\link[=efa_scores]{efa_scores()}}), so its weights and scores are different from
+earlier versions and from \code{\link[psych:factor.scores]{psych::factor.scores()}}.
 
 A convenience wrapper around \code{\link[=efa_scores]{efa_scores()}} that returns factor scores and
 weights in a compact list. Factor scores are calculated according to the

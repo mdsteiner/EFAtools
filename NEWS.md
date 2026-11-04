@@ -141,6 +141,8 @@
 
 * `efa_cd()` generates its comparison-data populations faster, most of all with many variables. The populations have the same distribution as before, but the results for a given seed are different.
 
+* `efa_scores()` and `FACTOR_SCORES()` with `method = "Harman"` now use Harman's (1976) idealized-variable weights, `W = Lambda (Lambda' Lambda)^-1`. Before, the weights were `Sigma^-1 Lambda` (as in the code of `psych::factor.scores()`), which can give negative score correlations for correlated factors. Thus, the Harman results now differ from `psych::factor.scores()`. The `guttman` index of `efa_scores()` is now a property of the model and uses the regression determinacy for each `method`; before, it used the determinacy of the requested method and was too low for each `method` other than `"regression"`.
+
 # EFAtools 1.1.0
 
 ## Comparing and Averaging Solutions

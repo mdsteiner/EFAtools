@@ -31,8 +31,9 @@ test_that("native weights match psych::factor.scores for every method", {
   skip_on_cran()
   skip_if_not_installed("psych")
 
-  # Oblique fixture: every method except Anderson (which is orthogonal only).
-  for (m in c("Thurstone", "Bartlett", "tenBerge", "Harman", "components")) {
+  # Oblique fixture: every method except Anderson (which is orthogonal only) and
+  # Harman (psych's code does not compute its documented Harman formula).
+  for (m in c("Thurstone", "Bartlett", "tenBerge", "components")) {
     W <- EFAtools:::.factor_score_weights(Lambda_ob, Phi_ob, R_mat, h2_ob,
                                           method = m)
     W_psych <- psych::factor.scores(x = R_mat, f = Lambda_ob, Phi = Phi_ob,
@@ -47,6 +48,26 @@ test_that("native weights match psych::factor.scores for every method", {
   W_and_psych <- psych::factor.scores(x = R_mat, f = Lambda_or, Phi = Phi_or,
                                       method = "Anderson")$weights
   expect_equal(W_and, W_and_psych, tolerance = 1e-6, ignore_attr = TRUE)
+})
+
+test_that("Harman weights are the idealized-variable least-squares weights", {
+  # W = Lambda (Lambda' Lambda)^-1 (Harman, 1976; Beauducel & Spohn, 2014, eq. 17): the
+  # Bartlett weights with equal uniquenesses, and W' S = Phi for any R. With orthogonal
+  # factors the scores are univocal: W' S = I (Grice, 2001). On this fixture the score
+  # correlations of the correlated factors are positive (about .43).
+  W_ob <- EFAtools:::.factor_score_weights(Lambda_ob, Phi_ob, R_mat, h2_ob, method = "Harman")
+  W_bart_eq <- EFAtools:::.factor_score_weights(Lambda_ob, Phi_ob, R_mat,
+                                                rep(0.5, nrow(Lambda_ob)), method = "Bartlett")
+  expect_equal(W_ob, W_bart_eq, tolerance = 1e-10)
+  expect_equal(crossprod(W_ob, Lambda_ob %*% Phi_ob), Phi_ob, tolerance = 1e-10,
+               ignore_attr = TRUE)
+  d_ob <- EFAtools:::.factor_score_diagnostics(W_ob, R_mat, Lambda_ob %*% Phi_ob)
+  expect_true(all(d_ob$r.scores[lower.tri(d_ob$r.scores)] > 0.2))
+
+  W_or <- EFAtools:::.factor_score_weights(Lambda_or, Phi_or, R_mat, h2_or, method = "Harman")
+  d_or <- EFAtools:::.factor_score_diagnostics(W_or, R_mat, Lambda_or)
+  expect_equal(d_or$score_cor[lower.tri(d_or$score_cor) | upper.tri(d_or$score_cor)],
+               rep(0, 6), tolerance = 1e-10)
 })
 
 test_that("regression is an alias of Thurstone", {

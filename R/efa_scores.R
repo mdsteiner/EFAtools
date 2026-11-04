@@ -15,8 +15,12 @@
 #'   \item{`"Bartlett"`}{Bartlett's (1937) scores.}
 #'   \item{`"Anderson"`}{Anderson & Rubin's (1956) scores.}
 #'   \item{`"tenBerge"`}{ten Berge, Krijnen, Wansbeek & Shapiro's (1999) scores.}
-#'   \item{`"Harman"`}{Harman's (1976) scores, based on an idealized variable (a
-#'     hypothetical variable that would correlate perfectly with the factor).}
+#'   \item{`"Harman"`}{Harman's (1976) idealized-variable scores: the scores that
+#'     reproduce the standardized data from the pattern loadings `Lambda` with the
+#'     smallest squared error, `W = Lambda (Lambda' Lambda)^-1` (Beauducel &
+#'     Spohn, 2014). Like Bartlett scores, they are conditionally unbiased. When
+#'     all uniquenesses are equal, they are the Bartlett scores. The weights are
+#'     different from those that the code of `psych::factor.scores()` calculates.}
 #'   \item{`"components"`}{Component scores. These are formed from the raw,
 #'     uncentered data (`X %*% W`) rather than the standardized data, so unlike
 #'     the other methods they are on the scale of the input variables. The
@@ -28,20 +32,23 @@
 #' estimates, computed from the returned weights; for regression scores it is the
 #' multiple correlation between the factor and the observed variables (Guttman,
 #' 1955; Grice, 2001). The off-diagonal score-factor correlations give the
-#' univocality (the correlation of a score with the *other* factors). Guttman's
-#' (1955) indeterminacy index, `2 rho^2 - 1`, is the minimum correlation between
-#' two equally valid sets of scores. For a `method` other than `"regression"`
-#' both quantities are specific to those scores: the determinacy is the method's
-#' own score-factor correlation (never larger than the regression value), and
-#' the reported `guttman` follows from it.
+#' univocality (the correlation of a score with the *other* factors). For a
+#' `method` other than `"regression"`, the determinacy is the method's own
+#' score-factor correlation, which is never larger than the regression value.
+#' Guttman's (1955) indeterminacy index, `2 rho^2 - 1`, is the minimum
+#' correlation between two equally valid sets of factor values. It is a property
+#' of the model, so it uses the regression determinacy and is the same for each
+#' `method`. Thus, `guttman` equals `2 rho^2 - 1` of the reported `rho` only for
+#' `method = "regression"`.
 #'
 #' Determinacies close to 1 mean the scores stand in for the factor with little
 #' loss; Grice (2001) regards values of about .90 and above as the level required
 #' before scores are interpreted for individual cases, and treats lower values as
 #' usable only for group-level research. The Guttman index makes the same point
-#' more sharply, because a factor score is never the factor: at `rho = .90` two
-#' equally valid sets of scores can still correlate as low as .62, and at
-#' `rho = .80` as low as .28, so the rank order of cases is not unique.
+#' more sharply, because a factor score is never the factor: at a regression
+#' determinacy of .90, two equally valid sets of factor values can still
+#' correlate as low as .62, and at .80 as low as .28, so the rank order of cases
+#' is not unique.
 #'
 #' Which `method` to prefer follows from what the scores are for. Regression
 #' scores correlate most highly with the factor, but they are biased towards it
@@ -100,8 +107,9 @@
 #' \item{score_cor}{The `m` by `m` score-factor correlation matrix; its diagonal
 #'   is the determinacy (validity) of each score and its off-diagonals the
 #'   univocality.}
-#' \item{determinacy}{A data frame with, per factor, the determinacy `rho`, the
-#'   squared determinacy `rho2`, and Guttman's indeterminacy index `guttman`.}
+#' \item{determinacy}{A data frame with, per factor, the determinacy `rho` of the
+#'   returned scores, the squared determinacy `rho2`, and Guttman's indeterminacy
+#'   index `guttman` of the model.}
 #' \item{settings}{A list of the settings used, including the number of supplied
 #'   observations `n_obs` and the number of them that could be scored `n_scored`.}
 #'
@@ -119,6 +127,14 @@
 #'   Guttman, L. (1955). The determinacy of factor score matrices with
 #'   implications for five other basic problems of common-factor theory.
 #'   *British Journal of Statistical Psychology, 8*, 65-81.
+#'
+#'   Harman, H. H. (1976). *Modern factor analysis* (3rd ed.). University of
+#'   Chicago Press.
+#'
+#'   Beauducel, A., & Spohn, F. (2014). Retained-components factor
+#'   transformation: Factor loadings and factor score predictors in the column
+#'   space of retained components. *Journal of Modern Applied Statistical
+#'   Methods, 13*(2), 106-130.
 #'
 #'   ten Berge, J. M. F., Krijnen, W. P., Wansbeek, T., & Shapiro, A. (1999).
 #'   Some new results on correlation-preserving factor scores prediction methods.
@@ -721,9 +737,12 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
 #   tenBerge               : L = Lambda Phi^1/2;
 #                            W = R^-1/2 [R^-1/2 L (L' R^-1 L)^-1/2] Phi^1/2
 #                     (ten Berge, Krijnen, Wansbeek & Shapiro, 1999; Grice, 2001)
-#   Harman                 : M = Lambda (Lambda Phi)', diag(M) = 1; W = M^-1 Lambda
-#                                                                    (Harman, 1976)
+#   Harman                 : W = Lambda (Lambda' Lambda)^-1
+#                            (Harman, 1976; Beauducel & Spohn, 2014, eq. 17)
 #   components             : W = Lambda
+# psych::factor.scores() documents the Harman formula above, but its code computes
+# Sigma^-1 Lambda (Sigma the model-implied correlation matrix), which is not univocal
+# for orthogonal factors.
 # For orthogonal regression the diagonal of Lambda' R^-1 Lambda gives the
 # factor-score validity coefficients rho^2, i.e. each factor's squared multiple
 # correlation with the observed variables (Grice, 2001).
@@ -746,6 +765,11 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
   ev <- e$values
   ev[ev < .Machine$double.eps] <- 100 * .Machine$double.eps
   e$vectors %*% diag(1 / sqrt(ev), nrow = length(ev)) %*% t(e$vectors)
+}
+
+# solve(A, B) with a Moore-Penrose fallback when A is singular.
+.solve_or_pinv <- function(A, B) {
+  tryCatch(solve(A, B), error = function(e) .pinv(A) %*% B)
 }
 
 # Moore-Penrose pseudo-inverse via the SVD, dropping singular values at or below
@@ -775,11 +799,6 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
   if (method == "regression") method <- "Thurstone"
 
   S <- Lambda %*% Phi
-
-  # solve(A, B) with a Moore-Penrose fallback when A is singular.
-  solve_or_pinv <- function(A, B) {
-    tryCatch(solve(A, B), error = function(e) .pinv(A) %*% B)
-  }
 
   # The model uniquenesses u2 = 1 - h2 that the Bartlett and Anderson methods weight
   # by. Both need Psi^-1 Lambda = diag(1 / u2) %*% Lambda, which is the row scaling
@@ -815,10 +834,10 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
 
   W <- switch(
     method,
-    Thurstone = solve_or_pinv(R, S),
+    Thurstone = .solve_or_pinv(R, S),
     Bartlett = {
       Lu <- Lambda / uniquenesses()                 # Psi^-1 Lambda
-      Lu %*% solve_or_pinv(crossprod(Lu, Lambda), diag(ncol(Lambda)))
+      Lu %*% .solve_or_pinv(crossprod(Lu, Lambda), diag(ncol(Lambda)))
     },
     Anderson = {
       Lu <- Lambda / uniquenesses()                 # Psi^-1 Lambda
@@ -828,14 +847,10 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
       phi_sqrt <- .mat_sqrt(Phi)
       L <- Lambda %*% phi_sqrt
       r_inv_sqrt <- .inv_mat_sqrt(R)
-      C <- r_inv_sqrt %*% L %*% .inv_mat_sqrt(crossprod(L, solve_or_pinv(R, L)))
+      C <- r_inv_sqrt %*% L %*% .inv_mat_sqrt(crossprod(L, .solve_or_pinv(R, L)))
       r_inv_sqrt %*% C %*% phi_sqrt
     },
-    Harman = {
-      M <- Lambda %*% t(S)
-      diag(M) <- 1
-      solve_or_pinv(M, Lambda)
-    },
+    Harman = Lambda %*% .solve_or_pinv(crossprod(Lambda), diag(ncol(Lambda))),
     components = Lambda
   )
 
@@ -860,7 +875,11 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
 #                 estimated score for the *returned* (method-specific) weights, capped at
 #                 1 with non-positive values set to NA (psych's convention).
 #   guttman     : Guttman's (1955) indeterminacy index 2 rho^2 - 1, the minimum
-#                 correlation between two equally valid sets of factor scores.
+#                 correlation between two equally valid sets of factor scores. It is a
+#                 property of the model, not of W: rho is the regression determinacy,
+#                 rho^2 = diag(S' R^-1 S). Each factor solution that agrees with the model
+#                 has the same correlation with a given score, so 2 rho^2 - 1 from the
+#                 determinacy of other weights is only a lower bound.
 # The factors carry unit variance (diag(Phi) == 1), so Phi does not enter the score-
 # factor correlations and is not needed here.
 # References: Guttman (1955); ten Berge, Krijnen, Wansbeek & Shapiro (1999); Grice (2001).
@@ -879,13 +898,17 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
   # Determinacy / validity: the diagonal. Following psych's convention, cap at 1 and set
   # any non-positive value to NA (an ill-conditioned score whose "correlation" leaves
   # [0, 1]); a non-finite entry (a NaN reachable only from a non-PD R) is treated as NA
-  # too, so the reported determinacy and Guttman index never leak a NaN.
+  # too, so the reported determinacy never leaks a NaN.
   determinacy <- diag(score_cor)
   determinacy[determinacy > 1] <- 1
   determinacy[!is.finite(determinacy) | determinacy <= 0] <- NA
   names(determinacy) <- colnames(W)
 
-  guttman <- 2 * determinacy^2 - 1
+  # Squared regression determinacy diag(S' R^-1 S): capped at 1; NA if negative or
+  # non-finite (non-PD R). A zero is valid here and gives guttman = -1.
+  rho2_reg <- colSums(S * .solve_or_pinv(R, S))
+  rho2_reg[!is.finite(rho2_reg) | rho2_reg < 0] <- NA
+  guttman <- stats::setNames(2 * pmin(rho2_reg, 1) - 1, colnames(W))
 
   list(r.scores = r.scores, score_cor = score_cor,
        determinacy = determinacy, guttman = guttman)

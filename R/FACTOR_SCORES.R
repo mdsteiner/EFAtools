@@ -13,7 +13,9 @@
 #' it is smaller, because no estimator correlates more highly with the factor
 #' than the regression estimator does. Earlier versions returned psych's default
 #' `Grice = FALSE` validity coefficient, so the slot is not comparable across
-#' versions.
+#' versions. `method = "Harman"` now gives Harman's (1976) idealized-variable
+#' weights (see [efa_scores()]), so its weights and scores are different from
+#' earlier versions and from [psych::factor.scores()].
 #'
 #' A convenience wrapper around [efa_scores()] that returns factor scores and
 #' weights in a compact list. Factor scores are calculated according to the
