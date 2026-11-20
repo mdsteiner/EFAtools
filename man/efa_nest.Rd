@@ -107,9 +107,13 @@ Pearson correlation matrix of \code{N} normal cases from the reference model. It
 Wishart matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
 simulated, so the time for the simulation does not increase with \code{N}.
 
-The reference models are fitted without inequality constraints. A Heywood case in
-one of them leaves no unique variance to simulate the reference data from, so
-NEST aborts rather than continuing from an inadmissible reference.
+If the \eqn{(k - 1)}-factor reference model has a Heywood case (see \code{\link[=efa_fit]{efa_fit()}}),
+NEST stops and suggests \eqn{k - 1} factors. It gives the warning \code{efa_nest_heywood},
+and \code{print()} shows a note.
+The \eqn{(k - 2)}-factor model was already rejected at this point. NEST uses this
+stop rule by analogy: for the sequential maximum likelihood chi-square tests
+(see \code{\link[=efa_smt]{efa_smt()}}), Achim (2017) found it more accurate than the removal of the
+variable with the Heywood case, which is then counted as one factor.
 
 The reference eigenvalues are obtained by simulation, so the suggested number
 of factors varies slightly from run to run. Call \code{\link[base:set.seed]{base::set.seed()}} beforehand to make a

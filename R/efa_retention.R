@@ -449,7 +449,8 @@ plot.efa_retention <- function(x, ...) {
   results <- Filter(function(r) any(r$on_hull), x$results)
 
   if (length(results) == 0) {
-    cli::cli_inform("No hull plot is available for {x$criterion[['label']]}.")
+    cli::cli_inform("No hull plot is available for {x$criterion[['label']]}.",
+                    class = "efa_no_plot")
     return(invisible(NULL))
   }
 

@@ -78,6 +78,17 @@ test_that("eigen plot of an empty record returns NULL with a message", {
   expect_null(p)
 })
 
+test_that("hull plot with no solution on the hull returns NULL with a message", {
+  obj <- .new_efa_retention(
+    "HULL",
+    results = list(list(name = "CAF", label = "CAF", n_factors = NA, plot_type = "hull",
+                        x = 1:2, y = c(.1, .2), on_hull = c(FALSE, FALSE))),
+    settings = list()
+  )
+  expect_message(p <- plot(obj), class = "efa_no_plot")
+  expect_null(p)
+})
+
 test_that("efa_retain reports when none of its criteria has a plot", {
   # plot.efa_retain() drops the per-criterion NULLs; with MAP and SMT the only
   # criteria run, nothing is left to return.

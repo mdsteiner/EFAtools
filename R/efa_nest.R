@@ -57,9 +57,13 @@
 #'  Wishart matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
 #'  simulated, so the time for the simulation does not increase with `N`.
 #'
-#'  The reference models are fitted without inequality constraints. A Heywood case in
-#'  one of them leaves no unique variance to simulate the reference data from, so
-#'  NEST aborts rather than continuing from an inadmissible reference.
+#'  If the \eqn{(k - 1)}-factor reference model has a Heywood case (see [efa_fit()]),
+#'  NEST stops and suggests \eqn{k - 1} factors. It gives the warning `efa_nest_heywood`,
+#'  and `print()` shows a note.
+#'  The \eqn{(k - 2)}-factor model was already rejected at this point. NEST uses this
+#'  stop rule by analogy: for the sequential maximum likelihood chi-square tests
+#'  (see [efa_smt()]), Achim (2017) found it more accurate than the removal of the
+#'  variable with the Heywood case, which is then counted as one factor.
 #'
 #'  The reference eigenvalues are obtained by simulation, so the suggested number
 #'  of factors varies slightly from run to run. Call [base::set.seed()] beforehand to make a
@@ -151,13 +155,18 @@ efa_nest <- function(x, N = NA,
   ref_df <- .efa_df(nvar, ref_k)
   max_fac <- min(floor(.8 * nvar), max(ref_k[ref_df > 0]) + 1L)
 
-  references <- vector(mode = "double", length = max_fac)
+  # Only the tested positions get a reference; the rest stay NA, so the series aligns
+  # with the empirical eigenvalues (the shared eigenvalue plot binds the two into one
+  # data frame and drops the NAs).
+  references <- rep(NA_real_, length(emp_eigen))
 
   # `stopped` records whether the search ended because an empirical eigenvalue
-  # fell at/below its reference (i.e. a factor was rejected). If none does so
-  # within the tested range, every tested factor was accepted and the last tested
-  # model is retained (see the boundary handling after the loop).
+  # fell at/below its reference (i.e. a factor was rejected) or because a reference
+  # model had a Heywood case. If neither occurs within the tested range, every tested
+  # factor was accepted and the last tested model is retained (see the boundary
+  # handling after the loop).
   stopped <- FALSE
+  heywood_note <- NULL
   for (nf in 1:max_fac) {
 
     if (nf == 1) {
@@ -178,19 +187,23 @@ efa_nest <- function(x, N = NA,
       mm <- suppressWarnings(efa_fit(R, N = N, n_factors = nf - 1, rotation = "none",
                                      estimate_control = estimate_control, ...))
       Lambda <- mm$unrot_loadings
-
-      # A Heywood case in the reference model (communality at or above 1) makes
-      # the uniqueness negative, so the reference data cannot be simulated; abort
-      # with an actionable message instead of passing a negative variance to the
-      # C++ simulator.
       Psi <- 1 - mm$h2
-      if (any(!is.finite(Psi) | Psi < 0)) {
-        cli::cli_abort(
-          c("A Heywood case occurred in the {nf - 1}-factor reference model used by NEST.",
-            "x" = "A communality at or above 1 leaves no unique variance to simulate the reference data from.",
-            "i" = "Try a different {.arg estimator} (e.g. {.val ML} or {.val ULS}) or fewer indicators."),
-          class = "efa_nest_heywood"
-        )
+
+      # A Heywood case in the reference model (efa_fit()'s flag: a PAF communality at or
+      # above 1, or an ML/ULS uniqueness at its lower bound) stops the search and keeps
+      # the nf - 1 factors accepted so far. Achim (2017, p. 71) found this stop rule more
+      # accurate than the removal of the Heywood variable for the sequential ML chi-square
+      # tests; NEST uses it by analogy. The flag also covers a negative PAF uniqueness,
+      # from which no reference data can be simulated. efa_fit() does not flag a
+      # non-finite uniqueness, so that is tested here.
+      if (length(mm$heywood) > 0 || !all(is.finite(Psi))) {
+        k <- .retention_count(nf - 1)
+        heywood_note <- paste0("A Heywood case occurred in the ", k,
+                               "-factor reference model, so NEST stopped there.")
+        cli::cli_warn(c(heywood_note, "i" = "The suggested number of factors is {k}."),
+                      class = "efa_nest_heywood")
+        stopped <- TRUE
+        break
       }
 
     }
@@ -216,11 +229,6 @@ efa_nest <- function(x, N = NA,
   # range) every tested factor was accepted, so the last tested model
   # (`nf == max_fac`) is retained rather than the just-past index.
   n_factors <- if (stopped) nf - 1L else nf
-  # Only the tested positions have a reference; pad the rest with NA so the series
-  # aligns with the empirical eigenvalues (the shared eigenvalue plot binds the two
-  # into one data frame and drops the NAs).
-  references <- c(references[seq_len(nf)],
-                  rep(NA_real_, length(emp_eigen) - nf))
 
   results <- list(list(
     name = "NEST",
@@ -239,7 +247,8 @@ efa_nest <- function(x, N = NA,
     "NEST",
     results = results,
     settings = list(alpha = alpha, N = N, n_datasets = n_datasets,
-                    use = use, cor_method = cor_method)
+                    use = use, cor_method = cor_method),
+    note = heywood_note
   )
 
   out

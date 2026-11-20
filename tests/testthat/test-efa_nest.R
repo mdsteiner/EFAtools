@@ -76,18 +76,27 @@ test_that("NEST requires more observations than variables", {
   expect_s3_class(efa_nest(R, N = 6, n_datasets = 1), "efa_retention")
 })
 
-test_that("a Heywood case in the reference model raises a classed error", {
-  skip_if_not_slow()
+test_that("a Heywood case in the reference model stops NEST with a warning", {
+  # set before the call: the count is built into the note when NEST stops
+  withr::local_options(scipen = -5)
+  set.seed(1)
   # a positive-definite matrix whose one-factor model has a communality above 1:
-  # the reference data cannot be simulated (negative uniqueness), so NEST must
-  # abort with a classed condition instead of an unclassed C++ error
+  # NEST keeps the one factor accepted so far and does not test the second
   R_hey <- diag(4)
   R_hey[1, 2:4] <- R_hey[2:4, 1] <- .9
   R_hey[2, 3:4] <- R_hey[3:4, 2] <- .78
   R_hey[3, 4] <- R_hey[4, 3] <- .78
   expect_gt(min(eigen(R_hey, symmetric = TRUE, only.values = TRUE)$values), 0)
-  # the reference EFA legitimately warns about the Heywood case; assert the abort
-  expect_error(suppressWarnings(efa_nest(R_hey, N = 200)), class = "efa_nest_heywood")
+  expect_warning(res <- efa_nest(R_hey, N = 200, n_datasets = 50),
+                 class = "efa_nest_heywood")
+  expect_equal(res$n_factors[["NEST"]], 1)
+  expect_true(is.na(.retention_record(res, "NEST")$reference[2]))
+  expect_no_match(res$note, "e[+-][0-9]")
+  # ML bounds the uniquenesses, so its Heywood case is a uniqueness at the lower
+  # bound, not a negative one; it stops NEST in the same way
+  expect_warning(res_ml <- efa_nest(R_hey, N = 200, n_datasets = 50, estimator = "ML"),
+                 class = "efa_nest_heywood")
+  expect_equal(res_ml$n_factors[["NEST"]], 1)
 })
 
 test_that("the last accepted model is retained at the no-stop boundary", {

@@ -56,7 +56,7 @@
 #'   eigenvalues of the generated and the entered data per number of factors
 #'   (used for the plot) and, in `rmse_eigenvalues`, the per-sample RMSE matrix
 #'   (rows are samples, columns are factor counts; columns beyond the last tested
-#'   factor count are left as zero).}
+#'   factor count are `NA`).}
 #' \item{settings}{A list of the settings used.}
 #'
 #' @source Auerswald, M., & Moshagen, M. (2019). How to determine the number of
@@ -178,14 +178,18 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
 
   }
 
-  # Create correlation matrix (x has no missing values at this point: incomplete
-  # rows were removed above)
-  R <- stats::cor(x, method = cor_method)
+  # Correlation matrix with the checks that the other criteria apply: a non-numeric
+  # column or a singular matrix aborts with a classed error. x has no missing values at
+  # this point (incomplete rows were removed above), so use = "everything" is exact.
+  R <- .prepare_cor_input(
+    x, N = n_cases, use = "everything", cor_method = cor_method, N_policy = "none",
+    inform_from_data = FALSE,
+    non_numeric_hint = "Convert ordinal items to their numeric codes, e.g. with {.fn data.matrix}; comparison data use the observed values.")$R
 
   eigvals_real <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
 
-  # initialize objects for iterative procedures
-  RMSE_eigvals <- matrix(0, nrow = N_samples, ncol = n_factors_max)
+  # initialize objects for iterative procedures; untested factor counts stay NA
+  RMSE_eigvals <- matrix(NA_real_, nrow = N_samples, ncol = n_factors_max)
   sig <- TRUE
   n_factors <- 1
 

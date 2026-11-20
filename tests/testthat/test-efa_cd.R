@@ -37,10 +37,10 @@ test_that("the comparison-data RMSE curve is unchanged (regression)", {
   skip_on_cran()
   rec <- .retention_record(cd_grips, "CD")
   # Only the tested factor counts (1 and 2) are populated; later columns stay
-  # zero because the search stops after the first factor.
+  # NA because the search stops after the first factor.
   expect_equal(
     colMeans(rec$rmse_eigenvalues),
-    c(0.030817030473080452, 0.037663179982433140, 0, 0),
+    c(0.030817030473080452, 0.037663179982433140, NA, NA),
     tolerance = 1e-6
   )
 })
@@ -64,6 +64,13 @@ test_that("errors etc. are thrown correctly", {
   grips_const <- GRiPS_raw
   grips_const[, 2] <- 3
   expect_error(efa_cd(grips_const), class = "efa_cd_constant_variable")
+
+  # The correlation matrix gets the checks of the other criteria, before any data are
+  # generated: a non-numeric column and a duplicated column abort with their classes.
+  grips_ord <- as.data.frame(GRiPS_raw)
+  grips_ord[[1]] <- factor(grips_ord[[1]], ordered = TRUE)
+  expect_error(efa_cd(grips_ord), class = "efa_cor_uncomputable")
+  expect_error(efa_cd(cbind(GRiPS_raw, dup = GRiPS_raw[, 1])), class = "efa_cor_singular")
   # Listwise deletion can be what leaves a variable constant, so the check runs on the
   # complete cases: here only the rows kept below are non-constant in column 2.
   grips_late <- GRiPS_raw

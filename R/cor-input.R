@@ -474,6 +474,7 @@
                                N_required_msg = c(
                                  "{.arg N} is {.val NA} but a correlation matrix was entered.",
                                  "i" = "Provide {.arg N} or raw data."),
+                               non_numeric_hint = "Ordinal items stored as factors or character strings are correlated with {.code cor_method = \"poly\"} ({.val tetra} for binary items); anything else has to be converted or dropped.",
                                error_call = rlang::caller_env()) {
 
   N_policy <- match.arg(N_policy)
@@ -740,7 +741,7 @@
           bullets <- c(
             bullets,
             "x" = "{cli::qty(n_type)}Column{?s} {.val {cap_type$shown}}{cap_type$rest}{cli::qty(n_type)} {?is/are} not numeric.",
-            "i" = "Ordinal items stored as factors or character strings are correlated with {.code cor_method = \"poly\"} ({.val tetra} for binary items); anything else has to be converted or dropped."
+            "i" = non_numeric_hint
           )
         }
         if (any(nonfin)) {
