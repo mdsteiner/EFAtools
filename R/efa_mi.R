@@ -192,7 +192,7 @@ efa_mi <- function(data_list,
   # rejected below.
   arg_names <- names(efa_args)
   if (length(arg_names)) {
-    efa_fit_formals <- names(formals(efa_fit))
+    efa_fit_formals <- .efa_fit_arg_names()
     canonical <- pmatch(arg_names, efa_fit_formals)
     names(efa_args)[!is.na(canonical)] <- efa_fit_formals[canonical[!is.na(canonical)]]
   }
@@ -243,9 +243,17 @@ efa_mi <- function(data_list,
   }
 
   if (lifecycle::is_present(p)) {
+    # `p` is the second formal, so a number of factors given by position lands here.
+    if (!(checkmate::test_number(p) && p > 0 && p < 1)) {
+      cli::cli_abort(
+        c("{.arg p} must be a number strictly between 0 and 1.",
+          "i" = "To set the number of factors, give it by name, for example
+                 {.code efa_mi(data_list, n_factors = 2)}."),
+        class = "efa_pooled_bad_ci"
+      )
+    }
     lifecycle::deprecate_warn("1.2.0", "efa_mi(p)", "efa_mi(ci)",
                               details = "`ci` is the confidence level, as in `efa_fit()`.")
-    checkmate::assert_number(p)
     if (is.null(efa_args$ci)) efa_args$ci <- 1 - p
   }
   if (lifecycle::is_present(fit_pool_method)) {

@@ -46,7 +46,7 @@
 #'
 #' @examples
 #' efa_scree(test_models$baseline$cormat, eigen_type = c("PCA", "SMC"))
-efa_scree <- function(x, eigen_type = c("PCA", "SMC", "EFA"),
+efa_scree <- function(x, eigen_type = "PCA",
                   use = c("pairwise.complete.obs", "all.obs", "complete.obs",
                         "everything", "na.or.complete"),
                   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
@@ -58,7 +58,8 @@ efa_scree <- function(x, eigen_type = c("PCA", "SMC", "EFA"),
   .reject_rotation_dots(list(...), fn = "efa_scree")
   .assert_cor_input(x)
 
-  eigen_type <- .match_arg_ci(eigen_type, several.ok = TRUE)
+  eigen_type <- .match_arg_ci(eigen_type, several.ok = TRUE,
+                              choices = c("PCA", "SMC", "EFA"))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
   checkmate::assert_count(n_factors)

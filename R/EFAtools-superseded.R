@@ -142,6 +142,8 @@ KMO <- function(x, use = c("pairwise.complete.obs", "all.obs", "complete.obs",
 #' keeps working.
 #'
 #' @inheritParams efa_parallel
+#' @param eigen_type character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
+#'  [efa_parallel()]). Default is all three.
 #' @param ... Further arguments passed on to the [efa_fit()] fits. For example,
 #'  `estimator`, to change the estimator (default is "PAF"; PAF is more robust, but it
 #'  will take longer compared to "ML" and "ULS"), or one of the estimation tuning knobs
@@ -209,6 +211,8 @@ EKC <- function(x, N = NA,
 #' going forward. It remains available and unchanged so existing code keeps working.
 #'
 #' @inheritParams efa_kgc
+#' @param eigen_type character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
+#'  [efa_kgc()]). Default is all three.
 #' @param ... Further arguments passed on to the [efa_fit()] fit. For example,
 #'  `estimator`, to change the estimator (PAF is default), or one of the estimation
 #'  tuning knobs (`type`, `init_comm`, `criterion`, `criterion_type`, `max_iter`,
@@ -299,6 +303,8 @@ HULL <- function(x, N = NA, n_fac_theor = NA,
 #' keeps working.
 #'
 #' @inheritParams efa_scree
+#' @param eigen_type character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
+#'  [efa_scree()]). Default is all three.
 #' @param ... Further arguments passed on to the [efa_fit()] fit. For example,
 #'  `estimator`, to change the estimator (PAF is default), or one of the estimation
 #'  tuning knobs (`type`, `init_comm`, `criterion`, `criterion_type`, `max_iter`,

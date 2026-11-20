@@ -142,6 +142,14 @@
   invisible(NULL)
 }
 
+# Validate the values in a named list of rotation-engine extras (gam, delta, maxit) before a
+# model is fitted. A NULL value is an error, not "not given".
+.assert_rotation_extras <- function(extras) {
+  nms <- names(extras)
+  .assert_rotation_args(crit = extras[intersect(nms, c("gam", "delta"))],
+                        maxit = if ("maxit" %in% nms) extras[["maxit"]] else 0L, L = NULL)
+}
+
 # Read an overridable criterion parameter (the geomin `delta`, the oblimin `gam`) from a
 # rotation engine's `...` by EXACT name, falling back to `default`. Looking the value up by
 # exact name -- rather than declaring the parameter as a named formal before `...` -- keeps

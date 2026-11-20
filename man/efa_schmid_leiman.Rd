@@ -21,7 +21,8 @@ efa_schmid_leiman(
   Phi = NULL,
   estimator = c("PAF", "ML", "ULS", "MINRES"),
   g_name = NULL,
-  estimate_control = NULL
+  estimate_control = NULL,
+  ...
 )
 }
 \arguments{
@@ -42,6 +43,8 @@ intercorrelations. Not used for a \code{lavaan} solution.}
 \item{estimate_control}{An \code{\link[=estimate_control]{estimate_control()}} object with the settings of the
 second-order \code{\link[=efa_fit]{efa_fit()}}. \code{NULL} (default) uses the \code{\link[=efa_fit]{efa_fit()}} defaults. Not used for
 a \code{lavaan} solution and for two first-order factors.}
+
+\item{...}{Not used. Any argument given here is an error.}
 }
 \value{
 A list of class \code{c("efa_schmid_leiman", "SL")}:

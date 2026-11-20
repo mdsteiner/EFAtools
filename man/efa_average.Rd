@@ -47,7 +47,8 @@ efa_average(
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra", "fiml"),
   show_progress = TRUE,
   seed = NULL,
-  P_type = lifecycle::deprecated()
+  P_type = lifecycle::deprecated(),
+  se = NULL
 )
 }
 \arguments{
@@ -141,7 +142,10 @@ parallel workers (set a plan with \code{\link[future:plan]{future::plan()}}). Ne
 criterion-based rotations, which use random starts. The random-number state of
 the session is restored afterwards. Default is \code{NULL}.}
 
-\item{P_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}} Former name of \code{p_type}.}
+\item{P_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{p_type} instead.}
+
+\item{se}{Not used. \code{efa_average()} gives no standard errors, so a value other than
+\code{NULL} (default) is an error.}
 }
 \value{
 A list of class \code{efa_average} with:

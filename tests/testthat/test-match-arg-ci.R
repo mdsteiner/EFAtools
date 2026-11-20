@@ -376,7 +376,7 @@ test_that("NULL selects the documented default at every affected call site", {
                    efa_scree(cmat)$settings$eigen_type)
   expect_identical(efa_parallel(cmat, N = 500, n_datasets = 5,
                                 eigen_type = NULL)$settings$eigen_type,
-                   c("PCA", "SMC", "EFA"))
+                   "PCA")
   expect_identical(efa_hull(cmat, N = 500, gof = NULL)$settings$gof, "CAF")
   expect_identical(
     efa_retain(cmat, N = 500, criteria = "KGC", suitability = FALSE,

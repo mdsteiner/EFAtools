@@ -39,15 +39,8 @@ Must be at least 1. Default is 1000.}
 \item{percent}{numeric. The percentile to take from the simulated eigenvalues.
 Default is 95.}
 
-\item{eigen_type}{character. On what the eigenvalues should be found. Can be
-either "SMC", "PCA", or "EFA". If using "SMC", the diagonal of the correlation
-matrix is replaced by the squared multiple correlations (SMCs) of the
-indicators. If using "PCA", the diagonal values of the correlation matrices
-are left to be 1. If using "EFA", eigenvalues are found on the correlation
-matrices with the final communalities of an EFA solution as diagonal. Default
-is \code{c("PCA", "SMC", "EFA")}, i.e. all three. \code{"EFA"} fits an EFA to every
-simulated correlation matrix and takes most of the run time. Leave out \code{"EFA"} if the run
-is time-critical.}
+\item{eigen_type}{character. One or more of \code{"PCA"}, \code{"SMC"}, and \code{"EFA"} (see
+\code{\link[=efa_parallel]{efa_parallel()}}). Default is all three.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data
 is given as input. Default is "pairwise.complete.obs".}

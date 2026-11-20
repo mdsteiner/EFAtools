@@ -51,9 +51,8 @@
 #'  as labels on the x-axis of the plot, and to name the direction of the signed
 #'  elementwise differences in the printed report (see [print.efa_compare()]).
 #'  Default is "x" and "y".
-#' @param plot `r lifecycle::badge("superseded")` Accepted and validated, but
-#'  without effect; retained for backwards compatibility. The difference plot is
-#'  drawn by [plot.efa_compare()]. Default is TRUE.
+#' @param plot `r lifecycle::badge("deprecated")` Has no effect, but must be `TRUE` or
+#'  `FALSE`. Use [plot.efa_compare()] to draw the difference plot. Default is TRUE.
 #' @param plot_red numeric. Threshold above which to plot the absolute differences
 #'  in red. Default is .01.
 #'

@@ -71,7 +71,9 @@
 #'   parallel workers (set a plan with [future::plan()]). Necessary only for
 #'   criterion-based rotations, which use random starts. The random-number state of
 #'   the session is restored afterwards. Default is `NULL`.
-#' @param P_type `r lifecycle::badge("superseded")` Former name of `p_type`.
+#' @param P_type `r lifecycle::badge("deprecated")` Use `p_type` instead.
+#' @param se Not used. `efa_average()` gives no standard errors, so a value other than
+#'   `NULL` (default) is an error.
 #'
 #' @details
 #' `efa_average()` makes a grid of all setting combinations that give different
@@ -205,18 +207,31 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
                         cor_method = c("pearson", "spearman", "kendall", "poly",
                                        "tetra", "fiml"),
                         show_progress = TRUE, seed = NULL,
-                        P_type = lifecycle::deprecated()) {
+                        P_type = lifecycle::deprecated(), se = NULL) {
 
   rotation_missing <- missing(rotation)
   .assert_cor_input(x)
 
-  # `P_type` is the former name of `p_type`.
-  if (lifecycle::is_present(P_type)) p_type <- P_type
+  if (lifecycle::is_present(P_type)) {
+    lifecycle::deprecate_warn("1.2.0", "efa_average(P_type)", "efa_average(p_type)")
+    p_type <- P_type
+  }
+  # `se` is a formal only so that R does not partially match it to `seed`.
+  if (!is.null(se)) {
+    cli::cli_abort(
+      c("{.arg se} is not available in {.fn efa_average}, because it gives no standard errors.",
+        "i" = "Fit the model of interest with {.fn efa_fit} to get standard errors."),
+      class = "efa_se_unsupported"
+    )
+  }
 
   checkmate::assert_count(n_factors)
   # Checked here too, because the grid runs each fit inside try(), which would hide the
   # error. .assert_args() gives the same condition class as efa_fit().
-  .assert_args(checkmate::assert_count(N, positive = TRUE, na.ok = TRUE))
+  .assert_args({
+    checkmate::assert_count(N, positive = TRUE, na.ok = TRUE)
+    checkmate::assert_int(seed, null.ok = TRUE)
+  })
   # The choice arguments are case-insensitive: map them to the canonical spellings first.
   estimator <- .map_subset_ci(estimator, c("PAF", "ML", "ULS", "MINRES"))
   checkmate::assert_subset(estimator, c("PAF", "ML", "ULS", "MINRES"),

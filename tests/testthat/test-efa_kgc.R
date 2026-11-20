@@ -1,6 +1,6 @@
-kgc_cor <- efa_kgc(test_models$baseline$cormat)
+kgc_cor <- efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
 kgc_cor_smc <- efa_kgc(test_models$baseline$cormat, eigen_type = "SMC")
-kgc_raw <- efa_kgc(GRiPS_raw)
+kgc_raw <- efa_kgc(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
 # Check with an argument passed to "EFA"
 kgc_efa_ml<- efa_kgc(test_models$baseline$cormat, eigen_type = "EFA", estimator = "ML")
 
@@ -108,6 +108,7 @@ test_that("settings are returned correctly", {
   expect_named(kgc_cor_smc$settings, c("eigen_type", "use", "cor_method", "n_factors"))
   expect_named(kgc_efa_ml$settings, c("eigen_type", "use", "cor_method", "n_factors"))
 
+  expect_equal(efa_kgc(test_models$baseline$cormat)$settings$eigen_type, "PCA")
   expect_equal(kgc_cor$settings$eigen_type, c("PCA", "SMC", "EFA"))
   expect_equal(kgc_raw$settings$eigen_type, c("PCA", "SMC", "EFA"))
   expect_equal(kgc_cor_smc$settings$eigen_type, "SMC")

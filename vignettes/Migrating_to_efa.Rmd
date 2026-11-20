@@ -171,8 +171,11 @@ silently ignored:
 
 ```{r, eval = FALSE}
 efa_fit(cor_mat, n_factors = 3, N = 500, max_iter = 500)
-#> Error in efa_fit(cor_mat, n_factors = 3, N = 500, max_iter = 500) :
-#>   unused argument (max_iter = 500)
+#> Error:
+#> ! `max_iter` cannot be passed to `efa_fit()` directly.
+#> ℹ The estimation and rotation tuning knobs live in `estimate_control()` and
+#>   `rotate_control()`.
+#> ℹ For example: `efa_fit(x, ..., estimate_control = estimate_control(max_iter = 500))`.
 ```
 
 The same move — collecting flat estimation knobs into `estimate_control()` — applies to the

@@ -605,6 +605,11 @@ test_that("efa_mi uses efa_fit()'s oblimin default and refuses a bare rotation e
   expect_error(efa_mi(grips_list, n_factors = 1, gam = 0.5), class = "efa_unused_dots")
 })
 
+test_that("a number of factors given by position is not taken as the deprecated p", {
+  # with a valid `ci`, only the check of `p` can give this class
+  expect_error(efa_mi(grips_list, 1, ci = .9), class = "efa_pooled_bad_ci")
+})
+
 test_that("a failing component fit names its imputation and keeps the original condition", {
   local_reproducible_output()
 

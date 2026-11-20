@@ -115,8 +115,8 @@
   }
   # NULL means "use the default", as in match.arg(), but the default is the caller's formal
   # default, NOT choices[1L]: the two part company under `several.ok` whenever the formal
-  # default is a whole vector (efa_kgc()'s and efa_parallel()'s `eigen_type`), and wherever an
-  # explicit `choices` is a superset of the formal default (efa_retain()'s `criteria`) or
+  # default is a whole vector (efa_retain()'s `criteria`), and wherever an explicit
+  # `choices` is a superset of the formal default (efa_kgc()'s `eigen_type`) or
   # orders it differently. Taking choices[1L] there silently runs
   # something narrower than the help page documents, with no condition raised. A formal
   # without a default, or one that is itself NULL (efa_simulate()'s `match`, documented as
@@ -437,6 +437,8 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
       class = "efa_control_input"
     )
   }
+  # Check the values too, so that a bad value fails here and not only at fit time.
+  .assert_rotation_extras(extra_args)
 
   structure(
     list(type = type, normalize = normalize, precision = precision,
@@ -458,6 +460,9 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 # `...` into a fit accepts them by construction -- which is wrong wherever the fit is only
 # an internal step whose standard errors are discarded (see .reject_inference_dots()).
 .fit_inference_args <- c("se", "b_boot", "ci", "seed")
+
+# The names of the efa_fit() arguments, without its deprecated `...`.
+.efa_fit_arg_names <- function() setdiff(names(formals(efa_fit)), "...")
 
 # Reject a flat tuning knob that reached the dots of a function that forwards them to a fit.
 # No fitting function has a formal for any of these -- they live in the control objects -- so a
@@ -508,7 +513,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   # efa_fit() arguments, so "check for a misspelled name" would be wrong.
   if (unrotated) .reject_inference_dots(nms, fn = fn)
   # setdiff() already returns unique values, so the offenders are named once each
-  bad <- setdiff(nms, names(formals(efa_fit)))
+  bad <- setdiff(nms, .efa_fit_arg_names())
   if (length(bad) == 0L) return(invisible(NULL))
   extra <- intersect(bad, .rotation_extra_union)
   cli::cli_abort(
@@ -643,7 +648,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 .drop_unknown_frozen_dots <- function(dots, extras = character(), unrotated = TRUE) {
   nms <- names(dots)
   if (is.null(nms)) return(dots)
-  known <- c(names(formals(efa_fit)),
+  known <- c(.efa_fit_arg_names(),
              .flat_estimate_knobs, .flat_rotate_knobs, .flat_alias_names, extras)
   if (unrotated) known <- setdiff(known, "rotation")
   # charmatch(), not %in%: the flat interface reached its target through do.call(), where R
@@ -656,7 +661,8 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 
 # Repack the flat tuning knobs and the rotation-engine extras (`maxit`/`gam`/`delta`) a call may
 # still carry in its `...` into the control objects the fitting interface now takes. `efa_fit()`
-# has neither flat tuning formals nor `...`, so a bare knob or extra forwarded to it would fail.
+# has no flat tuning formals and only a deprecated `...` for the extras, so the knobs and extras
+# go into the control objects.
 # Returns the arguments to splice into the call: the two controls -- built only when the caller
 # actually named `type`, a knob, or an extra -- followed by every remaining dot unchanged. One
 # `type` governs both presets, exactly as the single flat `type` always did.

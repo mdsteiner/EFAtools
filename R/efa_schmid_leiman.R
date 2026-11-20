@@ -18,6 +18,7 @@
 #' @param estimate_control An [estimate_control()] object with the settings of the
 #'   second-order [efa_fit()]. `NULL` (default) uses the [efa_fit()] defaults. Not used for
 #'   a `lavaan` solution and for two first-order factors.
+#' @param ... Not used. Any argument given here is an error.
 #'
 #' @details
 #' The factor intercorrelations are factor analyzed to get one second-order (general)
@@ -104,7 +105,24 @@
 #' }
 efa_schmid_leiman <- function(x, Phi = NULL,
                               estimator = c("PAF", "ML", "ULS", "MINRES"),
-                              g_name = NULL, estimate_control = NULL) {
+                              g_name = NULL, estimate_control = NULL, ...) {
+
+  # `...` once passed efa_fit() arguments to the second-order fit; it is kept to give a
+  # classed error for such calls.
+  if (...length() > 0L) {
+    nms <- names(list(...))
+    nms <- nms[nzchar(nms)]
+    cli::cli_abort(
+      c(if (length(nms) > 0L) {
+        "{.arg {nms}} {?is/are} not {?an argument/arguments} of {.fn efa_schmid_leiman}."
+      } else {
+        "{.fn efa_schmid_leiman} got more arguments without a name than it has."
+      },
+        "i" = "The second-order fit takes only {.arg estimator} and {.arg estimate_control};
+               give its tuning knobs to {.fn estimate_control}."),
+      class = "efa_unused_dots"
+    )
+  }
 
   .assert_args({
     checkmate::assert_matrix(Phi, null.ok = TRUE)

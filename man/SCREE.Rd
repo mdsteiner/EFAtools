@@ -18,16 +18,8 @@ SCREE(
 \item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
 correlations.}
 
-\item{eigen_type}{character. On what the eigenvalues should be found. Can be
-either "PCA", "SMC", or "EFA", or some combination of them. If using "PCA",
-the diagonal values of the correlation matrices are left to be 1. If using
-"SMC", the diagonal of the
-correlation matrices is replaced by the squared multiple correlations (SMCs)
-of the indicators. If using "EFA", eigenvalues are found on the correlation
-matrices with the final communalities of an exploratory factor analysis
-solution (default is principal axis factoring extracting 1 factor) as
-diagonal. Default is \code{c("PCA", "SMC", "EFA")}, i.e. all three; \code{"EFA"} is the
-only one that fits a model.}
+\item{eigen_type}{character. One or more of \code{"PCA"}, \code{"SMC"}, and \code{"EFA"} (see
+\code{\link[=efa_scree]{efa_scree()}}). Default is all three.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw
 data is given as input. Default is "pairwise.complete.obs".}

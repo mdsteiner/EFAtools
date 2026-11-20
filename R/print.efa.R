@@ -49,7 +49,8 @@
 #' @param max_factors_per_block numeric or `NULL`. Maximum number of factor
 #'   columns per loading-table block. If `NULL`, chosen from the console width.
 #' @param ci character. Whether `summary()` shows the confidence-interval tables:
-#'   `"auto"` (default) shows them when CIs were computed; `"none"` suppresses them.
+#'   `"auto"` (default) shows them when CIs were computed; `"none"` suppresses them. The
+#'   deprecated `"separate"` gives the same output as `"auto"`.
 #' @param ci_filter character. Which loading CIs `summary()` prints: `"salient"`
 #'   (default), `"all"`, or `"nonzero"`; see Details.
 #' @param diagnostics_top_n numeric. Maximum number of item-level entries
@@ -148,6 +149,7 @@ summary.efa <- function(object, cutoff = .3, digits = 3, max_name_length = 10,
                         min_salient_per_factor = 3,
                         max_factors_per_block = NULL,
                         show_mi_diagnostics = NULL, ...) {
+  ci <- .ci_separate_alias(ci, user_env = rlang::caller_env())
   ci <- .match_arg_ci(ci)
   ci_filter <- .match_arg_ci(ci_filter)
   sort_loadings <- .match_arg_ci(sort_loadings)
@@ -197,6 +199,20 @@ format.summary.efa <- function(x, ...) {
   do.call(.render_efa, c(list(x$efa, view = "full"), opts))
 }
 
+# Map the deprecated `ci = "separate"` (or a prefix of it) to "auto", which gives the same
+# output. `user_env` is the frame of the user's call, so that lifecycle does not report the
+# use as one from inside EFAtools. print() and format() reach the renderer through internal
+# frames; only a user sets "separate", so the global environment stands in for them.
+.ci_separate_alias <- function(ci, user_env = globalenv()) {
+  if (!(is.character(ci) && length(ci) == 1L && nzchar(ci) &&
+        startsWith("separate", tolower(ci)))) {
+    return(ci)
+  }
+  lifecycle::deprecate_warn("1.2.0", I('`ci = "separate"`'), I('`ci = "auto"`'),
+                            user_env = user_env)
+  "auto"
+}
+
 # Render the EFA report at the requested depth: "brief" (print) shows the header,
 # loadings (with factor intercorrelations), variances accounted for, and model fit;
 # "full" (summary) additionally shows model and simple-structure diagnostics, the
@@ -217,6 +233,7 @@ format.summary.efa <- function(x, ...) {
                         max_factors_per_block = NULL,
                         show_mi_diagnostics = NULL, ...) {
   view <- .match_arg_ci(view)
+  ci <- .ci_separate_alias(ci)
   ci <- .match_arg_ci(ci)
   ci_filter <- .match_arg_ci(ci_filter)
   sort_loadings <- .match_arg_ci(sort_loadings)

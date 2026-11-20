@@ -776,6 +776,13 @@ test_that("print() and summary() show the bootstrap intervals of CFI and TLI", {
   out <- cli::ansi_strip(format(summary(boot_promax, ci = "none")))
   expect_false(any(grepl("bootstrap CI", out, fixed = TRUE)))
   expect_true(any(startsWith(out, "CFI: ")))
+  # the deprecated ci = "separate" gives the "auto" output
+  expect_warning(sep <- summary(boot_promax, ci = "sep"),
+                 class = "lifecycle_warning_deprecated")
+  expect_identical(format(sep), format(summary(boot_promax)))
+  expect_warning(sep_print <- format(boot_promax, ci = "separate"),
+                 class = "lifecycle_warning_deprecated")
+  expect_identical(sep_print, format(boot_promax))
 })
 
 # A 2-factor model fitted to a 3-factor population with a weak third factor: RMSEA .057 and

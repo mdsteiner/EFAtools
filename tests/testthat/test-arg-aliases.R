@@ -1,6 +1,7 @@
 # The tuning arguments `P_type` and `randomStarts` were renamed to the snake_case
 # `p_type` and `random_starts`, and the estimator argument `method` was renamed to
-# `estimator`. The old tuning spellings must keep working, silently, and the returned
+# `estimator`. The old tuning spellings must keep working (silently in EFA() and
+# EFA_AVERAGE(); efa_average() warns that `P_type` is deprecated), and the returned
 # object must keep its old settings field names (for the estimator, as a `method` entry
 # duplicating `estimator`).
 
@@ -77,7 +78,15 @@ test_that("efa_average() and EFA_AVERAGE() accept p_type / P_type identically", 
   args_old <- c(args, list(method = "PAF"))
 
   avg_new <- suppressWarnings(do.call(efa_average, c(args_new, list(p_type = "norm"))))
-  avg_old <- suppressWarnings(do.call(efa_average, c(args_new, list(P_type = "norm"))))
+  # efa_average(P_type) is deprecated
+  warned <- character()
+  avg_old <- withCallingHandlers(
+    do.call(efa_average, c(args_new, list(P_type = "norm"))),
+    warning = function(w) {
+      warned <<- c(warned, class(w))
+      invokeRestart("muffleWarning")
+    })
+  expect_true("lifecycle_warning_deprecated" %in% warned)
   ea_old  <- suppressWarnings(do.call(EFA_AVERAGE, c(args_old, list(P_type = "norm"))))
 
   expect_equal(avg_new$rot_loadings, avg_old$rot_loadings)

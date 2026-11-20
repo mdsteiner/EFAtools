@@ -87,7 +87,8 @@ output it is omitted and this argument has no effect.}
 columns per loading-table block. If \code{NULL}, chosen from the console width.}
 
 \item{ci}{character. Whether \code{summary()} shows the confidence-interval tables:
-\code{"auto"} (default) shows them when CIs were computed; \code{"none"} suppresses them.}
+\code{"auto"} (default) shows them when CIs were computed; \code{"none"} suppresses them. The
+deprecated \code{"separate"} gives the same output as \code{"auto"}.}
 
 \item{ci_filter}{character. Which loading CIs \code{summary()} prints: \code{"salient"}
 (default), \code{"all"}, or \code{"nonzero"}; see Details.}

@@ -76,6 +76,10 @@
 #'  `cor_method = "fiml"` included. Must be greater than 0 and smaller than 1. Default is
 #'  .95 for 95% CIs.
 #' @param seed numeric. An optional seed for the random-number generator.
+#' @param ... `r lifecycle::badge("deprecated")` The rotation-engine arguments that the
+#'  selected rotation reads (`gam` for oblimin, `delta` for geomin, `maxit` for the
+#'  criterion rotations). Give them to [rotate_control()] instead. Any other argument is an
+#'  error.
 #'
 #' @details
 #'
@@ -648,7 +652,7 @@ efa_fit <- function(x, n_factors, N = NA,
                             "everything", "na.or.complete"),
                     estimate_control = NULL,
                     rotate_control = NULL,
-                    b_boot = 1000, ci = .95, seed = NULL) {
+                    b_boot = 1000, ci = .95, seed = NULL, ...) {
 
   # A literal `estimate_control = estimate_control()` default would recurse into its own
   # promise, so the controls default to NULL and are built here.
@@ -696,6 +700,41 @@ efa_fit <- function(x, n_factors, N = NA,
   }
   ec <- estimate_control
   rc <- rotate_control
+  # `...` carried the rotation-engine extras before they moved to rotate_control(). They are
+  # still forwarded, with a deprecation warning; the dots win on a name clash, as before.
+  if (...length() > 0L) {
+    dots <- list(...)
+    nms <- names(dots) %||% rep("", length(dots))
+    .reject_flat_knobs(nms, fn = "efa_fit")
+    # Only the extras that the selected rotation reads are accepted, as before.
+    allowed <- .rotation_dot_extras(rotation)
+    bad <- setdiff(nms, allowed)
+    if (length(bad) > 0L) {
+      named_bad <- bad[nzchar(bad)]
+      cli::cli_abort(
+        c(if (length(named_bad) > 0L) {
+          "{.arg {named_bad}} {?is/are} not {?an argument/arguments} of {.fn efa_fit} or of
+           the {.val {rotation}} rotation."
+        } else {
+          "{.fn efa_fit} got more arguments without a name than it has."
+        },
+        "i" = if (any(named_bad %in% .rotation_extra_union) && length(allowed) > 0L) {
+          "The {.val {rotation}} rotation reads only {.arg {allowed}}. Give them to
+           {.fn rotate_control}."
+        } else if (any(named_bad %in% .rotation_extra_union)) {
+          "The {.val {rotation}} rotation reads no rotation-engine arguments."
+        } else if (length(named_bad) == 0L) {
+          "Give the arguments by name."
+        } else {
+          "Check for a misspelled argument name."
+        }),
+        class = "efa_unused_dots"
+      )
+    }
+    .assert_rotation_extras(dots)
+    lifecycle::deprecate_warn("1.2.0", "efa_fit(...)", "rotate_control()")
+    rc$extra_args <- utils::modifyList(rc$extra_args, dots)
+  }
 
   if (is.na(ec$start_method) && estimator == "ML") {
     cli::cli_abort(

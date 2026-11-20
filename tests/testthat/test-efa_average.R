@@ -867,6 +867,13 @@ test_that("argument errors are not hidden in the grid", {
     efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
                 rotation = "promax", k_promax = c(4, 0), show_progress = FALSE),
     class = "efa_invalid_argument")
+  # `se` is not taken as `seed`, and a bad seed is rejected up front
+  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                           se = "np-boot"),
+               class = "efa_se_unsupported")
+  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                           seed = "a"),
+               class = "efa_invalid_argument")
 
   # If every fit gives an error, efa_average() stops and shows the error. Braces in the
   # message would make cli fail with another condition class.

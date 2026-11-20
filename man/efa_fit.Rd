@@ -119,7 +119,8 @@ efa_fit(
   rotate_control = NULL,
   b_boot = 1000,
   ci = 0.95,
-  seed = NULL
+  seed = NULL,
+  ...
 )
 }
 \arguments{
@@ -207,6 +208,11 @@ the bootstrap samples under \code{se = "np-boot"}, and the analytic Wald interva
 .95 for 95\% CIs.}
 
 \item{seed}{numeric. An optional seed for the random-number generator.}
+
+\item{...}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} The rotation-engine arguments that the
+selected rotation reads (\code{gam} for oblimin, \code{delta} for geomin, \code{maxit} for the
+criterion rotations). Give them to \code{\link[=rotate_control]{rotate_control()}} instead. Any other argument is an
+error.}
 }
 \value{
 A list of class \code{c("efa", "EFA")} containing (a subset of) the following:

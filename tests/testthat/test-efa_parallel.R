@@ -16,10 +16,10 @@ if (is_slow_test()) {
 # seed the parallel-analysis simulation so the retained-factor counts are
 # reproducible (future_lapply uses future.seed = TRUE under the sequential plan)
 set.seed(42)
-pa_cor <- efa_parallel(test_models$baseline$cormat, N = 500)
+pa_cor <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = c("PCA", "SMC", "EFA"))
 pa_cor_pca <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA")
-pa_raw <- efa_parallel(GRiPS_raw)
-pa_nodat <- efa_parallel(N = 20, n_vars = 5)
+pa_raw <- efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
+pa_nodat <- efa_parallel(N = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
 pa_craw <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA",
                     decision_rule = "crawford")
 pa_perc <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA",
@@ -233,6 +233,11 @@ test_that("the n_vars override names the input instead of assuming raw data", {
     efa_nvars_from_data = function(w) w)
   expect_s3_class(w, "efa_nvars_from_data")
   expect_snapshot(cat(conditionMessage(w)))
+})
+
+test_that("the default eigenvalue type is PCA", {
+  pa <- efa_parallel(N = 20, n_vars = 5, n_datasets = 5)
+  expect_identical(pa$settings$eigen_type, "PCA")
 })
 
 test_that("parallel-analysis simulation counts must be positive", {

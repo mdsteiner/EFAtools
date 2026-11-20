@@ -61,7 +61,7 @@ test_that("printed bullets name what the count belongs to, not the eigenvalues",
   # single-variant criteria name the quantity itself. The eigenvalues the counts were
   # derived from belong in the subtitle, so that a count is never labelled as if it
   # were the eigenvalues.
-  kgc <- efa_kgc(test_models$baseline$cormat)
+  kgc <- efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
   expect_equal(vapply(kgc$results, function(r) r$label, character(1)),
                c("PCA", "SMC", "EFA"))
   expect_equal(kgc$subtitle,

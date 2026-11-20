@@ -469,8 +469,9 @@ test_that("too few first-order factors are reported on the user's solution", {
 test_that("efa_fit()'s inference arguments are refused by SL()", {
   # The second-order EFA is internal: it runs against a placeholder N and keeps only its
   # loadings, so efa_schmid_leiman() takes no efa_fit() argument other than the estimator
-  # and the estimation control.
-  expect_false("..." %in% names(formals(efa_schmid_leiman)))
+  # and the estimation control. Its `...` only gives a classed error.
+  expect_error(efa_schmid_leiman(EFA_mod, use = "complete.obs"), class = "efa_unused_dots")
+  expect_error(efa_schmid_leiman(EFA_mod, type = "psych"), class = "efa_unused_dots")
 
   # The frozen wrapper keeps its dots, and refuses the inference arguments there, also as an
   # abbreviation that R would partial-match to them.

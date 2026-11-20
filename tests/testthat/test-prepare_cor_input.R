@@ -257,6 +257,11 @@ test_that("NA in the raw-data correlation matrix aborts with a classed error", {
   # check; this must route to the same classed abort, not an unclassed crash
   expect_error(suppressMessages(.prepare_cor_input(dat_na, use = "all.obs")),
                class = "efa_cor_na")
+  # the listwise reduction for the sandwich ACOV must not hide the missing values
+  for (u in c("all.obs", "everything")) {
+    expect_error(suppressMessages(.prepare_cor_input(dat_na, use = u, acov = "full")),
+                 class = "efa_cor_na")
+  }
 })
 
 test_that("non-numeric raw data aborts with a distinct classed error", {

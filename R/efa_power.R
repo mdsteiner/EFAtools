@@ -226,7 +226,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   other <- if (mode == "rmsea") "simulation" else "rmsea"
   wrong <- intersect(names(match.call())[-1L], if (mode == "rmsea") sim_args else rmsea_args)
   # An explicit NULL is the same as an argument that is not given.
-  wrong <- wrong[!vapply(mget(wrong), is.null, logical(1))]
+  wrong <- wrong[!vapply(mget(as.character(wrong)), is.null, logical(1))]
   if (length(wrong)) {
     cli::cli_abort(
       c("{.arg {wrong}} appl{?ies/y} only to {.code mode = \"{other}\"}.",

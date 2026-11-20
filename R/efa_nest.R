@@ -55,7 +55,7 @@
 #'  matrices. Each matrix comes directly from the exact sampling distribution of the
 #'  Pearson correlation matrix of `N` normal cases from the reference model. It is a
 #'  Wishart matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
-#'  simulated, so the time for the simulation does not increase with `N`.
+#'  simulated.
 #'
 #'  If the \eqn{(k - 1)}-factor reference model has a Heywood case (see [efa_fit()]),
 #'  NEST stops and suggests \eqn{k - 1} factors. It gives the warning `efa_nest_heywood`,

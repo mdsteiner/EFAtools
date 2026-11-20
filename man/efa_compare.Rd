@@ -75,9 +75,8 @@ as labels on the x-axis of the plot, and to name the direction of the signed
 elementwise differences in the printed report (see \code{\link[=print.efa_compare]{print.efa_compare()}}).
 Default is "x" and "y".}
 
-\item{plot}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}} Accepted and validated, but
-without effect; retained for backwards compatibility. The difference plot is
-drawn by \code{\link[=plot.efa_compare]{plot.efa_compare()}}. Default is TRUE.}
+\item{plot}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect, but must be \code{TRUE} or
+\code{FALSE}. Use \code{\link[=plot.efa_compare]{plot.efa_compare()}} to draw the difference plot. Default is TRUE.}
 
 \item{plot_red}{numeric. Threshold above which to plot the absolute differences
 in red. Default is .01.}

@@ -1,6 +1,6 @@
-scree_cor <- efa_scree(test_models$baseline$cormat)
+scree_cor <- efa_scree(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
 scree_cor_smc <- efa_scree(test_models$baseline$cormat, eigen_type = "SMC")
-scree_raw <- efa_scree(GRiPS_raw)
+scree_raw <- efa_scree(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
 # Check with an argument passed to "EFA"
 scree_efa_ml<- efa_scree(test_models$baseline$cormat, eigen_type = "EFA", estimator = "ML")
 
@@ -58,6 +58,7 @@ test_that("settings are returned correctly", {
   expect_named(scree_efa_ml$settings, c("eigen_type", "use", "cor_method",
                                         "n_factors"))
 
+  expect_equal(efa_scree(test_models$baseline$cormat)$settings$eigen_type, "PCA")
   expect_equal(scree_cor$settings$eigen_type, c("PCA", "SMC", "EFA"))
   expect_equal(scree_raw$settings$eigen_type, c("PCA", "SMC", "EFA"))
   expect_equal(scree_cor_smc$settings$eigen_type, "SMC")

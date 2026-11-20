@@ -19,15 +19,13 @@
 #'  Must be at least 1. Default is 1000.
 #' @param percent numeric. The percentile to take from the simulated eigenvalues.
 #'  Default is 95.
-#' @param eigen_type character. On what the eigenvalues should be found. Can be
-#'  either "SMC", "PCA", or "EFA". If using "SMC", the diagonal of the correlation
+#' @param eigen_type character. On what the eigenvalues should be found: "SMC",
+#'  "PCA", or "EFA". If using "SMC", the diagonal of the correlation
 #'  matrix is replaced by the squared multiple correlations (SMCs) of the
 #'  indicators. If using "PCA", the diagonal values of the correlation matrices
 #'  are left to be 1. If using "EFA", eigenvalues are found on the correlation
-#'  matrices with the final communalities of an EFA solution as diagonal. Default
-#'  is `c("PCA", "SMC", "EFA")`, i.e. all three. `"EFA"` fits an EFA to every
-#'  simulated correlation matrix and takes most of the run time. Leave out `"EFA"` if the run
-#'  is time-critical.
+#'  matrices with the final communalities of an EFA solution as diagonal. One or more of
+#'  them; default is `"PCA"`. `"EFA"` fits an EFA to every simulated correlation matrix.
 #' @param use character. Passed to [stats::cor()] if raw data
 #' is given as input. Default is "pairwise.complete.obs".
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
@@ -79,7 +77,7 @@
 #'  exact sampling distribution of the correlation matrix of `N` cases of uncorrelated
 #'  normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
 #'  Sec. 7.2).
-#'  No raw data are simulated, so the time for the simulation does not increase with `N`.
+#'  No raw data are simulated.
 #'  Rank correlations (`"spearman"`, `"kendall"`) need raw data, so for them the data
 #'  are simulated and then correlated.
 #'
@@ -148,12 +146,12 @@
 #' pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
 #'
 #' # example with correlation matrix with all eigen_types and PAF estimation
-#' pa_paf <- efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
+#' pa_paf <- efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100,
+#'                        eigen_type = c("PCA", "SMC", "EFA"))
 #'
 #' # example with correlation matrix with all eigen_types and ML estimation
-#' # this will be faster than the above with PAF)
 #' pa_ml <- efa_parallel(test_models$case_11b$cormat, N = 500, estimator = "ML",
-#'                       n_datasets = 100)
+#'                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
 #'}
 #'
 #'\dontrun{
@@ -171,7 +169,7 @@ efa_parallel <- function(x = NULL,
                      n_vars = NA,
                      n_datasets = 1000,
                      percent = 95,
-                     eigen_type = c("PCA", "SMC", "EFA"),
+                     eigen_type = "PCA",
                      use = c("pairwise.complete.obs", "all.obs", "complete.obs",
                              "everything", "na.or.complete"),
                      cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
@@ -193,7 +191,8 @@ efa_parallel <- function(x = NULL,
     )
 
   }
-  eigen_type <- .match_arg_ci(eigen_type, several.ok = TRUE)
+  eigen_type <- .match_arg_ci(eigen_type, several.ok = TRUE,
+                              choices = c("PCA", "SMC", "EFA"))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
   .reject_poly_reference(cor_method, "efa_parallel")

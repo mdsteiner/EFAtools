@@ -554,6 +554,17 @@
         class = "efa_acov_unsupported", call = error_call)
     }
 
+    # "all.obs" and "everything" do not delete cases, so with missing values they give no
+    # correlation matrix (stats::cor() errors or returns NAs). Abort here for every method
+    # that honours `use`, before any listwise reduction for an asymptotic covariance below
+    # could hide the missing values. FIML does not use `use`.
+    if (cor_method != "fiml" && use %in% c("all.obs", "everything") && anyNA(x)) {
+      cli::cli_abort(
+        c("The correlation matrix could not be computed from the raw data because of missing values.",
+          "i" = "Adjust {.arg use} (e.g. {.val pairwise.complete.obs}) or supply data with fewer missing values."),
+        class = "efa_cor_na", call = error_call)
+    }
+
     # An asymptotic covariance (the DWLS weights or the sandwich meat) must describe a single
     # set of complete cases, so incomplete rows are listwise-deleted below even though `use`
     # asks for pairwise-complete estimation. Surface that override rather than letting it change
@@ -598,22 +609,15 @@
       # Polychoric/tetrachoric correlations come from the raw ordinal data.
       # .polychoric() handles missing data per pair, so reproduce the other `use`
       # policies on the data first to keep `use` meaning the same as for
-      # stats::cor(): missing values abort under "all.obs"/"everything" (which do
-      # not delete and so would yield an uncomputable result, matching how
-      # stats::cor() errors or returns NAs there), listwise deletion applies under
-      # "complete.obs"/"na.or.complete", and "pairwise.complete.obs" maps to the
-      # per-pair handling. The wrapper owns the ordinal validation and classed
-      # conditions (including the NA-pair abort); nearest_pd = FALSE so a
+      # stats::cor(): "all.obs"/"everything" with missing values aborted above,
+      # listwise deletion applies under "complete.obs"/"na.or.complete", and
+      # "pairwise.complete.obs" maps to the per-pair handling. The wrapper owns the
+      # ordinal validation and classed conditions (including the NA-pair abort);
+      # nearest_pd = FALSE so a
       # non-positive-definite result is smoothed once below by the shared
       # psych::cor.smooth() step rather than projected here as well. The returned
       # matrix already carries the variable names, so the colnames step that the
       # Pearson branch needs is not repeated.
-      if (use %in% c("all.obs", "everything") && anyNA(x)) {
-        cli::cli_abort(
-          c("The correlation matrix could not be computed from the raw data because of missing values.",
-            "i" = "Adjust {.arg use} (e.g. {.val pairwise.complete.obs}) or supply data with fewer missing values."),
-          class = "efa_cor_na", call = error_call)
-      }
       if (.is_listwise_use(use)) {
         x <- x[stats::complete.cases(x), , drop = FALSE]
         # Listwise deletion can remove every row; report that as missing data

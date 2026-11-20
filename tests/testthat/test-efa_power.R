@@ -127,6 +127,7 @@ test_that("classed conditions fire as expected", {
   expect_error(efa_power(n_vars = 3, n_factors = 3, N = 200), class = "efa_power_bad_df")
   # No way to obtain df.
   expect_error(efa_power(N = 200), class = "efa_power_missing_df")
+  expect_error(efa_power(), class = "efa_power_missing_df")
   # Both N and power supplied: nothing to solve for.
   expect_error(efa_power(df = 100, N = 200, power = 0.80),
                class = "efa_power_overdetermined")

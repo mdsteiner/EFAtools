@@ -105,6 +105,47 @@ test_that("rotation extras reach the engine through rotate_control()", {
                           rotate_control = rotate_control(maxit = 5e4)))
 })
 
+test_that("efa_fit() still forwards rotation extras in `...`, with a deprecation warning", {
+  cm <- test_models$baseline$cormat
+  fit_rc <- efa_fit(cm, n_factors = 3, N = 500, rotation = "geominQ",
+                    rotate_control = rotate_control(delta = 0.05), seed = 1)
+  expect_warning(
+    fit_dots <- efa_fit(cm, n_factors = 3, N = 500, rotation = "geominQ", delta = 0.05,
+                        seed = 1),
+    class = "lifecycle_warning_deprecated")
+  expect_equal(fit_dots$rot_loadings, fit_rc$rot_loadings, tolerance = 1e-10)
+  # as before, the dots win over the control on a name clash
+  fit_clash <- suppressWarnings(
+    efa_fit(cm, n_factors = 3, N = 500, rotation = "geominQ", delta = 0.05,
+            rotate_control = rotate_control(delta = 0.01), seed = 1))
+  expect_equal(fit_clash$rot_loadings, fit_rc$rot_loadings, tolerance = 1e-10)
+
+  # any other argument is an error, with the class of its mistake: also an extra that the
+  # selected rotation does not read, and a NULL extra
+  expect_error(efa_fit(cm, n_factors = 3, N = 500, gamma = 0.5), class = "efa_unused_dots")
+  expect_error(efa_fit(cm, n_factors = 3, N = 500, rotation = "varimax", gam = 0.5),
+               class = "efa_unused_dots")
+  expect_error(efa_fit(cm, n_factors = 1, N = 500, gam = 0.5), class = "efa_unused_dots")
+  expect_error(efa_fit(cm, n_factors = 3, N = 500, rotation = "oblimin", gam = NULL),
+               class = "efa_rotation_arg")
+  expect_error(efa_fit(cm, 3, 500, "PAF", "oblimin", "none", "pearson",
+                       "pairwise.complete.obs", NULL, NULL, 1000, .95, 1, 0.5),
+               class = "efa_unused_dots")
+  expect_error(efa_fit(cm, n_factors = 3, N = 500, method = "ML"), class = "efa_renamed_arg")
+  expect_error(efa_fit(cm, n_factors = 3, N = 500, max_iter = 10),
+               class = "efa_flat_knob_in_dots")
+})
+
+test_that("rotate_control() checks the values of the engine extras", {
+  expect_error(rotate_control(gam = "a"), class = "efa_rotation_arg")
+  expect_error(rotate_control(gam = Inf), class = "efa_rotation_arg")
+  expect_error(rotate_control(delta = 0), class = "efa_rotation_arg")
+  expect_error(rotate_control(maxit = 1.5), class = "efa_rotation_arg")
+  expect_error(rotate_control(maxit = -1), class = "efa_rotation_arg")
+  expect_error(rotate_control(maxit = NULL), class = "efa_rotation_arg")
+  expect_no_error(rotate_control(gam = 0.5, delta = 0.02, maxit = 100))
+})
+
 test_that("efa_fit's argument assertions abort with a classed condition", {
   cm <- test_models$baseline$cormat
 
