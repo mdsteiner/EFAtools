@@ -248,12 +248,8 @@ test_that("an observed near-impossible cell does not bias a strongly-correlated 
   # is neither a boundary nor a continuity-corrected pair, and nothing in its influence function
   # overflows once the corner probabilities are accurate. Before that it came out NaN, which made
   # the pair unusable for DWLS and withheld every robust standard error involving it.
-  # (The empty interior cells of this table trip the separate sparse-cell diagnostic, which is
-  # computed from the observed counts and is not what is under test here.)
-  d <- suppressWarnings(.polychoric(cbind(a, b), acov = "diag"),
-                        classes = "efa_cor_sparse_cells")
-  f <- suppressWarnings(.polychoric(cbind(a, b), acov = "full"),
-                        classes = "efa_cor_sparse_cells")
+  d <- .polychoric(cbind(a, b), acov = "diag")
+  f <- .polychoric(cbind(a, b), acov = "full")
   expect_equal(d$R[1, 2], .gold_polychor(a, b), tolerance = 1e-4)
   expect_false(d$at_bound[[1]])
   expect_false(d$zero_corrected[[1]])
@@ -577,23 +573,10 @@ test_that("the corrected tetrachoric matches lavaan, which applies the same corr
   expect_equal(ours, 0.9276913, tolerance = 1e-6)
 })
 
-# Collect the class strings of every warning raised while evaluating `expr`, so one expected class
-# can be asserted (and another denied) when several conditions fire on the same data.
-.poly_warn_classes <- function(expr) {
-  cls <- character()
-  withCallingHandlers(
-    expr,
-    warning = function(w) { cls <<- c(cls, class(w)); invokeRestart("muffleWarning") }
-  )
-  cls
-}
-
-# Variables with structurally empty cells whose expected counts are large (32), estimated well
-# inside the interior (rho = 0.82) rather than at a Frechet bound: a common ordinal score nudged up
-# by each variable's own 0/1 pattern and capped at the top category. Reaching the lowest category
-# needs an unnudged zero score and the highest a nudged or already-top score, so cells (0, 2) and
-# (2, 0) are both empty in every pair's table -- a pattern no extreme coupling has, which is what
-# keeps the pairs off the bound.
+# Three-category variables with empty corner cells (0, 2) and (2, 0), estimated in the interior
+# (rho = 0.82) rather than at a Frechet bound: a common ordinal score nudged up by each variable's
+# own 0/1 pattern and capped at the top category. No extreme coupling has this pattern, so the
+# pairs stay off the bound.
 .sparse_interior <- function(n_var = 2L) {
   r <- 0:383L
   u <- (r %/% 64L) %% 3L
@@ -604,54 +587,10 @@ test_that("the corrected tetrachoric matches lavaan, which applies the same corr
   out
 }
 
-test_that("a structurally empty cell warns when an asymptotic covariance is requested", {
-  # An empty cell with a non-negligible expected count is flagged; an otherwise dense ordinal set
-  # whose only empty cells are rare corners is not. The covariance is still returned.
-  sparse <- .sparse_interior()
-  expect_warning(.polychoric(sparse, acov = "diag"), class = "efa_cor_sparse_cells")
-  expect_no_warning(
-    .polychoric(DOSPERT_raw[, 1:8], acov = "diag"),
-    class = "efa_cor_sparse_cells"
-  )
-  # The per-replicate bootstrap recompute (label_acov = FALSE) skips the diagnostic entirely.
-  expect_no_warning(
-    .polychoric(sparse, acov = "diag", label_acov = FALSE),
-    class = "efa_cor_sparse_cells"
-  )
-  # A pair at a Frechet bound has empty cells too, but it is reported as a boundary solution
-  # instead: that warning says strictly more (there is no asymptotic covariance at all, rather
-  # than an unreliable one), so repeating the weaker sparse-cell diagnosis for it would only
-  # obscure the diagnosis.
+test_that("the bootstrap recompute is silent about a boundary pair", {
   bound <- .expand_table(rbind(c(41, 0), c(13, 0), c(28, 0), c(171, 47)))
-  cls <- .poly_warn_classes(.polychoric(bound, acov = "diag"))
-  expect_true("efa_cor_boundary" %in% cls)
-  expect_false("efa_cor_sparse_cells" %in% cls)
-  # The bootstrap recompute is silent about the boundary too.
+  expect_warning(.polychoric(bound, acov = "diag"), class = "efa_cor_boundary")
   expect_no_warning(.polychoric(bound, acov = "diag", label_acov = FALSE))
-})
-
-test_that("the sparse-cell warning names the offending pairs and caps the list", {
-  testthat::local_reproducible_output()
-
-  # The warning itself is the subject here, so catch it rather than snapshotting whatever
-  # else the fixture emits.
-  sparse_msg <- function(x) {
-    w <- tryCatch(.polychoric(x, acov = "diag"),
-                  efa_cor_sparse_cells = function(w) w)
-    expect_s3_class(w, "efa_cor_sparse_cells")
-    conditionMessage(w)
-  }
-
-  one <- .sparse_interior()
-  colnames(one) <- c("risk", "gamble")
-  expect_snapshot(cat(sparse_msg(one)))
-
-  # The same construction over six items: cells (0, 2) and (2, 0) are structurally empty in all
-  # 15 tables, each with an expected count of 32, and the nudges keep every pair well short of
-  # perfect dependence (rho = 0.82) so none of them lands on a Frechet bound -- which the naive
-  # monotone construction would. The reported list is capped at five plus a count.
-  nudged <- .sparse_interior(6L)
-  expect_snapshot(cat(sparse_msg(nudged)))
 })
 
 test_that("the boundary warning names the offending pairs and caps the list", {
@@ -940,10 +879,8 @@ test_that("a near-collinear pair with structurally empty tail cells still has a 
     L <- chol(matrix(c(1, rt, rt, 1), 2L))
     Z <- matrix(stats::rnorm(2 * N), N, 2L) %*% L
     a <- findInterval(Z[, 1], cut7); b <- findInterval(Z[, 2], cut7)
-    d <- suppressWarnings(.polychoric(cbind(a, b), acov = "diag"),
-                          classes = "efa_cor_sparse_cells")
-    f <- suppressWarnings(.polychoric(cbind(a, b), acov = "full"),
-                          classes = "efa_cor_sparse_cells")
+    d <- .polychoric(cbind(a, b), acov = "diag")
+    f <- .polychoric(cbind(a, b), acov = "full")
     expect_false(d$at_bound[[1]])
     expect_false(d$zero_corrected[[1]])
     expect_true(is.finite(d$acov[[1]]) && d$acov[[1]] > 0)
@@ -1011,10 +948,7 @@ test_that("acov uses the listwise-complete rows consistently under missingness",
   gm[1:60, 1] <- NA
   gm[61:110, 2] <- NA
 
-  res <- suppressWarnings(
-    .polychoric(gm, acov = "full"),
-    classes = "efa_cor_sparse_cells"
-  )
+  res <- .polychoric(gm, acov = "full")
   lw <- .polychoric(gm[stats::complete.cases(gm), ])
 
   # the returned matrix and the ACOV come from the SAME (listwise) case set
@@ -1022,10 +956,7 @@ test_that("acov uses the listwise-complete rows consistently under missingness",
   expect_true(all(is.finite(res$acov)))
   expect_equal(
     diag(res$acov),
-    suppressWarnings(
-      .polychoric(gm, acov = "diag"),
-      classes = "efa_cor_sparse_cells"
-    )$acov,
+    .polychoric(gm, acov = "diag")$acov,
     ignore_attr = TRUE
   )
 })
@@ -1047,10 +978,7 @@ test_that("acov full and diag match lavaan's NACOV on DOSPERT and UPPS", {
 
   for (data in list(DOSPERT_raw, UPPS_raw)) {
     x <- data[stats::complete.cases(data), 1:6]
-    f <- suppressWarnings(
-      .polychoric(x, acov = "full"),
-      classes = "efa_cor_sparse_cells"
-    )$acov
+    f <- .polychoric(x, acov = "full")$acov
     lav <- suppressWarnings(.lav_acov(x))
     ord <- match(rownames(lav), rownames(f))
     ours <- f[ord, ord]
@@ -1073,10 +1001,7 @@ test_that("acov full matches lavaan's NACOV on the full item sets", {
 
   for (data in list(DOSPERT_raw, UPPS_raw)) {
     x <- data[stats::complete.cases(data), ]
-    f <- suppressWarnings(
-      .polychoric(x, acov = "full"),
-      classes = "efa_cor_sparse_cells"
-    )$acov
+    f <- .polychoric(x, acov = "full")$acov
     lav <- suppressWarnings(.lav_acov(x))
     ord <- match(rownames(lav), rownames(f))
     ours <- f[ord, ord]

@@ -243,8 +243,13 @@ loadings (see \emph{Fit indices} in Details): the model Chi Square (\code{chi}, 
 \code{df}), \code{CFI}, \code{TLI}, \code{RMSEA} with its 90\% confidence interval (\code{RMSEA_LB}, \code{RMSEA_UB}),
 \code{AIC}, \code{BIC}, \code{ECVI}, \code{RMSR}, \code{SRMR}, \code{CAF}, and the independence-model baseline
 \code{chi_null}, \code{df_null}, and \code{p_null} that CFI and TLI are computed from. Whenever the Chi
-Square is scaled, a few extra scaled-statistic fields are appended for advanced
-diagnostics. The list also carries \code{Fm}, the estimator's own objective value at the
+Square is scaled, \code{chi} is \code{chi_scaling * chi_unscaled + chi_shift}. \code{chi_unscaled} is the
+statistic before the correction: for ML, \eqn{N} times the maximum-likelihood discrepancy
+(without the Bartlett correction); for the other estimators, \eqn{N} times the weighted
+sum of the squared residual correlations. \pkg{lavaan} gives \code{1 / chi_scaling} as its
+scaling factor. The list then also has \code{chi_scaled_type}, the mean-adjusted
+\code{chi_mean_adjusted}, and the mean-and-variance-adjusted \code{chi_mean_var} with its df
+\code{df_mean_var}. The list also carries \code{Fm}, the estimator's own objective value at the
 solution -- on its own scale, not the discrepancy the Chi Square is built from.}
 \item{model_implied_R}{The model implied correlation
 matrix.}
@@ -380,14 +385,13 @@ of the underlying continuous variables.
 \item \strong{"poly"} / \strong{"tetra"} compute polychoric / tetrachoric correlations for ordinal /
 binary data, assuming an underlying bivariate-normal latent variable. They use a
 two-step estimator. The polychoric asymptotic covariance that underlies both the DWLS
-weights and the scaled (sandwich) statistic relies on large-sample theory that
-degrades for empty or near-empty response-category combinations; with very sparse
-cells the resulting weights and standard errors can be unreliable (a warning is issued
-when empty cells are present), so interpret them with caution and consider collapsing
-rare categories. Each of the \code{p(p - 1)/2} variable pairs is a separate numerical
-optimisation, so a polychoric matrix takes much longer to compute than a Pearson one,
-and the difference grows quadratically in the number of variables; with
-\code{se = "np-boot"} the whole matrix is re-estimated for every bootstrap replicate.
+weights and the scaled (sandwich) statistic relies on large-sample theory. For small
+samples with rare response categories, the resulting weights and standard errors can
+be unreliable. Then, interpret them with caution or collapse rare categories. Each of
+the \code{p(p - 1)/2} variable pairs is a separate numerical optimisation, so a polychoric
+matrix takes much longer to compute than a Pearson one, and the difference grows
+quadratically in the number of variables; with \code{se = "np-boot"} the whole matrix is
+re-estimated for every bootstrap replicate.
 \item \strong{"fiml"} estimates a two-stage full-information maximum-likelihood correlation. The
 saturated multivariate-normal mean and covariance are estimated from raw data with
 missing values by an EM algorithm assuming the data are missing at random (Yuan,

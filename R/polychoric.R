@@ -142,8 +142,8 @@
       class = "efa_cor_smoothed")
   }
 
-  # Pair labels are needed only by the diagnostics and by the labelled covariance, both of which
-  # are skipped for the per-replicate bootstrap recompute, so they are not built for it either.
+  # Pair labels are needed only by the warnings and by the labelled covariance, both of which are
+  # skipped for the per-replicate bootstrap recompute, so they are not built for it either.
   labels <- if (label_acov) .pair_labels(nms) else NULL
 
   # A binary pair whose table has a single empty cell is at a Frechet bound of its own marginals,
@@ -154,7 +154,7 @@
   # condition from the boundary report below, because these pairs DO get a usable correlation. The
   # 0.5 below states the POLY_ZERO_ADD constant the backend actually applies; the two must be
   # changed together. `label_acov = FALSE` keeps the per-replicate bootstrap recompute silent, as
-  # for the boundary and sparse-cell diagnostics.
+  # for the boundary warning.
   if (label_acov && any(res$zero_corrected)) {
     n_zc <- sum(res$zero_corrected)
     cap <- .cap_label_list(labels[res$zero_corrected])
@@ -204,50 +204,9 @@
   # `zero_corrected` name those pairs.
   if (acov != "none") {
     av <- res$acov
-    # The point estimate names the asymptotic covariance by variable pair and runs the
-    # structural-sparsity diagnostic below; the per-replicate bootstrap recompute consumes the
-    # covariance positionally and skips both (label_acov = FALSE), so neither is repeated per
-    # replicate.
+    # The point estimate names the covariance by variable pair; the per-replicate bootstrap
+    # recompute consumes it positionally (label_acov = FALSE).
     if (label_acov) {
-      # The two-step asymptotic covariance (and the DWLS weights / robust standard errors derived
-      # from it) rely on large-sample theory that degrades for structurally empty contingency
-      # cells, where the analytic variances can be far too small. Warn only when a cell is empty
-      # despite a non-negligible expected count under independence (a structural rather than
-      # incidental zero, by the usual >= 5 contingency-table rule); a rare corner combination in a
-      # many-category table is not flagged. The covariance is still returned.
-      n_obs <- nrow(codes)
-      pairs_ij <- utils::combn(p, 2L)
-      # Every pair is tabulated (rather than stopping at the first sparse one) so the warning
-      # can name the variables the user has to act on. Each table is a single tabulate() and
-      # this runs once per fit, not per bootstrap replicate (label_acov = FALSE skips it).
-      # Only the pair indices are collected here; .pair_labels() below supplies the names, so
-      # the warning and the covariance's dimnames cannot drift apart.
-      is_sparse <- logical(ncol(pairs_ij))
-      for (k in seq_len(ncol(pairs_ij))) {
-        i <- pairs_ij[1L, k]; j <- pairs_ij[2L, k]
-        tab <- matrix(tabulate(codes[, i] * n_cat[j] + codes[, j] + 1L,
-                               nbins = n_cat[i] * n_cat[j]),
-                      n_cat[i], n_cat[j], byrow = TRUE)
-        expected <- outer(rowSums(tab), colSums(tab)) / n_obs
-        is_sparse[k] <- any(tab == 0L & expected >= 5)
-      }
-      # A boundary or continuity-corrected pair is reported by the warnings above, which say
-      # strictly more: its covariance is not "unreliable" but absent. Reporting the same pair
-      # twice, the second time with a weaker diagnosis, would only obscure that -- so drop those
-      # pairs here. A pair that is sparse without being either is unaffected and still warns
-      # exactly as before.
-      is_sparse <- is_sparse & !res$at_bound & !res$zero_corrected
-
-      if (any(is_sparse)) {
-        n_sparse <- sum(is_sparse)
-        cap <- .cap_label_list(labels[is_sparse])
-        cli::cli_warn(
-          c("{n_sparse} variable pair{?s} {?has/have} an empty response-category combination despite a non-negligible expected count.",
-            "x" = "Affected {cli::qty(n_sparse)}pair{?s}: {.val {cap$shown}}{cap$rest}.",
-            "i" = "The polychoric asymptotic covariance (and any DWLS weights or robust standard errors derived from it) can be unreliable for such structurally sparse cells; interpret them with caution and consider collapsing rare response categories in these variables."),
-          class = "efa_cor_sparse_cells")
-      }
-
       if (acov == "diag") {
         names(av) <- labels
       } else {

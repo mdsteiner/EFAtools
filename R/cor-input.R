@@ -212,7 +212,7 @@
 # unreadable. Returns the pieces rather than a finished string so each caller keeps its own cli
 # template. When the list is truncated, `shown` is a cli_vec whose "and" is dropped so the
 # trailing count closes the enumeration instead of adding a second conjunction. Shared by every
-# condition that enumerates affected variables -- the boundary and sparse-cell diagnostics, the
+# condition that enumerates affected variables -- the boundary and zero-cell warnings, the
 # asymptotic covariance screen, the DWLS weight abort, and the uncomputable-correlation column
 # diagnosis -- so their wording cannot drift apart.
 .cap_label_list <- function(labels) {

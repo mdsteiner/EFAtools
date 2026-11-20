@@ -127,13 +127,18 @@ test_that("sandwich SEs propagate through an oblique rotation", {
 
 test_that("sandwich SEs are available for ULS and ML on the ordinal path", {
   dat <- DOSPERT_raw[, 1:8]
+  fits <- list()
   for (m in c("ULS", "ML")) {
-    fit <- EFA(dat, n_factors = 2, cor_method = "poly", method = m,
-               rotation = "none", se = "sandwich")
+    fits[[m]] <- fit <- EFA(dat, n_factors = 2, cor_method = "poly", method = m,
+                            rotation = "none", se = "sandwich")
     expect_true(all(is.finite(fit$SE$unrot_loadings)),
                 info = paste("method", m))
     expect_true(is.finite(fit$fit_indices$chi), info = paste("method", m))
   }
+  # For ML the corrected statistic is N times the ML discrepancy (the likelihood-ratio statistic).
+  # Fm is the optimizer's objective, so allow for its convergence error.
+  fi_ml <- fits$ML$fit_indices
+  expect_equal(fi_ml$chi_unscaled, fits$ML$settings$N * fi_ml$Fm, tolerance = 1e-6)
 })
 
 
@@ -441,15 +446,46 @@ test_that("single-factor continuous sandwich loading SEs and scaled chi match la
   expect_equal(L_efa * sgn, L_lav, tolerance = 0.01)
   expect_equal(as.numeric(fit$SE$unrot_loadings), SE_lav, tolerance = 2e-3)
 
-  ss <- lavaan::lavInspect(lfit, "test")[["scaled.shifted"]]
+  tests <- lavaan::lavInspect(lfit, "test")
+  ss <- tests[["scaled.shifted"]]
   expect_equal(fit$fit_indices$df, ss$df)
-  # The chi-square carries a small (~1%) gap: EFAtools' statistic is the quadratic-form
-  # approximation N (s - sigma)' V (s - sigma), lavaan's is the exact ML likelihood ratio.
-  expect_equal(fit$fit_indices$chi, ss$stat, tolerance = 0.02)
-  # The shift is invariant to the (arbitrary) scale of the ML weight matrix, so it matches lavaan
-  # tightly; the scaling factor a = sqrt(df / c2) is not (EFAtools uses the 1/2 normal-theory ML
-  # weight, lavaan a different normalisation), but it cancels in the statistic.
-  expect_equal(fit$fit_indices$chi_shift, ss$shift.parameter, tolerance = 1e-3)
+  # Same correlations and the same likelihood-ratio statistic N * F_ML, so the corrected
+  # statistic, its parts, and lavaan's (reciprocal) scaling factor agree closely.
+  expect_equal(fit$fit_indices$chi_unscaled, tests[["standard"]]$stat, tolerance = 1e-4)
+  expect_equal(fit$fit_indices$chi, ss$stat, tolerance = 1e-4)
+  expect_equal(fit$fit_indices$chi_shift, ss$shift.parameter, tolerance = 1e-4)
+  expect_equal(1 / fit$fit_indices$chi_scaling, ss$scaling.factor, tolerance = 1e-4)
+})
+
+
+test_that("the ML scaled chi-square and baseline match lavaan for a misspecified model", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+  skip_if(utils::packageVersion("lavaan") < "0.6.9")
+
+  # Two-factor data, one factor fitted: the misfit separates the likelihood-ratio statistic from
+  # its quadratic approximation, and the baseline model always fits badly.
+  L <- cbind(c(.7, .65, .6, 0, 0, 0), c(0, 0, 0, .75, .55, .5))
+  dat <- .adf_fixture(N = 700, loadings = L, seed = 5)
+
+  fit <- EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
+             rotation = "none", se = "sandwich")
+  # This misspecified model has two local optima, so start lavaan at the EFAtools solution.
+  st <- signif(as.numeric(fit$unrot_loadings), 4)
+  mod <- paste0("f =~ ", paste0("start(", st, ")*", colnames(dat), collapse = " + "))
+  lfit <- lavaan::cfa(mod, data = dat, estimator = "MLMV", std.lv = TRUE,
+                      correlation = TRUE, meanstructure = TRUE)
+  # Same optimum first, so a failure below points to the scaled statistic.
+  expect_equal(fit$fit_indices$chi_unscaled, lavaan::fitMeasures(lfit, "chisq")[["chisq"]],
+               tolerance = 1e-4)
+  fm <- lavaan::fitMeasures(lfit, c("chisq.scaled", "baseline.chisq.scaled", "cfi.scaled",
+                                    "tli.scaled"))
+  fi <- fit$fit_indices
+
+  expect_equal(fi$chi, fm[["chisq.scaled"]], tolerance = 1e-4)
+  expect_equal(fi$chi_null, fm[["baseline.chisq.scaled"]], tolerance = 1e-4)
+  expect_equal(fi$CFI, fm[["cfi.scaled"]], tolerance = 1e-4)
+  expect_equal(fi$TLI, fm[["tli.scaled"]], tolerance = 1e-4)
 })
 
 
@@ -496,6 +532,7 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
   if (method == "ULS") {
     VD <- Delta
   } else {
+    # Half the package's ML weight on purpose: the SEs do not depend on the weight scale.
     Sig <- tcrossprod(L); diag(Sig) <- 1; P <- solve(Sig)
     Vmat <- matrix(0, n, n)
     for (s in seq_len(n)) {

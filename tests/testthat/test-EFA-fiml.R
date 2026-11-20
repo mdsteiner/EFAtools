@@ -268,9 +268,8 @@ test_that("FIML fit indices match lavaan two-stage (Satorra-Bentler)", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
 
-  # A single-factor model: a clean oracle where EFAtools' quadratic-form statistic is close to
-  # lavaan's exact two-stage likelihood ratio (the gap widens with misfit, so a saturated-ish
-  # cross-loading model is a looser comparison).
+  # A single-factor model. Both packages correct N * F_ML at the saturated EM moments; the small
+  # gap comes from the EM estimates.
   X <- fiml_mar_data_1f()
   efa <- EFA(X, n_factors = 1, method = "ML", cor_method = "fiml")
   fi  <- efa$fit_indices
@@ -282,12 +281,12 @@ test_that("FIML fit indices match lavaan two-stage (Satorra-Bentler)", {
 
   # lavaan's two-stage estimator reports the Satorra-Bentler (mean-adjusted) corrected statistic;
   # EFAtools keeps it as `chi_mean_adjusted` (the reported `chi` is the scaled-shifted variant of
-  # the same correction). The mean-adjusted statistic is the quadratic-form approximation of
-  # lavaan's exact two-stage likelihood-ratio statistic, matching within a few percent.
+  # the same correction). Its scaling factor is chi_unscaled / chi_mean_adjusted.
   expect_equal(fi$df, sb$df)                            # EFA correlation-structure df match exactly
-  expect_equal(fi$chi_mean_adjusted, sb$stat, tolerance = 0.05)
+  expect_equal(fi$chi_mean_adjusted, sb$stat, tolerance = 0.01)
+  expect_equal(fi$chi_unscaled / fi$chi_mean_adjusted, sb$scaling.factor, tolerance = 0.01)
 
-  # The robust CFI/TLI/RMSEA come from the scaled model and baseline statistics and sit near the
+  # The scaled CFI/TLI/RMSEA come from the scaled model and baseline statistics and sit near the
   # perfect-fit boundary for this correctly specified model, so they match lavaan's scaled measures.
   fm <- lavaan::fitMeasures(lfit, c("cfi.scaled", "tli.scaled", "rmsea.scaled"))
   expect_lt(abs(fi$CFI   - unname(fm[["cfi.scaled"]])),   0.02)
@@ -502,7 +501,8 @@ test_that("FIML aborts on unsupported input/option combinations", {
     Delta[cbind(seq_len(n), (f - 1L) * p + pii)] <- L[pjj, f]
     Delta[cbind(seq_len(n), (f - 1L) * p + pjj)] <- L[pii, f]
   }
-  # Stage-2 weight matched to the estimator: ULS the identity, ML the normal-theory weight.
+  # Stage-2 weight matched to the estimator: ULS the identity, ML the normal-theory weight (at half
+  # the package's scale on purpose: the SEs do not depend on the weight scale).
   if (weight == "ULS") {
     H <- diag(n)
   } else {

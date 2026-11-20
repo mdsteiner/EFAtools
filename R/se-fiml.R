@@ -113,9 +113,10 @@
 
 # Satorra-Bentler-corrected two-stage chi-square block for cor_method = "fiml", in the schema
 # .apply_scaled_test() consumes. The factor model is fitted to the saturated EM correlation R, so
-# the corrected statistic is the residual-based two-stage statistic on the off-diagonal correlation
-# structure: the normal-theory ML quadratic form rescaled by the saturated FIML covariance
-# Omega_delta (the meat) -- exactly the .scaled_chisq() machinery the robust (sandwich) path uses,
+# the corrected statistic is the two-stage statistic on the off-diagonal correlation structure:
+# N * F_ML (ULS: its least-squares statistic) rescaled by the saturated FIML covariance
+# Omega_delta (the meat), as lavaan's missing = "two.stage" does (Savalei & Bentler, 2009) --
+# exactly the .scaled_chisq() machinery the robust (sandwich) path uses,
 # with the FIML covariance in place of the polychoric/ADF Gamma. Returns NULL for an estimator
 # other than ML or ULS (.gof() passes PAF as ULS), a just/under-identified model, a missing N, or
 # a degenerate/non-PD saturated covariance, where the plain likelihood-ratio / NA fallback is
@@ -150,5 +151,5 @@
   # does. The minimal fit_out shape supplies the loadings, the analysis correlation, and df.
   fo <- list(unrot_loadings = L, orig_R = R, fit_indices = list(df = df))
   .scaled_chisq(fo, N * Omega, pieces$pairs, pieces$VD, pieces$vdiag, pieces$Vmat,
-                pieces$Abread, N)
+                pieces$Abread, N, method)
 }

@@ -672,15 +672,16 @@
   }
 
   # Estimator weight V (unit scale). DWLS: diagonal inverse variances; ULS: identity; ML: the
-  # normal-theory GLS weight 1/2 (Sigma^-1 (x) Sigma^-1) restricted to the off-diagonal pairs, at
-  # the model-implied correlation matrix Sigma = Lambda Lambda' (unit diagonal).
+  # normal-theory weight 1/2 D' (Sigma^-1 (x) Sigma^-1) D on the unique off-diagonal pairs, at the
+  # model-implied correlation matrix Sigma = Lambda Lambda' (unit diagonal). Each off-diagonal
+  # element occurs twice in vec(), so the entry for pairs (a, b), (c, d) is
+  # P_ac P_bd + P_ad P_bc with P = Sigma^-1 (Browne, 1974).
   if (optimal_weight) {
     # Efficient weight V = Gamma^-1. The meat Delta' V Gamma V Delta then equals the bread
     # Delta' V Delta = Delta' Gamma^-1 Delta, so V_AA reduces to the (bordered) inverse of the
     # correlation-structure Fisher information.
-    Vmat <- tryCatch(solve(Gamma), error = function(e) NULL)
+    Vmat <- tryCatch(chol2inv(chol(Gamma)), error = function(e) NULL)
     if (is.null(Vmat)) return(NULL)
-    Vmat <- (Vmat + t(Vmat)) / 2
     vdiag <- NULL
   } else if (method == "DWLS") {
     vdiag <- 1 / diag(Gamma)
@@ -698,7 +699,7 @@
     for (s in seq_len(n)) {
       a <- pi[s]
       b <- pj[s]
-      Vmat[, s] <- 0.5 * (P[pi, a] * P[pj, b] + P[pi, b] * P[pj, a])
+      Vmat[, s] <- P[pi, a] * P[pj, b] + P[pi, b] * P[pj, a]
     }
   }
   is_diag <- is.null(Vmat)
@@ -833,7 +834,7 @@
   uniq_se <- if (!reliable) rep(NA_real_, p) else .communality_se(L, V_AA)
 
   scaled_test <- if (!reliable || !scaled) NULL else {
-    .scaled_chisq(fit_out, Gamma, pieces$pairs, VD, pieces$vdiag, pieces$Vmat, Abread, N)
+    .scaled_chisq(fit_out, Gamma, pieces$pairs, VD, pieces$vdiag, pieces$Vmat, Abread, N, method)
   }
 
   list(
@@ -847,15 +848,18 @@
 }
 
 # Scaled chi-square test statistics (Satorra & Bentler, 1994; Asparouhov & Muthen, 2010) for the
-# weighted off-diagonal fit. T = N * (s - sigma)' V (s - sigma) is the (unscaled) fit statistic;
-# U = V - V Delta A^- Delta' V is the residual projector; c1 = tr(U Gamma), c2 = tr((U Gamma)^2)
-# its trace coefficients (Gamma on the unit scale). The projector spans only the off-diagonal
-# correlation residuals, so this is the two-stage correlation-structure correction (Browne, 1984)
-# and is not identical to the full WLSMV statistic of lavaan/Mplus, which also projects the
-# thresholds. Returns the scaled-shifted, mean-adjusted, and mean-and-variance-adjusted statistics
-# plus the scaled baseline statistic for the robust CFI/TLI/RMSEA. NULL when the model is
-# just-identified (df <= 0) or the traces degenerate.
-.scaled_chisq <- function(fit_out, Gamma, pairs, VD, vdiag, Vmat, Abread, N) {
+# weighted off-diagonal fit. The unscaled statistic T is N times the estimator's fit function: the
+# quadratic form N * (s - sigma)' V (s - sigma) for ULS and DWLS, and the likelihood-ratio statistic
+# N * F_ML for ML, as in lavaan and Mplus (the ML quadratic form is the reweighted least squares
+# statistic of Browne, 1974; it agrees only near perfect fit and is far off for the independence
+# baseline). U = V - V Delta A^- Delta' V is the residual projector; c1 = tr(U Gamma),
+# c2 = tr((U Gamma)^2) its trace coefficients (Gamma on the unit scale). The projector spans only
+# the off-diagonal correlation residuals, so this is the two-stage correlation-structure correction
+# (Browne, 1984) and is not identical to the full WLSMV statistic of lavaan/Mplus, which also
+# projects the thresholds. Returns the scaled-shifted, mean-adjusted, and mean-and-variance-adjusted
+# statistics plus the scaled baseline statistic for the scaled CFI/TLI/RMSEA. NULL when the model
+# is just-identified (df <= 0), the ML discrepancy is undefined, or the traces degenerate.
+.scaled_chisq <- function(fit_out, Gamma, pairs, VD, vdiag, Vmat, Abread, N, method) {
 
   L <- unclass(fit_out$unrot_loadings)
   df <- fit_out$fit_indices$df
@@ -863,7 +867,6 @@
 
   n <- ncol(pairs)
   is_diag <- is.null(Vmat)
-  apply_V <- function(x) if (is_diag) vdiag * x else as.vector(Vmat %*% x)
 
   # The sample correlations s and residuals e are read from the (possibly smoothed) analysis matrix,
   # while Gamma is the asymptotic covariance of the observed un-projected polychoric correlations --
@@ -871,9 +874,19 @@
   # observed correlations even when the matrix is projected to positive definiteness).
   R <- unclass(fit_out$orig_R)
   s <- R[t(pairs)]                       # off-diagonal sample correlations
-  e <- (R - tcrossprod(L))[t(pairs)]     # residuals r_ij - (Lambda Lambda')_ij
 
-  Tstat <- N * sum(e * apply_V(e))
+  if (identical(method, "ML")) {
+    Sigma <- tcrossprod(L)
+    diag(Sigma) <- 1
+    ldR <- determinant(R, logarithm = TRUE)
+    Fml <- .ml_discrepancy(Sigma, R, nrow(R), ldR)
+    if (is.na(Fml)) return(NULL)
+    Tstat <- N * Fml
+  } else {
+    e <- (R - tcrossprod(L))[t(pairs)]   # residuals r_ij - (Lambda Lambda')_ij
+    Ve <- if (is_diag) vdiag * e else as.vector(Vmat %*% e)
+    Tstat <- N * sum(e * Ve)
+  }
 
   # Residual projector U = V - V Delta A^- Delta' V. The dense V Delta A^- Delta' V term makes U
   # dense anyway, so add the (diagonal or full) weight onto it in place instead of materialising a
@@ -887,10 +900,11 @@
 
   # Independence baseline (all off-diagonal correlations fixed to 0): residual is s, projector the
   # baseline weight V0. V0 is diagonal for every estimator -- it equals the (model-independent)
-  # weight for DWLS/ULS, and 1/2 I for ML (the normal-theory weight at Sigma = I) -- so the baseline
-  # traces use only its diagonal.
-  v0 <- if (is_diag) vdiag else rep(0.5, n)
-  Tbase <- N * sum(s * (v0 * s))
+  # weight for DWLS/ULS, and I for ML (the normal-theory weight at Sigma = I) -- so the baseline
+  # traces use only its diagonal. The ML baseline statistic is N * F_ML(I, R) = -N log|R|.
+  v0 <- if (is_diag) vdiag else rep(1, n)
+  # For ML, ldR is set above, and a non-PD R has already returned NULL there.
+  Tbase <- if (identical(method, "ML")) -N * as.numeric(ldR$modulus) else N * sum(v0 * s^2)
   df_base <- n
   c1_base <- sum(v0 * diag(Gamma))       # tr(diag(v0) Gamma)
   V0G <- v0 * Gamma                      # diag(v0) %*% Gamma (row scaling)
