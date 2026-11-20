@@ -149,6 +149,33 @@ test_that("the information and asymptotic covariances are well-formed", {
   expect_true(all(diag(ac$cor) > 0))
 })
 
+test_that("the ACOV and the log-likelihood ratio do not depend on the units of the variables", {
+  skip_on_cran()
+
+  # Per-column units far from 1 in both directions, applied to the data and to the moments: the
+  # correlation-scale ACOV must not change, the theta-scale ACOV must change only by the units of
+  # each pair of parameters, and so must the likelihood ratio against the independence model.
+  X <- .acov_mar_data()
+  p <- ncol(X)
+  em <- .fiml_em_moments(X)
+  a <- c(1e-8, 1, 1e9, 1e3)
+  Xs <- sweep(X, 2L, a, "*")
+  mus <- em$mu * a
+  sigmas <- em$sigma * tcrossprod(a)
+
+  ac <- .fiml_saturated_acov(X, em$mu, em$sigma)
+  acs <- .fiml_saturated_acov(Xs, mus, sigmas)
+  ij <- which(lower.tri(diag(p), diag = TRUE), arr.ind = TRUE)
+  units <- c(a, a[ij[, 1L]] * a[ij[, 2L]])
+  expect_equal(acs$cor, ac$cor, tolerance = 1e-10)
+  expect_equal(acs$theta / tcrossprod(units), ac$theta, tolerance = 1e-10)
+
+  lr <- function(x, mu, sigma) {
+    .fiml_loglik(x, mu, sigma) - .fiml_loglik(x, mu, diag(diag(sigma)))
+  }
+  expect_equal(lr(Xs, mus, sigmas), lr(X, em$mu, em$sigma), tolerance = 1e-10)
+})
+
 test_that("a non-positive-definite covariance aborts with a classed error", {
   # A deterministic indefinite covariance (one negative eigenvalue); both the score and the ACOV
   # must refuse with the shared classed condition rather than leaking a bare chol() error.
@@ -160,6 +187,11 @@ test_that("a non-positive-definite covariance aborts with a classed error", {
 
   expect_error(.fiml_saturated_score(X, mu, bad), class = "efa_fiml_not_posdef")
   expect_error(.fiml_saturated_acov(X, mu, bad), class = "efa_fiml_not_posdef")
+
+  # A non-finite entry gets the same classed condition, not a bare eigen() error.
+  nonfinite <- diag(3)
+  nonfinite[1, 2] <- nonfinite[2, 1] <- NA
+  expect_error(.fiml_loglik(X, mu, nonfinite), class = "efa_fiml_not_posdef")
 })
 
 test_that("the theta-scale asymptotic covariance matches lavaan's saturated vcov", {

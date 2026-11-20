@@ -638,6 +638,29 @@ test_that("FIML 'information' and 'sandwich' give the same corrected two-stage S
   expect_equal(fit_i$vcov_unrot_loadings, fit_s$vcov_unrot_loadings)
 })
 
+test_that("FIML results do not depend on the units or the location of the variables", {
+  skip_on_cran()
+
+  # Very small or very large values, mixed units, and large constants must leave the loadings,
+  # their corrected standard errors, and the fit indices unchanged, with no warning.
+  X <- fiml_mar_data_2f()
+  fit_fiml <- function(x) {
+    efa_fit(x, n_factors = 2, estimator = "ML", cor_method = "fiml", se = "sandwich",
+            rotation = "none")
+  }
+  ref <- fit_fiml(X)
+  fi <- c("chi", "CFI", "RMSEA")
+  variants <- list(small = X * 1e-8, large = X * 1e9,
+                   mixed = sweep(X, 2L, c(1e9, 1, 1e-8, 1, 1e5, 1e-4), "*"),
+                   shift = sweep(X, 2L, c(1e6, 0, 0, 0, 0, 1e6), "+"))
+  for (nm in names(variants)) {
+    expect_no_warning(fit <- fit_fiml(variants[[nm]]))
+    expect_equal(fit$unrot_loadings, ref$unrot_loadings, tolerance = 1e-6, info = nm)
+    expect_equal(fit$SE$unrot_loadings, ref$SE$unrot_loadings, tolerance = 1e-6, info = nm)
+    expect_equal(fit$fit_indices[fi], ref$fit_indices[fi], tolerance = 1e-6, info = nm)
+  }
+})
+
 test_that("FIML ULS uses the estimator's own (identity) Stage-2 weight, not the ML weight", {
   skip_on_cran()
 

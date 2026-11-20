@@ -25,6 +25,16 @@
   })
 }
 
+# Positive-definiteness test for a covariance matrix, made on its correlation scale so that the
+# result does not depend on the units of the variables. The eigenvalue floor is the one that
+# .screen_cor() applies to a correlation matrix.
+.fiml_is_posdef <- function(sigma) {
+  d <- diag(sigma)
+  if (!all(is.finite(sigma)) || !all(d > 0)) return(FALSE)
+  ev <- eigen(sigma / tcrossprod(sqrt(d)), symmetric = TRUE, only.values = TRUE)$values
+  min(ev) >= .Machine$double.eps
+}
+
 # EM estimate of the saturated MVN mean and covariance from raw data with missing values
 # (the FIML / two-stage Stage-1 engine; Yuan, Marshall & Bentler, 2002).
 .fiml_em_moments <- function(data, max_iter = 500L, tol = 1e-5) {
@@ -84,21 +94,27 @@
     )
   }
 
+  # Centre the data at the available-case means. Large means then do not cause a loss of
+  # precision in the M-step (T2 / n - mu mu').
+  ctr <- colMeans(Y, na.rm = TRUE)
+  Y <- sweep(Y, 2L, ctr)
+
   patterns <- .fiml_patterns(obs)
   n_patterns <- length(patterns)
 
-  # Init: mu from the available data; sigma from the complete cases when there are enough of
-  # them and their covariance is well-conditioned, else a diagonal of column variances
-  # (floored to stay positive definite). A near-singular complete-case covariance would seed
+  # Init: mu = 0 (the centred available-case means); sigma from the complete cases when there
+  # are enough of them and their covariance is well-conditioned, else a diagonal of column
+  # variances (floored to stay positive definite). A near-singular complete-case covariance would seed
   # the EM with an ill-conditioned start, so it is rejected by an rcond threshold rather than
-  # by chol() alone (which accepts a tiny positive pivot).
-  mu <- colMeans(Y, na.rm = TRUE)
+  # by chol() alone (which accepts a tiny positive pivot). The threshold applies to the
+  # correlation scale, so variables in different units do not cause a rejection.
+  mu <- numeric(p)
   cc <- stats::complete.cases(Y)
   sigma <- NULL
   if (sum(cc) > p) {
     s_cc <- stats::cov(Y[cc, , drop = FALSE])
     if (!inherits(try(chol(s_cc), silent = TRUE), "try-error") &&
-        rcond(s_cc) > .Machine$double.eps) {
+        rcond(stats::cov2cor(s_cc)) > .Machine$double.eps) {
       sigma <- s_cc
     }
   }
@@ -108,9 +124,9 @@
     sigma <- diag(v, nrow = p)
   }
 
-  # Convergence is judged on the scale-invariant standardised moments (the standardised means
-  # mu/sd, the log-variances, and the off-diagonal correlations), so the criterion does not
-  # depend on the variables' measurement scale; an absolute tolerance on the raw moments would
+  # Convergence is judged on the standardised moments (the centred means divided by the sd, the
+  # log-variances, and the off-diagonal correlations), so the criterion does not depend on the
+  # units or the location of the variables; an absolute tolerance on the raw moments would
   # stop early on small-variance data and over-iterate on large-variance data. lavaan's
   # lav_mvnorm_missing_* uses a likelihood-based criterion for the same scale-invariance.
   lt_off <- lower.tri(sigma)
@@ -211,13 +227,16 @@
     )
   }
 
-  names(mu) <- nms
   dimnames(sigma) <- list(nms, nms)
 
   # The saturated log-likelihood; this call also re-validates positive-definiteness, so a
   # near-singular fixed point that slipped past the per-iteration chol() guard (chol accepts a
-  # sub-eps eigenvalue) aborts here with efa_fiml_not_posdef rather than being returned.
+  # sub-eps eigenvalue) aborts here with efa_fiml_not_posdef rather than being returned. The
+  # log-likelihood does not change under a shift, so it is computed on the centred data.
   logl <- .fiml_loglik(Y, mu, sigma, patterns = patterns)
+
+  mu <- mu + ctr
+  names(mu) <- nms
 
   list(mu = mu, sigma = sigma, logl = logl, n = n,
        n_patterns = n_patterns, iter = iter, converged = converged)
@@ -231,9 +250,8 @@
   # A non-positive-definite sigma has no valid MVN density; refuse with a classed error rather
   # than letting chol() raise a bare base error (this helper is reused with externally supplied
   # moments). A principal submatrix of a positive-definite matrix is itself positive definite,
-  # so this single check covers Sigma_oo for every pattern. The threshold matches the
-  # non-positive-definite guard in .prepare_cor_input().
-  if (any(eigen(sigma, symmetric = TRUE, only.values = TRUE)$values < .Machine$double.eps)) {
+  # so this single check covers Sigma_oo for every pattern.
+  if (!.fiml_is_posdef(sigma)) {
     cli::cli_abort(
       c("The covariance matrix is not positive definite, so the FIML log-likelihood is undefined.",
         "i" = "A variable may be (near-)constant or collinear."),
@@ -278,7 +296,7 @@
   # No valid score without a positive-definite covariance (mirrors .fiml_loglik() /
   # .fiml_saturated_acov(); a principal submatrix of a positive-definite matrix is positive
   # definite, so every pattern's Sigma_oo is then safe to factor below).
-  if (any(eigen(sigma, symmetric = TRUE, only.values = TRUE)$values < .Machine$double.eps)) {
+  if (!.fiml_is_posdef(sigma)) {
     cli::cli_abort(
       c("The covariance matrix is not positive definite, so the FIML score is undefined.",
         "i" = "A variable may be (near-)constant or collinear."),
@@ -420,7 +438,7 @@
   # No valid information without a positive-definite covariance (mirrors .fiml_loglik(); a
   # principal submatrix of a positive-definite matrix is positive definite, so every pattern's
   # Sigma_oo is then safe).
-  if (any(eigen(sigma, symmetric = TRUE, only.values = TRUE)$values < .Machine$double.eps)) {
+  if (!.fiml_is_posdef(sigma)) {
     cli::cli_abort(
       c("The covariance matrix is not positive definite, so the FIML information is undefined.",
         "i" = "A variable may be (near-)constant or collinear."),
@@ -445,12 +463,19 @@
 
   pstar <- p * (p + 1L) / 2L
 
-  # Index pairs (row >= col) of vech(sigma) in column-major order, shared below by the theta
-  # labels and the standardisation Jacobian.
-  sds <- sqrt(diag(sigma))
+  # Index pairs (row >= col) of vech(sigma) in column-major order, shared below by the parameter
+  # units, the theta labels, and the standardisation Jacobian.
   ij <- which(lower.tri(diag(p), diag = TRUE), arr.ind = TRUE)
 
-  info <- .fiml_saturated_information(Y, mu, sigma, patterns = patterns)
+  # Compute the information on the standardised scale (data centred at mu, unit variances). In
+  # raw units, its mean and covariance blocks scale as 1 / sd^2 and 1 / sd^4, so the singularity
+  # test below would depend on the units of the variables. The change of units is linear in
+  # theta. Thus each entry of the raw-unit ACOV is the standardised entry multiplied by the
+  # product of the units of its two parameters.
+  sds <- sqrt(diag(sigma))
+  R <- sigma / tcrossprod(sds)
+  info <- .fiml_saturated_information(sweep(sweep(Y, 2L, mu), 2L, sds, "/"), numeric(p), R,
+                                      patterns = patterns)
 
   # A singular information signals genuine near-degeneracy (coverage is validated upstream in
   # .fiml_em_moments()); refuse with its own classed condition -- distinct from the non-positive-
@@ -464,35 +489,38 @@
       class = "efa_fiml_singular_information"
     )
   }
-  Omega <- chol2inv(ch)
-  Omega <- (Omega + t(Omega)) / 2
+  Omega_s <- chol2inv(ch)
+  Omega_s <- (Omega_s + t(Omega_s)) / 2
+  par_units <- c(sds, sds[ij[, 1L]] * sds[ij[, 2L]])
+  Omega <- Omega_s * tcrossprod(par_units)
 
   # Label theta: means by variable name, vech(sigma) by "name_i-name_j" in the column-major
   # lower-triangle order (ij computed above).
   theta_lab <- c(nms, paste(nms[ij[, 1L]], nms[ij[, 2L]], sep = "-"))
   dimnames(Omega) <- list(theta_lab, theta_lab)
 
-  # Correlation-scale variant. Take the vech(sigma) block of Omega (the MARGINAL covariance of
-  # the covariance estimates -- not the inverse of the information's sigma-block -- so the
-  # missingness-induced mean/covariance dependence is carried through), then standardise it by
-  # the delta method to the off-diagonal correlations r_ij = sigma_ij / sqrt(sigma_ii sigma_jj).
+  # Correlation-scale variant. Take the vech(sigma) block of the standardised ACOV (the MARGINAL
+  # covariance of the covariance estimates -- not the inverse of the information's sigma-block --
+  # so the missingness-induced mean/covariance dependence is carried through), then standardise
+  # it by the delta method to the off-diagonal correlations r_ij = sigma_ij / sqrt(sigma_ii
+  # sigma_jj). Correlations do not depend on units, so the standardised scale gives the same result.
   sig_idx <- p + seq_len(pstar)
-  Omega_sig <- Omega[sig_idx, sig_idx, drop = FALSE]
+  Omega_sig <- Omega_s[sig_idx, sig_idx, drop = FALSE]
 
-  # Standardisation Jacobian J = d r_ij / d vech(sigma): rows are the off-diagonal pairs in
-  # utils::combn() order, columns the vech(sigma) positions. vech_pos maps an element (row, col),
-  # row >= col, to its column-major vech index (ij computed above). The two variance terms are the
-  # delta-method correction (the continuous analogue of .adf_gamma()'s -1/2 r (w_i^2 + w_j^2)).
+  # Standardisation Jacobian J = d r_ij / d vech(sigma) at unit variances: rows are the
+  # off-diagonal pairs in utils::combn() order, columns the vech(sigma) positions. vech_pos maps an
+  # element (row, col), row >= col, to its column-major vech index (ij computed above). The two
+  # variance terms are the delta-method correction (the continuous analogue of .adf_gamma()'s
+  # -1/2 r (w_i^2 + w_j^2)).
   vech_pos <- matrix(0L, p, p)
   vech_pos[ij] <- seq_len(pstar)
   pairs <- utils::combn(p, 2L)
   J <- matrix(0, ncol(pairs), pstar)
   for (t in seq_len(ncol(pairs))) {
     i <- pairs[1L, t]; j <- pairs[2L, t]                 # i < j
-    rij <- sigma[i, j] / (sds[i] * sds[j])
-    J[t, vech_pos[j, i]] <- 1 / (sds[i] * sds[j])        # d r / d sigma_ij  (lower-tri (j, i))
-    J[t, vech_pos[i, i]] <- -0.5 * rij / sigma[i, i]
-    J[t, vech_pos[j, j]] <- -0.5 * rij / sigma[j, j]
+    J[t, vech_pos[j, i]] <- 1                            # d r / d sigma_ij  (lower-tri (j, i))
+    J[t, vech_pos[i, i]] <- -0.5 * R[i, j]
+    J[t, vech_pos[j, j]] <- -0.5 * R[i, j]
   }
   Omega_R <- J %*% Omega_sig %*% t(J)
   Omega_R <- (Omega_R + t(Omega_R)) / 2

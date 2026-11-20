@@ -160,20 +160,36 @@ test_that("the missing-data EM fixed point is stationary under an independent E-
   expect_equal(sigma, sigma_ref, tolerance = 1e-7)
 })
 
-test_that("the FIML correlation is invariant to per-column rescaling", {
+test_that("the FIML moments follow per-column changes of units", {
   skip_on_cran()
 
-  # FIML correlations must not depend on the variables' measurement scale; an absolute
-  # convergence tolerance would stop early on small-variance columns and return a wrong
-  # correlation. Rescaling each column must leave cov2cor(sigma) unchanged.
+  # FIML correlations must not depend on the units of the variables, also for very small and very
+  # large spreads. A unit a must multiply mu by a and sigma by a a', and leave cov2cor(sigma)
+  # unchanged.
   X <- make_mar_data()
   em1 <- .fiml_em_moments(X)
-  Xs <- sweep(X, 2L, c(1e-3, 10, 1, 1e2, 0.5), "*")
-  em2 <- .fiml_em_moments(Xs)
+  a <- c(1e-8, 10, 1, 1e9, 0.5)
+  em2 <- .fiml_em_moments(sweep(X, 2L, a, "*"))
 
   expect_true(em1$converged && em2$converged)
+  expect_equal(em2$mu / a, em1$mu, tolerance = 1e-6)
+  expect_equal(em2$sigma / tcrossprod(a), em1$sigma, tolerance = 1e-6)
   expect_equal(stats::cov2cor(em1$sigma), stats::cov2cor(em2$sigma),
-               tolerance = 1e-5, ignore_attr = TRUE)
+               tolerance = 1e-6, ignore_attr = TRUE)
+})
+
+test_that("the FIML moments follow a shift of the variables", {
+  skip_on_cran()
+
+  # A large constant must change only mu; sigma and the log-likelihood do not change under a
+  # shift.
+  X <- make_mar_data()
+  em <- .fiml_em_moments(X)
+  emo <- .fiml_em_moments(X + 1e6)
+  expect_true(emo$converged)
+  expect_equal(emo$mu - 1e6, em$mu, tolerance = 1e-6)
+  expect_equal(emo$sigma, em$sigma, tolerance = 1e-6)
+  expect_equal(emo$logl, em$logl, tolerance = 1e-6)
 })
 
 test_that("a non-positive-definite covariance aborts with a classed error", {

@@ -71,10 +71,11 @@ needs more iterations the larger the fraction of missing information, so raise i
 a fit reports that the moments did not converge.}
 
 \item{fiml_tol}{numeric. The convergence tolerance of that EM: iteration stops once the
-largest change in the standardized moments (the standardized means, log-variances, and
-correlations) falls below it, so it does not depend on the variables' measurement
-scale. A single number greater than 0 and smaller than 1 (at or above 1 the criterion is
-met immediately and the starting moments would be returned as converged); default \code{1e-5}.
+largest change in the standardized moments (the means minus the available-case means,
+divided by the standard deviations; the log-variances; and the correlations) falls below
+it, so it does not depend on the units or the location of the variables. A single number
+greater than 0 and smaller than 1 (at or above 1 the criterion is met immediately and the
+starting moments would be returned as converged); default \code{1e-5}.
 Not governed by \code{type}.}
 
 \item{normalize}{logical. If \code{TRUE} (default), a Kaiser normalization is
