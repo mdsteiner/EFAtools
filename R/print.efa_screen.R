@@ -44,6 +44,7 @@ print.efa_screen <- function(x, digits = 3, ...) {
 #' @export
 #' @method format efa_screen
 format.efa_screen <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
 
   raw <- !is.null(x$per_item)
   kmo <- x$kmo$KMO

@@ -47,6 +47,7 @@ print.efa_bartlett <- function(x, ...) {
 #' @export
 #' @method format efa_bartlett
 format.efa_bartlett <- function(x, ...) {
+  .local_fixed_notation()
   pval <- x$p_value
 
   cli::cli_format_method({

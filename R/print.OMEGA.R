@@ -42,6 +42,7 @@ print.OMEGA <- function(x, digits = 3, ...) {
 #' @export
 #' @method format OMEGA
 format.OMEGA <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
 
   cli::cli_format_method({
 

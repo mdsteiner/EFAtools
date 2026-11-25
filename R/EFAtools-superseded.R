@@ -279,6 +279,7 @@ HULL <- function(x, N = NA, n_fac_theor = NA,
                  n_datasets = 1000, percent = 95,
                  decision_rule = c("means", "percentile", "crawford"),
                  n_factors = 1, ...) {
+  .local_fixed_notation()
   .reject_estimator_dot(...names(), "HULL", "efa_hull")
   # resolved here: efa_hull() lists these choices in another order, with "ML", "PCA", and
   # "percentile" first
@@ -498,6 +499,7 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
                       n_datasets_nest = 1000, alpha_nest = .05,
                       show_progress = FALSE,
                       ...) {
+  .local_fixed_notation()
   .reject_estimator_dot(...names(), "N_FACTORS", "efa_retain")
   # resolved here: efa_retain() lists these choices in another order, with "PCA" first,
   # and the Hull method keeps the rule of `decision_rule`
@@ -549,6 +551,7 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
 #' @export
 SL <- function(x, Phi = NULL, type = c("EFAtools", "psych", "SPSS", "none"),
                method = c("PAF", "ML", "ULS", "MINRES"), g_name = "g", ...) {
+  .local_fixed_notation()
   .reject_estimator_dot(...names(), "SL", "efa_schmid_leiman")
   # The successor-only control objects must not ride through the frozen dots: with a control
   # present, .repack_flat_dots() translates nothing, so the wrapper's own `type` argument --
@@ -840,6 +843,7 @@ EFA <- function(x, n_factors, N = NA, method = c("PAF", "ML", "ULS", "MINRES", "
                 P_type = lifecycle::deprecated(),
                 randomStarts = lifecycle::deprecated(),
                 ...) {
+  .local_fixed_notation()
 
   # Resolve the former argument spellings before translating to the control objects.
   if (lifecycle::is_present(P_type)) p_type <- P_type
@@ -936,6 +940,7 @@ EFA_POOLED <- function(data_list,
                        rmsea_ci_level = .90,
                        rmsr_upper = TRUE,
                        ...) {
+  .local_fixed_notation()
   # The per-imputation fits ARE rotated here, so the frozen filter keeps `rotation` and the
   # extras the selected rotation's engine reads -- the same per-rotation contract EFA()
   # froze. The rotation is read off the dots verbatim: pre-rename code always passed the

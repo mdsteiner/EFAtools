@@ -116,6 +116,7 @@ efa_nest <- function(x, N = NA,
                  n_datasets = 1000,
                  estimate_control = NULL,
                  ...) {
+  .local_fixed_notation()
 
 
   # Perform argument checks
@@ -124,14 +125,16 @@ efa_nest <- function(x, N = NA,
   .reject_rotation_dots(list(...), fn = "efa_nest")
   .assert_cor_input(x)
 
-  checkmate::assert_count(N, na.ok = TRUE, positive = TRUE)
-  checkmate::assert_number(alpha, lower = 0, upper = 1)
+  .assert_args({
+    checkmate::assert_count(N, na.ok = TRUE, positive = TRUE)
+    checkmate::assert_number(alpha, lower = 0, upper = 1)
+  })
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
   .assert_estimate_control(estimate_control)
   .reject_poly_reference(cor_method, "efa_nest")
-  checkmate::assert_count(n_datasets, na.ok = FALSE,
-                          positive = TRUE)
+  .assert_args(checkmate::assert_count(n_datasets, na.ok = FALSE,
+                                       positive = TRUE))
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,

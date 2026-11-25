@@ -90,6 +90,7 @@
 FACTOR_SCORES <- function(x, f, Phi = NULL, rho = NULL,
                           method = c("Thurstone", "tenBerge", "Anderson",
                                      "Bartlett", "Harman", "components")){
+  .local_fixed_notation()
 
   method <- match.arg(method)
 

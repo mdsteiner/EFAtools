@@ -111,6 +111,7 @@ format.efa <- function(x, cutoff = .3, digits = 3, max_name_length = 10,
                        sort_loadings = c("none", "primary", "clustered"),
                        show_loading_legend = TRUE,
                        max_factors_per_block = NULL, ...) {
+  .local_fixed_notation()
   sort_loadings <- .match_arg_ci(sort_loadings)
 
   .render_efa(x,
@@ -149,6 +150,7 @@ summary.efa <- function(object, cutoff = .3, digits = 3, max_name_length = 10,
                         min_salient_per_factor = 3,
                         max_factors_per_block = NULL,
                         show_mi_diagnostics = NULL, ...) {
+  .local_fixed_notation()
   ci <- .ci_separate_alias(ci, user_env = rlang::caller_env())
   ci <- .match_arg_ci(ci)
   ci_filter <- .match_arg_ci(ci_filter)
@@ -195,6 +197,7 @@ print.summary.efa <- function(x, ...) {
 #' @export
 #' @method format summary.efa
 format.summary.efa <- function(x, ...) {
+  .local_fixed_notation()
   opts <- utils::modifyList(x$opts, list(...))
   do.call(.render_efa, c(list(x$efa, view = "full"), opts))
 }

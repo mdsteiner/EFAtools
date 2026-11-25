@@ -37,6 +37,7 @@ print.efa_simulated <- function(x, digits = 3, ...) {
 #' @export
 #' @method format efa_simulated
 format.efa_simulated <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
 
   set <- x$settings
   p <- ncol(x$population)

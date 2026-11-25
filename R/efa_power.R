@@ -206,6 +206,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
                       model_error = c("TKL", "CB", "WB", "none"),
                       target_rmsea = NULL, target_cfi = NULL, seed = NULL,
                       p = lifecycle::deprecated(), k = lifecycle::deprecated()) {
+  .local_fixed_notation()
 
   if (lifecycle::is_present(p)) {
     lifecycle::deprecate_warn("1.2.0", "efa_power(p)", "efa_power(n_vars)")
@@ -248,16 +249,20 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   # Conventional defaults: a null of .05 against a worse (.08) or a better (.01) alternative.
   if (is.null(eps0)) eps0 <- 0.05
   if (is.null(eps1)) eps1 <- if (type == "close") 0.08 else 0.01
-  checkmate::assert_number(eps0, lower = 0, finite = TRUE)
-  checkmate::assert_number(eps1, lower = 0, finite = TRUE)
-  checkmate::assert_count(group, positive = TRUE)
+  .assert_args({
+    checkmate::assert_number(eps0, lower = 0, finite = TRUE)
+    checkmate::assert_number(eps1, lower = 0, finite = TRUE)
+    checkmate::assert_count(group, positive = TRUE)
+  })
   if (!checkmate::test_number(alpha) || alpha <= 0 || alpha >= 1) {
     cli::cli_abort("{.arg alpha} must be a single number strictly between 0 and 1.",
                    class = "efa_power_bad_alpha")
   }
 
-  if (!is.null(n_vars)) checkmate::assert_count(n_vars, positive = TRUE)
-  if (!is.null(n_factors)) checkmate::assert_count(n_factors, positive = TRUE)
+  .assert_args({
+    checkmate::assert_count(n_vars, positive = TRUE, null.ok = TRUE)
+    checkmate::assert_count(n_factors, positive = TRUE, null.ok = TRUE)
+  })
   if (is.null(df)) {
     if (is.null(n_vars) || is.null(n_factors)) {
       cli::cli_abort(
@@ -268,7 +273,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     # A separate EFA in each group: the multiple-group model has `group` times the df.
     df <- group * .efa_df(n_vars, n_factors)
   } else {
-    checkmate::assert_number(df, finite = TRUE)
+    .assert_args(checkmate::assert_number(df, finite = TRUE))
   }
   if (df <= 0) {
     cli::cli_abort(
@@ -309,7 +314,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     N <- .efa_power_solve_N(df, eps0, eps1, alpha, group, type, power)
   } else {
     solve_for <- "power"
-    checkmate::assert_count(N, positive = TRUE)
+    .assert_args(checkmate::assert_count(N, positive = TRUE))
     if (N < group) {
       cli::cli_abort("{.arg N} ({N}) must be at least the number of groups ({group}).",
                      class = "efa_power_bad_n")
@@ -463,7 +468,8 @@ efa_power <- function(mode = c("rmsea", "simulation"),
         "x" = "Give either {.arg R}, or {.arg Lambda} (with optional {.arg Phi}/{.arg Psi})."),
       class = "efa_power_input")
   }
-  if (!is.null(n_vars)) checkmate::assert_count(n_vars, positive = TRUE)
+  .assert_args(checkmate::assert_count(n_vars, positive = TRUE, null.ok = TRUE),
+               call = rlang::caller_env())
   if (have_lambda) {
     Lambda <- as.matrix(Lambda)
     k_true <- ncol(Lambda)
@@ -482,7 +488,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
           "i" = "A correlation matrix does not give the number of factors."),
         class = "efa_power_missing_k")
     }
-    checkmate::assert_count(n_factors, positive = TRUE)
+    .assert_args(checkmate::assert_count(n_factors, positive = TRUE), call = rlang::caller_env())
     k_true <- as.integer(n_factors)
     pop_arg <- "R"
     p_true <- nrow(as.matrix(R))
@@ -502,7 +508,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   if (k_true == 1L) rotation <- "none"
 
   if (!is.null(seed)) {
-    checkmate::assert_int(seed)
+    .assert_args(checkmate::assert_int(seed), call = rlang::caller_env())
     .set_local_seed(seed)
   }
 
@@ -703,6 +709,7 @@ print.efa_power <- function(x, digits = 3, ...) {
 #' @export
 #' @method format efa_power
 format.efa_power <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
 
   if (identical(x$settings$mode, "simulation")) {
     return(.format_efa_power_simulation(x, digits = digits))

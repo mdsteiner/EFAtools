@@ -80,11 +80,12 @@ efa_ekc <- function(x, N = NA,
                            "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                 type = lifecycle::deprecated()) {
+  .local_fixed_notation()
 
   # Perform argument checks
   .assert_cor_input(x)
 
-  checkmate::assert_count(N, na.ok = TRUE)
+  .assert_args(checkmate::assert_count(N, na.ok = TRUE))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
 

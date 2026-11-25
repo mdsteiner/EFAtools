@@ -54,6 +54,7 @@
 #' # Sweep the alternative RMSEA instead
 #' plot(pw, eps1 = c(0.06, 0.08, 0.10))
 plot.efa_power <- function(x, n = NULL, df = NULL, eps1 = NULL, ...) {
+  .local_fixed_notation()
   # Simulation-mode results are Monte-Carlo rates, not an analytic power curve, so
   # there is no sample-size axis to sweep.
   if (identical(x$settings$mode, "simulation")) {
@@ -65,9 +66,11 @@ plot.efa_power <- function(x, n = NULL, df = NULL, eps1 = NULL, ...) {
   s <- x$settings
   if (is.null(df)) df <- s$df
   if (is.null(eps1)) eps1 <- s$eps1
-  checkmate::assert_numeric(df, finite = TRUE, any.missing = FALSE, min.len = 1)
-  checkmate::assert_numeric(eps1, lower = 0, finite = TRUE, any.missing = FALSE,
-                            min.len = 1)
+  .assert_args({
+    checkmate::assert_numeric(df, finite = TRUE, any.missing = FALSE, min.len = 1)
+    checkmate::assert_numeric(eps1, lower = 0, finite = TRUE, any.missing = FALSE,
+                              min.len = 1)
+  })
   # An override must uphold the same invariants efa_power() enforces on the object: a
   # positive df, and an alternative RMSEA distinct from the null (else there is nothing
   # to detect). Reuse the constructor's condition classes so callers can catch either.
@@ -127,8 +130,8 @@ plot.efa_power <- function(x, n = NULL, df = NULL, eps1 = NULL, ...) {
     n_hi <- max(hi, x$N)
     n <- unique(round(seq(s$group, n_hi, length.out = 100L)))
   } else {
-    checkmate::assert_numeric(n, lower = s$group, finite = TRUE, any.missing = FALSE,
-                              min.len = 1)
+    .assert_args(checkmate::assert_numeric(n, lower = s$group, finite = TRUE, any.missing = FALSE,
+                                           min.len = 1))
   }
 
   # Power on the (N x curve) grid, one long-format row per point.

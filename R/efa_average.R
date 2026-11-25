@@ -208,6 +208,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
                                        "tetra", "fiml"),
                         show_progress = TRUE, seed = NULL,
                         P_type = lifecycle::deprecated(), se = NULL) {
+  .local_fixed_notation()
 
   rotation_missing <- missing(rotation)
   .assert_cor_input(x)
@@ -225,73 +226,73 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
     )
   }
 
-  checkmate::assert_count(n_factors)
-  # Checked here too, because the grid runs each fit inside try(), which would hide the
-  # error. .assert_args() gives the same condition class as efa_fit().
   .assert_args({
+    checkmate::assert_count(n_factors)
+    # N and seed are checked here too, because the grid runs each fit inside try(), which
+    # would hide the error.
     checkmate::assert_count(N, positive = TRUE, na.ok = TRUE)
     checkmate::assert_int(seed, null.ok = TRUE)
+    # The choice arguments are case-insensitive: map them to the canonical spellings first.
+    estimator <- .map_subset_ci(estimator, c("PAF", "ML", "ULS", "MINRES"))
+    checkmate::assert_subset(estimator, c("PAF", "ML", "ULS", "MINRES"),
+                             empty.ok = FALSE)
+    estimator[estimator == "MINRES"] <- "ULS"
+    estimator <- unique(estimator)
+    rotation_choices <- c("none", "orthogonal", "oblique", "varimax",
+                          "equamax", "quartimax", "geominT", "bentlerT",
+                          "bifactorT", "promax", "oblimin", "quartimin",
+                          "simplimax", "bentlerQ", "geominQ", "bifactorQ")
+    rotation <- .map_subset_ci(rotation, rotation_choices)
+    checkmate::assert_subset(rotation, rotation_choices, empty.ok = FALSE)
+    rotation <- unique(rotation)
+    type <- .map_subset_ci(type, c("none", "EFAtools", "psych", "SPSS"))
+    checkmate::assert_subset(type, c("none", "EFAtools", "psych", "SPSS"),
+                             empty.ok = FALSE)
+    type <- unique(type)
+    averaging <- .match_arg_ci(averaging)
+    checkmate::assert_number(trim, lower = 0, upper = 0.5)
+    if (averaging == "median" && trim > 0) {
+      cli::cli_inform(
+        c("i" = "{.arg trim} is only used when {.code averaging = \"mean\"}; it is ignored for the median."),
+        class = "efa_avg_trim_ignored"
+      )
+    }
+    checkmate::assert_number(salience_threshold, lower = 0, upper = 1)
+    checkmate::assert_count(max_iter)
+    init_comm <- .map_subset_ci(init_comm, c("smc", "mac", "unity"))
+    checkmate::assert_subset(init_comm, c("smc", "mac", "unity"),
+                             empty.ok = FALSE)
+    init_comm <- unique(init_comm)
+    checkmate::assert_vector(criterion, strict = TRUE, any.missing = FALSE,
+                             min.len = 1)
+    checkmate::assert_true(all(criterion > 0 & criterion < 1))
+    criterion_type <- .map_subset_ci(criterion_type, c("max_individual", "sum"))
+    checkmate::assert_subset(criterion_type, c("max_individual", "sum"),
+                             empty.ok = FALSE)
+    criterion_type <- unique(criterion_type)
+    checkmate::assert_subset(abs_eigen, c(TRUE, FALSE),
+                             empty.ok = FALSE)
+    varimax_type <- .map_subset_ci(varimax_type, c("svd", "kaiser"))
+    checkmate::assert_subset(varimax_type, c("svd", "kaiser"),
+                             empty.ok = FALSE)
+    varimax_type <- unique(varimax_type)
+    checkmate::assert_subset(normalize, c(TRUE, FALSE),
+                             empty.ok = FALSE)
+    p_type <- .map_subset_ci(p_type, c("unnorm", "norm"))
+    checkmate::assert_subset(p_type, c("unnorm", "norm"),
+                             empty.ok = FALSE)
+    p_type <- unique(p_type)
+    checkmate::assert_vector(precision, strict = TRUE, any.missing = FALSE,
+                             min.len = 1)
+    checkmate::assert_true(all(precision > 0 & precision < 1))
+    start_method <- .map_subset_ci(start_method, c("psych", "factanal"))
+    checkmate::assert_subset(start_method, c("psych", "factanal"),
+                             empty.ok = FALSE)
+    start_method <- unique(start_method)
+    use <- .match_arg_ci(use)
+    cor_method <- .match_arg_ci(cor_method)
+    checkmate::assert_flag(show_progress)
   })
-  # The choice arguments are case-insensitive: map them to the canonical spellings first.
-  estimator <- .map_subset_ci(estimator, c("PAF", "ML", "ULS", "MINRES"))
-  checkmate::assert_subset(estimator, c("PAF", "ML", "ULS", "MINRES"),
-                           empty.ok = FALSE)
-  estimator[estimator == "MINRES"] <- "ULS"
-  estimator <- unique(estimator)
-  rotation_choices <- c("none", "orthogonal", "oblique", "varimax",
-                        "equamax", "quartimax", "geominT", "bentlerT",
-                        "bifactorT", "promax", "oblimin", "quartimin",
-                        "simplimax", "bentlerQ", "geominQ", "bifactorQ")
-  rotation <- .map_subset_ci(rotation, rotation_choices)
-  checkmate::assert_subset(rotation, rotation_choices, empty.ok = FALSE)
-  rotation <- unique(rotation)
-  type <- .map_subset_ci(type, c("none", "EFAtools", "psych", "SPSS"))
-  checkmate::assert_subset(type, c("none", "EFAtools", "psych", "SPSS"),
-                           empty.ok = FALSE)
-  type <- unique(type)
-  averaging <- .match_arg_ci(averaging)
-  checkmate::assert_number(trim, lower = 0, upper = 0.5)
-  if (averaging == "median" && trim > 0) {
-    cli::cli_inform(
-      c("i" = "{.arg trim} is only used when {.code averaging = \"mean\"}; it is ignored for the median."),
-      class = "efa_avg_trim_ignored"
-    )
-  }
-  checkmate::assert_number(salience_threshold, lower = 0, upper = 1)
-  checkmate::assert_count(max_iter)
-  init_comm <- .map_subset_ci(init_comm, c("smc", "mac", "unity"))
-  checkmate::assert_subset(init_comm, c("smc", "mac", "unity"),
-                           empty.ok = FALSE)
-  init_comm <- unique(init_comm)
-  checkmate::assert_vector(criterion, strict = TRUE, any.missing = FALSE,
-                           min.len = 1)
-  checkmate::assert_true(all(criterion > 0 & criterion < 1))
-  criterion_type <- .map_subset_ci(criterion_type, c("max_individual", "sum"))
-  checkmate::assert_subset(criterion_type, c("max_individual", "sum"),
-                           empty.ok = FALSE)
-  criterion_type <- unique(criterion_type)
-  checkmate::assert_subset(abs_eigen, c(TRUE, FALSE),
-                           empty.ok = FALSE)
-  varimax_type <- .map_subset_ci(varimax_type, c("svd", "kaiser"))
-  checkmate::assert_subset(varimax_type, c("svd", "kaiser"),
-                           empty.ok = FALSE)
-  varimax_type <- unique(varimax_type)
-  checkmate::assert_subset(normalize, c(TRUE, FALSE),
-                           empty.ok = FALSE)
-  p_type <- .map_subset_ci(p_type, c("unnorm", "norm"))
-  checkmate::assert_subset(p_type, c("unnorm", "norm"),
-                           empty.ok = FALSE)
-  p_type <- unique(p_type)
-  checkmate::assert_vector(precision, strict = TRUE, any.missing = FALSE,
-                           min.len = 1)
-  checkmate::assert_true(all(precision > 0 & precision < 1))
-  start_method <- .map_subset_ci(start_method, c("psych", "factanal"))
-  checkmate::assert_subset(start_method, c("psych", "factanal"),
-                           empty.ok = FALSE)
-  start_method <- unique(start_method)
-  use <- .match_arg_ci(use)
-  cor_method <- .match_arg_ci(cor_method)
-  checkmate::assert_flag(show_progress)
 
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
                              N_policy = "optional", inform_from_data = FALSE)

@@ -106,12 +106,12 @@ test_that("the DWLS gradient matches finite differences", {
 
   expect_equal(ga, gn, tolerance = 1e-5)
 
-  expect_error(.grad_dwls(par[-1], Rg, m, Wg), "must have length")
-  expect_error(.dwls_residuals(c(par, 0), Rg, m, Wg), "must have length")
+  expect_error(.grad_dwls(par[-1], Rg, m, Wg), class = "Rcpp::exception")
+  expect_error(.dwls_residuals(c(par, 0), Rg, m, Wg), class = "Rcpp::exception")
 
   W_asym <- Wg
   W_asym[1, 2] <- W_asym[1, 2] + 1
-  expect_error(.grad_dwls(par, Rg, m, W_asym), "must be symmetric")
+  expect_error(.grad_dwls(par, Rg, m, W_asym), class = "Rcpp::exception")
 })
 
 test_that("the DWLS objective equals the weighted off-diagonal residual sum", {

@@ -274,7 +274,7 @@ test_that("efa_average's grid arguments are case-insensitive but keep the subset
     expect_error(
       do.call(efa_average, c(list(cmat, n_factors = 3, N = 500, show_progress = FALSE),
                              stats::setNames(list("bogus"), arg))),
-      info = arg
+      class = "efa_invalid_argument", info = arg
     )
   }
 })

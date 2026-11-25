@@ -22,6 +22,7 @@
 #' }
 #'
 plot.efa_average <- function(x, ...) {
+  .local_fixed_notation()
 
   averaging <- x$settings$averaging
 

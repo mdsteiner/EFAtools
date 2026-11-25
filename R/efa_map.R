@@ -109,6 +109,7 @@ efa_map <- function(x,
                         "complete.obs", "everything",
                         "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")) {
+  .local_fixed_notation()
 
   # Perform argument checks
   .assert_cor_input(x)

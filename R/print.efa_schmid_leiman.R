@@ -37,6 +37,7 @@ print.efa_schmid_leiman <- function(x, ...) {
 #' @export
 #' @method format efa_schmid_leiman
 format.efa_schmid_leiman <- function(x, ...) {
+  .local_fixed_notation()
 
   cli::cli_format_method({
 

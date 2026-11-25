@@ -35,6 +35,7 @@
 #'                     x_labels = c("SPSS", "psych"))
 #' plot(comp)
 plot.efa_compare <- function(x, plot_red = NULL, ...) {
+  .local_fixed_notation()
 
   diff <- x$diff
   # As for the printed report's display controls, the recorded threshold is a drawing
@@ -42,7 +43,7 @@ plot.efa_compare <- function(x, plot_red = NULL, ...) {
   if (is.null(plot_red)) {
     plot_red <- x$settings$plot_red
   } else {
-    checkmate::assert_number(plot_red)
+    .assert_args(checkmate::assert_number(plot_red))
   }
   x_labels <- x$settings$x_labels
 

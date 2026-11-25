@@ -888,13 +888,13 @@ test_that("outlier_cutoff is bounded to the range in which it defines a cutoff",
   # flagged); neither is an outlier diagnostic. The argument check runs before anything
   # is computed, so the cheap correlation-matrix input reaches it - and pinning both
   # endpoints against the values just outside them fixes where the bound sits, which the
-  # error class alone (a checkmate assertion carries no package class) cannot do
+  # error class alone cannot do
   R <- test_models$baseline$cormat
   expect_no_error(efa_screen(R, N = 500, outlier_cutoff = 0.5))
   expect_no_error(efa_screen(R, N = 500, outlier_cutoff = 0.9999))
-  expect_error(efa_screen(R, N = 500, outlier_cutoff = 0.4999), class = "simpleError")
-  expect_error(efa_screen(R, N = 500, outlier_cutoff = 1), class = "simpleError")
-  expect_error(efa_screen(R, N = 500, outlier_cutoff = 0), class = "simpleError")
+  expect_error(efa_screen(R, N = 500, outlier_cutoff = 0.4999), class = "efa_invalid_argument")
+  expect_error(efa_screen(R, N = 500, outlier_cutoff = 1), class = "efa_invalid_argument")
+  expect_error(efa_screen(R, N = 500, outlier_cutoff = 0), class = "efa_invalid_argument")
 })
 
 test_that("fewer than three variables is refused rather than reported on", {

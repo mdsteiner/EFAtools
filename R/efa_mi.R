@@ -176,6 +176,7 @@ efa_mi <- function(data_list,
                    rmsea_ci_level = lifecycle::deprecated(),
                    rmsr_upper = lifecycle::deprecated(),
                    ...) {
+  .local_fixed_notation()
 
   efa_args <- list(...)
 
@@ -211,7 +212,7 @@ efa_mi <- function(data_list,
     )
   }
 
-  checkmate::assert_list(data_list, null.ok = FALSE)
+  .assert_args(checkmate::assert_list(data_list, null.ok = FALSE))
   # Arity is asserted here rather than through checkmate's `min.len`, so that too few
   # imputations signal the documented `efa_pooled_min_fits` condition instead of a
   # plain checkmate error.
@@ -222,8 +223,10 @@ efa_mi <- function(data_list,
       class = "efa_pooled_min_fits"
     )
   }
-  lapply(data_list, checkmate::assert_multi_class, c("matrix", "data.frame"))
-  checkmate::assert_list(procrustes_args, null.ok = FALSE)
+  .assert_args({
+    lapply(data_list, checkmate::assert_multi_class, c("matrix", "data.frame"))
+    checkmate::assert_list(procrustes_args, null.ok = FALSE)
+  })
   .efa_pooled_check_procrustes_args(procrustes_args)
 
   # `rmsr_upper` never changed a returned value; the argument's documentation gives the
@@ -294,7 +297,7 @@ efa_mi <- function(data_list,
   # Seed once for the whole call, so that the imputations draw different bootstrap
   # resamples and rotation starts; a seed passed on to each fit would repeat the same draws.
   seed <- efa_args$seed
-  checkmate::assert_int(seed, null.ok = TRUE)
+  .assert_args(checkmate::assert_int(seed, null.ok = TRUE))
   efa_args$seed <- NULL
   .set_local_seed(seed)
 

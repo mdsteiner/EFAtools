@@ -238,7 +238,7 @@ test_that("the shared unavailability wording names the block, the residuals, and
   expect_match(.fit_unavailable_text("bartlett_mult"), "N - 1 - (2p + 5)/6", fixed = TRUE)
 
   # A mistyped key is a caller bug, not a silently empty message.
-  expect_error(.fit_unavailable_text("not_a_key"))
+  expect_error(.fit_unavailable_text("not_a_key"), class = "simpleError")
 })
 
 

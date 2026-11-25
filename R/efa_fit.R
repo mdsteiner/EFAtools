@@ -653,6 +653,7 @@ efa_fit <- function(x, n_factors, N = NA,
                     estimate_control = NULL,
                     rotate_control = NULL,
                     b_boot = 1000, ci = .95, seed = NULL, ...) {
+  .local_fixed_notation()
 
   # A literal `estimate_control = estimate_control()` default would recurse into its own
   # promise, so the controls default to NULL and are built here.

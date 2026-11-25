@@ -237,6 +237,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                        n_datasets_nest = 1000, alpha_nest = .05,
                        show_progress = FALSE,
                        estimate_control = NULL){
+  .local_fixed_notation()
 
   # default criteria that cannot use the input are skipped without a warning
   default_criteria <- missing(criteria) || is.null(criteria)
@@ -547,6 +548,7 @@ print.efa_retain <- function(x, ...) {
 #' writeLines(format(nf))
 #' }
 format.efa_retain <- function(x, ...) {
+  .local_fixed_notation()
   cli::cli_format_method({
 
     if (!is.null(x$suitability)) {
@@ -684,6 +686,7 @@ format.efa_retain <- function(x, ...) {
 #' plot(nf)
 #' }
 plot.efa_retain <- function(x, ...) {
+  .local_fixed_notation()
 
   # plot.efa_retention returns NULL (with a message) for criteria with no plot
   # (e.g. MAP/SMT) or a degenerate one (e.g. CD suggesting 0 factors); drop those

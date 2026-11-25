@@ -65,6 +65,7 @@ format.efa_sl_loadings <- function(x, cutoff = .2, digits = 3, max_name_length =
                                    max_factors_per_block = NULL,
                                    sort_loadings = c("none", "primary", "clustered"),
                                    ...) {
+  .local_fixed_notation()
 
   name_style <- .match_arg_ci(name_style)
   sort_loadings <- .match_arg_ci(sort_loadings)

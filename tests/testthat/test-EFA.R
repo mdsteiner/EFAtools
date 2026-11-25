@@ -726,7 +726,7 @@ test_that("residuals.efa is a pure extractor", {
                class = "efa_no_standardized_residuals")
 
   # an unknown type is rejected
-  expect_error(residuals(efa_psych, "bogus"))
+  expect_error(residuals(efa_psych, "bogus"), class = "efa_bad_choice")
 })
 
 # A near-unit first loading pins item1's uniqueness at the ML/ULS estimation

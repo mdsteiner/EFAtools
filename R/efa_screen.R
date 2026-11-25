@@ -205,6 +205,7 @@ efa_screen <- function(x, N = NA,
                                       "tetra"),
                        mcd_alpha = 0.75, outlier_cutoff = 0.975,
                        seed = lifecycle::deprecated()) {
+  .local_fixed_notation()
 
   # Perform argument checks
   .assert_cor_input(x)
@@ -230,10 +231,12 @@ efa_screen <- function(x, N = NA,
 
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
-  checkmate::assert_count(N, na.ok = TRUE)
-  checkmate::assert_number(mcd_alpha, lower = 0.5, upper = 1)
-  # A cutoff probability of 0 flags every case and 1 puts the threshold at infinity.
-  checkmate::assert_number(outlier_cutoff, lower = 0.5, upper = 0.9999)
+  .assert_args({
+    checkmate::assert_count(N, na.ok = TRUE)
+    checkmate::assert_number(mcd_alpha, lower = 0.5, upper = 1)
+    # A cutoff probability of 0 flags every case and 1 puts the threshold at infinity.
+    checkmate::assert_number(outlier_cutoff, lower = 0.5, upper = 0.9999)
+  })
 
   # The raw data coded as .polychoric() reads them: data.matrix() turns factor and character
   # columns into integer level codes (as.matrix() would turn every column into character).

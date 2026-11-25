@@ -97,6 +97,7 @@ efa_kgc <- function(x, eigen_type = "PCA",
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"), n_factors = 1,
                 estimate_control = NULL,
                 ...){
+  .local_fixed_notation()
 
   # Perform argument checks
   .reject_flat_knobs(...names(), fn = "efa_kgc")
@@ -108,7 +109,7 @@ efa_kgc <- function(x, eigen_type = "PCA",
                               choices = c("PCA", "SMC", "EFA"))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
-  checkmate::assert_count(n_factors)
+  .assert_args(checkmate::assert_count(n_factors))
   .assert_estimate_control(estimate_control)
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed

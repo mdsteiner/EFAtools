@@ -60,9 +60,10 @@ print.efa_average <- function(x, stat = c("average", "range"),
 #' @export
 #' @method format efa_average
 format.efa_average <- function(x, stat = c("average", "range"), ...) {
+  .local_fixed_notation()
 
-  checkmate::assert_subset(stat, c("average", "sd", "range", "min", "max"),
-                           empty.ok = FALSE)
+  .assert_args(checkmate::assert_subset(stat, c("average", "sd", "range", "min", "max"),
+                                        empty.ok = FALSE))
 
   settings <- x$settings
   N <- settings$N

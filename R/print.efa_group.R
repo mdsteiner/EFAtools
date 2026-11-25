@@ -39,6 +39,7 @@ print.efa_group <- function(x, digits = 3, ...) {
 #' @export
 #' @method format efa_group
 format.efa_group <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
 
   settings <- x$settings
   groups <- settings$groups

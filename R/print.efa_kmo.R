@@ -34,6 +34,7 @@ print.efa_kmo <- function(x, ...) {
 #' @export
 #' @method format efa_kmo
 format.efa_kmo <- function(x, ...) {
+  .local_fixed_notation()
   KMO <- x$KMO
 
   cli::cli_format_method({

@@ -70,7 +70,7 @@ test_that("NEST requires more observations than variables", {
   # state reaching this test otherwise depends on which earlier blocks were skipped
   set.seed(321)
   R <- diag(5)
-  expect_error(efa_nest(R, N = 0, n_datasets = 1), "Must be >= 1")
+  expect_error(efa_nest(R, N = 0, n_datasets = 1), class = "efa_invalid_argument")
   expect_error(efa_nest(R, N = 1, n_datasets = 1), class = "efa_n_too_small")
   expect_error(efa_nest(R, N = 5, n_datasets = 1), class = "efa_n_too_small")
   expect_s3_class(efa_nest(R, N = 6, n_datasets = 1), "efa_retention")

@@ -116,11 +116,12 @@ efa_smt <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
                                      "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                 estimate_control = NULL){
+  .local_fixed_notation()
 
   # Perform argument checks
   .assert_cor_input(x)
 
-  checkmate::assert_count(N, na.ok = TRUE)
+  .assert_args(checkmate::assert_count(N, na.ok = TRUE))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
   .reject_poly_reference(

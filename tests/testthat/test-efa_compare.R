@@ -384,7 +384,7 @@ test_that("errors etc. are thrown correctly", {
   # reordering failure instead (pinned below); every other route reports it here
   expect_error(efa_compare(matrix(Inf), matrix(Inf), reorder = "none"),
                class = "efa_compare_nonfinite")
-  expect_error(efa_compare(c(1, 2), c(1, 2), thresh = -0.1), "not >= 0")
+  expect_error(efa_compare(c(1, 2), c(1, 2), thresh = -0.1), class = "efa_invalid_argument")
 
   expect_error(efa_compare(matrix(c(0, 0, 0, 1), ncol = 2),
                        matrix(c(0, 0, 0, 1), ncol = 1)), class = "efa_compare_dim_mismatch")
@@ -598,7 +598,7 @@ test_that("display settings can be overridden at print time", {
   options(cli.num_colors = 1)
 
   # An override is validated exactly as efa_compare() validates the argument.
-  expect_error(format(matr, digits = -1))
+  expect_error(format(matr, digits = -1), class = "efa_invalid_argument")
 
   # omitting an argument leaves the recorded value in force
   expect_identical(format(matr), format(matr, digits = matr$settings$digits))

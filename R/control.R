@@ -279,6 +279,7 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
                              init_comm = NA, criterion = NA, criterion_type = NA,
                              max_iter = NA, abs_eigen = NA, start_method = "psych",
                              fiml_max_iter = 500, fiml_tol = 1e-5) {
+  .local_fixed_notation()
 
   # Match `type` case-insensitively, but keep the constructor's own condition class so a bad
   # `type` is caught alongside the other knobs (all `efa_control_input`).
@@ -385,6 +386,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
                            normalize = TRUE, precision = 1e-5, order_type = NA,
                            varimax_type = NA, p_type = NA, k = NA,
                            random_starts = 100, ...) {
+  .local_fixed_notation()
 
   type <- .match_arg_ci(type, class = "efa_control_input")
 
@@ -769,6 +771,7 @@ print.efa_estimate_control <- function(x, ...) {
 #' @export
 #' @method format efa_estimate_control
 format.efa_estimate_control <- function(x, ...) {
+  .local_fixed_notation()
   cli::cli_format_method({
     cli::cli_text("{.strong Estimation control} ({.field type}: {.val {x$type}})")
     cli::cli_text("")
@@ -795,6 +798,7 @@ print.efa_rotate_control <- function(x, ...) {
 #' @export
 #' @method format efa_rotate_control
 format.efa_rotate_control <- function(x, ...) {
+  .local_fixed_notation()
   cli::cli_format_method({
     cli::cli_text("{.strong Rotation control} ({.field type}: {.val {x$type}})")
     cli::cli_text("")

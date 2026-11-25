@@ -188,6 +188,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
                  n_datasets = 1000, percent = 95,
                  decision_rule = c("percentile", "means", "crawford"),
                  n_factors = 1, estimate_control = NULL, ...) {
+  .local_fixed_notation()
   # check the dots here, so that the internal arguments of .efa_hull_run() are unknown dots
   .reject_flat_knobs(...names(), fn = "efa_hull")
   .reject_unknown_fit_dots(...names(), fn = "efa_hull", unrotated = TRUE)

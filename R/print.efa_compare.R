@@ -64,6 +64,7 @@ print.efa_compare <- function(x, ...) {
 #' @method format efa_compare
 format.efa_compare <- function(x, digits = NULL, m_red = NULL, range_red = NULL,
                                round_red = NULL, print_diff = NULL, ...) {
+  .local_fixed_notation()
 
   # extract summary statistics
   diff <- x$diff
@@ -92,11 +93,13 @@ format.efa_compare <- function(x, digits = NULL, m_red = NULL, range_red = NULL,
   # reads, so an argument supplied here overrides the recorded value for this call and
   # anything left NULL falls back to it. Supplied values are validated exactly as
   # efa_compare() validates its own.
-  if (is.null(digits)) digits <- x$settings$digits else checkmate::assert_count(digits)
-  if (is.null(m_red)) m_red <- x$settings$m_red else checkmate::assert_number(m_red)
-  if (is.null(range_red)) range_red <- x$settings$range_red else checkmate::assert_number(range_red)
-  if (is.null(round_red)) round_red <- x$settings$round_red else checkmate::assert_number(round_red)
-  if (is.null(print_diff)) print_diff <- x$settings$print_diff else checkmate::assert_flag(print_diff)
+  .assert_args({
+    if (is.null(digits)) digits <- x$settings$digits else checkmate::assert_count(digits)
+    if (is.null(m_red)) m_red <- x$settings$m_red else checkmate::assert_number(m_red)
+    if (is.null(range_red)) range_red <- x$settings$range_red else checkmate::assert_number(range_red)
+    if (is.null(round_red)) round_red <- x$settings$round_red else checkmate::assert_number(round_red)
+    if (is.null(print_diff)) print_diff <- x$settings$print_diff else checkmate::assert_flag(print_diff)
+  })
 
   # The report colours each figure the same way: green when it clears its threshold and
   # red when it does not, so a smaller difference reads as a closer match. `isTRUE()`

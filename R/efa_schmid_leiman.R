@@ -106,6 +106,7 @@
 efa_schmid_leiman <- function(x, Phi = NULL,
                               estimator = c("PAF", "ML", "ULS", "MINRES"),
                               g_name = NULL, estimate_control = NULL, ...) {
+  .local_fixed_notation()
 
   # `...` once passed efa_fit() arguments to the second-order fit; it is kept to give a
   # classed error for such calls.

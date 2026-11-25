@@ -88,6 +88,7 @@
 efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .30,
                cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                max_iter = 50) {
+  .local_fixed_notation()
 
   # Perform argument checks
   .assert_cor_input(x, raw_only = TRUE)
@@ -106,11 +107,13 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
     cor_method, "efa_cd",
     why = "{.fn {fn}} makes its comparison data from the observed values of each variable, so {.val pearson} also suits ordinal data.")
 
-  checkmate::assert_count(n_factors_max, na.ok = TRUE, positive = TRUE)
-  checkmate::assert_count(N_pop)
-  checkmate::assert_count(N_samples, positive = TRUE)
-  checkmate::assert_number(alpha, lower = 0, upper = 1)
-  checkmate::assert_count(max_iter, positive = TRUE)
+  .assert_args({
+    checkmate::assert_count(n_factors_max, na.ok = TRUE, positive = TRUE)
+    checkmate::assert_count(N_pop)
+    checkmate::assert_count(N_samples, positive = TRUE)
+    checkmate::assert_number(alpha, lower = 0, upper = 1)
+    checkmate::assert_count(max_iter, positive = TRUE)
+  })
 
   if (N_pop < 2L) {
     cli::cli_abort(

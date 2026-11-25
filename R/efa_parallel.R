@@ -177,6 +177,7 @@ efa_parallel <- function(x = NULL,
                      n_factors = 1,
                      estimate_control = NULL,
                      ...) {
+  .local_fixed_notation()
 
   .reject_flat_knobs(...names(), fn = "efa_parallel")
   .reject_unknown_fit_dots(...names(), fn = "efa_parallel", unrotated = TRUE)

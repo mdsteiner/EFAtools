@@ -12,7 +12,7 @@
       abs_eigen: <from type preset>
       start_method: psych
       fiml_max_iter: 500
-      fiml_tol: 1e-05
+      fiml_tol: 0.00001
 
 ---
 
@@ -29,7 +29,7 @@
       abs_eigen: TRUE
       start_method: psych
       fiml_max_iter: 500
-      fiml_tol: 1e-05
+      fiml_tol: 0.00001
 
 ---
 
@@ -39,7 +39,7 @@
       Rotation control (type: "psych")
       
       normalize: TRUE
-      precision: 1e-05
+      precision: 0.00001
       order_type: <from type preset>
       varimax_type: <from type preset>
       p_type: <from type preset>
@@ -55,7 +55,7 @@
       Rotation control (type: "none")
       
       normalize: FALSE
-      precision: 1e-05
+      precision: 0.00001
       order_type: eigen
       varimax_type: kaiser
       p_type: norm

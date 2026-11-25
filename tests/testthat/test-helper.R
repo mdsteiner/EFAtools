@@ -188,7 +188,7 @@ test_that(".smc_start errors on a singular matrix and only on a singular matrix"
   # nor start rejecting matrices that are merely not positive definite. Both halves of
   # that boundary are asserted here. The error comes from base solve() and carries no
   # condition class.
-  expect_error(.smc_start(sing_cor))
+  expect_error(.smc_start(sing_cor), class = "simpleError")
 
   expect_no_error(.smc_start(cor_nposdef))                    # invertible, not PD
   expect_no_error(.smc_start(test_models$baseline$cormat))    # positive definite
@@ -216,4 +216,74 @@ test_that(".three_eigen returns eigenvalues per requested diagonal convention", 
   diag(R_efa) <- suppressMessages(suppressWarnings(EFA(R, n_factors = 2)$h2))
   expect_equal(res_efa$EFA, eigen(R_efa, symmetric = TRUE, only.values = TRUE)$values)
   expect_true(is.na(res_efa$PCA))
+})
+
+test_that("every checkmate assertion raises efa_invalid_argument", {
+  # covr instruments function bodies, so their structure cannot be inspected.
+  skip_on_covr()
+  # Count the checkmate::assert_*() references outside an .assert_args() call.
+  unwrapped <- function(e) {
+    if (!is.call(e)) return(0L)
+    if (identical(e[[1]], as.name(".assert_args"))) return(0L)
+    if (identical(e[[1]], as.name("::")) && identical(e[[2]], as.name("checkmate")) &&
+        startsWith(as.character(e[[3]]), "assert_")) return(1L)
+    sum(vapply(as.list(e), function(x) if (missing(x)) 0L else unwrapped(x), integer(1)))
+  }
+  ns <- asNamespace("EFAtools")
+  fns <- Filter(is.function, mget(ls(ns, all.names = TRUE), envir = ns))
+  counts <- vapply(fns, function(f) unwrapped(body(f)), integer(1))
+  expect_identical(names(counts)[counts > 0L], character())
+
+  expect_error(efa_cd(GRiPS_raw, alpha = 2), class = "efa_invalid_argument")
+  # any other error in the block is not a user input problem and keeps its own class
+  cnd <- expect_error(.assert_args(log("a")), class = "simpleError")
+  expect_false(inherits(cnd, "efa_invalid_argument"))
+})
+
+test_that("every entry point keeps numbers in fixed notation", {
+  skip_on_covr()
+  ns <- asNamespace("EFAtools")
+  s3 <- getNamespaceInfo(ns, "S3methods")
+  entries <- unique(c(getNamespaceExports(ns), paste(s3[, 1], s3[, 2], sep = ".")))
+  # A body that is only one call (direct or through do.call()) to another entry point
+  # inherits the guard of its callee.
+  forwards <- function(f) {
+    b <- body(f)
+    if (is.call(b) && identical(b[[1]], as.name("{"))) {
+      if (length(b) != 2L) return(FALSE)
+      b <- b[[2]]
+    }
+    if (!is.call(b)) return(FALSE)
+    head <- if (identical(b[[1]], as.name("do.call"))) b[[2]] else b[[1]]
+    is.name(head) && as.character(head) %in% entries
+  }
+  guarded <- function(f) {
+    b <- body(f)
+    is.call(b) && identical(b[[1]], as.name("{")) && length(b) > 1L &&
+      identical(b[[2]], quote(.local_fixed_notation()))
+  }
+  need <- entries[!startsWith(entries, "print.") &
+                    !vapply(entries, function(n) forwards(get(n, ns)), logical(1))]
+  expect_identical(need[!vapply(need, function(n) guarded(get(n, ns)), logical(1))],
+                   character())
+})
+
+test_that("numbers in messages and printed output ignore a negative options(scipen)", {
+  # Set the option before the fixtures are built: some strings are built with the object.
+  withr::local_options(scipen = -5)
+  R <- test_models$baseline$cormat
+  sci <- "[0-9]e[+-][0-9]"
+
+  # .efa_num() is correct on its own, outside an entry point
+  expect_identical(.efa_num(0.5, digits = 3, pad = FALSE), ".500")
+
+  out <- c(format(efa_fit(R, N = 500, n_factors = 3)), format(efa_kmo(R)),
+           format(efa_bartlett(R, N = 500)))
+  expect_false(any(grepl(sci, out)))
+
+  cnd <- expect_error(efa_ekc(R, N = 3), class = "efa_n_too_small")
+  expect_false(grepl(sci, conditionMessage(cnd)))
+
+  # the caller's option is restored
+  expect_equal(getOption("scipen"), -5)
 })

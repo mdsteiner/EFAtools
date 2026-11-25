@@ -36,6 +36,7 @@ print.efa_reliability <- function(x, digits = 3, ...) {
 #' @export
 #' @method format efa_reliability
 format.efa_reliability <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
 
   reg <- .reliability_registry()
   groups <- unique(x$group)

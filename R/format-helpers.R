@@ -26,7 +26,7 @@
   v <- as.numeric(x)
   finite <- is.finite(v)
 
-  out <- sprintf(paste0("%.", digits, "f"), v)
+  out <- sprintf("%.*f", as.integer(digits), v)
   if (isFALSE(print_zero)) {
     out <- sub("^(-?)0\\.", "\\1.", out)
   }

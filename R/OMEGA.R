@@ -299,16 +299,19 @@ OMEGA <- function(model = NULL, type = c("EFAtools", "psych"), g_name = "g",
                   g_load = NULL, s_load = NULL, u2 = NULL, cormat = NULL,
                   pattern = NULL, Phi = NULL, variance = c("correlation",
                                                            "sums_load")){
+  .local_fixed_notation()
 
   # Perform argument checks
   type <- match.arg(type)
-  checkmate::assert_string(g_name)
-  checkmate::assert_logical(add_ind)
-  checkmate::assert_character(group_names, null.ok = TRUE)
-  # Check for factor_corres in OMEGA_helper
-  checkmate::assert_character(var_names, null.ok = TRUE)
-  checkmate::assert_character(fac_names, null.ok = TRUE)
-  checkmate::assert_numeric(g_load, null.ok = TRUE)
+  .assert_args({
+    checkmate::assert_string(g_name)
+    checkmate::assert_logical(add_ind)
+    checkmate::assert_character(group_names, null.ok = TRUE)
+    # Check for factor_corres in OMEGA_helper
+    checkmate::assert_character(var_names, null.ok = TRUE)
+    checkmate::assert_character(fac_names, null.ok = TRUE)
+    checkmate::assert_numeric(g_load, null.ok = TRUE)
+  })
   if(!is.null(s_load) && !inherits(s_load, c("matrix", "SLLOADINGS"))){
 
     cli::cli_abort(
@@ -318,8 +321,10 @@ OMEGA <- function(model = NULL, type = c("EFAtools", "psych"), g_name = "g",
     )
 
   }
-  checkmate::assert_numeric(u2, null.ok = TRUE)
-  checkmate::assert_matrix(cormat, null.ok = TRUE)
+  .assert_args({
+    checkmate::assert_numeric(u2, null.ok = TRUE)
+    checkmate::assert_matrix(cormat, null.ok = TRUE)
+  })
   if(!is.null(pattern) && !inherits(pattern, c("matrix", "loadings", "LOADINGS"))){
 
     cli::cli_abort(
@@ -329,7 +334,7 @@ OMEGA <- function(model = NULL, type = c("EFAtools", "psych"), g_name = "g",
     )
 
   }
-  checkmate::assert_matrix(Phi, null.ok = TRUE)
+  .assert_args(checkmate::assert_matrix(Phi, null.ok = TRUE))
   variance <- match.arg(variance)
 
   # Determine which function to use

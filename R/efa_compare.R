@@ -119,19 +119,22 @@ efa_compare <- function(x,
                         x_labels = c("x", "y"),
                         plot = TRUE,
                         plot_red = .01)  {
+  .local_fixed_notation()
 
   reorder <- .match_arg_ci(reorder)
-  checkmate::assert_flag(corres)
-  checkmate::assert_number(thresh, lower = 0)
-  checkmate::assert_count(digits)
-  checkmate::assert_number(m_red)
-  checkmate::assert_number(range_red)
-  checkmate::assert_number(round_red)
-  checkmate::assert_flag(print_diff)
-  checkmate::assert_flag(na.rm)
-  checkmate::assert_character(x_labels, len = 2)
-  checkmate::assert_flag(plot)
-  checkmate::assert_number(plot_red)
+  .assert_args({
+    checkmate::assert_flag(corres)
+    checkmate::assert_number(thresh, lower = 0)
+    checkmate::assert_count(digits)
+    checkmate::assert_number(m_red)
+    checkmate::assert_number(range_red)
+    checkmate::assert_number(round_red)
+    checkmate::assert_flag(print_diff)
+    checkmate::assert_flag(na.rm)
+    checkmate::assert_character(x_labels, len = 2)
+    checkmate::assert_flag(plot)
+    checkmate::assert_number(plot_red)
+  })
 
   # reclass data.frames and tibbles to matrices so the stats functions afterwards
   # work

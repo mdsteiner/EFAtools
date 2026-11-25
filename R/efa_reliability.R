@@ -247,14 +247,17 @@ efa_reliability <- function(model = NULL,
                             cormat = NULL,
                             pattern = lifecycle::deprecated(),
                             Phi = NULL) {
+  .local_fixed_notation()
 
   variance <- .match_arg_ci(variance)
-  checkmate::assert_string(g_name)
-  checkmate::assert_character(group_names, null.ok = TRUE)
+  .assert_args({
+    checkmate::assert_string(g_name)
+    checkmate::assert_character(group_names, null.ok = TRUE)
+  })
 
   menu <- .reliability_registry()$coefficient
   if (!is.null(coefficients)) {
-    checkmate::assert_character(coefficients, any.missing = FALSE, min.len = 1L)
+    .assert_args(checkmate::assert_character(coefficients, any.missing = FALSE, min.len = 1L))
     bad <- setdiff(coefficients, menu)
     if (length(bad) > 0) {
       cli::cli_abort(

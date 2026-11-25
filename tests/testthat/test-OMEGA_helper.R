@@ -391,7 +391,7 @@ test_that("errors are thrown correctly", {
   # items) must be rejected, not silently used to corrupt the omega outputs.
   expect_error(.OMEGA_FLEX(sl_mod, type = "EFAtools",
                            factor_corres = (sl_mod$sl[, c("F1", "F2", "F3")] >= .2)[-1, ],
-                           variance = "correlation"))
+                           variance = "correlation"), class = "efa_invalid_argument")
 })
 
 test_that("group-factor H index uses only the factor's assigned items", {

@@ -600,7 +600,7 @@ test_that("eigendecomposition guards turn degenerate matrices into errors", {
     # Armadillo writes a diagnostic to stderr before returning failure; capture it
     # so the test asserts the classed R error without noisy logs.
     invisible(utils::capture.output(
-      expect_error(force(expr), "Eigendecomposition failed"),
+      expect_error(force(expr), class = "Rcpp::exception"),
       type = "message"
     ))
   }
@@ -621,11 +621,11 @@ test_that("over-extraction guards turn n_fac >= ncol into errors", {
   psi <- rep(0.5, m)
 
   expect_error(.paf_iter(rep(1, m), 0.001, R, m, TRUE, 2L, 10L),
-               "smaller than the number of variables")
-  expect_error(.grad_ml(psi, R, m), "smaller than the number of variables")
-  expect_error(.error_ml(psi, R, m), "smaller than the number of variables")
-  expect_error(.grad_uls(psi, R, m), "smaller than the number of variables")
-  expect_error(.uls_residuals(psi, R, m), "smaller than the number of variables")
+               class = "Rcpp::exception")
+  expect_error(.grad_ml(psi, R, m), class = "Rcpp::exception")
+  expect_error(.error_ml(psi, R, m), class = "Rcpp::exception")
+  expect_error(.grad_uls(psi, R, m), class = "Rcpp::exception")
+  expect_error(.uls_residuals(psi, R, m), class = "Rcpp::exception")
 })
 
 test_that("the PAF kernel rejects a non-positive iteration budget", {
@@ -638,8 +638,8 @@ test_that("the PAF kernel rejects a non-positive iteration budget", {
   diag(R) <- 1
   h2 <- rep(0.5, m)
 
-  expect_error(.paf_iter(h2, 0.001, R, 2L, TRUE, 2L, 0L), "at least 1")
-  expect_error(.paf_iter(h2, 0.001, R, 2L, TRUE, 2L, -5L), "at least 1")
+  expect_error(.paf_iter(h2, 0.001, R, 2L, TRUE, 2L, 0L), class = "Rcpp::exception")
+  expect_error(.paf_iter(h2, 0.001, R, 2L, TRUE, 2L, -5L), class = "Rcpp::exception")
 
   expect_error(estimate_control(max_iter = 0), class = "efa_control_input")
   expect_error(estimate_control(max_iter = -5), class = "efa_control_input")

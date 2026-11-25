@@ -210,14 +210,17 @@
 efa_group <- function(x, groups = NULL, n_factors, N = NA,
                       reference_group = NULL, b_boot = 0L, ci = 0.95,
                       seed = NULL, delta = 0.1, invariance = FALSE, se = NULL, ...) {
+  .local_fixed_notation()
 
   # The per-group fits re-label their errors as a failure of one group, so reject a bad
   # name in the dots here, where the message can name it.
   .reject_flat_knobs(...names(), fn = "efa_group")
   .reject_unknown_fit_dots(...names(), fn = "efa_group")
   efa_args <- list(...)
-  checkmate::assert_count(n_factors, positive = TRUE)
-  checkmate::assert_count(b_boot)
+  .assert_args({
+    checkmate::assert_count(n_factors, positive = TRUE)
+    checkmate::assert_count(b_boot)
+  })
   b_boot <- as.integer(b_boot)
   if (b_boot == 1L) {
     cli::cli_abort(
@@ -232,9 +235,11 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
     cli::cli_abort("{.arg ci} must be a single number strictly between 0 and 1.",
                    class = "efa_group_bad_ci")
   }
-  if (!is.null(seed)) checkmate::assert_number(seed, finite = TRUE)
-  checkmate::assert_number(delta, lower = 0, finite = TRUE)
-  checkmate::assert_flag(invariance)
+  .assert_args({
+    checkmate::assert_number(seed, finite = TRUE, null.ok = TRUE)
+    checkmate::assert_number(delta, lower = 0, finite = TRUE)
+    checkmate::assert_flag(invariance)
+  })
 
   resolved <- .efa_group_resolve_input(x, groups)
   group_data <- resolved$group_data

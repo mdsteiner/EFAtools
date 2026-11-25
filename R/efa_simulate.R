@@ -367,15 +367,18 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
                          missing_prop = NULL, missing_strength = NULL,
                          missing_predictor = NULL, missing_vars = NULL,
                          n_datasets = 1L, seed = NULL, return_pop = FALSE) {
+  .local_fixed_notation()
 
   # Eigenvalues below -tol mark the population as indefinite (not a valid
   # covariance); kept equal to the compiled core's default so both agree.
   tol <- 1e-8
 
-  checkmate::assert_flag(return_pop)
-  checkmate::assert_flag(force_pd)
-  checkmate::assert_count(n_datasets, positive = TRUE)
-  checkmate::assert_int(seed, null.ok = TRUE)
+  .assert_args({
+    checkmate::assert_flag(return_pop)
+    checkmate::assert_flag(force_pd)
+    checkmate::assert_count(n_datasets, positive = TRUE)
+    checkmate::assert_int(seed, null.ok = TRUE)
+  })
   if (lifecycle::is_present(n_factors)) {
     lifecycle::deprecate_warn(
       when = "1.2.0",
@@ -576,8 +579,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   if (have_lambda) {
 
     Lambda <- as.matrix(Lambda)
-    checkmate::assert_matrix(Lambda, mode = "numeric", any.missing = FALSE,
-                             min.rows = 1, min.cols = 1)
+    .assert_args(checkmate::assert_matrix(Lambda, mode = "numeric", any.missing = FALSE,
+                                          min.rows = 1, min.cols = 1))
     # assert_matrix's any.missing rejects NA/NaN but not Inf; a non-finite loading
     # would propagate NaN into the communalities and turn the Heywood guard below
     # into an uninformative `if (NA)` error, so reject it up front.
@@ -592,8 +595,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       Phi <- diag(m)
     } else {
       Phi <- as.matrix(Phi)
-      checkmate::assert_matrix(Phi, mode = "numeric", nrows = m, ncols = m,
-                               any.missing = FALSE)
+      .assert_args(checkmate::assert_matrix(Phi, mode = "numeric", nrows = m, ncols = m,
+                                            any.missing = FALSE))
       if (!isSymmetric(unname(Phi))) {
         cli::cli_abort(c("{.arg Phi} must be a symmetric {m} by {m} matrix."),
                        class = "efa_simulate_input")
@@ -618,8 +621,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       }
       Psi_mat <- diag(psi_vec, p)
     } else if (is.matrix(Psi)) {
-      checkmate::assert_matrix(Psi, mode = "numeric", nrows = p, ncols = p,
-                               any.missing = FALSE)
+      .assert_args(checkmate::assert_matrix(Psi, mode = "numeric", nrows = p, ncols = p,
+                                            any.missing = FALSE))
       # A residual covariance must be finite and symmetric; a non-finite or
       # non-symmetric matrix would otherwise be silently averaged into shape by the
       # symmetrization below (as Phi and R are also checked to be symmetric).
@@ -629,7 +632,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       }
       Psi_mat <- Psi
     } else {
-      checkmate::assert_numeric(Psi, len = p, any.missing = FALSE, finite = TRUE)
+      .assert_args(checkmate::assert_numeric(Psi, len = p, any.missing = FALSE, finite = TRUE))
       Psi_mat <- diag(Psi, p)
     }
 
@@ -647,8 +650,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   } else {
 
     R <- as.matrix(R)
-    checkmate::assert_matrix(R, mode = "numeric", any.missing = FALSE,
-                             min.rows = 1)
+    .assert_args(checkmate::assert_matrix(R, mode = "numeric", any.missing = FALSE,
+                                          min.rows = 1))
     # `any.missing` does not reject Inf, so check finiteness explicitly; otherwise a
     # non-finite R reaches eigen() below and aborts with an unclassed base error.
     if (nrow(R) != ncol(R) || !all(is.finite(R)) || !isSymmetric(unname(R))) {
@@ -768,7 +771,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       categories = categories, match = match, missing = missing, seed = seed))
   }
 
-  checkmate::assert_count(N, positive = TRUE)
+  .assert_args(checkmate::assert_count(N, positive = TRUE))
 
   # The empirical path needs a marginal source with one column per variable.
   if (marginals == "empirical") {
@@ -780,8 +783,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       )
     }
     marginal_data <- as.matrix(marginal_data)
-    checkmate::assert_matrix(marginal_data, mode = "numeric", any.missing = FALSE,
-                             min.rows = 1)
+    .assert_args(checkmate::assert_matrix(marginal_data, mode = "numeric", any.missing = FALSE,
+                                          min.rows = 1))
     # any.missing = FALSE rejects NA/NaN but not Inf, so check finiteness too.
     if (!all(is.finite(marginal_data))) {
       cli::cli_abort("{.arg marginal_data} must contain only finite values.",

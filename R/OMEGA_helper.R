@@ -1115,8 +1115,9 @@
 
   # Check if input to factor_corres is correct (g_load is a vector here, so the
   # item count is its length, equivalently nrow(s_load)).
-  checkmate::assert_matrix(factor_corres, null.ok = TRUE, nrows = length(g_load),
-                           ncols = ncol(s_load))
+  .assert_args(checkmate::assert_matrix(factor_corres, null.ok = TRUE, nrows = length(g_load),
+                                        ncols = ncol(s_load)),
+               call = rlang::caller_env())
 
   # Create an input dataframe
   input <- data.frame(g_load, s_load)

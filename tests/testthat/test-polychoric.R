@@ -800,7 +800,7 @@ test_that("acov diag/full are well-formed and mutually consistent", {
 
   # default is matrix-only; a bad level is rejected (base match.arg, as elsewhere in the pkg)
   expect_null(.polychoric(x)$acov)
-  expect_error(.polychoric(x, acov = "nope"))
+  expect_error(.polychoric(x, acov = "nope"), class = "simpleError")
 })
 
 test_that("a Frechet-bound pair has no asymptotic covariance and contaminates no other pair", {

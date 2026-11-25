@@ -131,6 +131,13 @@
   )
 }
 
+# Raise options(scipen) to at least 5 until the caller returns, so that cli, paste0() and
+# format() show counts up to 1e9 in fixed notation ("3", not "3e+00"; "100000", not "1e+05").
+# Called first in every export and S3 method, except print methods and one-call forwarders.
+.local_fixed_notation <- function(frame = parent.frame()) {
+  if (getOption("scipen", 0L) < 5L) rlang::local_options(scipen = 5L, .frame = frame)
+}
+
 # Second-order Schmid-Leiman group-factor loadings: scale the first-order factor
 # loadings by the residual standard deviations of the first-order factors. Only
 # the psi diagonal is used (off-diagonal first-order disturbance covariances are

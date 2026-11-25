@@ -265,6 +265,7 @@ print.efa_retention <- function(x, ...) {
 #' @examples
 #' writeLines(format(efa_ekc(test_models$baseline$cormat, N = 500)))
 format.efa_retention <- function(x, ...) {
+  .local_fixed_notation()
   cli::cli_format_method({
     cli::cli_rule(left = x$criterion[["label"]])
     if (!is.null(x$subtitle)) {
@@ -304,6 +305,7 @@ format.efa_retention <- function(x, ...) {
 #' @examples
 #' plot(efa_ekc(test_models$baseline$cormat, N = 500))
 plot.efa_retention <- function(x, ...) {
+  .local_fixed_notation()
 
   plot_types <- unique(vapply(x$results, function(r) r$plot_type, character(1)))
   plot_types <- setdiff(plot_types, "none")

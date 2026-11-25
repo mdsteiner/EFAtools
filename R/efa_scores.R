@@ -169,6 +169,7 @@
 efa_scores <- function(x, f, Phi = NULL, rho = NULL,
                        method = c("regression", "Bartlett", "Anderson",
                                   "tenBerge", "Harman", "components")) {
+  .local_fixed_notation()
 
   .assert_cor_input(x)
 
@@ -183,7 +184,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   }
 
   method <- .match_arg_ci(method)
-  checkmate::assert_matrix(Phi, null.ok = TRUE)
+  .assert_args(checkmate::assert_matrix(Phi, null.ok = TRUE))
 
   if (!inherits(f, c("EFA", "matrix", "LOADINGS"))) {
     cli::cli_abort(
@@ -629,6 +630,7 @@ print.efa_scores <- function(x, digits = 3, ...) {
 #' @export
 #' @method format efa_scores
 format.efa_scores <- function(x, digits = 3, ...) {
+  .local_fixed_notation()
   .render_efa_scores(x, view = "brief", digits = digits)
 }
 
@@ -636,6 +638,7 @@ format.efa_scores <- function(x, digits = 3, ...) {
 #' @export
 #' @method summary efa_scores
 summary.efa_scores <- function(object, digits = 3, ...) {
+  .local_fixed_notation()
   structure(list(scores = object, opts = list(digits = digits)),
             class = "summary.efa_scores")
 }
@@ -652,6 +655,7 @@ print.summary.efa_scores <- function(x, ...) {
 #' @export
 #' @method format summary.efa_scores
 format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
+  .local_fixed_notation()
   .render_efa_scores(x$scores, view = "full", digits = digits)
 }
 

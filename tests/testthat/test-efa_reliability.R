@@ -260,18 +260,18 @@ test_that("missing and infinite components are rejected, not scored", {
                    s_load = replace(L, 2, bad), u2 = u2, variance = "sums_load")
   }
   for (bad in list(NA_real_, Inf, -Inf)) {
-    expect_error(manual(uniq = replace(u2, 2, bad)))
-    expect_error(manual(g = replace(rep(0.3, 6), 2, bad)))
-    expect_error(s_bad(bad))
+    expect_error(manual(uniq = replace(u2, 2, bad)), class = "efa_invalid_argument")
+    expect_error(manual(g = replace(rep(0.3, 6), 2, bad)), class = "efa_invalid_argument")
+    expect_error(s_bad(bad), class = "efa_invalid_argument")
   }
-  expect_error(manual(uniq = rep(Inf, 6)))
-  expect_error(manual(g = rep(NA_real_, 6)))
+  expect_error(manual(uniq = rep(Inf, 6)), class = "efa_invalid_argument")
+  expect_error(manual(g = rep(NA_real_, 6)), class = "efa_invalid_argument")
 
   # Checking the group loadings numerically also rejects a matrix that is not numeric,
   # which the class test alone admits.
   expect_error(rel_components(NULL, var_names = paste0("V", 1:6), g_load = rep(0, 6),
                               s_load = matrix(as.character(L), 6, 2), u2 = u2,
-                              variance = "sums_load"))
+                              variance = "sums_load"), class = "efa_invalid_argument")
 
   # The same components, complete and finite, are scored.
   expect_s3_class(manual(), "efa_reliability")
@@ -284,7 +284,7 @@ test_that("missing and infinite components are rejected, not scored", {
   rownames(Lb) <- paste0("V", 1:6)
   u2b <- 1 - rowSums(Lb^2)
   for (bad in list(NA_real_, Inf, -Inf)) {
-    expect_error(efa_reliability(Lb, u2 = replace(u2b, 2, bad)))
+    expect_error(efa_reliability(Lb, u2 = replace(u2b, 2, bad)), class = "efa_invalid_argument")
   }
   # Omitting it, so the adapter derives them, is untouched.
   expect_s3_class(efa_reliability(Lb, u2 = u2b), "efa_reliability")
@@ -419,7 +419,7 @@ test_that("Phi is rejected or reported where it cannot describe the group factor
   Lb <- cbind(g = rep(.5, 6), matrix(c(rep(.4, 3), rep(0, 6), rep(.4, 3)), 6, 2))
   rownames(Lb) <- paste0("V", 1:6)
   expect_no_warning(efa_reliability(Lb, u2 = 1 - rowSums(Lb^2)), class = cls)
-  expect_error(efa_reliability(Lb, u2 = rep(.5, 4)))
+  expect_error(efa_reliability(Lb, u2 = rep(.5, 4)), class = "efa_invalid_argument")
 
   # A lavaan fit reads neither the correspondences nor a correlation matrix, so those are
   # reported there too, and the remedy must not point the user back at them.

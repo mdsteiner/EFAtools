@@ -155,6 +155,10 @@
 
 * `efa_nest()` no longer stops with an error when a reference model has a Heywood case. It suggests the number of factors that it accepted before the Heywood case, gives the warning `efa_nest_heywood`, and `print()` shows a note. Achim (2017) found this stop rule more accurate for the sequential maximum likelihood chi-square tests. The rule also applies to ML and ULS reference models with a uniqueness at its lower bound. `NEST()` changes too, and so do the NEST hit rates of `efa_power()` in simulation mode, where such a sample was a miss before.
 
+* The type and range checks of arguments now give errors with the class `efa_invalid_argument`. Before, some of these errors had no class.
+
+* Messages and printed output now show counts and other numbers in fixed notation, also if `options(scipen)` is negative. Before, a negative `scipen` gave numbers such as `3e+00`, and the printed loadings were not readable. Large counts (for example `N = 100000`) and small tolerances (for example `1e-05`) now also show in fixed notation.
+
 * `efa_scores()` and `FACTOR_SCORES()` with `method = "Harman"` now use Harman's (1976) idealized-variable weights, `W = Lambda (Lambda' Lambda)^-1`. Before, the weights were `Sigma^-1 Lambda` (as in the code of `psych::factor.scores()`), which can give negative score correlations for correlated factors. Thus, the Harman results now differ from `psych::factor.scores()`. The `guttman` index of `efa_scores()` is now a property of the model and uses the regression determinacy for each `method`; before, it used the determinacy of the requested method and was too low for each `method` other than `"regression"`.
 
 # EFAtools 1.1.0

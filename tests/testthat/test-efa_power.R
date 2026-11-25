@@ -561,7 +561,7 @@ test_that("simulation-mode classed conditions fire as expected", {
                          recovery_threshold = 0), class = "efa_power_bad_threshold")
   # A visual criterion makes no numeric suggestion to score.
   expect_error(efa_power("simulation", Lambda = sim_Lambda, N = 200, n_datasets = 2,
-                         criteria = "SCREE"))
+                         criteria = "SCREE"), class = "efa_bad_choice")
   # A simulation object has no analytic power curve to plot.
   sim <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 120,
                    n_datasets = 3, criteria = "EKC", seed = 42)

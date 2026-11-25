@@ -67,13 +67,14 @@ efa_bartlett <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
                                             "complete.obs", "everything",
                                             "na.or.complete"),
                          cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")){
+  .local_fixed_notation()
 
   # Perform argument checks
   .assert_cor_input(x)
 
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
-  checkmate::assert_count(N, na.ok = TRUE)
+  .assert_args(checkmate::assert_count(N, na.ok = TRUE))
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(
