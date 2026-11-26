@@ -612,12 +612,10 @@
       # stats::cor(): "all.obs"/"everything" with missing values aborted above,
       # listwise deletion applies under "complete.obs"/"na.or.complete", and
       # "pairwise.complete.obs" maps to the per-pair handling. The wrapper owns the
-      # ordinal validation and classed conditions (including the NA-pair abort);
-      # nearest_pd = FALSE so a
-      # non-positive-definite result is smoothed once below by the shared
-      # psych::cor.smooth() step rather than projected here as well. The returned
-      # matrix already carries the variable names, so the colnames step that the
-      # Pearson branch needs is not repeated.
+      # ordinal validation and classed conditions (including the NA-pair abort); a
+      # non-positive-definite result is smoothed below by the shared
+      # psych::cor.smooth() step. The returned matrix already carries the variable
+      # names, so the colnames step that the Pearson branch needs is not repeated.
       if (.is_listwise_use(use)) {
         x <- x[stats::complete.cases(x), , drop = FALSE]
         # Listwise deletion can remove every row; report that as missing data
@@ -629,8 +627,7 @@
             class = "efa_cor_na", call = error_call)
         }
       }
-      poly <- .polychoric(x, nearest_pd = FALSE,
-                          binary_only = cor_method == "tetra",
+      poly <- .polychoric(x, binary_only = cor_method == "tetra",
                           acov = acov, error_call = error_call)
       R <- poly$R
       # When an asymptotic covariance is requested (the DWLS path), .polychoric()

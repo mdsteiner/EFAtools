@@ -174,7 +174,7 @@ test_that(".array_reorder uses an optimal permutation alignment", {
               c(0, 0, 0, 0, .2, .1))
 
   # The greedy which.max alignment used previously collapses to a non-permutation.
-  greedy_order <- apply(abs(.factor_congruence(L1, Ln, skip_checks = TRUE)), 1,
+  greedy_order <- apply(abs(.congruence_matrix(L1, Ln)), 1,
                         which.max)
   expect_equal(greedy_order, c(1, 2, 1))
 

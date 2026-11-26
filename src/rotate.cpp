@@ -5,7 +5,6 @@
 #include <vector>
 #include "gpf_engine.h"
 // [[Rcpp::depends(RcppArmadillo)]]
-// [[Rcpp::plugins(cpp14)]]
 
 using namespace Rcpp;
 using namespace arma;
@@ -1031,8 +1030,8 @@ struct WarmRotateResult {
 };
 
 // Warm-started single rotation from a supplied transformation `T_init`. Used by the analytic
-// rotation-Jacobian standard errors (R/EFA.R `.se_information_rotated`), which propagate the
-// unrotated-loading covariance through the rotation by finite-differencing the map
+// rotation-Jacobian standard errors (`.se_information_rotated` in R/se-analytic.R), which
+// propagate the unrotated-loading covariance through the rotation by finite-differencing the map
 // A -> (rotated loadings, Phi) over the unrotated loadings A. Each difference must re-solve the
 // rotation from the converged transformation rather than from a fresh multi-start, so the rotated
 // optimum tracks the perturbation smoothly. This runs one gradient-projection solve from `T_init`
@@ -1166,7 +1165,7 @@ static Rcpp::List se_jacobian_impl(const arma::mat& A, const Crit& crit,
 //' *Psychometrika*, 38, 593-604.
 //'
 //' @keywords internal
-// [[Rcpp::export(.rotation_se_jacobian)]]
+// [[Rcpp::export(.rotation_se_jacobian, rng = false)]]
 Rcpp::List rotation_se_jacobian(const arma::mat& A, const arma::mat& T_init,
                                 std::string method, double param,
                                 bool normalize, bool oblique, double eps,

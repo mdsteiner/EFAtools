@@ -16,7 +16,6 @@ Rcpp::List fit_ml_cpp(const arma::mat& R, const int n_fac, arma::vec start, cons
 RcppExport SEXP _EFAtools_fit_ml_cpp(SEXP RSEXP, SEXP n_facSEXP, SEXP startSEXP, SEXP lowerSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
     Rcpp::traits::input_parameter< arma::vec >::type start(startSEXP);
@@ -30,7 +29,6 @@ double error_ml(arma::vec psi, const arma::mat& R, const int n_fac);
 RcppExport SEXP _EFAtools_error_ml(SEXP psiSEXP, SEXP RSEXP, SEXP n_facSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type psi(psiSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
@@ -43,7 +41,6 @@ arma::vec grad_ml(arma::vec psi, const arma::mat& R, const int n_fac);
 RcppExport SEXP _EFAtools_grad_ml(SEXP psiSEXP, SEXP RSEXP, SEXP n_facSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type psi(psiSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
@@ -56,7 +53,6 @@ Rcpp::List fit_uls_cpp(const arma::mat& R, const int n_fac, arma::vec start, con
 RcppExport SEXP _EFAtools_fit_uls_cpp(SEXP RSEXP, SEXP n_facSEXP, SEXP startSEXP, SEXP lowerSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
     Rcpp::traits::input_parameter< arma::vec >::type start(startSEXP);
@@ -70,7 +66,6 @@ double uls_residuals(arma::vec psi, const arma::mat& R, const int n_fac);
 RcppExport SEXP _EFAtools_uls_residuals(SEXP psiSEXP, SEXP RSEXP, SEXP n_facSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type psi(psiSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
@@ -83,7 +78,6 @@ arma::vec grad_uls(arma::vec psi, const arma::mat& R, const int n_fac);
 RcppExport SEXP _EFAtools_grad_uls(SEXP psiSEXP, SEXP RSEXP, SEXP n_facSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type psi(psiSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
@@ -96,7 +90,6 @@ Rcpp::List fit_dwls_cpp(const arma::mat& R, const int n_fac, const arma::mat& W)
 RcppExport SEXP _EFAtools_fit_dwls_cpp(SEXP RSEXP, SEXP n_facSEXP, SEXP WSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type W(WSEXP);
@@ -109,7 +102,6 @@ double dwls_residuals(arma::vec par, const arma::mat& R, const int n_fac, const 
 RcppExport SEXP _EFAtools_dwls_residuals(SEXP parSEXP, SEXP RSEXP, SEXP n_facSEXP, SEXP WSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type par(parSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
@@ -123,25 +115,11 @@ arma::vec grad_dwls(arma::vec par, const arma::mat& R, const int n_fac, const ar
 RcppExport SEXP _EFAtools_grad_dwls(SEXP parSEXP, SEXP RSEXP, SEXP n_facSEXP, SEXP WSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type par(parSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type R(RSEXP);
     Rcpp::traits::input_parameter< const int >::type n_fac(n_facSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type W(WSEXP);
     rcpp_result_gen = Rcpp::wrap(grad_dwls(par, R, n_fac, W));
-    return rcpp_result_gen;
-END_RCPP
-}
-// factor_corres
-Rcpp::List factor_corres(NumericMatrix x, NumericMatrix y, double thresh);
-RcppExport SEXP _EFAtools_factor_corres(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type y(ySEXP);
-    Rcpp::traits::input_parameter< double >::type thresh(threshSEXP);
-    rcpp_result_gen = Rcpp::wrap(factor_corres(x, y, thresh));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -194,7 +172,6 @@ Rcpp::List paf_iter(arma::vec h2, double criterion, arma::mat R, const int n_fac
 RcppExport SEXP _EFAtools_paf_iter(SEXP h2SEXP, SEXP criterionSEXP, SEXP RSEXP, SEXP n_facSEXP, SEXP abs_eigSEXP, SEXP crit_typeSEXP, SEXP max_iterSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< arma::vec >::type h2(h2SEXP);
     Rcpp::traits::input_parameter< double >::type criterion(criterionSEXP);
     Rcpp::traits::input_parameter< arma::mat >::type R(RSEXP);
@@ -222,15 +199,13 @@ BEGIN_RCPP
 END_RCPP
 }
 // polychoric_cpp
-Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov, bool nearest_pd);
-RcppExport SEXP _EFAtools_polychoric_cpp(SEXP xSEXP, SEXP acovSEXP, SEXP nearest_pdSEXP) {
+Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov);
+RcppExport SEXP _EFAtools_polychoric_cpp(SEXP xSEXP, SEXP acovSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type x(xSEXP);
     Rcpp::traits::input_parameter< std::string >::type acov(acovSEXP);
-    Rcpp::traits::input_parameter< bool >::type nearest_pd(nearest_pdSEXP);
-    rcpp_result_gen = Rcpp::wrap(polychoric_cpp(x, acov, nearest_pd));
+    rcpp_result_gen = Rcpp::wrap(polychoric_cpp(x, acov));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -239,7 +214,6 @@ Rcpp::NumericVector bvn_rect_cpp(Rcpp::NumericVector a0, Rcpp::NumericVector a1,
 RcppExport SEXP _EFAtools_bvn_rect_cpp(SEXP a0SEXP, SEXP a1SEXP, SEXP b0SEXP, SEXP b1SEXP, SEXP rhoSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a0(a0SEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a1(a1SEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type b0(b0SEXP);
@@ -412,7 +386,6 @@ Rcpp::List rotation_se_jacobian(const arma::mat& A, const arma::mat& T_init, std
 RcppExport SEXP _EFAtools_rotation_se_jacobian(SEXP ASEXP, SEXP T_initSEXP, SEXP methodSEXP, SEXP paramSEXP, SEXP normalizeSEXP, SEXP obliqueSEXP, SEXP epsSEXP, SEXP general_colSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::mat& >::type A(ASEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type T_init(T_initSEXP);
     Rcpp::traits::input_parameter< std::string >::type method(methodSEXP);
@@ -464,12 +437,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EFAtools_fit_dwls_cpp", (DL_FUNC) &_EFAtools_fit_dwls_cpp, 3},
     {"_EFAtools_dwls_residuals", (DL_FUNC) &_EFAtools_dwls_residuals, 4},
     {"_EFAtools_grad_dwls", (DL_FUNC) &_EFAtools_grad_dwls, 4},
-    {"_EFAtools_factor_corres", (DL_FUNC) &_EFAtools_factor_corres, 3},
     {"_EFAtools_oblique_procrustes", (DL_FUNC) &_EFAtools_oblique_procrustes, 13},
     {"_EFAtools_oblique_procrustes_batch", (DL_FUNC) &_EFAtools_oblique_procrustes_batch, 11},
     {"_EFAtools_paf_iter", (DL_FUNC) &_EFAtools_paf_iter, 7},
     {"_EFAtools_parallel_sim", (DL_FUNC) &_EFAtools_parallel_sim, 5},
-    {"_EFAtools_polychoric_cpp", (DL_FUNC) &_EFAtools_polychoric_cpp, 3},
+    {"_EFAtools_polychoric_cpp", (DL_FUNC) &_EFAtools_polychoric_cpp, 2},
     {"_EFAtools_bvn_rect_cpp", (DL_FUNC) &_EFAtools_bvn_rect_cpp, 5},
     {"_EFAtools_rotate_cf_orth", (DL_FUNC) &_EFAtools_rotate_cf_orth, 8},
     {"_EFAtools_rotate_oblimin", (DL_FUNC) &_EFAtools_rotate_oblimin, 8},

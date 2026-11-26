@@ -445,3 +445,26 @@ efa_compare <- function(x,
     g = g
   )
 }
+
+# Number of rows whose primary factor (largest absolute loading) differs between x and y
+# (`diff_corres`; ties go to the first factor), and number of rows whose set of salient factors
+# (absolute loading >= thresh) differs (`diff_corres_cross`). A row without a salient loading
+# has primary factor 0. Only the factor positions observed in both matrices count; a row without
+# any is skipped, and both counts are NA when no row is left.
+.factor_corres <- function(x, y, thresh = 0.3) {
+  ok <- !is.na(x) & !is.na(y)
+  ax <- abs(x)
+  ay <- abs(y)
+  ax[!ok] <- -Inf
+  ay[!ok] <- -Inf
+  rows <- rowSums(ok) > 0
+  if (!any(rows)) {
+    return(list(diff_corres = NA_integer_, diff_corres_cross = NA_integer_))
+  }
+  sal_x <- ax >= thresh
+  sal_y <- ay >= thresh
+  prim_x <- max.col(ax, ties.method = "first") * (rowSums(sal_x) > 0)
+  prim_y <- max.col(ay, ties.method = "first") * (rowSums(sal_y) > 0)
+  list(diff_corres = sum(prim_x[rows] != prim_y[rows]),
+       diff_corres_cross = sum(rowSums(sal_x != sal_y)[rows] > 0))
+}

@@ -1,5 +1,4 @@
 // [[Rcpp::depends(RcppArmadillo)]]
-// [[Rcpp::plugins(cpp14)]]
 #include <RcppArmadillo.h>
 #include <cmath>
 #include <vector>
@@ -35,8 +34,9 @@
 // the quadrature used for the probabilities), and the step is normalised by the expected
 // information of the cell-count multinomial (Olsson, 1979). The step is capped away from the
 // singular endpoints and backtracked to keep the likelihood monotone, with Brent's (1973)
-// method as a fallback. Every per-pair quantity is pure C++/Armadillo (std::erfc for the normal
-// CDF), so the pair loop is allocation-light and reuses caller-owned scratch.
+// method as a fallback. Every per-pair quantity is computed in C++ (std::erfc for the normal
+// CDF, R::qnorm for the pairwise thresholds), so the pair loop is allocation-light and reuses
+// caller-owned scratch.
 //
 // References:
 //   Olsson, U. (1979). Maximum likelihood estimation of the polychoric correlation
@@ -47,11 +47,6 @@
 //     Springer.
 //   Higham, N. J. (2002). Accuracy and Stability of Numerical Algorithms (2nd ed.). SIAM.
 //   Brent, R. P. (1973). Algorithms for Minimization without Derivatives. Prentice-Hall.
-//   Rebonato, R., & Jackel, P. (2000). The most general methodology to create a valid
-//     correlation matrix for risk management and option pricing purposes. Journal of Risk,
-//     2(2), 17-27.
-//   Wichura, M. J. (1988). Algorithm AS 241: The percentage points of the normal
-//     distribution. Applied Statistics, 37, 477-484.
 
 static const double POLY_INF = std::numeric_limits<double>::infinity();
 static const double POLY_INV_SQRT_2PI = 0.39894228040143267794;  // 1/sqrt(2*pi)
@@ -148,56 +143,18 @@ static inline double poly_signed_band(double q0, double q1) {
   return band;
 }
 
-// Standard normal quantile via Wichura's (1988) AS 241 (accurate to ~1e-16), allocation-free.
-// Used for the per-pair (pairwise-complete) thresholds under missing data; returns +/-Inf at
-// p = 1/0 (an empty marginal category, handled by the +/-POLY_CLAMP clamping downstream).
+// Standard normal quantile for the per-pair (pairwise-complete) thresholds under missing data.
+// Map the endpoints to +/-Inf first. An empty marginal category gives these endpoints; the
+// +/-POLY_CLAMP clamp downstream handles them. A cumulative proportion that rounds to more than 1
+// thus cannot give NaN.
 static inline double std_norm_quantile(double p) {
-  // Endpoints first: the AS241 rational evaluates Inf/Inf -> NaN at p = 0/1, so an empty
-  // pairwise marginal category (cumulative proportion exactly 0 or 1) must be sent to the
-  // infinite cut the threshold padding and +/-POLY_CLAMP clamping expect (as R::qnorm does).
   if (p <= 0.0) return -POLY_INF;
   if (p >= 1.0) return POLY_INF;
-  double q = p - 0.5, r, val;
-  if (std::fabs(q) <= 0.425) {
-    r = 0.180625 - q * q;
-    val = q * (((((((2509.0809287301226727 * r + 33430.575583588128105) * r +
-            67265.770927008700853) * r + 45921.953931549871457) * r +
-            13731.693765509461125) * r + 1971.5909503065514427) * r +
-            133.14166789178437745) * r + 3.387132872796366608) /
-          (((((((5226.495278852854561 * r + 28729.085735721942674) * r +
-            39307.89580009271061) * r + 21213.794301586595867) * r +
-            5394.1960214247511077) * r + 687.1870074920579083) * r +
-            42.313330701600911252) * r + 1.0);
-  } else {
-    r = (q < 0.0) ? p : 1.0 - p;
-    r = std::sqrt(-std::log(r));
-    if (r <= 5.0) {
-      r -= 1.6;
-      val = (((((((7.7454501427834140764e-4 * r + 0.0227238449892691845833) * r +
-              0.24178072517745061177) * r + 1.27045825245236838258) * r +
-              3.64784832476320460504) * r + 5.7694972214606914055) * r +
-              4.6303378461565452959) * r + 1.42343711074968357734) /
-            (((((((1.05075007164441684324e-9 * r + 5.475938084995344946e-4) * r +
-              0.0151986665636164571966) * r + 0.14810397642748007459) * r +
-              0.68976733498510000455) * r + 1.6763848301838038494) * r +
-              2.05319162663775882187) * r + 1.0);
-    } else {
-      r -= 5.0;
-      val = (((((((2.01033439929228813265e-7 * r + 2.71155556874348757815e-5) * r +
-              0.0012426609473880784386) * r + 0.026532189526576123093) * r +
-              0.29656057182850489123) * r + 1.7848265399172913358) * r +
-              5.4637849111641143699) * r + 6.6579046435011037772) /
-            (((((((2.04426310338993978564e-15 * r + 1.4215117583164458887e-7) * r +
-              1.8463183175100546818e-5) * r + 7.868691311456132591e-4) * r +
-              0.0148753612908506148525) * r + 0.13692988092273580531) * r +
-              0.59983220655588793769) * r + 1.0);
-    }
-    if (q < 0.0) val = -val;
-  }
-  return val;
+  return R::qnorm(p, 0.0, 1.0, 1, 0);
 }
 
-// Gauss-Legendre nodes/weights on [-1, 1] (Golub-Welsch via Newton on the Legendre roots).
+// Gauss-Legendre nodes/weights on [-1, 1] by Newton iteration on the Legendre roots (Press et
+// al., 2007, Numerical Recipes, sec. 4.6); at most 100 steps per root.
 // Computed once per call, used read-only inside the pair loop.
 static void gauss_legendre(int n, std::vector<double>& x, std::vector<double>& w) {
   const double pi = 3.14159265358979323846;
@@ -207,6 +164,7 @@ static void gauss_legendre(int n, std::vector<double>& x, std::vector<double>& w
   for (int i = 0; i < m; i++) {
     double z = std::cos(pi * (i + 0.75) / (n + 0.5));
     double pp = 0.0, z1;
+    int iter = 0;
     do {
       double p1 = 1.0, p2 = 0.0;
       for (int j = 1; j <= n; j++) {
@@ -217,7 +175,7 @@ static void gauss_legendre(int n, std::vector<double>& x, std::vector<double>& w
       pp = n * (z * p1 - p2) / (z * z - 1.0);
       z1 = z;
       z = z1 - p1 / pp;
-    } while (std::abs(z - z1) > 1e-15);
+    } while (std::abs(z - z1) > 1e-15 && ++iter < 100);
     double ww = 2.0 / ((1.0 - z * z) * pp * pp);
     x[i] = -z;       w[i] = ww;
     x[n - 1 - i] = z; w[n - 1 - i] = ww;
@@ -832,9 +790,8 @@ static arma::mat poly_threshold_bread(const std::vector<double>& m, int K,
 
 // Internal C++ backend for the two-step polychoric/tetrachoric matrix, called from
 // .polychoric(), which owns the user-facing validation and classed conditions.
-// [[Rcpp::export(.polychoric_cpp)]]
-Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov,
-                          bool nearest_pd) {
+// [[Rcpp::export(.polychoric_cpp, rng = false)]]
+Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov) {
   if (acov != "none" && acov != "diag" && acov != "full") {
     Rcpp::stop("`acov` must be one of \"none\", \"diag\", or \"full\".");
   }
@@ -887,7 +844,7 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov,
 
   // Whether any cell is missing. With complete data every pair shares the per-variable
   // thresholds (the fast, exact path); with missing data each pair instead uses its own
-  // pairwise-complete thresholds (computed inside the pair loop via the AS 241 quantile).
+  // pairwise-complete thresholds (computed inside the pair loop via std_norm_quantile()).
   bool any_missing = false;
   for (std::size_t k = 0; k < (std::size_t) nrow * p; k++) {
     if (xp[k] == NA_INTEGER) { any_missing = true; break; }
@@ -1011,40 +968,6 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov,
     double v = rho[t];
     Rmat(pair_i[t], pair_j[t]) = v;
     Rmat(pair_j[t], pair_i[t]) = v;
-  }
-
-  // Optional nearest-PD projection, gated by `nearest_pd` so callers can choose how it
-  // composes with downstream smoothing. When requested it first takes the cheaper values-only
-  // eigendecomposition to test definiteness and computes the eigenvectors only on the rare
-  // projection branch; callers that do not ask for it (the default, including every bootstrap
-  // replicate) skip the eigendecomposition entirely. A non-finite matrix (a pair with no
-  // overlapping complete cases) is left untouched here; the R wrapper raises a classed
-  // condition on the NA.
-  bool pd_adjusted = false;
-  if (nearest_pd && Rmat.is_finite()) {
-    arma::vec eigval;
-    if (!arma::eig_sym(eigval, Rmat)) {
-      Rcpp::stop("Eigendecomposition of the polychoric correlation matrix failed.");
-    }
-    if (eigval.min() < std::numeric_limits<double>::epsilon()) {
-      // Clip the eigenvalues to a small positive floor and rescale to a unit diagonal (the
-      // spectral nearest-correlation projection of Rebonato & Jackel, 2000; an eigenvalue
-      // clip-and-rescale, not Higham's iterative Frobenius-nearest algorithm).
-      arma::vec ev;
-      arma::mat eigvec;
-      if (!arma::eig_sym(ev, eigvec, Rmat)) {
-        Rcpp::stop("Eigendecomposition of the polychoric correlation matrix failed.");
-      }
-      const double floor_eps = 1e-8;
-      ev.transform([floor_eps](double e) { return e < floor_eps ? floor_eps : e; });
-      arma::mat Rp = eigvec * arma::diagmat(ev) * eigvec.t();
-      arma::vec d = arma::sqrt(Rp.diag());
-      arma::mat Dinv = arma::diagmat(1.0 / d);
-      Rmat = Dinv * Rp * Dinv;
-      Rmat = 0.5 * (Rmat + Rmat.t());
-      Rmat.diag().ones();
-      pd_adjusted = true;
-    }
   }
 
   // Asymptotic covariance of the polychoric correlations (gated by `acov`). The two-step
@@ -1257,34 +1180,24 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov,
   // i.e. this function's own pair loop) so the R wrapper can name the affected variable pairs in
   // its two diagnostics. They are mutually exclusive: a corrected pair is estimated in the interior
   // and so is not at a bound.
-  //
-  // `bound_rho` carries the boundary estimate itself, signed, for the pairs that are at one (0
-  // elsewhere). The R warning has to state the value it reported, and the sign cannot be recovered
-  // from the returned matrix: with `nearest_pd` the matrix is projected afterwards, so the entry is
-  // no longer +/-POLY_MAXCOR. Carrying it here also keeps the constant in one place instead of
-  // repeating it as a literal in the message.
   Rcpp::LogicalVector bound_out(npairs);
   Rcpp::LogicalVector corrected_out(npairs);
-  Rcpp::NumericVector bound_rho_out(npairs);
   for (int t = 0; t < npairs; t++) {
     bound_out[t] = (at_bound[t] != 0);
     corrected_out[t] = (zero_corrected[t] != 0);
-    bound_rho_out[t] = at_bound[t] * POLY_MAXCOR;
   }
 
   return Rcpp::List::create(
     Rcpp::Named("R") = Rmat,
-    Rcpp::Named("pd_adjusted") = pd_adjusted,
     Rcpp::Named("acov") = acov_out,
     Rcpp::Named("at_bound") = bound_out,
-    Rcpp::Named("zero_corrected") = corrected_out,
-    Rcpp::Named("bound_rho") = bound_rho_out);
+    Rcpp::Named("zero_corrected") = corrected_out);
 }
 
 // Bivariate normal rectangle probability P(a0 < X <= a1, b0 < Y <= b1; rho), exposed only
 // so the test suite can cross-check the cell-probability integral against mnormt::sadmvn /
 // mvtnorm::pmvnorm. Arguments are recycled to the longest length (standard R recycling).
-// [[Rcpp::export(.bvn_rect_cpp)]]
+// [[Rcpp::export(.bvn_rect_cpp, rng = false)]]
 Rcpp::NumericVector bvn_rect_cpp(Rcpp::NumericVector a0, Rcpp::NumericVector a1,
                                  Rcpp::NumericVector b0, Rcpp::NumericVector b1,
                                  Rcpp::NumericVector rho) {

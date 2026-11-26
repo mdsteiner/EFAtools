@@ -285,62 +285,9 @@
   ll
 }
 
-# Analytic gradient (score) of the saturated observed-data log-likelihood with respect to
-# theta = (mu, vech(sigma)), accumulated per missingness pattern; vech is the column-major
-# lower triangle including the diagonal (the .vech() convention). The covariance
-# block is returned with respect to the distinct free parameters: an off-diagonal sigma_ij
-# appears in both Sigma[i, j] and Sigma[j, i], so its derivative carries the factor 2 from the
-# duplication-matrix chain rule. Differentiating this score gives the observed information.
-.fiml_saturated_score <- function(data, mu, sigma, patterns = NULL) {
-
-  # No valid score without a positive-definite covariance (mirrors .fiml_loglik() /
-  # .fiml_saturated_acov(); a principal submatrix of a positive-definite matrix is positive
-  # definite, so every pattern's Sigma_oo is then safe to factor below).
-  if (!.fiml_is_posdef(sigma)) {
-    cli::cli_abort(
-      c("The covariance matrix is not positive definite, so the FIML score is undefined.",
-        "i" = "A variable may be (near-)constant or collinear."),
-      class = "efa_fiml_not_posdef"
-    )
-  }
-
-  Y <- as.matrix(data)
-  p <- ncol(Y)
-
-  # The EM passes its (fully-missing-row-filtered) patterns; otherwise group here, matching
-  # .fiml_loglik() so an external caller can pass raw, unfiltered data.
-  if (is.null(patterns)) {
-    obs <- !is.na(Y)
-    keep <- rowSums(obs) > 0L
-    Y <- Y[keep, , drop = FALSE]
-    patterns <- .fiml_patterns(obs[keep, , drop = FALSE])
-  }
-
-  mu_grad <- numeric(p)
-  Gfull <- matrix(0, p, p)                                # symmetric-matrix gradient w.r.t. Sigma
-
-  for (pat in patterns) {
-    o <- pat$o
-    C <- sweep(Y[pat$rows, o, drop = FALSE], 2L, mu[o], "-")
-    Soo_inv <- chol2inv(chol(sigma[o, o, drop = FALSE]))
-    S1 <- colSums(C)                                      # sum of (y_o - mu_o)
-    S2 <- crossprod(C)                                    # sum of (y_o - mu_o)(y_o - mu_o)'
-
-    mu_grad[o] <- mu_grad[o] + as.numeric(Soo_inv %*% S1)
-    Gfull[o, o] <- Gfull[o, o] -
-      0.5 * (pat$freq * Soo_inv - Soo_inv %*% S2 %*% Soo_inv)
-  }
-
-  # Map the symmetric matrix gradient to the distinct vech parameters: double the off-diagonals
-  # (chain rule), leave the diagonal as is.
-  Gpar <- 2 * Gfull
-  diag(Gpar) <- diag(Gfull)
-  c(mu_grad, .vech(Gpar))
-}
-
 # Observed information of the saturated observed-data log-likelihood at theta =
-# (mu, vech(sigma)): the negative Hessian of .fiml_loglik(), whose gradient is
-# .fiml_saturated_score(), in closed form and accumulated per missingness pattern.
+# (mu, vech(sigma)): the negative Hessian of .fiml_loglik(), in closed form and accumulated
+# per missingness pattern.
 #
 # Write M for the pattern's inverse Sigma_oo^-1 padded back to p x p by the selection matrix
 # that picks its observed columns, u = M sum_i (y_i - mu) and W = M (sum_i (y_i - mu)(y_i -
@@ -453,7 +400,7 @@
   if (is.null(nms)) nms <- paste0("V", seq_len(p))
 
   # Group the rows once so the information accumulates over the same missingness patterns
-  # (and the same fully-missing-row filtering) as the log-likelihood and the score.
+  # (and the same fully-missing-row filtering) as the log-likelihood.
   if (is.null(patterns)) {
     obs <- !is.na(Y)
     keep <- rowSums(obs) > 0L

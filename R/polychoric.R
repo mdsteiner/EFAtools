@@ -2,8 +2,7 @@
 # each variable to consecutive 0-based categories, then defers the numerics to the C++
 # backend (.polychoric_cpp); this wrapper owns the input validation and the classed
 # conditions, which can only be raised at the R level.
-.polychoric <- function(x, nearest_pd = FALSE,
-                        binary_only = FALSE, acov = c("none", "diag", "full"),
+.polychoric <- function(x, binary_only = FALSE, acov = c("none", "diag", "full"),
                         label_acov = TRUE, error_call = rlang::caller_env()) {
 
   acov <- match.arg(acov)
@@ -116,7 +115,7 @@
       class = "efa_cor_many_categories")
   }
 
-  res <- .polychoric_cpp(codes, acov, isTRUE(nearest_pd))
+  res <- .polychoric_cpp(codes, acov)
 
   R <- res$R
   dimnames(R) <- list(nms, nms)
@@ -131,15 +130,6 @@
       c("The polychoric correlation could not be computed for {cli::qty(pairs)} variable pair{?s} {.val {pairs}}.",
         "i" = "{cli::qty(pairs)}{?This pair has/These pairs have} no overlapping complete observations."),
       class = "efa_cor_na", call = error_call)
-  }
-
-  # Surface the nearest-PD projection as the same classed warning .prepare_cor_input()
-  # uses for smoothing, so downstream handling is consistent.
-  if (isTRUE(res$pd_adjusted)) {
-    cli::cli_warn(
-      c("The polychoric correlation matrix was not positive definite; it has been projected to the nearest positive definite matrix.",
-        "i" = "Inspect the results carefully."),
-      class = "efa_cor_smoothed")
   }
 
   # Pair labels are needed only by the warnings and by the labelled covariance, both of which are
@@ -179,10 +169,9 @@
     cap <- .cap_label_list(labels[res$at_bound])
     # A table at the LOWER bound is estimated at the negative endpoint, so the message quotes the
     # values actually reported (both, when the two directions occur together) rather than naming the
-    # positive one for every pair. They come from the backend's own boundary estimates: the returned
-    # matrix cannot be used because `nearest_pd` may have projected the entry away from the
-    # endpoint. Sorted decreasing so a mixed report reads "0.9999 and -0.9999".
-    bnd_vals <- sort(unique(res$bound_rho[res$at_bound]), decreasing = TRUE)
+    # positive one for every pair. The lower triangle runs in the pair order of `at_bound`. Sorted
+    # decreasing so a mixed report reads "0.9999 and -0.9999".
+    bnd_vals <- sort(unique(R[lower.tri(R)][res$at_bound]), decreasing = TRUE)
     cli::cli_warn(
       c("{n_bnd} variable pair{?s} {?has/have} a perfectly monotone response table, so {?its/their} correlation is estimated at the boundary {cli::qty(length(bnd_vals))}value{?s} {.val {bnd_vals}}.",
         "x" = "Affected {cli::qty(n_bnd)}pair{?s}: {.val {cap$shown}}{cap$rest}.",
@@ -196,8 +185,7 @@
   # The asymptotic covariance of the off-diagonal correlations (Muthen, 1984; Joreskog,
   # 1994), at the requested level: a variance per element ("diag") or the full cross-pair
   # matrix ("full"), on the variance scale (Var(rho-hat)). It is the covariance of the
-  # (un-projected) two-step estimates computed on the listwise-complete rows; `nearest_pd`
-  # only smooths the returned R, it does not change the covariance. Pairs follow column order
+  # two-step estimates computed on the listwise-complete rows. Pairs follow column order
   # of the upper triangle (i < j), so the labels match utils::combn(nms, 2). A pair at a Frechet
   # bound, and a binary pair whose empty cell was continuity-corrected, both have no asymptotic
   # variance and come back as NA (their whole row and column at the "full" level); `at_bound` and

@@ -3,59 +3,13 @@
 
 # Pairwise Tucker congruence between the columns of two loading matrices: entry
 # (i, j) is the cosine <L1_i, L2_j> / (||L1_i|| ||L2_j||). No validation and
-# NA-tolerant, so the wrappers below add their own checks (`.tucker_congruence`)
-# or missing-value handling (`.factor_congruence`) around this shared core. A
+# NA-tolerant, so callers add their own checks (`.tucker_congruence`). A
 # caller that already has the column norms can pass them in to avoid recomputing.
 .congruence_matrix <- function(L1, L2,
                                n1 = sqrt(colSums(L1 * L1)),
                                n2 = sqrt(colSums(L2 * L2))) {
   crossprod(L1, L2) / tcrossprod(n1, n2)
 }
-
-.factor_congruence <- function(x, y, na.rm = TRUE, skip_checks = FALSE) {
-
-  if (isFALSE(skip_checks)) {
-
-    if (anyNA(x) || anyNA(y)) {
-      if (isTRUE(na.rm)) {
-        cli::cli_warn(
-          c("The input contained missing values.",
-            "i" = "The analysis is performed on complete cases."),
-          class = "efa_missing_complete"
-        )
-        if (any(is.na(x))) {
-          xc <- x[stats::complete.cases(x), , drop = FALSE]
-          y <- y[stats::complete.cases(x), , drop = FALSE]
-          x <- xc
-        }
-        if (any(is.na(y))) {
-          yc <- y[stats::complete.cases(y), , drop = FALSE]
-          x <- x[stats::complete.cases(y), , drop = FALSE]
-          y <- yc
-        }
-        if (nrow(x) < 2L) {
-          cli::cli_abort(
-            c("Fewer than two complete cases remain after removing missing values.",
-              "i" = "Cannot compute factor congruence; check the missing-value pattern."),
-            class = "efa_too_few_complete"
-          )
-        }
-      } else {
-        cli::cli_warn(
-          c("The input contained missing values.",
-            "i" = "Check your data or rerun with {.code na.rm = TRUE}."),
-          class = "efa_missing_check"
-        )
-      }
-    }
-
-  }
-
-
-  .congruence_matrix(x, y)
-
-}
-
 
 ### Align solution according to factor congruence
 

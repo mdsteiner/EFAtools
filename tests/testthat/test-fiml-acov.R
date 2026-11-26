@@ -22,6 +22,48 @@
   X
 }
 
+# Analytic gradient (score) of the saturated observed-data log-likelihood with respect to
+# theta = (mu, vech(sigma)), accumulated per missingness pattern; vech is the column-major
+# lower triangle including the diagonal (the .vech() convention). The covariance
+# block is returned with respect to the distinct free parameters: an off-diagonal sigma_ij
+# appears in both Sigma[i, j] and Sigma[j, i], so its derivative carries the factor 2 from the
+# duplication-matrix chain rule. The test oracle for .fiml_saturated_acov(): its numerical
+# Jacobian is the negative observed information.
+.fiml_saturated_score <- function(data, mu, sigma, patterns = NULL) {
+
+  Y <- as.matrix(data)
+  p <- ncol(Y)
+
+  if (is.null(patterns)) {
+    obs <- !is.na(Y)
+    keep <- rowSums(obs) > 0L
+    Y <- Y[keep, , drop = FALSE]
+    patterns <- .fiml_patterns(obs[keep, , drop = FALSE])
+  }
+
+  mu_grad <- numeric(p)
+  Gfull <- matrix(0, p, p)                                # symmetric-matrix gradient w.r.t. Sigma
+
+  for (pat in patterns) {
+    o <- pat$o
+    C <- sweep(Y[pat$rows, o, drop = FALSE], 2L, mu[o], "-")
+    Soo_inv <- chol2inv(chol(sigma[o, o, drop = FALSE]))
+    S1 <- colSums(C)                                      # sum of (y_o - mu_o)
+    S2 <- crossprod(C)                                    # sum of (y_o - mu_o)(y_o - mu_o)'
+
+    mu_grad[o] <- mu_grad[o] + as.numeric(Soo_inv %*% S1)
+    Gfull[o, o] <- Gfull[o, o] -
+      0.5 * (pat$freq * Soo_inv - Soo_inv %*% S2 %*% Soo_inv)
+  }
+
+  # Map the symmetric matrix gradient to the distinct vech parameters: double the off-diagonals
+  # (chain rule), leave the diagonal as is.
+  Gpar <- 2 * Gfull
+  diag(Gpar) <- diag(Gfull)
+  c(mu_grad, .vech(Gpar))
+}
+
+
 test_that("the analytic score matches a numerical gradient of the log-likelihood", {
   skip_on_cran()
 
@@ -177,15 +219,14 @@ test_that("the ACOV and the log-likelihood ratio do not depend on the units of t
 })
 
 test_that("a non-positive-definite covariance aborts with a classed error", {
-  # A deterministic indefinite covariance (one negative eigenvalue); both the score and the ACOV
-  # must refuse with the shared classed condition rather than leaking a bare chol() error.
+  # A deterministic indefinite covariance (one negative eigenvalue); the ACOV must refuse with
+  # the shared classed condition rather than leaking a bare chol() error.
   X <- matrix(c(1, 2, 3, 2, 1, 4, 3, 5, 2, 4, 1, 6), ncol = 3)
   colnames(X) <- paste0("V", seq_len(3))
   mu <- colMeans(X)
   bad <- matrix(c(1, 0.99, 0.99, 0.99, 1, -0.99, 0.99, -0.99, 1), 3)
   expect_lt(min(eigen(bad, symmetric = TRUE, only.values = TRUE)$values), 0)
 
-  expect_error(.fiml_saturated_score(X, mu, bad), class = "efa_fiml_not_posdef")
   expect_error(.fiml_saturated_acov(X, mu, bad), class = "efa_fiml_not_posdef")
 
   # A non-finite entry gets the same classed condition, not a bare eigen() error.

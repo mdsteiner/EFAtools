@@ -628,7 +628,7 @@
 #' efa_fiml
 #' }
 #'
-#' \dontrun{
+#' \donttest{
 #' # Bootstrap standard errors from raw data, reproducible via a fixed seed and run
 #' # in parallel across replicates. future::plan() returns the plan it replaces, so
 #' # on.exit() puts the session back as it was -- also if the fit fails.
@@ -636,7 +636,7 @@
 #'   old_plan <- future::plan(future::multisession, workers = 2)
 #'   on.exit(future::plan(old_plan), add = TRUE)
 #'   efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
-#'           se = "np-boot", b_boot = 1000, seed = 42)
+#'           se = "np-boot", b_boot = 200, seed = 42)
 #' })
 #' }
 #'
@@ -1296,7 +1296,7 @@ efa_fit <- function(x, n_factors, N = NA,
     xi <- x[ind, , drop = FALSE]
     rep_i <- tryCatch(suppressWarnings({
       cor_i <- if (.is_poly_cor(cor_method)) {
-        poly <- .polychoric(xi, nearest_pd = FALSE, binary_only = cor_method == "tetra",
+        poly <- .polychoric(xi, binary_only = cor_method == "tetra",
                             acov = if (dwls) "diag" else "none", label_acov = FALSE)
         list(R = poly$R, W = if (dwls) .poly_weight_matrix(poly$acov, ncol(xi)))
       } else if (cor_method == "fiml") {

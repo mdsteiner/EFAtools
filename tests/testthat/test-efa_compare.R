@@ -763,5 +763,61 @@ test_that(".compare_loadings reproduces efa_compare's pre-extraction computation
   }
 })
 
+
+x_mat <- matrix(c(.1, .1, .3,
+                  .32, .4, .1,
+                   0,  0,  0), ncol = 3, byrow = TRUE)
+y_mat <- matrix(c(.1, .1, .3,
+                  .4, .29, .1,
+                   0,  0,  0), ncol = 3, byrow = TRUE)
+test_that(".factor_corres works", {
+  expect_equal(.factor_corres(x_mat, y_mat)$diff_corres, 1)
+  expect_equal(.factor_corres(y_mat, x_mat)$diff_corres_cross, 1)
+
+  expect_equal(.factor_corres(x_mat,
+                              matrix(0, ncol = 3, nrow = 3))$diff_corres, 2)
+  expect_equal(.factor_corres(x_mat,
+                              matrix(0, ncol = 3, nrow = 3))$diff_corres_cross, 2)
+  expect_equal(.factor_corres(matrix(0, ncol = 3, nrow = 3),
+                              x_mat)$diff_corres, 2)
+  expect_equal(.factor_corres(matrix(0, ncol = 3, nrow = 3),
+                              x_mat)$diff_corres_cross, 2)
+
+  expect_equal(.factor_corres(x_mat, x_mat)$diff_corres, 0)
+  expect_equal(.factor_corres(x_mat, x_mat)$diff_corres_cross, 0)
+})
+
+test_that(".factor_corres tells factor sets {1, 2} and {12} apart", {
+  # One indicator loads on factors {1, 2}; the other on factor {12}.
+  x12 <- matrix(0, nrow = 1, ncol = 12)
+  x12[1, 1] <- x12[1, 2] <- 0.5
+  y12 <- matrix(0, nrow = 1, ncol = 12)
+  y12[1, 12] <- 0.5
+  expect_equal(.factor_corres(x12, y12)$diff_corres_cross, 1)
+})
+
+test_that(".factor_corres ignores missing cells rather than the whole row", {
+  x <- rbind(c(.8, NA), c(.1, .7))
+  y <- rbind(c(.8, .1), c(.1, .7))
+  out <- .factor_corres(x, y)
+  expect_identical(out$diff_corres, 0L)
+  expect_identical(out$diff_corres_cross, 0L)
+
+  # A factor position missing on either side is excluded from both classifications.
+  # Without the exclusion, y's primary factor would be 2, not 1.
+  pairwise <- .factor_corres(matrix(c(.8, NA), nrow = 1),
+                             matrix(c(.4, .9), nrow = 1))
+  expect_identical(pairwise$diff_corres, 0L)
+
+  # Rows without any jointly observed loading are unclassifiable and do not count
+  # as a difference; if there are no comparable rows, the count is undefined.
+  partly_empty <- .factor_corres(rbind(c(NA, NA), c(.7, .1)),
+                                  rbind(c(.2, .8), c(.6, .2)))
+  expect_identical(partly_empty$diff_corres, 0L)
+  fully_empty <- .factor_corres(matrix(c(NA, NA), nrow = 1),
+                                 matrix(c(.2, .8), nrow = 1))
+  expect_true(is.na(fully_empty$diff_corres))
+})
+
 rm(int, dec, matr, SPSS_PAF, psych_PAF, load, load_ro1, load_ro2, SPSS_PAF_1,
-   psych_PAF_1, load_F1, vec_s, vec_L, mat_s, mat_L)
+   psych_PAF_1, load_F1, vec_s, vec_L, mat_s, mat_L, x_mat, y_mat)

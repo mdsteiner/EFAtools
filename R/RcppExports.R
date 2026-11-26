@@ -37,17 +37,6 @@
     .Call(`_EFAtools_grad_dwls`, par, R, n_fac, W)
 }
 
-#' Compute number of non-matching indicator-to-factor correspondences
-#'
-#' @param x numeric matrix. A matrix of pattern coefficients.
-#' @param y numeric matrix. A second matrix of coefficients.
-#' @param thresh numeric. The threshold to classify a pattern coefficient as substantial.
-#'
-#' @keywords internal
-.factor_corres <- function(x, y, thresh = 0.3) {
-    .Call(`_EFAtools_factor_corres`, x, y, thresh)
-}
-
 #' Oblique Procrustes target rotation using a k x k inner objective
 #'
 #' Compute an oblique target rotation for a loading matrix using a
@@ -209,8 +198,8 @@
     .Call(`_EFAtools_parallel_sim`, n_datasets, n_vars, N, eigen_type, maxit)
 }
 
-.polychoric_cpp <- function(x, acov, nearest_pd) {
-    .Call(`_EFAtools_polychoric_cpp`, x, acov, nearest_pd)
+.polychoric_cpp <- function(x, acov) {
+    .Call(`_EFAtools_polychoric_cpp`, x, acov)
 }
 
 .bvn_rect_cpp <- function(a0, a1, b0, b1, rho) {

@@ -19,7 +19,7 @@ using namespace arma;
 //' @param max_iter numeric. The number of iterations after which to end the procedure if no convergence has been reached by then.
 //'
 //' @keywords internal
-// [[Rcpp::export(.paf_iter)]]
+// [[Rcpp::export(.paf_iter, rng = false)]]
 Rcpp::List paf_iter(arma::vec h2, double criterion, arma::mat R,
                     const int n_fac, bool abs_eig, int crit_type,
                     int max_iter) {

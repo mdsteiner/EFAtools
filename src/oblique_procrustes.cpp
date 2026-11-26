@@ -4,7 +4,6 @@
 #include <limits>
 #include "gpf_engine.h"
 // [[Rcpp::depends(RcppArmadillo)]]
-// [[Rcpp::plugins(cpp14)]]
 
 using namespace Rcpp;
 using namespace arma;

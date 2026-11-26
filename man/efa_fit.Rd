@@ -703,7 +703,7 @@ efa_fiml <- efa_fit(x_miss, n_factors = 1, estimator = "ML", cor_method = "fiml"
 efa_fiml
 }
 
-\dontrun{
+\donttest{
 # Bootstrap standard errors from raw data, reproducible via a fixed seed and run
 # in parallel across replicates. future::plan() returns the plan it replaces, so
 # on.exit() puts the session back as it was -- also if the fit fails.
@@ -711,7 +711,7 @@ efa_boot <- local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
   efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
-          se = "np-boot", b_boot = 1000, seed = 42)
+          se = "np-boot", b_boot = 200, seed = 42)
 })
 }
 

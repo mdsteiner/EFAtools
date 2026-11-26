@@ -76,7 +76,7 @@
 
 # Listwise-complete GRiPS and its default polychoric matrix, computed once and
 # reused by the structural blocks that would otherwise rebuild them. Tests that
-# need non-default arguments (`nearest_pd`, `acov`) or that mutate the data still
+# need non-default arguments (`acov`) or that mutate the data still
 # build their own.
 g <- GRiPS_raw[stats::complete.cases(GRiPS_raw), ]
 poly_g <- .polychoric(g)
@@ -348,15 +348,10 @@ test_that("a single variable is rejected at the R level with a classed condition
   expect_error(.polychoric(g[, 1L, drop = FALSE]), class = "efa_cor_too_few_vars")
 })
 
-test_that("a non-positive-definite matrix is left alone unless nearest_pd is requested", {
-  x <- .nonpd_ordinal()
-
-  raw <- .polychoric(x)$R
+test_that("a non-positive-definite matrix is returned as estimated", {
+  # Smoothing is the job of the shared correlation-input step, not of .polychoric().
+  raw <- expect_no_warning(.polychoric(.nonpd_ordinal())$R)
   expect_lt(min(eigen(raw, symmetric = TRUE, only.values = TRUE)$values), 0)
-
-  expect_warning(adj <- .polychoric(x, nearest_pd = TRUE)$R, class = "efa_cor_smoothed")
-  expect_gt(min(eigen(adj, symmetric = TRUE, only.values = TRUE)$values), 0)
-  expect_equal(diag(adj), rep(1, ncol(x)), ignore_attr = TRUE)
 })
 
 test_that("missing data is handled pairwise-complete", {
@@ -620,27 +615,6 @@ test_that("the boundary warning names the offending pairs and caps the list", {
   # has two empty cells, so it is not continuity-corrected and stays a boundary pair).
   both <- cbind(one, mirror = max(one[, 2L]) - one[, 2L])
   expect_snapshot(cat(boundary_msg(both)))
-})
-
-test_that("the boundary warning quotes the estimate, not the nearest-PD projection of it", {
-  # The reported value comes from the backend's own boundary estimate rather than from the returned
-  # matrix, because `nearest_pd` projects the matrix afterwards and moves the entry off the
-  # endpoint. Without this the message would quote the projected value (measured here: 0.9954538
-  # instead of 0.9999), so the check is what keeps the estimate and the message from drifting apart.
-  x <- cbind(.expand_table(rbind(c(41, 0), c(13, 0), c(28, 0), c(171, 47))),
-             .sparse_interior(2L)[seq_len(300L), ])
-  colnames(x) <- paste0("v", 1:4)
-
-  projected <- suppressWarnings(.polychoric(x, nearest_pd = TRUE))$R[1, 2]
-  expect_lt(projected, 0.9999)                      # the projection really did move it
-
-  # The projection also warns that it happened; that is asserted elsewhere, so muffle it here and
-  # let only the boundary report through.
-  w <- tryCatch(
-    suppressWarnings(.polychoric(x, nearest_pd = TRUE), classes = "efa_cor_smoothed"),
-    efa_cor_boundary = function(w) w)
-  expect_s3_class(w, "efa_cor_boundary")
-  expect_snapshot(cat(conditionMessage(w)))
 })
 
 test_that("the continuity-correction warning names the offending pairs and caps the list", {

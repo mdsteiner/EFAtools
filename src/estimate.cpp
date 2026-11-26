@@ -355,7 +355,7 @@ static OptResult run_lbfgsb(Functor& f, const arma::vec& start, double lower) {
 // Fit the maximum-likelihood factor model entirely in C++. Returns the loadings at
 // the optimum together with the uniquenesses, objective value, evaluation count,
 // and convergence code.
-// [[Rcpp::export(.fit_ml_cpp)]]
+// [[Rcpp::export(.fit_ml_cpp, rng = false)]]
 Rcpp::List fit_ml_cpp(const arma::mat& R, const int n_fac, arma::vec start,
                       const double lower) {
   FaFunctor f(R, n_fac);
@@ -387,13 +387,13 @@ Rcpp::List fit_ml_cpp(const arma::mat& R, const int n_fac, arma::vec start,
 // thin wrappers over FaFunctor so the discrepancy/gradient math has a single
 // source. The constructor enforces the n_fac bound and refresh() the finite-matrix
 // bound, which is what these tests assert.
-// [[Rcpp::export(.error_ml)]]
+// [[Rcpp::export(.error_ml, rng = false)]]
 double error_ml(arma::vec psi, const arma::mat& R, const int n_fac) {
   FaFunctor f(R, n_fac);
   return f(psi);
 }
 
-// [[Rcpp::export(.grad_ml)]]
+// [[Rcpp::export(.grad_ml, rng = false)]]
 arma::vec grad_ml(arma::vec psi, const arma::mat& R, const int n_fac) {
   FaFunctor f(R, n_fac);
   arma::vec grad;
@@ -404,7 +404,7 @@ arma::vec grad_ml(arma::vec psi, const arma::mat& R, const int n_fac) {
 // Fit the unweighted-least-squares (minres) factor model entirely in C++. Returns
 // the loadings at the optimum together with the uniquenesses, objective value,
 // evaluation count, and convergence code.
-// [[Rcpp::export(.fit_uls_cpp)]]
+// [[Rcpp::export(.fit_uls_cpp, rng = false)]]
 Rcpp::List fit_uls_cpp(const arma::mat& R, const int n_fac, arma::vec start,
                        const double lower) {
   UlsFunctor f(R, n_fac);
@@ -428,13 +428,13 @@ Rcpp::List fit_uls_cpp(const arma::mat& R, const int n_fac, arma::vec start,
 // tests; thin wrappers over UlsFunctor so the criterion math has a single source.
 // The constructor enforces the n_fac bound and refresh() the finite-matrix bound,
 // which is what these tests assert.
-// [[Rcpp::export(.uls_residuals)]]
+// [[Rcpp::export(.uls_residuals, rng = false)]]
 double uls_residuals(arma::vec psi, const arma::mat& R, const int n_fac) {
   UlsFunctor f(R, n_fac);
   return f(psi);
 }
 
-// [[Rcpp::export(.grad_uls)]]
+// [[Rcpp::export(.grad_uls, rng = false)]]
 arma::vec grad_uls(arma::vec psi, const arma::mat& R, const int n_fac) {
   UlsFunctor f(R, n_fac);
   arma::vec grad;
@@ -453,7 +453,7 @@ arma::vec grad_uls(arma::vec psi, const arma::mat& R, const int n_fac) {
 // extraction convention; this is a pure reorientation (L L' is unchanged) and so leaves the
 // objective untouched. Returns the loadings at the optimum together with the weighted
 // objective value, polish evaluation count, and convergence code.
-// [[Rcpp::export(.fit_dwls_cpp)]]
+// [[Rcpp::export(.fit_dwls_cpp, rng = false)]]
 Rcpp::List fit_dwls_cpp(const arma::mat& R, const int n_fac, const arma::mat& W) {
   // weighted-ULS warm start over psi (numerical gradient; box [floor, 1])
   EigenPsiDwlsFunctor wf(R, W, n_fac);
@@ -519,14 +519,14 @@ Rcpp::List fit_dwls_cpp(const arma::mat& R, const int n_fac, const arma::mat& W)
 // DWLS objective and gradient exposed for the estimator guard tests; thin wrappers over
 // DwlsFunctor so the criterion math has a single source. `par` is the vectorised loading
 // matrix. The constructor enforces the n_fac and weight-dimension bounds.
-// [[Rcpp::export(.dwls_residuals)]]
+// [[Rcpp::export(.dwls_residuals, rng = false)]]
 double dwls_residuals(arma::vec par, const arma::mat& R, const int n_fac,
                       const arma::mat& W) {
   DwlsFunctor f(R, W, n_fac);
   return f(par);
 }
 
-// [[Rcpp::export(.grad_dwls)]]
+// [[Rcpp::export(.grad_dwls, rng = false)]]
 arma::vec grad_dwls(arma::vec par, const arma::mat& R, const int n_fac,
                     const arma::mat& W) {
   DwlsFunctor f(R, W, n_fac);

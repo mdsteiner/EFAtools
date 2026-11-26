@@ -18,21 +18,7 @@ test_that(".efa_num formats numbers, normalises negative zero, returns plain cha
 })
 
 
-x_base <- population_models$loadings$baseline
-x_NA <- population_models$loadings$baseline
-x_NA[1, 3] <- NA
-y_base <- x_base[, c(3,2,1)]
-y_NA <- y_base
-y_NA[2, 2] <- NA
-
-test_that(".factor_congruence works", {
-  checkmate::expect_matrix(.factor_congruence(x_base, y_base))
-  expect_equal(sum(.factor_congruence(x_base, y_base)), 3)
-  expect_warning(.factor_congruence(x_NA, y_NA, na.rm = FALSE), class = "efa_missing_check")
-  expect_warning(.factor_congruence(x_NA, y_NA), class = "efa_missing_complete")
-})
-
-test_that(".factor_congruence has (i, j) = cos(x_i, y_j) orientation", {
+test_that(".congruence_matrix has (i, j) = cos(x_i, y_j) orientation", {
   # Asymmetric inputs so the congruence matrix differs from its transpose; this
   # pins the orientation the efa_compare / averaging reordering depends on.
   A <- matrix(c(2, 0, 1,
@@ -49,16 +35,7 @@ test_that(".factor_congruence has (i, j) = cos(x_i, y_j) orientation", {
     sapply(seq_len(ncol(A)), function(i)
       sum(A[, i] * B[, j]) / sqrt(sum(A[, i]^2) * sum(B[, j]^2))))
   expect_false(isTRUE(all.equal(ref, t(ref))))
-  expect_equal(unname(.factor_congruence(A, B)), ref)
-})
-
-test_that(".factor_congruence aborts when too few complete cases remain", {
-  x_few <- population_models$loadings$baseline
-  x_few[-1, 1] <- NA   # only the first row has complete data
-  expect_error(
-    suppressWarnings(.factor_congruence(x_few, x_base)),
-    class = "efa_too_few_complete"
-  )
+  expect_equal(unname(.congruence_matrix(A, B)), ref)
 })
 
 test_that(".is_cormat works", {
@@ -148,7 +125,7 @@ test_that(".rotation_family works", {
 
 
 
-rm(x_base, y_base, q_p)
+rm(q_p)
 
 
 test_that(".smc_start returns the squared multiple correlations", {

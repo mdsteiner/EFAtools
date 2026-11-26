@@ -241,8 +241,7 @@ test_that("the EFAtools polychoric Gamma matches lavaan's NACOV up to the N scal
   dat <- as.data.frame(DOSPERT_raw[, 1:6])
   vn <- colnames(dat)
 
-  poly <- EFAtools:::.polychoric(as.matrix(dat), nearest_pd = FALSE,
-                                 binary_only = FALSE, acov = "full")
+  poly <- EFAtools:::.polychoric(as.matrix(dat), binary_only = FALSE, acov = "full")
   N <- sum(stats::complete.cases(dat))
 
   lf <- lavaan::efa(dat, nfactors = 1, ordered = vn, estimator = "DWLS", se = "robust.sem")

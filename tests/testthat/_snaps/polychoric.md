@@ -76,16 +76,6 @@
       i The two variables are never observed out of order -- either they always vary together, or (for a negative estimate) they always vary in opposite directions -- which the model can reproduce only with a correlation of 1 or -1, so the data put no limit on how close to that boundary the correlation lies and no asymptotic variance or standard error is available.
       i Consider collapsing rare response categories in the variables involved, or dropping one item of a redundant pair.
 
-# the boundary warning quotes the estimate, not the nearest-PD projection of it
-
-    Code
-      cat(conditionMessage(w))
-    Output
-      1 variable pair has a perfectly monotone response table, so its correlation is estimated at the boundary value 0.9999.
-      x Affected pair: "v1-v2".
-      i The two variables are never observed out of order -- either they always vary together, or (for a negative estimate) they always vary in opposite directions -- which the model can reproduce only with a correlation of 1 or -1, so the data put no limit on how close to that boundary the correlation lies and no asymptotic variance or standard error is available.
-      i Consider collapsing rare response categories in the variables involved, or dropping one item of a redundant pair.
-
 # the continuity-correction warning names the offending pairs and caps the list
 
     Code
