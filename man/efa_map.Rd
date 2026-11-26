@@ -77,8 +77,8 @@ fourth-power summary, formed from the trace of the fourth matrix power,
 Moving from the squared to the fourth power downweights the small partial
 correlations relative to the large ones, which can sharpen the minimum.
 Unlike TR2, \eqn{\mathrm{tr}(M^4)} is \emph{not} the sum of the fourth powers of the
-individual partial correlations; the matrix power is intended and is what
-Velicer, Eaton, and Fava (2000) describe.
+individual partial correlations. TR4 uses the matrix power, as described by
+Velicer, Eaton, and Fava (2000).
 }
 
 Both criteria are returned for every call and they can suggest different numbers

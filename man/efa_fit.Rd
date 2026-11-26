@@ -132,8 +132,8 @@ data.}
 smaller than the number of variables (the common factor model is not identified
 otherwise). Use \code{\link[=efa_retain]{efa_retain()}} to decide on a value.}
 
-\item{N}{numeric. The number of observations. Needs only be specified if a
-correlation matrix is used. Without \code{N}, the chi-square-based fit indices are not
+\item{N}{numeric. The number of observations. Give \code{N} only if \code{x} is a
+correlation matrix. Without \code{N}, the chi-square-based fit indices are not
 available, with a warning; the same applies to a positive \code{N} that is very small
 relative to the number of variables. With raw data, \code{N} is found from the data:
 \itemize{

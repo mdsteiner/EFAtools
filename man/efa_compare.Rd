@@ -100,12 +100,13 @@ are reflected in \code{diff} and the mean / median / min / max absolute differen
 means there is no agreement at all: either they already differ in their integer
 parts, or \code{na.rm = FALSE} and an element is missing.}
 \item{diff_corres}{The number of differing variable-to-factor correspondences
-between x and y, when only the highest loading is considered. \code{NA} whenever the
+between x and y, when only the highest absolute loading is considered. A variable
+with no absolute loading \verb{>= thresh} is assigned to no factor. \code{NA} whenever the
 correspondences were not compared: for vector input, for a matrix with a single
 column, with \code{corres = FALSE}, and when a loading is missing under
 \code{na.rm = FALSE}.}
 \item{diff_corres_cross}{The number of differing variable-to-factor correspondences
-between x and y when all loadings \verb{>= thresh} are considered. \code{NA} under the same
+between x and y when all absolute loadings \verb{>= thresh} are considered. \code{NA} under the same
 conditions as \code{diff_corres}.}
 \item{g}{The root mean squared distance (RMSE) between x and y.}
 \item{settings}{List of the settings used.}
@@ -123,22 +124,25 @@ only control how the result is displayed; each is stored in the returned object'
 \code{\link[=print.efa_compare]{print.efa_compare()}}, and \code{plot_red} in a call to \code{\link[=plot.efa_compare]{plot.efa_compare()}}.
 }
 \examples{
-# A type SPSS EFA to mimick the SPSS implementation
-EFA_SPSS_6 <- efa_fit(test_models$case_11b$cormat, n_factors = 6,
-                      estimate_control = estimate_control(type = "SPSS"),
-                      rotate_control = rotate_control(type = "SPSS"))
+# A type SPSS EFA to mimic the SPSS implementation
+EFA_SPSS <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+                    rotation = "promax",
+                    estimate_control = estimate_control(type = "SPSS"),
+                    rotate_control = rotate_control(type = "SPSS"))
 
-# A type psych EFA to mimick the psych::fa() implementation
-EFA_psych_6 <- efa_fit(test_models$case_11b$cormat, n_factors = 6,
-                       estimate_control = estimate_control(type = "psych"),
-                       rotate_control = rotate_control(type = "psych"))
+# A type psych EFA to mimic the psych::fa() implementation
+EFA_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+                     rotation = "promax",
+                     estimate_control = estimate_control(type = "psych"),
+                     rotate_control = rotate_control(type = "psych"))
 
 # compare the two
-efa_compare(EFA_SPSS_6$unrot_loadings, EFA_psych_6$unrot_loadings,
+efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
             x_labels = c("SPSS", "psych"))
 }
 \seealso{
 \code{\link[=efa_fit]{efa_fit()}} for the solutions being compared, and \code{\link[=efa_procrustes]{efa_procrustes()}} to rotate
-one solution onto another before comparing.
+the unrotated loadings (\code{unrot_loadings}) of one solution onto another before
+comparing.
 }
 \concept{factor comparison}

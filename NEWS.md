@@ -161,6 +161,8 @@
 
 * `efa_scores()` and `FACTOR_SCORES()` with `method = "Harman"` now use Harman's (1976) idealized-variable weights, `W = Lambda (Lambda' Lambda)^-1`. Before, the weights were `Sigma^-1 Lambda` (as in the code of `psych::factor.scores()`), which can give negative score correlations for correlated factors. Thus, the Harman results now differ from `psych::factor.scores()`. The `guttman` index of `efa_scores()` is now a property of the model and uses the regression determinacy for each `method`; before, it used the determinacy of the requested method and was too low for each `method` other than `"regression"`.
 
+* `efa_procrustes()` now returns an object of class `efa_procrustes`. `print()` shows the method, the criterion, and the aligned loadings (for oblique alignment also the convergence and the factor intercorrelations), not the full list. The help page now says that `A` must have uncorrelated factors (unrotated or orthogonally rotated loadings); with an oblique pattern matrix, the results are wrong. `PROCRUSTES()` returns the same object.
+
 # EFAtools 1.1.0
 
 ## Comparing and Averaging Solutions

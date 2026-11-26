@@ -72,7 +72,7 @@ Moshagen, 2019; Braeken & van Assen, 2017). The implementation follows Braeken
 and van Assen (2017).
 }
 \details{
-The Kaiser-Guttman criterion was defined with the intend that a factor
+The Kaiser-Guttman criterion was defined with the intention that a factor
 should only be extracted if it explains at least as much variance as a single
 factor (see \code{\link[=efa_kgc]{efa_kgc()}}). However, this only applies to population-level
 correlation matrices. Due to sampling variation, the KGC strongly overestimates

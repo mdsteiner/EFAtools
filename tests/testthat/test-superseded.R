@@ -443,7 +443,7 @@ test_that("PROCRUSTES() forwards to efa_procrustes() identically", {
   new <- efa_procrustes(procrustes_A, Target = procrustes_target)
 
   expect_equal(old, new, tolerance = fp_tol)
-  expect_identical(class(old), "list")
+  expect_identical(class(old), "efa_procrustes")
 })
 
 test_that("PROCRUSTES() adds no condition and stays transparent", {

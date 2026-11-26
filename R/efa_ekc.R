@@ -22,7 +22,7 @@
 #'   do not depend on the observed eigenvalues, so they do not apply the empirical
 #'   correction that defines the criterion, and they are no longer computed.
 #'
-#' @details The Kaiser-Guttman criterion was defined with the intend that a factor
+#' @details The Kaiser-Guttman criterion was defined with the intention that a factor
 #'  should only be extracted if it explains at least as much variance as a single
 #'  factor (see [efa_kgc()]). However, this only applies to population-level
 #'  correlation matrices. Due to sampling variation, the KGC strongly overestimates

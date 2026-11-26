@@ -5,6 +5,12 @@
 #' directly when factor columns must be brought into a common orientation before
 #' averaging or comparing solutions.
 #'
+#' `A` must have uncorrelated factors: give unrotated loadings (for example the
+#' `unrot_loadings` of an [efa_fit()] solution) or loadings after an orthogonal
+#' rotation. Do not give the pattern matrix of an oblique rotation (for example the
+#' `rot_loadings` after the default oblimin rotation). The function cannot detect
+#' such input, and then the results are wrong.
+#'
 #' For `rotation = "orthogonal"`, the function solves the closed-form orthogonal
 #' Procrustes problem
 #'
@@ -26,7 +32,8 @@
 #' equivalent, so the function uses the stable one-factor orthogonal solution
 #' instead of calling the oblique optimizer.
 #'
-#' @param A Numeric loading matrix to be aligned.
+#' @param A Numeric loading matrix to be aligned. Its factors must be uncorrelated:
+#'   give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.
 #' @param Target Numeric target matrix with the same dimensions as `A`.
 #' @param rotation Character string, either `"orthogonal"` or `"oblique"`.
 #' @param S Optional `k x k` cross-product matrix `crossprod(A)`, kept for
@@ -65,7 +72,8 @@
 #' @param oblique_triage_improve_tol Non-negative scalar. Relative improvement
 #'   required for a triaged start to be promoted to full optimization.
 #'
-#' @returns A list. Every path returns the following components:
+#' @returns A list of class `efa_procrustes` (see [print.efa_procrustes()]). Every
+#' path returns the following components:
 #'
 #' \item{loadings}{Aligned loading matrix.}
 #' \item{T}{Transformation matrix.}
@@ -143,7 +151,7 @@ efa_procrustes <- function(A,
     if (rotation == "oblique" && k == 1L) {
       out$method <- "single_factor_procrustes"
     }
-    return(out)
+    return(.change_class(out, "efa_procrustes"))
   }
 
   controls <- .procrustes_validate_oblique_controls(
@@ -206,7 +214,7 @@ efa_procrustes <- function(A,
   )
 
   out$method <- "oblique_procrustes"
-  .procrustes_apply_dimnames(out, A, Target)
+  .change_class(.procrustes_apply_dimnames(out, A, Target), "efa_procrustes")
 }
 
 

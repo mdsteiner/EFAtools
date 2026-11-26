@@ -16,8 +16,8 @@ BARTLETT(
 \item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
 correlations.}
 
-\item{N}{numeric. The number of observations. Needs only be specified if a
-correlation matrix is used.}
+\item{N}{numeric. The number of observations. Give \code{N} only if \code{x} is a
+correlation matrix.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
 \code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /

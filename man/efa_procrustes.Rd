@@ -22,7 +22,8 @@ efa_procrustes(
 )
 }
 \arguments{
-\item{A}{Numeric loading matrix to be aligned.}
+\item{A}{Numeric loading matrix to be aligned. Its factors must be uncorrelated:
+give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.}
 
 \item{Target}{Numeric target matrix with the same dimensions as \code{A}.}
 
@@ -75,7 +76,8 @@ iterations used in the triage stage.}
 required for a triaged start to be promoted to full optimization.}
 }
 \value{
-A list. Every path returns the following components:
+A list of class \code{efa_procrustes} (see \code{\link[=print.efa_procrustes]{print.efa_procrustes()}}). Every
+path returns the following components:
 
 \item{loadings}{Aligned loading matrix.}
 \item{T}{Transformation matrix.}
@@ -115,6 +117,12 @@ directly when factor columns must be brought into a common orientation before
 averaging or comparing solutions.
 }
 \details{
+\code{A} must have uncorrelated factors: give unrotated loadings (for example the
+\code{unrot_loadings} of an \code{\link[=efa_fit]{efa_fit()}} solution) or loadings after an orthogonal
+rotation. Do not give the pattern matrix of an oblique rotation (for example the
+\code{rot_loadings} after the default oblimin rotation). The function cannot detect
+such input, and then the results are wrong.
+
 For \code{rotation = "orthogonal"}, the function solves the closed-form orthogonal
 Procrustes problem
 

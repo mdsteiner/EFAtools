@@ -140,12 +140,12 @@ Other criteria work the same way. The empirical Kaiser criterion, for instance:
 efa_ekc(DOSPERT_sub)
 ```
 
-The following criteria are currently implemented: comparison data (`efa_cd()`), the empirical
+The package implements the following criteria: comparison data (`efa_cd()`), the empirical
 Kaiser criterion (`efa_ekc()`), the hull method (`efa_hull()`), the Kaiser-Guttman criterion
 (`efa_kgc()`), the minimum average partial test (`efa_map()`), the next eigenvalue sufficiency
 test (`efa_nest()`), parallel analysis (`efa_parallel()`), the scree test (`efa_scree()`), and
 sequential model tests (`efa_smt()`). Many of them offer several variants of the underlying
-method. For instance, parallel analysis, can be based on eigenvalues from unity (principal
+method. For instance, parallel analysis can be based on eigenvalues from unity (principal
 components), SMCs, or a full EFA. See the individual help pages for the options.
 
 ### Running Several Criteria at Once with `efa_retain()`
@@ -173,7 +173,9 @@ the Kaiser-Guttman criterion and the sequential model tests, and drops compariso
 on larger data sets), the hull method, and the next eigenvalue sufficiency test.
 
 This is the situation one would rather avoid, but it does happen: the criteria disagree, with
-suggestions ranging from five to 13 factors. When there is no clear convergence,
+suggestions ranging from five to 13 factors. The warning from the sequential model tests
+shows that the chi-square and AIC variants selected a 13-factor solution with a Heywood case.
+Thus, these two suggestions may not be reliable here. When there is no clear convergence,
 the choice becomes partly a matter of judgement. We proceed with six factors, consistent with the minimum average partial test and the RMSEA-based sequential model test above (this version of the DOSPERT scale is usually
 modeled with five factors, as parallel analysis suggests; the sixth factor here splits the financial-risk items into two).
 

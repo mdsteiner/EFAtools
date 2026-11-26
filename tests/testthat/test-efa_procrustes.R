@@ -272,3 +272,37 @@ test_that("piecewise-smooth simplimax retains objective-stall convergence", {
 
 
 rm(boot_rows, efa_at, unrot_loadings, rot_loadings)
+
+test_that("efa_procrustes returns a classed object with a compact print", {
+  # Exact recovery problems: the aligned loadings equal L0 to ~1e-6, so the printed
+  # three-decimal values do not depend on the platform. The iteration count of the
+  # converged fit can, so it is masked in the snapshot.
+  L0 <- matrix(0, 6, 2, dimnames = list(paste0("V", 1:6), c("F1", "F2")))
+  L0[1:3, 1] <- c(.8, .7, .6)
+  L0[4:6, 2] <- c(.75, .65, .55)
+  L0[1, 2] <- .2
+  Q <- matrix(c(.6, .8, -.8, .6), 2)          # orthogonal
+  Phi0 <- matrix(c(1, .4, .4, 1), 2)
+  A_orth <- L0 %*% Q
+  A_obl <- L0 %*% t(chol(Phi0))
+
+  orth <- efa_procrustes(A_orth, L0)
+  obl <- efa_procrustes(A_obl, L0, rotation = "oblique")
+  one <- efa_procrustes(L0[, 1, drop = FALSE], L0[, 1, drop = FALSE],
+                        rotation = "oblique")
+  stopped <- efa_procrustes(A_obl, L0, rotation = "oblique", oblique_maxit = 1)
+  for (x in list(orth, obl, one, stopped)) expect_s3_class(x, "efa_procrustes")
+  expect_false(stopped$convergence)
+  # Only the two alert lines are of interest here: give the unconverged object the
+  # exact solution, so its printed numbers cannot depend on the platform.
+  stopped[c("loadings", "Phi", "value")] <- obl[c("loadings", "Phi", "value")]
+  stopped$valid <- FALSE
+
+  mask <- function(x) gsub("Converged after [0-9]+ iterations?", "Converged after <n> iterations", x)
+  expect_snapshot({
+    print(orth)
+    print(obl)
+    print(one)
+    print(stopped)
+  }, transform = mask)
+})

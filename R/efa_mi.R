@@ -152,6 +152,7 @@
 #' @export
 #'
 #' @examples
+#' \donttest{
 #' if (requireNamespace("mice", quietly = TRUE)) {
 #'   # Make 10% of the values missing, then impute them five times.
 #'   set.seed(1)
@@ -159,12 +160,12 @@
 #'   dat[matrix(runif(prod(dim(dat))) < .1, nrow(dat))] <- NA
 #'   imp <- mice::complete(mice::mice(dat, m = 5, printFlag = FALSE), "all")
 #'
-#'   mod <- efa_mi(imp, n_factors = 1, estimator = "ML")
+#'   mod <- efa_mi(imp, n_factors = 1, estimator = "ML", se = "information")
 #'   print(mod)
 #'
 #'   # Pooled standard errors and confidence intervals
-#'   mod_se <- efa_mi(imp, n_factors = 1, estimator = "ML", se = "information")
-#'   summary(mod_se)
+#'   summary(mod)
+#' }
 #' }
 efa_mi <- function(data_list,
                    p = lifecycle::deprecated(),

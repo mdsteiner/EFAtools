@@ -27,8 +27,10 @@
 #' live in `estimate_control`, and the standard-error arguments (`se`, `b_boot`, `ci`,
 #' `seed`) are not accepted because the reference-model fits are internal steps.
 #'
-#' @details NEST compares the first empirical eigenvalue against the first eigenvalues
-#' of `n_dataset` synthetic datasets based on a null model  (i.e.,
+#' @details NEST uses the eigenvalues of the full correlation matrix (with ones on the
+#' diagonal), as in Achim (2017).
+#' It compares the first empirical eigenvalue against the first eigenvalues
+#' of `n_datasets` reference correlation matrices based on a null model (i.e.,
 #'  with uncorrelated variables; same as in parallel analysis, see [efa_parallel()]).
 #'  The following eigenvalues are compared against synthetic datasets based on an EFA-model with one fewer factors
 #'  than the position of the respective empirical eigenvalue. E.g, the second

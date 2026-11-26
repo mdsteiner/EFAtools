@@ -63,6 +63,7 @@ reference:
     hierarchical one.
   contents:
   - has_concept("factor rotation")
+  - print.efa_procrustes
   - print.efa_schmid_leiman
   - print.efa_sl_loadings
 

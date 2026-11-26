@@ -624,8 +624,8 @@ COMPARE <- function(x,
 #' `r lifecycle::badge("superseded")`
 #'
 #' `PROCRUSTES()` has been superseded by [efa_procrustes()], which is the
-#' recommended interface going forward. It remains available and unchanged so
-#' existing code keeps working.
+#' recommended interface going forward. It remains available so existing code
+#' keeps working.
 #'
 #' @inheritParams efa_procrustes
 #'

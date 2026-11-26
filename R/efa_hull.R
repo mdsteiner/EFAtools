@@ -169,14 +169,14 @@
 #'          n_datasets = 100)
 #'}
 #'
-#'\dontrun{
+#' \donttest{
 #' # using parallel processing (Note: plans can be adapted, see the future
 #' # package for details). future::plan() returns the plan it replaces, so
 #' # on.exit() puts the session back as it was -- also if the call fails.
 #' local({
 #'   old_plan <- future::plan(future::multisession, workers = 2)
 #'   on.exit(future::plan(old_plan), add = TRUE)
-#'   efa_hull(test_models$baseline$cormat, N = 500)
+#'   efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 100)
 #' })
 #' }
 efa_hull <- function(x, N = NA, n_fac_theor = NA,

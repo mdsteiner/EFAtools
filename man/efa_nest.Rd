@@ -77,8 +77,10 @@ It was introduced by Achim (2017), see also Brandenburg and Papenberg (2024) and
 Caron (2025) for further simulation studies including NEST.
 }
 \details{
-NEST compares the first empirical eigenvalue against the first eigenvalues
-of \code{n_dataset} synthetic datasets based on a null model  (i.e.,
+NEST uses the eigenvalues of the full correlation matrix (with ones on the
+diagonal), as in Achim (2017).
+It compares the first empirical eigenvalue against the first eigenvalues
+of \code{n_datasets} reference correlation matrices based on a null model (i.e.,
 with uncorrelated variables; same as in parallel analysis, see \code{\link[=efa_parallel]{efa_parallel()}}).
 The following eigenvalues are compared against synthetic datasets based on an EFA-model with one fewer factors
 than the position of the respective empirical eigenvalue. E.g, the second

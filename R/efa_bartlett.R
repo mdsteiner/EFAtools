@@ -7,8 +7,8 @@
 #'
 #' @param x data.frame or matrix. Dataframe or matrix of raw data or matrix with
 #' correlations.
-#' @param N numeric. The number of observations. Needs only be specified if a
-#' correlation matrix is used.
+#' @param N numeric. The number of observations. Give `N` only if `x` is a
+#' correlation matrix.
 #' @param use character. The missing-data policy for raw data. Passed to
 #' [stats::cor()] for `"pearson"`, `"spearman"`, and `"kendall"`; for `"poly"` /
 #' `"tetra"` the same policies are applied to the raw data before the polychoric

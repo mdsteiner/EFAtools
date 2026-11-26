@@ -77,9 +77,9 @@ library(EFAtools)
 
 ### Factor Retention
 
-Use `efa_retain()` to test if your data are suitable for factor analysis. It runs multiple factor retention criteria in a single call.
+Use `efa_retain()` to find how many factors to retain. It runs several factor retention criteria in a single call. It also checks with Bartlett's test and the KMO whether your data are suitable for factor analysis.
 
-With raw data, `efa_retain()` runs every criterion:
+With raw data, `efa_retain()` runs all its default criteria:
 
 ```{r fig.height=3}
 
@@ -94,6 +94,8 @@ With a correlation matrix, `efa_retain()` skips the criteria that need raw data:
 efa_retain(DOSPERT$cormat, N = DOSPERT$N)
 
 ```
+
+Here the criteria disagree. The Hull method suggests one factor. The first factor improves its fit index (the CAF) much more than each further factor does, so the elbow of the fit curve is at one factor. When the criteria disagree, compare several of them and use your judgement (see the [EFAtools](https://mdsteiner.github.io/EFAtools/articles/EFAtools.html#deciding-how-many-factors-to-retain) vignette).
 
 ### EFA
 

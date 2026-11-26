@@ -22,7 +22,8 @@ PROCRUSTES(
 )
 }
 \arguments{
-\item{A}{Numeric loading matrix to be aligned.}
+\item{A}{Numeric loading matrix to be aligned. Its factors must be uncorrelated:
+give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.}
 
 \item{Target}{Numeric target matrix with the same dimensions as \code{A}.}
 
@@ -82,8 +83,8 @@ components.
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}}
 
 \code{PROCRUSTES()} has been superseded by \code{\link[=efa_procrustes]{efa_procrustes()}}, which is the
-recommended interface going forward. It remains available and unchanged so
-existing code keeps working.
+recommended interface going forward. It remains available so existing code
+keeps working.
 }
 \seealso{
 \code{\link[=efa_procrustes]{efa_procrustes()}}

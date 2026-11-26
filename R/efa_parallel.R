@@ -154,13 +154,13 @@
 #'                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
 #'}
 #'
-#'\dontrun{
+#' \donttest{
 #' # for parallel computation. future::plan() returns the plan it replaces, so
 #' # on.exit() puts the session back as it was -- also if the call fails.
 #' pa_faster <- local({
 #'   old_plan <- future::plan(future::multisession, workers = 2)
 #'   on.exit(future::plan(old_plan), add = TRUE)
-#'   efa_parallel(test_models$case_11b$cormat, N = 500)
+#'   efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
 #' })
 #' }
 

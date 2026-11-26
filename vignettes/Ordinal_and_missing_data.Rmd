@@ -148,8 +148,9 @@ offers two principled alternatives that assume only that the data are missing at
 (MAR): a single-analysis route via full-information maximum likelihood, and a
 multiple-imputation route via `efa_mi()`.
 
-We simulate 250 continuous cases with about 15% of values missing at random, where each
-item's missingness depends on another item's value. By default, `efa_simulate()` would make
+We simulate 250 continuous cases. On each of nine items, about 15% of the values are missing
+at random (about 8% overall). Each item's missingness depends on another item's value.
+By default, `efa_simulate()` would make
 each item's missingness depend on another item that is itself partly missing — a kind of
 missingness the two routes below are not designed for. Rather than failing outright, they run
 with a residual bias that grows as `missing_prop` and `missing_strength` increase.
@@ -166,7 +167,7 @@ d_miss <- efa_simulate(N = 250, Lambda = Lambda, Phi = Phi,
                        missing_vars = 1:9, missing_predictor = 10:18,
                        seed = 2024)$data
 round(mean(is.na(d_miss)), 3)          # overall proportion missing
-round(colMeans(is.na(d_miss)), 3)      # holed items only
+round(colMeans(is.na(d_miss)), 3)      # per item: V1-V9 holed, V10-V18 complete
 ```
 
 ### Two-Stage Full-Information Maximum Likelihood
