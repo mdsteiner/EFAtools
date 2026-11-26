@@ -149,6 +149,8 @@ test_that("efa_procrustes rejects invalid matrices and oblique controls", {
   # the oblique control checks run only on the oblique branch
   ob <- function(...) efa_procrustes(A, A, rotation = "oblique", ...)
   expect_error(ob(oblique_maxit = 2.5), class = "efa_not_integer")
+  # a whole number beyond the integer range is out of range, not a base coercion error
+  expect_error(ob(oblique_maxit = 1e12), class = "efa_out_of_range")
   expect_error(ob(oblique_eps = -1), class = "efa_out_of_range")
   expect_error(ob(oblique_eps = c(1, 2)), class = "efa_not_scalar")
   expect_error(ob(oblique_normalize = "y"), class = "efa_not_flag")

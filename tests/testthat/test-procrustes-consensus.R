@@ -1,8 +1,6 @@
 # Property tests for the internal GPA-consensus engine that backs
-# efa_group()'s consensus alignment: symmetry across the m inputs,
-# monotone descent under the standard Gower 1975 GPA update, agreement with
-# a hand-coded GPA reference loop, stationary-point convergence, and the
-# oblique-rotation guard.
+# efa_group()'s consensus alignment: symmetry across the m inputs, agreement
+# with a hand-coded Gower (1975) GPA loop, and stationary-point convergence.
 
 gpa_consensus_target <- EFAtools:::.gpa_consensus_target
 
@@ -26,45 +24,18 @@ gpa_consensus_target <- EFAtools:::.gpa_consensus_target
 
 test_that(".gpa_consensus_target is symmetric in its m inputs (orthogonal)", {
   d <- .make_imp_list(m = 3L, p = 8L, k = 2L, sigma = 0.02, seed = 11)
-  fit1 <- gpa_consensus_target(
-    unrotated_list = d$unrot,
-    init_targets = list(d$L_true), start = 1L,
-    rotation = "orthogonal",
-    tol = 1e-8, loss_tol = 1e-10, max_iter = 100, min_iter = 2L
-  )
+  fit1 <- gpa_consensus_target(d$unrot, start = d$L_true)
   perm <- c(3L, 1L, 2L)
-  fit2 <- gpa_consensus_target(
-    unrotated_list = d$unrot[perm],
-    init_targets = list(d$L_true), start = 1L,
-    rotation = "orthogonal",
-    tol = 1e-8, loss_tol = 1e-10, max_iter = 100, min_iter = 2L
-  )
+  fit2 <- gpa_consensus_target(d$unrot[perm], start = d$L_true)
   expect_equal(unname(fit1$target), unname(fit2$target), tolerance = 1e-7)
-})
-
-
-test_that("orthogonal consensus loss is monotone non-increasing (Gower 1975 GPA)", {
-  # match_target = FALSE, alpha = 1, rotation = orthogonal: block-coordinate
-  # GPA, guaranteed monotone non-increase of the mean squared discrepancy.
-  d <- .make_imp_list(m = 4L, p = 9L, k = 3L, sigma = 0.05, seed = 23)
-  fit <- gpa_consensus_target(
-    unrotated_list = d$unrot,
-    rotation = "orthogonal",
-    match_target = FALSE, alpha = 1,
-    tol = 1e-10, loss_tol = 1e-12, max_iter = 100, min_iter = 2L
-  )
-  expect_true(all(diff(fit$history$loss) <= 1e-12))
 })
 
 
 test_that("consensus target is a fixed point of one more centroid update", {
   d <- .make_imp_list(m = 3L, p = 8L, k = 2L, sigma = 0.03, seed = 31)
   tol <- 1e-8
-  fit <- gpa_consensus_target(
-    unrotated_list = d$unrot,
-    rotation = "orthogonal",
-    tol = tol, loss_tol = 1e-12, max_iter = 200, min_iter = 2L
-  )
+  fit <- gpa_consensus_target(d$unrot, tol = tol)
+  expect_true(fit$converged)
   next_aligned <- lapply(d$unrot, function(L) {
     efa_procrustes(L, fit$target, rotation = "orthogonal")$loadings
   })
@@ -79,13 +50,7 @@ test_that("orthogonal consensus matches a hand-coded Gower 1975 GPA loop (m = 2)
   # Independent reference: alternate orthogonal Procrustes per d, then
   # arithmetic-mean centroid. Same limit at the convergence tolerance.
   d <- .make_imp_list(m = 2L, p = 8L, k = 2L, sigma = 0.05, seed = 37)
-  fit <- gpa_consensus_target(
-    unrotated_list = d$unrot,
-    init_targets = list(d$unrot[[1L]]), start = 1L,
-    rotation = "orthogonal",
-    match_target = FALSE, alpha = 1,
-    tol = 1e-12, loss_tol = 1e-14, max_iter = 200, min_iter = 2L
-  )
+  fit <- gpa_consensus_target(d$unrot, tol = 1e-12)
   target <- d$unrot[[1L]]
   for (it in seq_len(200L)) {
     aligned <- lapply(d$unrot, function(L) {
@@ -102,17 +67,13 @@ test_that("orthogonal consensus matches a hand-coded Gower 1975 GPA loop (m = 2)
 })
 
 
-test_that("oblique GPA-consensus aborts with a classed condition for k > 1", {
-  # The naive iterated-oblique-Procrustes design has degenerate fixed points
-  # for k > 1; Lorenzo-Seva & Van Ginkel (2016) instead apply a Promin step
-  # on top of the centroid, which this engine does not implement.
-  d <- .make_imp_list(m = 2L, p = 6L, k = 2L, sigma = 0.02, seed = 43)
-  expect_error(
-    gpa_consensus_target(
-      unrotated_list = d$unrot,
-      init_targets = list(d$L_true), start = 1L,
-      rotation = "oblique"
-    ),
-    class = "efa_consensus_oblique_unsupported"
-  )
+test_that("the consensus reports non-convergence at its iteration cap", {
+  d <- .make_imp_list(m = 3L, p = 8L, k = 2L, sigma = 0.05, seed = 41)
+  fit <- gpa_consensus_target(d$unrot, max_iter = 1L)
+  expect_false(fit$converged)
+  expect_identical(fit$iterations, 1L)
+  expect_named(fit, c("converged", "iterations", "loss", "target", "aligned_loadings"))
+  expect_equal(fit$loss, mean(vapply(fit$aligned_loadings,
+                                     function(L) sum((L - fit$target)^2), numeric(1))),
+               tolerance = 1e-12)
 })

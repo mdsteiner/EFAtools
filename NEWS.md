@@ -44,6 +44,7 @@
   * A `delta` with a geomin rotation no longer gives a warning.
   * `print()` shows the bootstrap confidence intervals of the congruences and lists the largest flagged cells. The minimum and the median of the differences are no longer printed; they stay in `$diffs`.
   * The bootstrap is faster, because the group fits no longer rotate their replicates.
+  * Without `reference_group`, `$alignment` now holds only `converged`, `iterations`, `loss`, `target`, `aligned_loadings`, `start`, and (for an oblique rotation) `procrustes`. The other elements (for example `history` and `pooled_loadings`) were removed. The consensus target now always continues until it is stable. Before, it could stop earlier when the groups were very different, so for such groups the results can change slightly.
 
 * `efa_average()` changes:
   * A solution whose rotation did not converge is now excluded from the averaging. Before, it was averaged, and the summary showed it as converged. The new column `rot_converged` of `implementations_grid` shows these solutions.

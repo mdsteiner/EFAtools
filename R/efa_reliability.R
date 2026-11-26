@@ -459,24 +459,25 @@ efa_reliability <- function(model = NULL,
   }
   .rel_adapt_manual(g_load = rep(0, nrow(L)), s_load = L, u2 = u2,
                     var_names = var_names, factor_corres = factor_map,
-                    type = "psych", cormat = cormat, Phi = Phi,
+                    cormat = cormat, Phi = Phi,
                     fac_names = fac_names)
 }
 
 
 # Send a non-lavaan input to its adapter and return the normalized spec. Without `factor_map`,
-# the fitted-object adapters assign each variable to its largest group loading (type "psych").
+# the fitted-object adapters assign each variable to its largest group loading (or keep the
+# non-zero pattern of a solution with structural zeros).
 .rel_dispatch_spec <- function(model, factor_map, var_names, fac_names,
                                g_load, s_load, u2, cormat, pattern, Phi) {
 
   if (inherits(model, "SL")) {
-    .rel_adapt_SL(model, factor_corres = factor_map, type = "psych",
+    .rel_adapt_SL(model, factor_corres = factor_map,
                   cormat = cormat, fac_names = fac_names)
   } else if (inherits(model, "schmid")) {
-    .rel_adapt_schmid(model, factor_corres = factor_map, type = "psych",
+    .rel_adapt_schmid(model, factor_corres = factor_map,
                       cormat = cormat, fac_names = fac_names)
   } else if (inherits(model, "EFA")) {
-    .rel_adapt_efa(model, factor_corres = factor_map, type = "psych",
+    .rel_adapt_efa(model, factor_corres = factor_map,
                    cormat = cormat, fac_names = fac_names)
   } else if (is.matrix(model)) {
     if (!is.numeric(model)) {
@@ -620,7 +621,7 @@ efa_reliability <- function(model = NULL,
     }
     .rel_adapt_manual(g_load = g_load, s_load = s_load, u2 = u2,
                       var_names = var_names, factor_corres = factor_map,
-                      type = "psych", cormat = cormat, pattern = pattern, Phi = Phi,
+                      cormat = cormat, pattern = pattern, Phi = Phi,
                       fac_names = fac_names)
   } else {
     cli::cli_abort(

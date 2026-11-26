@@ -770,6 +770,19 @@
        gauge_reliable = gauge_reliable)
 }
 
+# All-NA loading-covariance core of the analytic SE paths (p variables, k factors).
+# `gauge_reliable = TRUE`: everything is already withheld and the gauge is not what withheld it,
+# so the caller's gauge-specific message must not be attached to this branch.
+.se_na_core <- function(p, k) {
+  list(
+    V_AA = matrix(NA_real_, p * k, p * k),
+    loadings_se = matrix(NA_real_, p, k),
+    uniquenesses_se = rep(NA_real_, p),
+    reliable = FALSE,
+    gauge_reliable = TRUE
+  )
+}
+
 # Build the robust loading covariance V_AA (p*k x p*k), the unrotated loading/uniqueness SEs, and
 # the scaled chi-square from the fitted loadings and the polychoric ACOV `Gamma`. `Gamma` enters on
 # the variance scale Var(rho-hat) and is converted here to the unit asymptotic-variance scale
@@ -793,19 +806,8 @@
   k <- ncol(L)
   pk <- p * k
 
-  # `gauge_reliable = TRUE` on the NA path: everything is already withheld, and the gauge is not
-  # what withheld it, so the caller's gauge-specific message must not be attached to this branch.
-  na_core <- list(
-    V_AA = matrix(NA_real_, pk, pk),
-    loadings_se = matrix(NA_real_, p, k),
-    uniquenesses_se = rep(NA_real_, p),
-    scaled_test = NULL,
-    reliable = FALSE,
-    gauge_reliable = TRUE
-  )
-
   if (is.null(Gamma) || anyNA(Gamma) || nrow(Gamma) != p * (p - 1L) / 2L) {
-    return(na_core)
+    return(.se_na_core(p, k))
   }
 
   # Variance scale (Var(rho-hat)) -> unit asymptotic-variance scale (N * Var); the 1/(N-1) on the
@@ -816,7 +818,7 @@
   # the corrected two-stage FIML sandwich, which supplies a different meat below.
   pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma,
                                      optimal_weight = optimal_weight)
-  if (is.null(pieces)) return(na_core)
+  if (is.null(pieces)) return(.se_na_core(p, k))
   VD <- pieces$VD
   Abread <- pieces$Abread
 

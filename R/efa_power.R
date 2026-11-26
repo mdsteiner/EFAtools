@@ -727,7 +727,7 @@ format.efa_power <- function(x, digits = 3, ...) {
   # With groups, `N` is the total; the group size is shown as is (a fraction for a given N
   # that is not a multiple of `group`).
   n_note <- if (s$group > 1) {
-    paste0(" (total; ", format(round(x$N_per_group, 1), scientific = FALSE), " per group)")
+    paste0(" (total; ", format(round(x$N_per_group, 1)), " per group)")
   } else {
     ""
   }

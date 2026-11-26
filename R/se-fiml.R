@@ -26,31 +26,13 @@
   L <- unclass(fit_out$unrot_loadings)
   p <- nrow(L)
   k <- ncol(L)
-  pk <- p * k
-
-  # `gauge_reliable = TRUE` on the NA path, as on the other analytic paths: everything is already
-  # withheld and the gauge is not what withheld it, so the caller's gauge-specific message must not
-  # be attached to this branch.
-  na_core <- list(
-    V_AA = matrix(NA_real_, pk, pk),
-    loadings_se = matrix(NA_real_, p, k),
-    uniquenesses_se = rep(NA_real_, p),
-    reliable = FALSE,
-    gauge_reliable = TRUE
-  )
 
   pieces <- .offdiag_sandwich_pieces(L, method)
-  if (is.null(pieces)) return(na_core)
+  if (is.null(pieces)) return(.se_na_core(p, k))
 
-  # Stage-1 saturated correlation asymptotic covariance Omega_delta (the meat), on the variance
-  # scale Var(r-hat) and in utils::combn() order. Reuse the cached `acov_cor` when EFA() already
-  # built it for the scaled chi-square (the point-estimate analytic-SE path); else build it here.
-  Omega <- fiml$acov_cor
-  if (is.null(Omega)) {
-    Omega <- tryCatch(.fiml_saturated_acov(fiml$data, fiml$mu, fiml$sigma)$cor,
-                      error = function(e) NULL)
-  }
-  if (is.null(Omega) || anyNA(Omega) || nrow(Omega) != p * (p - 1L) / 2L) return(na_core)
+  # Stage-1 saturated correlation asymptotic covariance Omega_delta (the meat).
+  Omega <- .fiml_omega(fiml, p)
+  if (is.null(Omega)) return(.se_na_core(p, k))
 
   # Two-stage sandwich V = A^- (V D)' Omega_delta (V D) A^- / (N - 1). Omega_delta is the covariance
   # of the saturated estimates (the inverse observed information, so on the variance scale
@@ -68,7 +50,7 @@
   # The covariance must be positive semidefinite; a non-finite entry or negative eigenvalue would
   # otherwise corrupt the marginal, uniqueness, and rotated SEs that read the full V_AA.
   reliable <- .is_psd(V_AA)
-  loadings_se <- if (reliable) sqrt(diag(V_AA)) else rep(NA_real_, pk)
+  loadings_se <- if (reliable) sqrt(diag(V_AA)) else rep(NA_real_, p * k)
   # Uniqueness SE = communality SE (psi_i = 1 - rowSums(Lambda^2)_i), via the shared gradient.
   uniq_se <- if (!reliable) rep(NA_real_, p) else .communality_se(L, V_AA)
 
@@ -82,6 +64,19 @@
     # Pearson/polychoric one, rather than shipping an inflated unrotated loading SE as informative.
     gauge_reliable = pieces$gauge_reliable
   )
+}
+
+# Saturated FIML correlation asymptotic covariance Omega_delta on the variance scale Var(r-hat),
+# in utils::combn() order, or NULL when it is unavailable or degenerate. Reuses the cached
+# `acov_cor` when efa_fit() built it on the point-estimate analytic-SE path; else builds it here
+# (se = "none"/"np-boot" omit the cache).
+.fiml_omega <- function(fiml, p) {
+  Omega <- fiml$acov_cor
+  if (is.null(Omega)) {
+    Omega <- tryCatch(.fiml_saturated_acov(fiml$data, fiml$mu, fiml$sigma)$cor,
+                      error = function(e) NULL)
+  }
+  if (is.null(Omega) || anyNA(Omega) || nrow(Omega) != p * (p - 1L) / 2L) NULL else Omega
 }
 
 # Corrected two-stage SE/CI for cor_method = "fiml" (se = "information" / "sandwich" both route
@@ -136,15 +131,8 @@
   pieces <- .offdiag_sandwich_pieces(L, method, gauge = FALSE)
   if (is.null(pieces)) return(NULL)
 
-  # Reuse the cached saturated correlation covariance when EFA() pre-built it for the SE sandwich
-  # (the point-estimate analytic-SE path); else build it here (the se = "none"/"np-boot" point
-  # estimate omits the cache and lands in this branch).
-  Omega <- fiml$acov_cor
-  if (is.null(Omega)) {
-    Omega <- tryCatch(.fiml_saturated_acov(fiml$data, fiml$mu, fiml$sigma)$cor,
-                      error = function(e) NULL)
-  }
-  if (is.null(Omega) || anyNA(Omega) || nrow(Omega) != p * (p - 1L) / 2L) return(NULL)
+  Omega <- .fiml_omega(fiml, p)
+  if (is.null(Omega)) return(NULL)
 
   # .scaled_chisq() takes Gamma on the unit asymptotic-variance scale (N * Var(rho-hat); = lavaan's
   # NACOV), so scale the variance-scale FIML covariance by N, exactly as the polychoric/ADF path

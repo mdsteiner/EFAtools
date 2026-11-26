@@ -414,7 +414,7 @@ format.summary.efa <- function(x, ...) {
   # A pooled N is the mean over the imputations and need not be whole.
   N <- round(.efa_as_scalar_number(spec$N), 1)
   data <- c(if (nzchar(cor_type)) paste(cor_type, "correlations"),
-            if (is.finite(N)) paste0("N = ", format(N, scientific = FALSE, trim = TRUE)))
+            if (is.finite(N)) paste0("N = ", format(N, trim = TRUE)))
   data <- if (length(data) > 0L) {
     .efa_setting_chunks(paste0(c("(", rep("", length(data) - 1L)), data), end = ").")
   }

@@ -144,7 +144,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
             wrap = TRUE)
         }
         nf <- length(o$flagged)
-        cstr_o <- format(o$cutoff, digits = digits, scientific = FALSE)
+        cstr_o <- format(o$cutoff, digits = digits)
         dist_label <- if (classical) "Mahalanobis distance" else "robust distance"
         cli::cli_alert_info(paste0(
           nf, " of ", .screen_case_base(o$n_complete, x$settings$n_obs), " ",
@@ -417,7 +417,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
                          " (", round(100 * frac), of_those,
                          ") exceed the outlier cutoff, far above the ",
                          # signif() keeps a tight cutoff's nominal rate from rounding to "0%"
-                         format(signif(100 * nominal, 2), trim = TRUE, scientific = FALSE),
+                         format(signif(100 * nominal, 2), trim = TRUE),
                          "% expected under multivariate normality; this usually means the",
                          " data are not elliptically distributed (subgroups or a mixture)",
                          " rather than that this many cases are contaminated."))

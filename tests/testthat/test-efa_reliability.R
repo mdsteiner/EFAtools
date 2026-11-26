@@ -69,7 +69,7 @@ rc_fit_bifactor <- if (requireNamespace("lavaan", quietly = TRUE)) {
 }
 
 test_that("efa_reliability wires the SL adapter, core, and result builder together", {
-  spec <- .rel_adapt_SL(sl_mod, factor_corres = fc, type = "EFAtools")
+  spec <- .rel_adapt_SL(sl_mod, factor_corres = fc)
   core <- .reliability_core(spec, "correlation", add_ind = TRUE, add_rel = TRUE)
   expected <- .reliability_result(core, settings = list(variance = "correlation",
                                                         no_general = FALSE))
@@ -577,7 +577,7 @@ test_that("an oblique EFA is scored as a correlated-factors model (no general fa
   # The whole-scale omega total and alpha, and each group factor's omega/H, remain.
   expect_true(any(res$coefficient == "omega_total" & res$factor == "total"))
   expect_true(any(res$coefficient == "alpha" & res$factor == "total"))
-  spec <- .rel_adapt_efa(efa_mod, type = "psych")
+  spec <- .rel_adapt_efa(efa_mod)
   expect_equal(res$value[res$coefficient == "omega_total" & res$factor == "total"],
                sum(spec$s_load %*% spec$Phi %*% t(spec$s_load)) / sum(spec$cormat))
 })
@@ -605,7 +605,7 @@ test_that("the correlated-factors group omega totals match psych::omega", {
   # the identity is not vacuous; their sign is not fixed in general, because
   # cs' Phi cs is a quadratic form and can fall either side of cs_j^2 depending on how
   # the other columns' sums line up with the factor correlations.
-  spec <- .rel_adapt_efa(efa_mod, type = "psych")
+  spec <- .rel_adapt_efa(efa_mod)
   common <- spec$s_load %*% spec$Phi %*% t(spec$s_load)
   for (j in seq_len(ncol(spec$s_load))) {
     mem <- which(spec$map[, j] == 1)
@@ -627,7 +627,7 @@ test_that("sums_load on an oblique EFA is scored, and accounts for the factor co
   expect_identical(attr(res, "settings"), list(variance = "sums_load",
                                                no_general = TRUE))
 
-  spec <- .rel_adapt_efa(efa_mod, type = "psych")
+  spec <- .rel_adapt_efa(efa_mod)
   common <- spec$s_load %*% spec$Phi %*% t(spec$s_load)
   tot <- res$value[res$coefficient == "omega_total" & res$factor == "total"]
   expect_equal(tot, sum(common) / (sum(common) + sum(spec$u2)))
@@ -1866,7 +1866,7 @@ test_that("the keying warning changes no coefficient", {
 
   # The whole-scale omega total is still the composite's model-implied common variance
   # over its observed variance -- collapsed by the keying, not by the warning.
-  spec <- .rel_adapt_SL(sl_flipped, type = "psych")
+  spec <- .rel_adapt_SL(sl_flipped)
   L <- cbind(spec$g_load, spec$s_load)
   expect_equal(get(res, "omega_total", "g"), sum(tcrossprod(L)) / sum(spec$cormat))
 

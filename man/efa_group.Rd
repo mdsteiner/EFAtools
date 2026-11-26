@@ -119,12 +119,14 @@ one group's loadings on it are uniformly stronger; read the verdict together wit
 \code{diffs}. \code{NULL} when \code{invariance = FALSE}.}
 \item{efa}{The named list of per-group \code{\link[=efa_fit]{efa_fit()}} objects (each keeps its own
 diagnostics, e.g. \code{heywood}).}
-\item{alignment}{The alignment result. On the consensus path, this is the consensus
-object (see \code{\link[=efa_procrustes]{efa_procrustes()}}). Its \code{target} and \code{aligned_loadings} have the
-orientation before the rotation criterion. For an oblique rotation, its \code{procrustes}
-element holds the oblique Procrustes result of each group. On the reference path, this
-is a list with the reference group, the target, and the Procrustes result of each
-group. Use \code{target} and \code{loadings} above for comparisons.}
+\item{alignment}{The alignment result. On the consensus path, a list with \code{converged},
+\code{iterations}, \code{loss} (the mean over the groups of the sum of squared differences from
+the consensus target), \code{target}, \code{aligned_loadings}, and \code{start} (the index of the group
+that started the iteration). Its \code{target} and \code{aligned_loadings} have the orientation
+before the rotation criterion. For an oblique rotation, its \code{procrustes} element holds
+the oblique Procrustes result of each group. On the reference path, this is a list with
+the reference group, the target, and the Procrustes result of each group. Use \code{target}
+and \code{loadings} above for comparisons.}
 \item{settings}{A list of the settings used, including the per-group \code{N}, the
 alignment method, the group that started the consensus iteration
 (\code{alignment_start}, \code{NULL} on the reference path), the orientation of the consensus

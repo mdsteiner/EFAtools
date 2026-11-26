@@ -404,6 +404,24 @@ test_that("an oblique rotation uses the consensus target and keeps a Phi per gro
 })
 
 
+test_that("a consensus that does not converge warns and keeps its alignment fields", {
+  real <- .gpa_consensus_target
+  local_mocked_bindings(.gpa_consensus_target = function(...) {
+    out <- real(...)
+    out$converged <- FALSE
+    out
+  })
+  expect_warning(
+    mg <- efa_group(wj_trio, n_factors = 2, N = wj_trio_N, rotation = "varimax"),
+    class = "efa_group_align_failed"
+  )
+  expect_named(mg$alignment, c("converged", "iterations", "loss", "target",
+                               "aligned_loadings", "start"))
+  expect_identical(mg$alignment$start, 1L)
+  expect_identical(mg$settings$alignment_start, "a")
+})
+
+
 test_that("the oblique consensus does not depend on the group order", {
   skip_on_cran()
   # A reference group would anchor on whichever group is first; the consensus does not.

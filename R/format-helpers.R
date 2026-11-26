@@ -322,29 +322,15 @@
                    class = "efa_not_numeric")
   }
 
-  # Decimal places carried by a single value. format(scientific = FALSE) is used
-  # rather than as.character() so small magnitudes (e.g. 3e-5) render as "0.00003"
-  # instead of "3e-05": the scientific form has no "." to split on (or splits off a
-  # meaningless exponent), which otherwise aborts with "subscript out of bounds" or
-  # mis-counts. digits = 15 matches the precision as.character() uses for in-range
-  # values, so the count is unchanged for ordinary loading magnitudes. decimal.mark =
-  # "." pins the separator so the "." split stays correct under a comma-decimal
-  # `OutDec` option, which both format() and as.character() would otherwise honour.
-  n_dec <- function(ll) {
-    if (is.na(ll) || abs(ll - round(ll)) <= .Machine$double.eps^0.5) {
-      return(0)
-    }
-    frac <- strsplit(format(ll, scientific = FALSE, trim = TRUE, digits = 15,
-                            decimal.mark = "."), ".", fixed = TRUE)[[1]]
-    if (length(frac) < 2L) 0L else nchar(sub("0+$", "", frac[[2]]))
+  # Largest number of decimal places carried by a value; NA and whole numbers carry 0.
+  # formatC(format = "fg") renders each value in fixed notation (3e-5 as "0.00003") with
+  # 15 significant digits, the precision as.character() uses; decimal.mark = "." keeps
+  # the split correct under a comma-decimal `OutDec`.
+  x <- as.vector(unclass(x))
+  frac <- !is.na(x) & abs(x - round(x)) > .Machine$double.eps^0.5
+  if (!any(frac)) {
+    return(0)
   }
-
-  if (!is.null(dim(x))) {
-    max(apply(x, 1:2, n_dec), na.rm = TRUE)
-  } else if (length(x) > 1) {
-    max(sapply(x, n_dec), na.rm = TRUE)
-  } else {
-    n_dec(x)
-  }
-
+  s <- formatC(x[frac], format = "fg", digits = 15, decimal.mark = ".")
+  max(nchar(sub("0+$", "", sub("^[^.]*\\.?", "", s))))
 }

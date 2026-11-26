@@ -137,12 +137,14 @@
 #'   `diffs`. `NULL` when `invariance = FALSE`.}
 #' \item{efa}{The named list of per-group [efa_fit()] objects (each keeps its own
 #'   diagnostics, e.g. `heywood`).}
-#' \item{alignment}{The alignment result. On the consensus path, this is the consensus
-#'   object (see [efa_procrustes()]). Its `target` and `aligned_loadings` have the
-#'   orientation before the rotation criterion. For an oblique rotation, its `procrustes`
-#'   element holds the oblique Procrustes result of each group. On the reference path, this
-#'   is a list with the reference group, the target, and the Procrustes result of each
-#'   group. Use `target` and `loadings` above for comparisons.}
+#' \item{alignment}{The alignment result. On the consensus path, a list with `converged`,
+#'   `iterations`, `loss` (the mean over the groups of the sum of squared differences from
+#'   the consensus target), `target`, `aligned_loadings`, and `start` (the index of the group
+#'   that started the iteration). Its `target` and `aligned_loadings` have the orientation
+#'   before the rotation criterion. For an oblique rotation, its `procrustes` element holds
+#'   the oblique Procrustes result of each group. On the reference path, this is a list with
+#'   the reference group, the target, and the Procrustes result of each group. Use `target`
+#'   and `loadings` above for comparisons.}
 #' \item{settings}{A list of the settings used, including the per-group `N`, the
 #'   alignment method, the group that started the consensus iteration
 #'   (`alignment_start`, `NULL` on the reference path), the orientation of the consensus
@@ -663,19 +665,16 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
                                        oblique, group_names, rotation, rot_settings,
                                        rotation_args) {
   consensus <- .gpa_consensus_target(
-    unrotated_list = unrot_loadings,
+    unrot_loadings,
     # Oblique pattern matrices are not orthogonal rotations of the unrotated loadings.
-    init_targets = if (rotation_type == "none" || oblique) NULL else rot_loadings,
-    rotation = "orthogonal",
-    # At the engine default (1e-3) the frame still differs between group orders by about
-    # 3e-5, which can move a borderline flag. The extra iterations are cheap.
-    tol = 1e-8
+    start = if (rotation_type == "none" || oblique) unrot_loadings[[1L]] else rot_loadings[[1L]]
   )
 
-  if (!isTRUE(consensus$converged)) {
+  consensus$start <- 1L
+  if (!consensus$converged) {
     cli::cli_warn(
       c("The consensus alignment did not meet its convergence criterion.",
-        "i" = "Inspect {.code alignment$history}; consider a reference group."),
+        "i" = "Use {.arg reference_group} to align all groups to one group."),
       class = "efa_group_align_failed"
     )
   }

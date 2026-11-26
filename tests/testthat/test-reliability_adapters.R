@@ -10,7 +10,7 @@ schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
 fc <- sl_mod$sl[, c("F1", "F2", "F3")] >= .2
 
 test_that(".rel_adapt_SL reproduces the SL OMEGA path", {
-  spec <- .rel_adapt_SL(sl_mod, factor_corres = fc, type = "EFAtools")
+  spec <- .rel_adapt_SL(sl_mod, factor_corres = fc)
 
   expect_identical(
     .reliability_core(spec, "correlation"),
@@ -32,13 +32,13 @@ test_that(".rel_adapt_SL reproduces the SL OMEGA path", {
 test_that(".rel_adapt_schmid reproduces the psych::schmid OMEGA path", {
   # Cormat reconstructed from the schmid pattern and Phi.
   expect_equal(
-    .reliability_core(.rel_adapt_schmid(schmid_mod, type = "psych"), "correlation"),
+    .reliability_core(.rel_adapt_schmid(schmid_mod), "correlation"),
     .OMEGA_FLEX(schmid_mod, type = "psych", variance = "correlation"))
 
   # User-supplied cormat.
   expect_equal(
     .reliability_core(
-      .rel_adapt_schmid(schmid_mod, type = "psych",
+      .rel_adapt_schmid(schmid_mod,
                         cormat = test_models$baseline$cormat), "correlation"),
     .OMEGA_FLEX(schmid_mod, type = "psych", cormat = test_models$baseline$cormat,
                 variance = "correlation"))
@@ -49,7 +49,7 @@ test_that(".rel_adapt_manual reproduces the model = NULL OMEGA path", {
                             s_load = sl_mod$sl[, c("F1", "F2", "F3")],
                             u2 = sl_mod$sl[, "u2"],
                             var_names = rownames(sl_mod$sl),
-                            factor_corres = fc, type = "EFAtools",
+                            factor_corres = fc,
                             cormat = test_models$baseline$cormat)
 
   expect_identical(
@@ -73,7 +73,7 @@ test_that(".rel_adapt_manual checks cormat against the loadings, not the output 
   s_load <- unclass(sl_mod$sl)[, c("F1", "F2", "F3")]
   manual <- function(...) {
     .rel_adapt_manual(g_load = sl_mod$sl[, "g"], s_load = s_load,
-                      u2 = sl_mod$sl[, "u2"], factor_corres = fc, type = "EFAtools",
+                      u2 = sl_mod$sl[, "u2"], factor_corres = fc,
                       ...)
   }
   cm <- test_models$baseline$cormat
@@ -88,7 +88,7 @@ test_that(".rel_adapt_manual checks cormat against the loadings, not the output 
   expect_identical(
     .rel_adapt_manual(g_load = sl_mod$sl[, "g"], s_load = bare, u2 = sl_mod$sl[, "u2"],
                       var_names = paste0("Item", 1:18), factor_corres = fc,
-                      type = "EFAtools", cormat = cm[18:1, 18:1])$cormat,
+                      cormat = cm[18:1, 18:1])$cormat,
     cm[18:1, 18:1])
   expect_error(manual(var_names = rownames(cm), cormat = cm[1:6, 1:6]),
                class = "efa_reliability_cormat_dim")

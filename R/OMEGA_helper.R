@@ -207,26 +207,16 @@
 # reads (g_load, s_load, u2, map, cormat, var_names, fac_names, and optionally Phi and
 # implied).
 
-# The variable-to-factor map: a supplied `factor_corres`, checked against the loadings, or, for
-# `type = "psych"`, each variable's largest absolute group loading (as in psych::omega).
-# `type = "EFAtools"` needs an explicit map.
-.rel_map <- function(s_load, factor_corres = NULL, type = c("EFAtools", "psych"),
-                     arg = "factor_map") {
+# The variable-to-factor map: a supplied `factor_corres`, checked against the loadings, or else
+# each variable's largest absolute group loading (as in psych::omega).
+.rel_map <- function(s_load, factor_corres = NULL) {
 
-  type <- match.arg(type)
   s_load <- as.matrix(s_load)
 
   if (!is.null(factor_corres)) {
-    .rel_assert_map_dim(factor_corres, s_load, arg = arg)
-    .rel_check_map(s_load, factor_corres, arg = arg)
+    .rel_assert_map_dim(factor_corres, s_load)
+    .rel_check_map(s_load, factor_corres)
     return(factor_corres)
-  }
-
-  if (type == "EFAtools") {
-    cli::cli_abort(
-      "Specify {.arg {arg}}, or set {.code type = \"psych\"} to derive variable-to-factor correspondences from the highest group-factor loading per variable.",
-      class = "efa_reliability_need_corres"
-    )
   }
 
   map <- matrix(0, nrow = nrow(s_load), ncol = ncol(s_load))
@@ -250,7 +240,7 @@
   if (ncol(nonzero) <= 1L || mean(rowSums(!nonzero) > 0) >= 0.5) {
     nonzero
   } else {
-    .rel_map(s_load, type = "psych")
+    .rel_map(s_load)
   }
 }
 
@@ -472,8 +462,7 @@
 # Adapter: an efa_schmid_leiman() (SL) object. The correlation matrix is a supplied `cormat`,
 # else the object's `orig_R`; an SL object built from loadings has none, so only
 # variance = "sums_load" applies to it.
-.rel_adapt_SL <- function(model, factor_corres = NULL, type = "EFAtools",
-                          cormat = NULL, fac_names = NULL) {
+.rel_adapt_SL <- function(model, factor_corres = NULL, cormat = NULL, fac_names = NULL) {
 
   sl <- model$sl
   var_names <- rownames(sl)
@@ -491,11 +480,7 @@
 
   # Derived as for a loading matrix, so that the structural zeros of a transformed lavaan
   # solution keep its pattern, as on the lavaan route.
-  map <- if (is.null(factor_corres) && type == "psych") {
-    .rel_default_map(s_load)
-  } else {
-    .rel_map(s_load, factor_corres, type)
-  }
+  map <- if (is.null(factor_corres)) .rel_default_map(s_load) else .rel_map(s_load, factor_corres)
 
   list(g_load = g_load, s_load = s_load, u2 = u2, map = map,
        cormat = cormat, var_names = var_names, fac_names = fac_names)
@@ -504,8 +489,7 @@
 
 # Adapter: a psych::schmid() object. Without a supplied `cormat`, the correlation matrix is
 # rebuilt from the oblique pattern and its factor correlations.
-.rel_adapt_schmid <- function(model, factor_corres = NULL, type = "psych",
-                              cormat = NULL, fac_names = NULL) {
+.rel_adapt_schmid <- function(model, factor_corres = NULL, cormat = NULL, fac_names = NULL) {
 
   pattern <- model$oblique
   Phi <- model$phi
@@ -526,7 +510,7 @@
   if (is.null(fac_names)) fac_names <- s_load_names
 
   list(g_load = g_load, s_load = s_load, u2 = u2,
-       map = .rel_map(s_load, factor_corres, type),
+       map = .rel_map(s_load, factor_corres),
        cormat = cormat, var_names = var_names, fac_names = fac_names)
 
 }
@@ -537,7 +521,7 @@
 # correlation matrix of `s_load` itself: the components are then a correlated-factors solution,
 # which has no general factor.
 .rel_adapt_manual <- function(g_load, s_load, u2, var_names, factor_corres = NULL,
-                              type = "EFAtools", cormat = NULL, pattern = NULL,
+                              cormat = NULL, pattern = NULL,
                               Phi = NULL, fac_names = NULL) {
 
   # unclass() first: as.matrix() keeps the class of a Schmid-Leiman loading table.
@@ -594,11 +578,7 @@
   if (is.null(fac_names)) fac_names <- seq_len(ncol(s_load))
 
   # Derived as for a loading matrix, so that a target with exact zeros keeps its pattern.
-  map <- if (is.null(factor_corres) && type == "psych") {
-    .rel_default_map(s_load)
-  } else {
-    .rel_map(s_load, factor_corres, type)
-  }
+  map <- if (is.null(factor_corres)) .rel_default_map(s_load) else .rel_map(s_load, factor_corres)
 
   list(g_load = g_load, s_load = s_load, u2 = u2, map = map,
        Phi = if (phi_solution) Phi else NULL,
@@ -860,8 +840,7 @@
 # by cross-loadings (Flora, 2020; Mansolf & Reise, 2016). A "bifactorT" solution is a bifactor
 # spec, with the factor that loads on every variable as the general factor. A single-factor
 # solution is read from its unrotated loadings.
-.rel_adapt_efa <- function(model, factor_corres = NULL, type = "psych",
-                           cormat = NULL, fac_names = NULL) {
+.rel_adapt_efa <- function(model, factor_corres = NULL, cormat = NULL, fac_names = NULL) {
 
   L_unrot <- unclass(model$unrot_loadings)
   single <- NCOL(L_unrot) == 1L
@@ -916,7 +895,7 @@
   }
 
   list(g_load = rep(0, nrow(s_load)), s_load = s_load, u2 = u2,
-       map = .rel_map(s_load, factor_corres, type), Phi = Phi,
+       map = .rel_map(s_load, factor_corres), Phi = Phi,
        cormat = cormat, var_names = rownames(s_load), fac_names = fac_names)
 
 }
@@ -1144,7 +1123,7 @@
 
     if(is.null(factor_corres)){
 
-      factor_corres <- .rel_map(s_load, type = "psych")
+      factor_corres <- .rel_map(s_load)
 
 
     } else {

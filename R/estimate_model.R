@@ -1,6 +1,6 @@
 # Single estimation core: dispatch to a method fitter, then post-process once.
 #
-# `.PAF()`, `.ML()`, and `.ULS()` are thin fitters that return only their raw
+# `.PAF()`, `.ML()`, `.ULS()`, and `.DWLS()` are thin fitters that return only their raw
 # results (`L`, `h2`, objective `Fm`, `iter`, `convergence`, the original
 # correlation matrix `orig_R`, and the matrix `R_final` whose eigenvalues are the
 # final eigenvalues), plus any method-specific extras. `.finalize_fit()` performs
@@ -12,6 +12,17 @@
 # the unconstrained optimum would place it at or below zero. Shared by the ML/ULS
 # fitters and the Heywood detector in .finalize_fit() so the value has one source.
 .uniqueness_floor <- 0.005
+
+# Raw fit of the compiled ML/ULS/DWLS fitters in the shape .finalize_fit() reads. `fit` holds
+# `loadings`, `Fm`, `iter`, `convergence`, and the uniquenesses `psi` of the bounded optimisers.
+.raw_fit <- function(R, fit, psi = fit$psi) {
+  L <- fit$loadings
+  h2 <- rowSums(L^2)
+  R_final <- R
+  diag(R_final) <- h2
+  list(L = L, h2 = h2, psi = psi, Fm = fit$Fm, iter = fit$iter,
+       convergence = fit$convergence, orig_R = R, R_final = R_final)
+}
 
 # Squared multiple correlations (1 - 1/diag(R^-1)) used as starting communalities by the
 # estimators. Shared by the PAF, ML, and ULS fitters so the start has one source.
