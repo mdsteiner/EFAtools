@@ -165,11 +165,12 @@ test_that("distinct imputations (B > 0): pooled rotated-loading and h2 SEs match
     X
   })
 
-  pooled_b <- tryCatch(suppressWarnings(suppressMessages(EFA_POOLED(
+  # One imputation warns that its *unrotated* SEs are not identified (two canonical
+  # variances nearly coincide); the rotated loadings and h2 tested here are unaffected.
+  pooled_b <- suppressWarnings(suppressMessages(EFA_POOLED(
     imps_b, n_factors = k_b, method = "ML", rotation = "varimax",
     se = "information"
-  ))), error = function(e) e)
-  if (inherits(pooled_b, "error")) skip("EFA_POOLED failed on synthetic data")
+  )))
 
   m <- length(pooled_b$fits)
 
@@ -177,7 +178,7 @@ test_that("distinct imputations (B > 0): pooled rotated-loading and h2 SEs match
   comm    <- t(vapply(pooled_b$fits, function(f) as.numeric(f$h2), numeric(p_b)))
   se_comm <- t(vapply(pooled_b$fits, function(f) as.numeric(f$SE$communalities),
                       numeric(p_b)))
-  if (anyNA(se_comm)) skip("a component fit had non-finite communality SEs")
+  expect_false(anyNA(se_comm))
   Ubar_h2 <- colMeans(se_comm^2)
   B_h2    <- apply(comm, 2, stats::var)
   ref_se_h2 <- sqrt(Ubar_h2 + (1 + 1 / m) * B_h2)
@@ -202,7 +203,7 @@ test_that("distinct imputations (B > 0): pooled rotated-loading and h2 SEs match
       Lr_d <- unclass(EFAtools::efa_procrustes(A, target, rotation = "orthogonal")$loadings)
     }
     se_d <- pooled_b$fits[[d]]$SE$rot_loadings
-    if (is.null(se_d) || anyNA(se_d)) skip("a component fit had non-finite rotated SEs")
+    expect_false(is.null(se_d) || anyNA(se_d))
     fo <- EFAtools:::.align_solution(
       L_target = Lr_d, L = unclass(pooled_b$fits[[d]]$rot_loadings)
     )$factor_order
@@ -248,16 +249,14 @@ test_that("np-boot cross-check: analytic and bootstrap pooled orthogonal rotated
     as.data.frame(X)
   })
 
-  pooled_info <- tryCatch(suppressWarnings(suppressMessages(EFA_POOLED(
+  pooled_info <- suppressWarnings(suppressMessages(EFA_POOLED(
     imps, n_factors = 2, method = "ML", rotation = "varimax", se = "information"
-  ))), error = function(e) e)
-  if (inherits(pooled_info, "error")) skip("information EFA_POOLED failed on synthetic data")
+  )))
 
-  pooled_boot <- tryCatch(suppressWarnings(suppressMessages(EFA_POOLED(
+  pooled_boot <- suppressWarnings(suppressMessages(EFA_POOLED(
     imps, n_factors = 2, method = "ML", rotation = "varimax",
     se = "np-boot", b_boot = 200
-  ))), error = function(e) e)
-  if (inherits(pooled_boot, "error")) skip("np-boot EFA_POOLED failed on synthetic data")
+  )))
 
   se_info <- pooled_info$SE$rot_loadings
   se_boot <- pooled_boot$SE$rot_loadings

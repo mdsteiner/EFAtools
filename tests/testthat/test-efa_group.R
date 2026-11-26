@@ -789,12 +789,11 @@ test_that("the bootstrap CIs bracket the point congruence", {
 test_that("np-boot congruence CIs are reproducible at 1 vs 2 workers", {
   skip_on_cran()
   skip_if_not_slow()
+  skip_if_not(testthat::is_checking(), "multisession workers load the installed build")
   # The replicate fits are parallelised across workers inside each per-group EFA() with
   # future.apply (future.seed = TRUE), while efa_group's re-alignment is deterministic,
   # so a fixed `seed` must return the same intervals regardless of the number of
-  # workers. The multisession workers are fresh R processes that load the installed
-  # package, so run this under devtools::check() / after devtools::install() for the
-  # worker fits to match the main process. (multicore is unavailable on Windows.)
+  # workers.
   old_plan <- future::plan()
   on.exit(future::plan(old_plan), add = TRUE)
 

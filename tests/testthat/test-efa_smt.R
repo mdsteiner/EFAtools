@@ -68,17 +68,20 @@ test_that("RMSEA_LB and AIC values are correct", {
   aic_raw <- .retention_record(smt_raw, "AIC")$y
   aic_zero <- .retention_record(smt_zero, "AIC")$y
 
-  expect_equal(aic_cor[1], 1867.28, tolerance = 0.1)
-  expect_equal(aic_raw[1], 4998.06, tolerance = 0.1)
-  expect_equal(aic_zero[1], -20, tolerance = 0.1)
+  # Relative tolerance 1e-6: the ML fits converge to about 1e-9 (relative), so this
+  # allows for other platforms and still catches a change in a fit. The first value
+  # (zero factors) is closed form.
+  expect_equal(aic_cor[1], 1867.282807, tolerance = 1e-6)
+  expect_equal(aic_raw[1], 4998.060497, tolerance = 1e-6)
+  # Every model fits an identity matrix exactly (chi = 0), so AIC = -2 * df.
+  expect_equal(aic_zero, c(-20, -10, -2), tolerance = 1e-12)
 
-  expect_equal(aic_cor[-1], c(133.20917, 13.14179, -80.25186, -79.07978,
-                              -75.59415, -68.10822, -57.26154, -46.34868,
-                              -36.42090, -26.76733, -17.03907, -5.13003),
-               tolerance = 0.1)
-  expect_equal(aic_raw[-1], c(19.610600, 7.631330, -4.512150, -1.868430),
-               tolerance = 0.1)
-  expect_equal(aic_zero[-1], c(-10, -2), tolerance = 0.1)
+  expect_equal(aic_cor[-1], c(133.208695, 13.141816, -80.251874, -79.079790,
+                              -75.594120, -68.108199, -57.261475, -46.348710,
+                              -36.420860, -26.767253, -17.039110, -5.130034),
+               tolerance = 1e-6)
+  expect_equal(aic_raw[-1], c(19.610570, 7.631326, -4.512154, -1.868433),
+               tolerance = 1e-6)
 })
 
 test_that("null-model statistics are computed from R and N, not the fitted model", {

@@ -1328,17 +1328,20 @@ test_that("pooled AIC/BIC/ECVI are reported on an unscaled ML pool", {
 
 test_that("a pooled RMSEA interval that misses its point estimate is reported as undefined", {
   # The same non-convergent noncentrality solve the single-fit path guards: at a chi in the
-  # millions stats::pchisq() stops converging and both bounds collapse below the point
+  # millions stats::pchisq() stops converging and both bounds can collapse below the point
   # estimate. An interval that does not contain the RMSEA reported beside it is not an
-  # interval, so it is withheld rather than shipped as a usable range.
-  point_big <- .rmsea_point(4101811, 135, 5e6)
-  ci_big <- .efa_pooled_rmsea_ci(4101811, df = 135, N = 5e6, point = point_big)
-  expect_true(is.na(ci_big[["lower"]]))
-  expect_true(is.na(ci_big[["upper"]]))
+  # interval, so it is withheld rather than shipped as a usable range. The mock gives that
+  # collapse (both bounds 0) at an ordinary chi-square.
+  point_ok <- .rmsea_point(200, 102, 500)
+  ci_collapsed <- with_mocked_bindings(
+    .efa_pooled_rmsea_ci(200, df = 102, N = 500, point = point_ok),
+    .rmsea_lambda = function(chi, df, goal) 0
+  )
+  expect_true(is.na(ci_collapsed[["lower"]]))
+  expect_true(is.na(ci_collapsed[["upper"]]))
 
   # An ordinary pooled statistic keeps its interval, and that interval brackets the point
   # estimate the caller reports.
-  point_ok <- .rmsea_point(200, 102, 500)
   ci_ok <- .efa_pooled_rmsea_ci(200, df = 102, N = 500, point = point_ok)
   expect_true(is.finite(ci_ok[["lower"]]))
   expect_true(is.finite(ci_ok[["upper"]]))

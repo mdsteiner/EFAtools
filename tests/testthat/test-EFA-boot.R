@@ -162,16 +162,14 @@ test_that("np-boot is reproducible with a fixed seed", {
 test_that("np-boot with a fixed seed is reproducible at 1 vs 2 workers", {
   skip_on_cran()
   skip_if_not_slow()
+  skip_if_not(testthat::is_checking(), "multisession workers load the installed build")
   # The replicate fits are parallelised across workers with future.apply, and
   # future.seed = TRUE binds each replicate's RNG stream to its index. With a fixed
   # `seed` the bootstrap must therefore return the same result regardless of the
   # number of workers. The comparison uses a small tolerance rather than bit-for-bit
   # equality: the worker fits run in separate processes whose BLAS/LAPACK may sum in a
   # different order, so results can differ in the last bit or two while remaining
-  # numerically equivalent. The multisession workers are fresh R processes that load
-  # the installed package, so run this under devtools::check() / after
-  # devtools::install() for the worker code to match the main process. (multicore is
-  # unavailable on Windows.)
+  # numerically equivalent.
   old_plan <- future::plan()
   on.exit(future::plan(old_plan), add = TRUE)
 

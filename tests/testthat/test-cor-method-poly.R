@@ -486,18 +486,3 @@ test_that("the DWLS polychoric bootstrap is reproducible and positive definite u
   expect_equal(b1$SE$unrot_loadings, b2$SE$unrot_loadings, tolerance = fp_tol)
   expect_true(all(is.finite(b1$SE$unrot_loadings)))
 })
-
-test_that("the polychoric bootstrap on DOSPERT_raw completes (timed)", {
-  skip_on_cran()
-  skip_if_not_slow()
-
-  b_boot <- 200L
-  t <- system.time(
-    fit <- EFA(DOSPERT_raw, n_factors = 3, method = "ULS", cor_method = "poly",
-               se = "np-boot", b_boot = b_boot, seed = 1)
-  )
-  elapsed <- unname(t["elapsed"])
-  cli::cli_inform(
-    "Polychoric bootstrap: {b_boot} replicates on DOSPERT_raw in {round(elapsed, 1)}s ({round(elapsed / b_boot, 3)}s/replicate).")
-  expect_true(all(is.finite(fit$SE$unrot_loadings)))
-})

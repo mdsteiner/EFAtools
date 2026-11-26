@@ -75,7 +75,7 @@ Imports:
 LinkingTo:
     Rcpp, RcppArmadillo, roptim
 Suggests:
-    testthat (>= 3.0.0),
+    testthat (>= 3.1.9),
     future,
     GPArotation (>= 2022.4-1),
     lavaan,

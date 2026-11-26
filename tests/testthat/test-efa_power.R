@@ -302,11 +302,10 @@ test_that("simulation mode is reproducible and leaves the RNG stream unchanged",
 test_that("simulation mode is reproducible at 1 vs 2 workers", {
   skip_on_cran()
   skip_if_not_slow()
+  skip_if_not(testthat::is_checking(), "multisession workers load the installed build")
   # Each replicate is analysed in its own future, and future.seed = TRUE binds its RNG
   # stream (data-independent criteria and the rotation's random starts alike) to its
-  # index, so the result must be identical regardless of the number of workers. The
-  # multisession workers are fresh R processes that load the installed package, so run
-  # this under devtools::check() / after devtools::install().
+  # index, so the result must be identical regardless of the number of workers.
   old_plan <- future::plan()
   on.exit(future::plan(old_plan), add = TRUE)
 

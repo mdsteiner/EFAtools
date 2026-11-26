@@ -94,11 +94,11 @@ test_that("identified number of factors is correct", {
   skip_if_not_slow()
   expect_equal(pa_cor$n_factors[["PCA"]], 3)
   expect_equal(pa_cor$n_factors[["SMC"]], 3)
-  expect_equal(pa_cor$n_factors[["EFA"]], 7, tolerance = 2)
+  expect_equal(pa_cor$n_factors[["EFA"]], 3)
 
   expect_equal(pa_raw$n_factors[["PCA"]], 1)
   expect_equal(pa_raw$n_factors[["SMC"]], 1)
-  expect_equal(pa_raw$n_factors[["EFA"]], 3, tolerance = 2)
+  expect_equal(pa_raw$n_factors[["EFA"]], 1)
 
   expect_true(all(is.na(pa_nodat$n_factors)))
 
@@ -449,11 +449,9 @@ test_that("a failing parallel backend is retried and reported the same way", {
 test_that("a seeded efa_parallel run is invariant to the number of workers", {
   skip_on_cran()
   skip_if_not_slow()
+  skip_if_not(testthat::is_checking(), "multisession workers load the installed build")
   # End-to-end counterpart to the chunk-vector test above: the same set.seed() must give
   # the same reference eigenvalues sequentially and on a two-worker multisession plan.
-  # The multisession workers are fresh R processes that load the *installed* package, so
-  # run this under devtools::check() / after devtools::install() for the worker code to
-  # match the main process (multicore is unavailable on Windows).
   old_plan <- future::plan()
   on.exit(future::plan(old_plan), add = TRUE)
 

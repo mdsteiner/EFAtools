@@ -167,32 +167,47 @@ test_that("an unlocatable RMSEA noncentrality bound is NA, not an error", {
 })
 
 
-test_that("a non-convergent RMSEA noncentrality solve is contained, not leaked or dressed up", {
-  # stats::pchisq() stops converging for noncentralities in the millions and emits one base
-  # warning per evaluation, so a single interval solve used to leak dozens of them out of an
-  # efa_fit() call. The solver contains them.
-  expect_no_warning(lambda <- .rmsea_lambda(4101811, df = 135, goal = .95))
-  expect_true(is.finite(lambda))
+test_that("the RMSEA noncentrality solve does not leak pchisq() warnings", {
+  # stats::pchisq() stops converging when chi and the noncentrality are in the millions,
+  # and then warns once per evaluation. The solver muffles these warnings. The mock warns
+  # on every noncentral call, so the test does not depend on where base R stops
+  # converging; the bound must not change.
+  ref <- .rmsea_lambda(200, df = 102, goal = .95)
+  pchisq_real <- stats::pchisq
+  local_mocked_bindings(
+    pchisq = function(q, df, ncp = 0, ...) {
+      if (any(ncp > 0)) warning("pnchisq() did not converge")
+      pchisq_real(q, df, ncp = ncp, ...)
+    },
+    .package = "stats"
+  )
+  expect_no_warning(lambda <- .rmsea_lambda(200, df = 102, goal = .95))
+  expect_equal(lambda, ref)
 
-  # The bounds that same solve produces collapse onto a single value below the point
-  # estimate. An interval that does not contain its own point estimate is not an interval:
-  # both bounds are reported as undefined rather than clipped or reordered into something
-  # that reads as usable. The point estimate itself is unaffected.
-  idx <- .chi_fit_indices(chi = 4101811, df = 135, chi_null = 1e8, df_null = 153,
-                          N = 5e6, m = 18, ci = TRUE,
-                          chi_cfi = 4101811, chi_null_cfi = 1e8)
+  # ... and no such warning leaves an efa_fit() call.
+  expect_no_warning(suppressMessages(
+    efa_fit(test_models$baseline$cormat, n_factors = 1, N = 500, estimator = "ML")))
+})
+
+
+test_that("an RMSEA interval that excludes its point estimate is reported as undefined", {
+  # A solve that does not converge can give two bounds that collapse below the point
+  # estimate. An interval that does not contain its own point estimate is not an interval,
+  # so both bounds are NA and the point estimate is kept. The mock gives that collapse
+  # (both bounds 0) at an ordinary chi-square.
+  local_mocked_bindings(.rmsea_lambda = function(chi, df, goal) 0)
+  idx <- .chi_fit_indices(chi = 200, df = 102, chi_null = 2000, df_null = 153, N = 500,
+                          m = 18, ci = TRUE, chi_cfi = 200, chi_null_cfi = 2000)
   expect_true(is.na(idx$RMSEA_LB))
   expect_true(is.na(idx$RMSEA_UB))
   expect_true(is.finite(idx$RMSEA))
 
-  # ... and the whole fit stays quiet and consistent at that N.
-  expect_no_warning(
-    fit_huge <- suppressMessages(
-      efa_fit(test_models$baseline$cormat, n_factors = 1, N = 5e6, estimator = "ML"))
-  )
-  expect_true(is.finite(fit_huge$fit_indices$RMSEA))
-  expect_true(is.na(fit_huge$fit_indices$RMSEA_LB))
-  expect_true(is.na(fit_huge$fit_indices$RMSEA_UB))
+  # ... and efa_fit() reports the same.
+  fit <- suppressMessages(
+    efa_fit(test_models$baseline$cormat, n_factors = 1, N = 500, estimator = "ML"))
+  expect_true(is.finite(fit$fit_indices$RMSEA))
+  expect_true(is.na(fit$fit_indices$RMSEA_LB))
+  expect_true(is.na(fit$fit_indices$RMSEA_UB))
 })
 
 
