@@ -57,17 +57,16 @@ score-quality diagnostics.}
 
 \code{FACTOR_SCORES()} has been superseded by \code{\link[=efa_scores]{efa_scores()}}, which is the
 recommended interface going forward. It remains available so existing code
-keeps working. Note that \code{R2} is now the squared factor-score determinacy of
-the \emph{requested} \code{method}: the squared correlation between a factor and the
-scores that method produces. For \code{method = "Thurstone"} this is each factor's
-squared multiple correlation with the observed variables (the value
-\code{\link[psych:factor.scores]{psych::factor.scores()}} returns with \code{Grice = TRUE}); for every other method
-it is smaller, because no estimator correlates more highly with the factor
-than the regression estimator does. Earlier versions returned psych's default
-\code{Grice = FALSE} validity coefficient, so the slot is not comparable across
-versions. \code{method = "Harman"} now gives Harman's (1976) idealized-variable
-weights (see \code{\link[=efa_scores]{efa_scores()}}), so its weights and scores are different from
-earlier versions and from \code{\link[psych:factor.scores]{psych::factor.scores()}}.
+keeps working. \code{R2} is the squared factor-score determinacy of the
+\emph{requested} \code{method}: the squared correlation between a factor and the scores
+that method produces. For \code{method = "Thurstone"} this is each factor's squared
+multiple correlation with the observed variables (the value
+\code{\link[psych:factor.scores]{psych::factor.scores()}} returns with \code{Grice = TRUE}, not its default
+\code{Grice = FALSE} validity coefficient); for every other method it is smaller,
+because no estimator correlates more highly with the factor than the
+regression estimator does. \code{method = "Harman"} gives Harman's (1976)
+idealized-variable weights (see \code{\link[=efa_scores]{efa_scores()}}), which differ from those of
+\code{\link[psych:factor.scores]{psych::factor.scores()}}.
 
 A convenience wrapper around \code{\link[=efa_scores]{efa_scores()}} that returns factor scores and
 weights in a compact list. Factor scores are calculated according to the

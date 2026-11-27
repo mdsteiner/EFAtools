@@ -39,11 +39,9 @@
 # 1/diag(R^-1) has underflowed to p^2 * eps, where the Cholesky still succeeds but the
 # matrix is singular to working precision. Both then reach solve()'s own singularity
 # error, which callers rely on -- .parallel_sim_eig() rejects a simulated draw on it.
-# The p^2 factor is deliberately more generous than the p * eps rank tolerance used on
-# eigenvalue ratios elsewhere (.screen_cor()): the two quantities are not on the
-# same scale, and the asymmetry favours caution, because a needless fallback only repeats
-# the calculation solve() would have done anyway while a missed one turns a rejected draw
-# into an accepted degenerate one.
+# The uniqueness is not on the scale of the eigenvalue ratios that the p * eps rank
+# tolerance of .screen_cor() tests, so the larger p^2 * eps threshold is used: a needless
+# fallback only repeats the solve() calculation, but a missed one accepts a degenerate draw.
 #
 # The result is unnamed on both routes (chol2inv() drops dimnames, solve() keeps them), so
 # the return shape does not depend on which one ran. Callers that surface the values name
@@ -137,7 +135,7 @@
   names(h2) <- colnames(orig_R)
 
   # Detect Heywood (improper) cases. Named integer vector of the affected
-  # variables (empty if none); surfaced to the user by EFA() and shown in
+  # variables (empty if none); surfaced to the user by efa_fit() and shown in
   # summary(). Under PAF the communality can reach or exceed 1 directly. Under
   # ML/ULS the optimiser constrains the uniquenesses to [floor, 1], so an improper
   # solution instead shows up as a uniqueness pinned at the lower floor (the

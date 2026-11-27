@@ -88,22 +88,9 @@ void cov2cor_inplace(arma::mat& W) {
   W.diag().ones();
 }
 
-//' Draw multivariate-normal data from a population correlation matrix.
-//'
-//' Internal helper called from efa_simulate() and from the rank-correlation
-//' reference simulations of efa_parallel(). Draws `N` cases from a `p`-variate
-//' normal with correlation (or covariance) `R` by post-multiplying a matrix of
-//' standard normal deviates by a matrix square root `M` of `R` (with M' M = R, so
-//' the rows of Z * M are N(0, R)). A positive-definite `R` is factored by Cholesky;
-//' a positive-semidefinite but singular `R` (which makes the Cholesky fail although
-//' it is still a valid covariance, e.g. a no-factor block or a smoothed factor
-//' intercorrelation matrix) falls back to a symmetric eigen square root.
-//'
-//' @param R numeric matrix. Population correlation/covariance matrix.
-//' @param N integer. Number of cases to draw.
-//' @param tol numeric. Eigenvalues below `-tol` mark `R` as indefinite.
-//'
-//' @keywords internal
+// N x p matrix of N(0, R) cases, as Z %*% M with standard normal Z and M' M = R (see cfm_sqrt()).
+// R is a correlation or covariance matrix; an eigenvalue below -tol stops with an error.
+// Used by efa_simulate() and by the rank-correlation simulations of efa_parallel().
 // [[Rcpp::export(.simulate_cfm_mvn)]]
 arma::mat simulate_cfm_mvn(const arma::mat& R, const int N,
                            const double tol = 1e-8) {
@@ -119,26 +106,11 @@ arma::mat simulate_cfm_mvn(const arma::mat& R, const int N,
   return arma::randn(N, M.n_rows) * M;
 }
 
-//' Reference eigenvalues for the efa_nest() simulation.
-//'
-//' Internal helper called from efa_nest(). Draws `nreps` correlation matrices with
-//' the sampling distribution of the Pearson correlation matrix of `N` cases from
-//' the `(nf - 1)`-factor reference model, given that model's loadings `Lambda` and
-//' uniquenesses `Psi`, and returns the `nf`-th largest eigenvalue of each. The
-//' matrices are drawn from the Wishart distribution with covariance
-//' `Lambda Lambda' + diag(Psi)` and `N - 1` degrees of freedom and rescaled to
-//' correlations, which is exact for normal data and does not simulate the data.
-//'
-//' @param nf integer. Position of the empirical eigenvalue being tested (1-based);
-//'   the `nf`-th largest simulated eigenvalue is returned per replicate.
-//' @param N integer. Number of cases / observations per simulated dataset. Must be
-//'   larger than the number of variables.
-//' @param Lambda numeric matrix. Loadings of the `(nf - 1)`-factor reference model
-//'   (`p x (nf - 1)`); pass a `p x 0` matrix for the `nf == 1` null (identity) model.
-//' @param Psi numeric vector. Uniquenesses (`1 - h2`) of the reference model.
-//' @param nreps integer. Number of correlation matrices to draw.
-//'
-//' @keywords internal
+// Reference eigenvalues for efa_nest(): the nf-th largest eigenvalue (1-based) of each of nreps
+// simulated correlation matrices of the (nf - 1)-factor reference model. Each matrix is a
+// Wishart(Lambda Lambda' + diag(Psi), N - 1) draw rescaled to correlations: exact for normal
+// data, without simulated data. Lambda is p x (nf - 1) (p x 0 for the nf = 1 identity model),
+// Psi holds the p uniquenesses, and N must be larger than p.
 // [[Rcpp::export(.simulate_cfm_eigen)]]
 arma::vec simulate_cfm_eigen(const int nf, const int N, const arma::mat& Lambda,
                              const arma::vec& Psi, const int nreps = 1000) {

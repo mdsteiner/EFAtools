@@ -1162,16 +1162,14 @@
 # the lavaan adapter normalizes the fitted model to a per-group spec (Schmid-
 # Leiman transforming a second-order model) and the reliability core scores every
 # group, single-factor ones included. This function only reassembles those results
-# into OMEGA's historical shapes -- a coefficient matrix per group (unwrapped for a
+# into OMEGA's frozen shapes -- a coefficient matrix per group (unwrapped for a
 # single group), a named list for several groups, and a named c(Omega, H) vector
 # (or a bare omega) for a single factor -- and emits the user-facing notes about the
 # model structure. All reliability math lives in .reliability_core.
 #
 # A single factor defines standardized alpha as well, which the core computes and
-# efa_reliability() surfaces. OMEGA's single-factor output is a named c(Omega, H) vector
-# rather than a coefficient matrix, so reporting alpha would change the shape of a
-# superseded function's return value and not only its coefficient menu; it keeps the two
-# coefficients it has always returned.
+# efa_reliability() surfaces. OMEGA's single-factor return is a frozen named c(Omega, H)
+# vector, so alpha is not added to it.
 .OMEGA_LAVAAN <- function(model = NULL, g_name = "g", group_names = NULL,
                           add_ind = TRUE){
 
@@ -1241,7 +1239,7 @@
 
       # A multi-factor (bifactor / Schmid-Leiman) group: score through the core,
       # storing the unclassed matrix -- the OMEGA class is attached to the whole
-      # output below, matching the historical list-of-matrices shape. The core
+      # output below, matching OMEGA's frozen list-of-matrices shape. The core
       # labels the general-factor row "g"; restore the user's general-factor name.
       mat <- unclass(.reliability_core(grp, "sums_load", add_ind = add_ind,
                                        arg = "factor_corres"))

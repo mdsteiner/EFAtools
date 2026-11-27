@@ -5,20 +5,13 @@
 using namespace Rcpp;
 using namespace arma;
 
-//' Perform the iterative PAF procedure
-//'
-//' Function called from within PAF so usually no call to this is needed by the user.
-//' Provides a C++ implementation of the PAF procedure
-//'
-//' @param h2 numeric. The initial communality estimates.
-//' @param criterion double. The convergence criterion to use.
-//' @param R matrix. The correlation matrix with the initial communality estimates in the diagonal.
-//' @param n_fac numeric. The number of factors to extract.
-//' @param abs_eig logical. Whether absolute eigenvalues should be used to compute the loadings.
-//' @param crit_type numeric. Whether maximum absolute differences (crit_type = 1), or sum of differences (crit_type = 2) should be used
-//' @param max_iter numeric. The number of iterations after which to end the procedure if no convergence has been reached by then.
-//'
-//' @keywords internal
+// Iterative principal axis factoring (PAF) loop.
+// R is the correlation matrix with the initial communalities h2 in its diagonal; n_fac is in
+// [1, ncol(R) - 1]. abs_eig = TRUE uses absolute eigenvalues for the loadings. The change in
+// the communalities is the maximum absolute change (crit_type = 1) or the absolute change in
+// their sum (crit_type = 2). The loop stops when that change is <= criterion or after max_iter
+// iterations. Returns list(h2, R, iter, L, delta, neg_eigen): delta is the last change, and
+// neg_eigen is TRUE if a negative eigenvalue stopped the loop (abs_eig = FALSE only).
 // [[Rcpp::export(.paf_iter, rng = false)]]
 Rcpp::List paf_iter(arma::vec h2, double criterion, arma::mat R,
                     const int n_fac, bool abs_eig, int crit_type,

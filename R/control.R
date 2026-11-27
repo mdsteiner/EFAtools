@@ -450,8 +450,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   )
 }
 
-# The flat estimation and rotation tuning knobs the pre-control interface exposed, split by the
-# control object each one now lives in.
+# The flat estimation and rotation tuning knobs, split by the control object each one lives in.
 .flat_estimate_knobs <- c("init_comm", "criterion", "criterion_type", "max_iter",
                           "abs_eigen", "start_method")
 .flat_rotate_knobs <- c("normalize", "precision", "order_type", "varimax_type", "p_type",
@@ -531,17 +530,14 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 }
 
 # Reject efa_fit()'s inference arguments in the `...` of a caller whose fits are internal
-# steps. Two distinct hazards, both silent before this guard:
-#   * `se`, `b_boot`, `ci`: the fit does compute the standard errors -- they are efa_fit()
+# steps. Two hazards:
+#   * `se`, `b_boot`, `ci`: the fit computes the standard errors -- they are efa_fit()
 #     formals, so they pass any whitelist built from them -- but the caller keeps only a few
-#     quantities from the fit and never reports its standard errors, so the result is
-#     identical and the work is thrown away (measurably: an information-based SE roughly
-#     doubles an efa_kgc() run).
+#     quantities from the fit and never reports its standard errors, so the work is wasted.
 #   * `seed`: efa_fit() seeds itself with .set_local_seed(), which restores the caller's
 #     stream when the fit returns, so the seed is spent on a fit that draws no random
-#     numbers. Where the caller draws at all, that draw still comes from the caller's stream.
-#     The name therefore looks like it pins the run and pins nothing at all; set.seed() is
-#     what governs it.
+#     numbers. Any draw of the caller comes from the caller's stream, so the name pins
+#     nothing; set.seed() governs it.
 # The hints must hold for every caller, so neither claims that this particular call fits, or
 # simulates, or is a retention criterion: efa_retain() with a criterion such as MAP fits no
 # model at all, efa_kgc() and efa_scree() fit one but simulate nothing, and SL() is not a
@@ -620,57 +616,51 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 
 # The frozen wrappers that forward their `...` (N_FACTORS(), PARALLEL(), KGC(), SCREE(),
 # HULL(), NEST(), EFA_POOLED()) keep the flat interface's silent-ignore contract: a name
-# that nothing on the old surface could ever consume was dropped without comment, so it is
-# dropped here too -- before .repack_flat_dots() translates the flat knobs and extras and
-# before the successors' guards (.reject_unknown_fit_dots(), .reject_rotation_dots()) would
-# refuse it. The kept universe is everything the old surface consumed: the efa_fit()
-# formals, the flat tuning knobs, and the alias spellings.
-# Keeping the flat knobs matters when a control object rides alongside one (the repack then
-# translates nothing), so such a mixed call still fails loudly in the successor's flat-knob
-# guard instead of losing the knob here. The retention wrappers' criterion fits are always
-# unrotated (the default), so a `rotation` setting and the rotation-engine extras
-# (`maxit`/`gam`/`delta`) were never consumable there -- 0.8.0 ignored them without effect on
-# the result -- and are dropped with the junk; EFA_POOLED() instead passes `unrotated =
-# FALSE` plus the extras its selected rotation's engine reads, mirroring EFA()'s own
-# rotation-aware filter. Keeping a name here is not the same as accepting it: efa_fit()'s
-# inference arguments (`se`/`b_boot`/`ci`/`seed`) pass this filter as efa_fit() formals and
-# are then refused by .reject_inference_dots() in the retention successors. That is a
-# DELIBERATE exception to the silent-ignore rule above, not an instance of it: unlike the
-# rotation extras, the flat EFA() did take all four and a pre-rename call could name them.
-# It changes no legacy result, because on this path they were inert -- these wrappers hand
-# EFA() a correlation matrix, which never reached its seeding branch at all, and a standard
-# error the fit computed was thrown away by the criterion (`se` even aborted outright through
-# some of them: "sandwich" for want of an acov, "information" through KGC()/SCREE() for want
-# of an N). See .reject_inference_dots() for the two hazards themselves.
-# A successor-only name carrying a malformed value (e.g.
-# `rotate_control = "SPSS"`) is deliberately KEPT: no pre-rename code could have used that
-# name, so the successor's loud classed validation is the right outcome, exactly as EFA()
-# rejects the successor-only names outright. Unnamed dots pass through untouched, as on the
-# reject side.
+# that nothing on the flat surface can consume is dropped without comment. The drop occurs
+# before .repack_flat_dots() translates the flat knobs and extras and before the successors'
+# guards (.reject_unknown_fit_dots(), .reject_rotation_dots()) can refuse the name. The kept
+# universe is everything the flat surface consumes: the efa_fit() formals, the flat tuning
+# knobs, and the alias spellings.
+# The flat knobs are kept so that a call with a control object and a flat knob (the repack
+# then translates nothing) still fails loudly in the successor's flat-knob guard.
+# The retention wrappers' criterion fits are always unrotated, so a `rotation` setting and
+# the rotation-engine extras (`maxit`/`gam`/`delta`) have no effect there and are dropped;
+# EFA_POOLED() passes `unrotated = FALSE` plus the extras its selected rotation's engine
+# reads, as EFA()'s own rotation-aware filter does.
+# A kept name is not always accepted: efa_fit()'s inference arguments
+# (`se`/`b_boot`/`ci`/`seed`) pass this filter as efa_fit() formals and are then refused by
+# .reject_inference_dots() in the retention successors. This is an exception to the
+# silent-ignore rule: the flat EFA() takes all four, so a flat call can name them. Such a
+# call aborts, but no numeric result changes silently: they have no effect on this path (the
+# wrappers pass a correlation matrix, so no seeding; the criterion discards the standard
+# errors). See
+# .reject_inference_dots() for the two hazards.
+# A successor-only name with a malformed value (e.g. `rotate_control = "SPSS"`) is KEPT: no
+# flat call can use that name, so the successor's classed validation is the correct
+# outcome, as EFA() rejects the successor-only names outright. Unnamed dots pass through
+# unchanged, as on the reject side.
 .drop_unknown_frozen_dots <- function(dots, extras = character(), unrotated = TRUE) {
   nms <- names(dots)
   if (is.null(nms)) return(dots)
   known <- c(.efa_fit_arg_names(),
              .flat_estimate_knobs, .flat_rotate_knobs, .flat_alias_names, extras)
   if (unrotated) known <- setdiff(known, "rotation")
-  # charmatch(), not %in%: the flat interface reached its target through do.call(), where R
-  # partial-matched an abbreviated name against the formals ahead of `...`, so an
-  # abbreviation was a name the old surface could consume. Dropping it here would turn such
-  # a call into a silently different fit; keeping it (an ambiguous abbreviation too, which
-  # base R would also have refused) lets it travel on and fail loudly instead.
+  # charmatch(), not %in%: an abbreviation of a consumable name (e.g. `max_it`; an ambiguous
+  # one too) is kept, so it fails loudly downstream with `efa_unused_dots` and does not give
+  # a silently different fit.
   dots[!nzchar(nms) | !is.na(charmatch(nms, known))]
 }
 
 # Repack the flat tuning knobs and the rotation-engine extras (`maxit`/`gam`/`delta`) a call may
-# still carry in its `...` into the control objects the fitting interface now takes. `efa_fit()`
-# has no flat tuning formals and only a deprecated `...` for the extras, so the knobs and extras
-# go into the control objects.
+# carry in its `...` into the control objects the fitting interface takes. `efa_fit()` has no
+# flat tuning formals and only a deprecated `...` for the extras, so the knobs and extras go
+# into the control objects.
 # Returns the arguments to splice into the call: the two controls -- built only when the caller
-# actually named `type`, a knob, or an extra -- followed by every remaining dot unchanged. One
-# `type` governs both presets, exactly as the single flat `type` always did.
+# named `type`, a knob, or an extra -- followed by every remaining dot unchanged. One `type`
+# governs both presets.
 .repack_flat_dots <- function(dots, type = NULL) {
 
-  # The flat interface selected the estimator with `method`; the fitting functions take
+  # The flat interface selects the estimator with `method`; the fitting functions take
   # `estimator`. Translate the name first -- unlike the knob repacking below it must happen
   # even when a control object is passed alongside, because `method` never lives in a control.
   # Both names at once is a half-migrated call: silently letting either win would fit with

@@ -7,14 +7,12 @@
 #' It was introduced by Achim (2017), see also Brandenburg and Papenberg (2024) and
 #' Caron (2025) for further simulation studies including NEST.
 #'
-#' @inheritParams efa_kgc
-#' @param N numeric. The number of observations. Only needed if x is a correlation
-#'  matrix. Must be larger than the number of variables.
+#' @inheritParams efa_hull
 #' @param alpha numeric. The alpha level to use (i.e., 1-alpha percentile of eigenvalues is used for reference values).
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
-#'   passed to [stats::cor()]. `"poly"` and `"tetra"` are not supported because
-#'   `NEST` compares the data against simulated continuous reference data.
-#'  Default is  `"pearson"`.
+#'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
+#'   supported because NEST compares the data against simulated continuous reference
+#'   data.
 #' @param n_datasets numeric. The number of reference correlation matrices to simulate.
 #'  Default is 1000.
 #' @param estimate_control an [estimate_control()] object with the estimation settings for the

@@ -63,8 +63,8 @@
 }
 
 # Abort (classed) when the suggested lavaan package is unavailable; guards the lavaan
-# input paths of OMEGA() and efa_schmid_leiman(). `call` is forwarded so the error points
-# at the caller.
+# input paths of efa_reliability(), its lavaan adapter .rel_adapt_lavaan() (which OMEGA()
+# also uses), efa_schmid_leiman(), and OMEGA(). `call` is forwarded so the error points at the caller.
 .require_lavaan <- function(call = rlang::caller_env()) {
   if (!requireNamespace("lavaan", quietly = TRUE)) {
     cli::cli_abort(
@@ -142,8 +142,9 @@
 # loadings by the residual standard deviations of the first-order factors. Only
 # the psi diagonal is used (off-diagonal first-order disturbance covariances are
 # not residual standard deviations); `nrow` keeps diag() a matrix when there is a
-# single first-order factor. Shared by efa_schmid_leiman() and OMEGA() for lavaan
-# second-order input. Schmid & Leiman (1957, Psychometrika).
+# single first-order factor. Shared by efa_schmid_leiman() and the lavaan adapter
+# .rel_adapt_lavaan() (used by efa_reliability() and OMEGA()) for lavaan second-order
+# input. Schmid & Leiman (1957, Psychometrika).
 .sl_group_loadings <- function(loadings, psi, col_names) {
   loadings %*% diag(sqrt(diag(psi)[col_names]), nrow = length(col_names))
 }

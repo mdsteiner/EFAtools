@@ -35,12 +35,10 @@ efa_hull(
 )
 }
 \arguments{
-\item{x}{matrix or data.frame. Dataframe or matrix of raw data or matrix with
-correlations.}
+\item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. Number of cases in the data. This is passed to \link{efa_parallel}.
-Only has to be specified if x is a correlation matrix, otherwise it is determined
-based on the dimensions of x.}
+\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
+matrix. Must be larger than the number of variables.}
 
 \item{n_fac_theor}{numeric. Theoretical number of factors to retain. One plus
 the larger of this number and the number of factors suggested by \link{efa_parallel}
@@ -63,14 +61,13 @@ squared multiple correlations on its diagonal, and \code{"EFA"} puts the communa
 of an EFA solution on its diagonal (see details). This is passed to
 \code{\link[=efa_parallel]{efa_parallel()}}.}
 
-\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data
-is given as input. Default is \code{"pairwise.complete.obs"}.}
+\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
+\code{"pairwise.complete.obs"}.}
 
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
-passed to \code{\link[stats:cor]{stats::cor()}}. \code{"poly"} and \code{"tetra"} are not supported because
-\code{HULL} derives its factor-search bound from an internal parallel analysis
-against continuous reference data.
-Default is  \code{"pearson"}.}
+passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
+supported because the Hull method takes its factor-search bound from a parallel
+analysis against continuous reference data.}
 
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}

@@ -85,8 +85,7 @@
 #'   pooled with D4 for ML on Pearson correlations and with D2 otherwise.
 #' @param rmsea_ci_level `r lifecycle::badge("deprecated")` Ignored. The RMSEA interval is
 #'   a 90% interval, as in [efa_fit()].
-#' @param rmsr_upper `r lifecycle::badge("deprecated")` Ignored. It never changed the
-#'   RMSR.
+#' @param rmsr_upper `r lifecycle::badge("deprecated")` Ignored.
 #' @param procrustes_args A list of [efa_procrustes()] controls for the alignment of the
 #'   rotated solutions, for example `oblique_maxit`.
 #' @param ... Arguments to [efa_fit()], for example `n_factors`, `estimator`,
@@ -230,8 +229,7 @@ efa_mi <- function(data_list,
   })
   .efa_pooled_check_procrustes_args(procrustes_args)
 
-  # `rmsr_upper` never changed a returned value; the argument's documentation gives the
-  # argument, and the warning below repeats it for the caller.
+  # `rmsr_upper` is deprecated and ignored; warn the caller.
   if (lifecycle::is_present(rmsr_upper)) {
     lifecycle::deprecate_warn(
       when = "1.1.0",
@@ -414,7 +412,7 @@ efa_mi <- function(data_list,
 
   # A single-factor solution cannot be rotated and has no factor correlations, so
   # an oblique request on one factor is treated as the no-Phi case throughout,
-  # matching a single-fit EFA() (which returns Phi = NULL for one factor).
+  # matching a single-fit efa_fit() (which returns Phi = NULL for one factor).
   oblique <- rotation_type == "oblique" && ncol(unrot_loadings_aligned[[1]]) >= 2L
 
   phis <- NULL
@@ -742,13 +740,13 @@ efa_mi <- function(data_list,
     results$CI <- boot_pooled$CI
     results$MI <- boot_pooled$MI
     # Single-bracket list assignment preserves a present-but-NULL `replicates`
-    # slot on the analytic path, matching the EFA() schema contract pinned in
+    # slot on the analytic path, matching the efa_fit() schema contract pinned in
     # test-EFA-fields.R; `results$replicates <- NULL` would remove the slot.
     results["replicates"] <- list(boot_pooled$replicates)
     if (!is.null(boot_pooled$SE$residuals)) {
       # The residual diagonal is fixed at 0 with SE 0, so 0/0 would yield NaN on
       # the diagonal; the off-diagonal standardised residuals are the meaningful
-      # quantities, so set the diagonal to 0 (matches single-fit EFA()).
+      # quantities, so set the diagonal to 0 (matches single-fit efa_fit()).
       std_resid <- results$residuals / boot_pooled$SE$residuals
       diag(std_resid) <- 0
       results$standardized_residuals <- std_resid
@@ -971,7 +969,7 @@ efa_mi <- function(data_list,
   #   Gamma_B     = (1/(m-1)) sum_d (v_d - v_bar)(v_d - v_bar)'   (between, = cov())
   #   Gamma_tilde = Gamma_W + (1 + 1/m) Gamma_B             (total pooled ACOV)
   # All quantities stay on the per-fit variance scale (Var(rho-hat)) and in the
-  # utils::combn(p, 2) off-diagonal order that EFA()'s $Gamma uses, so the pooled
+  # utils::combn(p, 2) off-diagonal order that efa_fit()'s $Gamma uses, so the pooled
   # ACOV feeds the sandwich core unchanged.
   m <- length(fits)
   R_list <- lapply(fits, function(f) as.matrix(f$orig_R))
@@ -1130,7 +1128,7 @@ efa_mi <- function(data_list,
   # estimation/rotation tuning the component fits used: unbundle the two control
   # objects from the component call (defaulting to the constructors' presets,
   # exactly as efa_fit() does) and pass the knobs and the rotation-engine extras to
-  # .efa_core() under its historical formal names.
+  # .efa_core() under its internal names.
   ec <- efa_args$estimate_control
   if (is.null(ec)) ec <- estimate_control()
   rc <- efa_args$rotate_control
@@ -1212,8 +1210,8 @@ efa_mi <- function(data_list,
 }
 
 .efa_pooled_get_Ns <- function(data_list, fits, efa_args) {
-  # Recover the N used in each EFA fit. Correlation-matrix input may not carry N,
-  # so return NA unless N was supplied to EFA() or stored in settings.
+  # Recover the N used in each efa_fit() call. Correlation-matrix input may not carry N,
+  # so return NA unless N was supplied to efa_fit() or stored in settings.
   vapply(seq_along(data_list), function(d) {
     if (!is.null(fits[[d]]$settings$N) && !is.na(fits[[d]]$settings$N)) {
       return(as.numeric(fits[[d]]$settings$N))
@@ -1229,7 +1227,7 @@ efa_mi <- function(data_list,
 }
 
 .efa_pooled_check_fits <- function(fits) {
-  # Fail early if the fitted EFA objects are not conformable. Pooling only makes
+  # Fail early if the fitted efa_fit() objects are not conformable. Pooling only makes
   # sense when all imputations estimate the same model on the same variables. The
   # arity of the list is already asserted on `data_list` by the caller.
   dims <- vapply(fits, function(x) {

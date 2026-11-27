@@ -1,76 +1,54 @@
 # Superseded functions
 # =====================
 #
-# Home for the UPPERCASE names that have been superseded by lowercase `efa_*`
-# equivalents. Each old name is a thin, silent bridge to its `efa_*` implementation:
-# no message, no warning, no runtime signal. Most simply forward their arguments; the
-# ones whose dots reach a fit repack the old flat tuning knobs into the control objects
-# first (see the discipline below). Either way scripts that predate the rename keep
-# working. The one deliberate exception is an ABBREVIATED tuning-knob name in a forwarded
-# `...` (e.g. `max_it` for `max_iter`, `typ` for `type`): the old wrappers reached EFA()
-# through do.call(), where R partial-matched such a name against the formals ahead of
-# `...`, and it now aborts with `efa_unused_dots` instead. Silently running a different
-# fit is worse than a loud error, so .drop_unknown_frozen_dots() lets it travel on to
-# fail (see the comment there).
+# The UPPERCASE names superseded by the lowercase `efa_*` functions. Each old name is a
+# silent bridge to its `efa_*` implementation: no message, no warning. Most forward their
+# arguments; the ones whose dots reach a fit first repack the old flat tuning knobs into the
+# control objects.
 #
-# SUPERSEDED DISCIPLINE (freeze the CONTRACT, not the implementation) -- every
-# later wrapper added here MUST follow it, so the `superseded` badge stays honest:
+# Rules for every wrapper here (they freeze the contract, not the implementation):
 #
-#   * Never extend an old name's signature; keep each old argument list frozen
-#     forever. New capabilities arrive only as new `efa_*` arguments (or
-#     `estimate_control()` / `rotate_control()` knobs), which the frozen list
-#     cannot name. Recorded exception: EFA() itself carries the rename of
-#     `P_type`/`randomStarts` to `p_type`/`random_starts`, with silent
-#     lifecycle::deprecated() catchers keeping every named legacy call working
-#     unchanged. The wrappers that forward `...` (PARALLEL, KGC, HULL, SCREE,
-#     NEST, N_FACTORS, SL, EFA_POOLED) are the exception: a new named `efa_*` formal IS reachable
-#     through their dots. When adding one, decide deliberately whether the old
-#     name should reach it, and intercept it here if it should not.
-#   * A `...` that reaches a fit must be repacked with `.repack_flat_dots()` before it is
-#     forwarded. The old flat interface let a caller tune the fit through these dots
-#     (`type`, `max_iter`, `k`, ... -- "additional arguments passed to EFA()"), but those
-#     knobs now live in the control objects and no fitting function has a formal for any of
-#     them, so a bare knob forwarded on would be dropped and the fit would quietly run the
-#     default preset. Repacking keeps the old call tuning the fit exactly as it used to.
-#     PARALLEL, KGC, HULL, SCREE, NEST, SL, N_FACTORS and EFA_POOLED therefore translate rather
-#     than forward verbatim. SL also repacks its frozen `type` argument, which the successor no
-#     longer takes as a bare formal.
-#   * A repacking wrapper must carry its OWN `@param ...`; never let `@inheritParams` supply
-#     it. The successors tell their readers that the estimation knobs do not go in `...` --
-#     true for them, and the exact opposite of what a repacking wrapper does with a legacy
-#     flat call. Inheriting it documents the wrapper as breaking the code it exists to keep
-#     working. Check this whenever a wrapper's dots reach a fit.
-#   * Critical bug fixes in shared internals propagate through the wrapper -- this
-#     is allowed for superseded functions and is why the wrapper forwards rather
-#     than copies. Consciously admitted under this rule: the estimation control a
-#     `N_FACTORS()` call repacks now reaches the NEST and SMT criteria, which silently dropped
-#     it before, so a legacy `N_FACTORS(x, criteria = "NEST", type = "psych")` starts honouring
-#     the knob it always claimed to pass on.
-#   * For any DELIBERATE behaviour change to an existing pathway, consciously decide
-#     whether to let it reach the old name or to pin the old behaviour inside the
-#     wrapper, and document that decision. Consciously admitted under this rule: the
-#     `EKC()` `type` and `N_FACTORS()` `ekc_type` arguments are deprecated on their
-#     successors, so a legacy call that names either one now warns and gets a different
-#     number of factors. The change is let through to the old name rather than pinned,
-#     because the alternative -- returning the new number in silence -- is the one
-#     outcome a caller cannot detect. Both formals stay, with the lifecycle sentinel as
-#     their default so that forwarding it reads as "not supplied": a legacy call that
-#     never named the argument stays silent, and the wrapper body is unchanged. The
-#     returned object changes with them: `efa_ekc()` no longer records `type` in
-#     `settings`, so `EKC(...)$settings$type` is now NULL rather than "BvA2017".
-#     The successor raises the warning, so it names `efa_ekc(type)` even to a caller
-#     who wrote `EKC(type)`. Letting the wrapper name itself would mean warning in the
-#     wrapper and dropping the argument instead of forwarding it -- a second statement
-#     in the body, which the frozen-signature test rejects (it requires the body to be
-#     exactly one call that forwards every formal by name). The one-line forwarder is
-#     worth more than the sharper label; do not "fix" this without moving that test.
-#     Pinned under this rule: `N_FACTORS()` and `HULL()` forward their own frozen defaults, so
-#     they keep the SMC eigenvalues and all three Hull goodness-of-fit indices that efa_retain()
-#     and efa_hull() no longer use by default, and `HULL()` keeps PAF. Both also keep the mean
-#     rule in the parallel analysis that bounds the Hull method. Let through for
-#     `N_FACTORS()`: under poly/tetra its CD and Bartlett's test use Pearson correlations, its
+#   * The argument list of an old name is frozen. New capabilities arrive only as new
+#     `efa_*` arguments or control knobs. The wrappers that forward `...` (PARALLEL, KGC,
+#     HULL, SCREE, NEST, N_FACTORS, SL, EFA_POOLED) can reach a new named `efa_*` formal
+#     through their dots: when you add one, decide whether the old name may reach it, and
+#     intercept it here if not.
+#   * A `...` that reaches a fit is repacked with `.repack_flat_dots()` before it is
+#     forwarded. No fitting function has a formal for a flat knob (`type`, `max_iter`, `k`,
+#     ...), so a knob forwarded as is would be dropped and the fit would run the default
+#     preset. SL also repacks its frozen `type` argument.
+#   * A repacking wrapper has its own `@param ...`. Do not let `@inheritParams` supply it:
+#     the successor pages say that estimation knobs do not go in `...`, which is false for
+#     a repacking wrapper.
+#   * Bug fixes in shared internals reach the wrapper; this is why it forwards and does not
+#     copy.
+#   * For each deliberate change of behaviour on a shared path, decide whether it reaches
+#     the old name or is pinned in the wrapper, and record the decision below.
+#
+# Recorded decisions:
+#
+#   * EFA() maps `P_type` / `randomStarts` to `p_type` / `random_starts` with silent
+#     lifecycle::deprecated() catchers.
+#   * An abbreviated knob name in forwarded dots (e.g. `max_it`, `typ`) aborts with
+#     `efa_unused_dots`; see .drop_unknown_frozen_dots().
+#   * Refused: `se` / `b_boot` / `ci` / `seed` in the dots of the retention wrappers abort
+#     (.reject_inference_dots()). They have no effect on that path, so no numeric result
+#     changes silently; a call that names them aborts.
+#   * Let through: the estimation control that N_FACTORS() repacks reaches its NEST and SMT
+#     criteria. Under poly/tetra, its CD and Bartlett's test use Pearson correlations, its
 #     skip and failure warnings are aggregated, and an invalid argument aborts before any
 #     criterion runs.
+#   * Let through: `EKC(type)` and `N_FACTORS(ekc_type)` warn (deprecated on the
+#     successors) and can give a different number of factors; `EKC(...)$settings$type` is
+#     NULL. A silent change of the result would be the one outcome a caller cannot detect,
+#     so the change is let through with a warning. Both formals keep the lifecycle sentinel as default, so a call that does not
+#     name them stays silent. The warning names the successor (`efa_ekc(type)`): naming the
+#     wrapper would need a second statement in its body, and the frozen-signature test
+#     requires the body to be one forwarding call.
+#   * Pinned: N_FACTORS() and HULL() forward their own frozen defaults. They keep the SMC
+#     eigenvalues, all three Hull goodness-of-fit indices (which efa_retain() and efa_hull()
+#     do not use by default), and the mean rule in the parallel
+#     analysis that bounds the Hull method; HULL() keeps PAF.
 
 # Reject the successor-only `estimator` name when it lands in a wrapper's `...`: the
 # wrappers with a frozen `method` formal splice their own `estimator = method` translation
@@ -553,12 +531,10 @@ SL <- function(x, Phi = NULL, type = c("EFAtools", "psych", "SPSS", "none"),
                method = c("PAF", "ML", "ULS", "MINRES"), g_name = "g", ...) {
   .local_fixed_notation()
   .reject_estimator_dot(...names(), "SL", "efa_schmid_leiman")
-  # The successor-only control objects must not ride through the frozen dots: with a control
-  # present, .repack_flat_dots() translates nothing, so the wrapper's own `type` argument --
-  # and any flat knob alongside it -- would be silently discarded and the second-order fit
-  # would quietly run the control's preset instead of the requested one. No pre-rename code
-  # could have passed these names meaningfully, so rejecting them breaks nothing frozen (the
-  # same rule EFA() applies).
+  # Reject the successor-only control objects in the frozen dots: with a control present,
+  # .repack_flat_dots() translates nothing, so the wrapper's own `type` argument and any flat
+  # knob would be discarded and the second-order fit would run the control's preset. EFA()
+  # applies the same rule.
   new_only <- intersect(...names(), c("estimate_control", "rotate_control"))
   if (length(new_only) > 0L) {
     cli::cli_abort(
@@ -849,30 +825,26 @@ EFA <- function(x, n_factors, N = NA, method = c("PAF", "ML", "ULS", "MINRES", "
   if (lifecycle::is_present(P_type)) p_type <- P_type
   if (lifecycle::is_present(randomStarts)) random_starts <- randomStarts
 
-  # Resolve `type` once so the estimation and rotation controls share the single preset the
-  # old flat interface always applied to both. efa_fit() match.args the remaining choice
+  # Resolve `type` once so the estimation and rotation controls share one preset, as in the
+  # flat interface. efa_fit() match.args the remaining choice
   # arguments and runs every input guard, so nothing else is resolved here.
   type <- match.arg(type)
 
-  # The flat interface always ignored a `...` argument its rotation engine could not consume.
-  # Keep the frozen contract by dropping the unconsumable dots -- by the exact names the
-  # engines read -- and carry the rest to the engine in the rotation control, the only route
-  # efa_fit() offers. With rotation = "none" no engine runs and the accepted set is empty, so
-  # the dots are dropped in full and the call stays silent, as it always has been.
+  # Frozen contract: a `...` argument that the rotation engine cannot consume is ignored.
+  # Drop those dots by the exact names the engines read and carry the rest to the engine in
+  # the rotation control, the only route efa_fit() offers. With rotation = "none" no engine
+  # runs, so all dots are dropped silently.
   #
-  # `rotation` is resolved here so the lookup gets a canonical name, and the frozen
-  # match.arg() is deliberate: efa_fit() matches its choices case-insensitively
-  # (`.match_arg_ci()`), a successor-only feature, so the wrapper keeps the case-sensitive
-  # matching its callers have always had. Forwarding the canonical value below also keeps
-  # the successor's wider matching from reaching the frozen argument list.
+  # `rotation` is resolved here so the lookup gets a canonical name. The wrapper keeps the
+  # case-sensitive match.arg(); the case-insensitive `.match_arg_ci()` of efa_fit() is a
+  # successor-only feature, and forwarding the canonical value keeps it away from the frozen
+  # argument list.
   rotation <- match.arg(rotation)
   dots <- list(...)
-  # The successor-only arguments must not ride through the frozen dots: none of the three is
-  # a name a rotation engine reads, so the ignore-unknown-dots contract would silently drop
-  # all of them and the fit would quietly run the flat defaults -- `estimator` losing out to
-  # the wrapper's own `estimator = method` translation, the control objects to the ones the
-  # wrapper builds below. No pre-rename code could have passed these names meaningfully, so
-  # rejecting them breaks nothing frozen.
+  # Reject the successor-only arguments in the frozen dots: no rotation engine reads them,
+  # so the ignore-unknown-dots contract would drop them silently and the fit would run the
+  # flat defaults (`estimator` loses to the wrapper's `estimator = method`, the control
+  # objects to the ones the wrapper builds below).
   new_only <- intersect(names(dots), c("estimator", "estimate_control", "rotate_control"))
   if (length(new_only) > 0L) {
     cli::cli_abort(
@@ -941,11 +913,10 @@ EFA_POOLED <- function(data_list,
                        rmsr_upper = TRUE,
                        ...) {
   .local_fixed_notation()
-  # The per-imputation fits ARE rotated here, so the frozen filter keeps `rotation` and the
-  # extras the selected rotation's engine reads -- the same per-rotation contract EFA()
-  # froze. The rotation is read off the dots verbatim: pre-rename code always passed the
-  # canonical spelling (the flat interface matched case-sensitively), and an invalid value
-  # is rejected downstream by efa_mi() itself.
+  # The per-imputation fits are rotated, so the frozen filter keeps `rotation` and the
+  # extras that the selected rotation's engine reads (the per-rotation contract of EFA()).
+  # The rotation is read from the dots as given: the flat interface matched it
+  # case-sensitively, and efa_mi() rejects an invalid value.
   dots <- list(...)
   rot <- if (is.character(dots$rotation) && length(dots$rotation) == 1L) {
     dots$rotation

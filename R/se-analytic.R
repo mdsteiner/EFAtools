@@ -14,7 +14,7 @@
   # cor_method = "fiml": the EM correlation is a two-stage estimate, so both analytic settings
   # ("information"/"sandwich") return the corrected two-stage sandwich SE built on the saturated
   # FIML covariance. The naive Stage-2 information SE (treating the EM correlation as complete data)
-  # is inconsistent under missingness and is never shipped. The bootstrap path is unchanged.
+  # is inconsistent under missingness and is never shipped.
   if (!is.null(fiml) && se_method %in% c("information", "sandwich")) {
     return(.se_fiml(fit_out, rot_info, N, ci, fiml, method))
   }
@@ -174,10 +174,6 @@
 # constraint, the bordered inverse, the PSD gate and the rotation propagation rather than
 # duplicating them. No scaled chi-square is requested: the normal-theory weight is the one the ML
 # discrepancy already minimises, so the ordinary chi-square stands.
-#
-# Cost: Gamma is n x n over the n = p(p-1)/2 pairs and is inverted once, so this is O(n^3) rather
-# than the O((p k + p)^3) of a covariance-structure assembly -- a one-shot 0.1 s at p = 18 and under
-# a second at p = 40, far below a bootstrap.
 .se_information <- function(fit_out, rot_info, N, ci, method) {
 
   L <- unclass(fit_out$unrot_loadings)
@@ -351,10 +347,7 @@
       0L
     }
     # Forward difference of the warm-started re-rotation (the stencil lavaan's delta method uses);
-    # the whole p*k finite-difference loop runs in compiled code (.rotation_se_jacobian()) to avoid
-    # p*k round trips to R. This is a one-shot cost per fit: a few hundredths of a second for a
-    # typical problem (p = 18, k = 3) and about 1 s for a large one (p = 40, k = 8) -- far below a
-    # bootstrap, and an order of magnitude faster than the equivalent pure-R numeric differentiation.
+    # the whole p*k finite-difference loop runs in compiled code (.rotation_se_jacobian()).
     eps <- 1e-4
     jac <- .rotation_se_jacobian(A, rotmat, spec$method, spec$param, normalize,
                                  spec$oblique, eps, general_col)
@@ -428,9 +421,9 @@
   }
 
   # Surface the pk x pk unrotated loading vcov (whichever analytic covariance `se0` carried) so it
-  # can be persisted on the EFA object alongside the rotated SEs. It was already NA-filled above
-  # when the unrotated SEs were unreliable, so the slot is consistent with the marginal SEs and
-  # downstream consumers can fail closed on `anyNA()`. A degenerate gauge deliberately does NOT
+  # can be persisted on the efa_fit() object alongside the rotated SEs. It was already NA-filled
+  # above when the unrotated SEs were unreliable, so the slot is consistent with the marginal SEs
+  # and downstream consumers can fail closed on `anyNA()`. A degenerate gauge does NOT
   # NA-fill it: the covariance is finite, PSD and correct, and only its gauge-dependent marginals
   # are unusable (see the matching note in `.se_sandwich_unrotated()`).
   lab <- .vec_loading_labels(A)
@@ -629,8 +622,7 @@
 # gauge constraint that bordering used. The polychoric/ADF sandwich, the expected-information path
 # (`.se_sandwich_core()`) and the corrected two-stage FIML sandwich (`.se_fiml_core()`,
 # `.fiml_scaled_test()`) differ only in the meat they sandwich between these pieces, so they share
-# them rather than each carrying a copy -- which is what let the gauge choice and the gauge
-# diagnostic drift apart between the paths before.
+# them, and the gauge choice and the gauge diagnostic stay the same on every path.
 #
 # `Gamma` is the asymptotic covariance on the UNIT scale (N * Var(rho-hat)) and is read only by the
 # two weights that need it: DWLS's diagonal inverse variances, and the efficient weight
@@ -725,14 +717,13 @@
   # (yet the two still give different SEs through the chain-rule term), broken by the estimator's
   # identification. A single factor has no rotational freedom (the constraint is empty either way).
   #
-  # The test here is psi <= 0 and deliberately NOT the `.uniqueness_floor` boundary that the callers
-  # treat as a Heywood case. The two ask different questions: that one asks whether the solution sits
-  # on the parameter-space boundary (where a Wald interval is invalid), this one only whether Psi^-1
-  # exists. At a uniqueness pinned at the floor Psi^-1 is large but perfectly well defined, and the
-  # solution is still oriented Lambda'Psi^-1 Lambda-diagonal -- so forcing the Lambda'Lambda
-  # constraint there would mismatch the orientation the loadings are reported in and hand
-  # `.gauge_transversal()` a near-tangent transversal (0.002 against 0.16 for the matching constraint
-  # on a boundary ML fit), withholding standard errors that are fine.
+  # The test here is psi <= 0, NOT the `.uniqueness_floor` boundary that the callers treat as a
+  # Heywood case. The two ask different questions: that one asks whether the solution sits on the
+  # parameter-space boundary (where a Wald interval is invalid), this one only whether Psi^-1
+  # exists. At a uniqueness pinned at the floor Psi^-1 is large but well defined, and the solution
+  # is still oriented Lambda'Psi^-1 Lambda-diagonal -- so the Lambda'Lambda constraint there would
+  # mismatch the orientation the loadings are reported in and give `.gauge_transversal()` a
+  # near-tangent transversal, which withholds standard errors that are valid.
   psi <- 1 - rowSums(L^2)
   use_ltpil_gauge <- if (k < 2L || anyNA(psi) || any(psi <= 0)) {
     FALSE
@@ -788,11 +779,6 @@
 # the variance scale Var(rho-hat) and is converted here to the unit asymptotic-variance scale
 # (N * Var) used by the WLS/sandwich formulas (= lavaan's NACOV). Returns NA SEs (reliable = FALSE)
 # at a singular bordered information matrix or an unusable covariance.
-#
-# The linear algebra is O(n^2 q) for the meat and O(n^3) for the chi-square trace (n = p(p-1)/2
-# pairs, q = p*k), and is kept in R: it is a one-shot cost of a few hundredths of a second for a
-# typical problem and about 0.3 s (p = 30) to 1.5 s (p = 40, n = 780 pairs) for a large one --
-# negligible next to the polychoric estimate it builds on, and far below a bootstrap.
 #
 # `optimal_weight = TRUE` replaces the estimator weight with V = Gamma^-1, at which the sandwich
 # collapses onto its bread and returns the Fisher information of the correlation structure (the
@@ -976,11 +962,9 @@
           "The factor solution's rotational orientation is only weakly determined (two canonical variances nearly coincide), so the unrotated loadings have no well-defined standard error. The communalities and uniquenesses are unaffected; apply a rotation, or use {.code se = \"np-boot\"}, for loading-level uncertainty."
         } else if (anyNA(SE_L) && .se_boundary_hint_applies(L)) {
           # As in `.se_information_rotated()`: the hint claims a total withholding, so it is only
-          # attached once the loading SEs are actually gone. They and the uniqueness SEs are
-          # all-or-nothing together today, but a path that withheld only one of them would
-          # otherwise be described by a hint that its own output contradicts. And it claims a
-          # Heywood case, so a non-finite solution -- which the gate withholds on too, at no
-          # boundary -- takes the general clause below rather than this one.
+          # attached once the loading SEs are actually gone. And it claims a Heywood case, so a
+          # non-finite solution -- which the gate withholds on too, at no boundary -- takes the
+          # general clause below rather than this one.
           .se_boundary_hint
         } else {
           "This occurs when the bordered information matrix is singular, or when the asymptotic covariance is not usable."
@@ -1006,10 +990,9 @@
   # A degenerate gauge does NOT NA-fill the persisted block. The documented contract for that slot
   # is "NA-filled if the analytic covariance is unreliable (a Heywood case or a singular bordered
   # information matrix)", and a weakly determined orientation is neither: the covariance is finite,
-  # PSD and -- verified against the closed-form reflexive inverse -- correct. What is unusable is
-  # reading its diagonal as the standard error of a parameter the gauge does not pin down. Keeping
-  # it finite also leaves consumers that pool in a COMMON gauge across fits (`efa_mi()`) able to
-  # recover the gauge-invariant quantities, which a wholesale NA fill would take down with it.
+  # PSD and correct. What is unusable is reading its diagonal as the standard error of a parameter
+  # the gauge does not pin down. Keeping it finite also lets consumers that pool in a COMMON gauge
+  # across fits (`efa_mi()`) recover the gauge-invariant quantities.
   V_AA <- core$V_AA
   if (!isTRUE(core$reliable)) V_AA[] <- NA_real_
   lab <- .vec_loading_labels(L)
@@ -1320,15 +1303,12 @@
 # Bootstrap standard deviation and percentile interval of a replicate array, over the margins `M`
 # (the replicate index is whichever dimension is left over).
 #
-# Both interval bounds come from ONE sweep. `stats::quantile()` sorts each cell's length-B
-# replicate vector, so requesting the two probabilities in separate sweeps sorts every cell twice;
-# asking for both at once halves the sorting and the traversals. `apply()` puts the two results on
-# a new LEADING dimension, so `q` is length(probs) x dim(x)[M] whatever `M` is; flattening it to a
-# 2 x length(se) matrix indexes that dimension without having to know the rank. `se` carries the
-# target shape and dimnames and the bounds are reshaped onto it, reproducing what a per-probability
-# `apply()` returned for every rank this is called with (a vector for a matrix input, a matrix for
-# a 3-D cube, a 3-D array for the group bootstrap's 4-D cube). Quantile type (the default 7) and
-# `na.rm` are unchanged, so the bounds are identical to sweeping twice.
+# Both interval bounds come from ONE `apply()` sweep, so each cell's length-B replicate vector is
+# sorted once. `apply()` puts the two results on a new LEADING dimension, so `q` is
+# length(probs) x dim(x)[M] whatever `M` is; flattening it to a 2 x length(se) matrix indexes that
+# dimension without having to know the rank. `se` carries the target shape and dimnames and the
+# bounds are reshaped onto it (a vector for a matrix input, a matrix for a 3-D cube, a 3-D array
+# for the group bootstrap's 4-D cube). Quantiles use type 7 (the default) and `na.rm = TRUE`.
 .array_se_ci <- function(x, probs, M = c(1, 2)) {
   se <- apply(x, M, stats::sd, na.rm = TRUE)
   q <- apply(x, M, stats::quantile, probs = probs, na.rm = TRUE, names = FALSE)

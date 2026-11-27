@@ -13,20 +13,18 @@ SMT(
 )
 }
 \arguments{
-\item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.}
+\item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Needs only be specified if a
-correlation matrix is used. Must be larger than the number of variables.}
+\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
+matrix. Must be larger than the number of variables.}
 
-\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw
-data is given as input. Default is "pairwise.complete.obs".}
+\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
+\code{"pairwise.complete.obs"}.}
 
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
-passed to \code{\link[stats:cor]{stats::cor()}}. \code{"poly"} and \code{"tetra"} are not supported because
-\code{SMT} rests on a normal-theory chi-square test that is not valid for
-polychoric / tetrachoric correlations.
-Default is \code{"pearson"}.}
+passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
+supported because the sequential model test rests on a normal-theory chi-square
+test that is not valid for polychoric / tetrachoric correlations.}
 }
 \value{
 An object of class \code{efa_retention}, identical to the value of

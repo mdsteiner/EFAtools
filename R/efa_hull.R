@@ -4,11 +4,9 @@
 #' and Kiers (2011), with an extension to principal axis factoring. See details for
 #' parallelization.
 #'
-#' @param x matrix or data.frame. Dataframe or matrix of raw data or matrix with
-#' correlations.
-#' @param N numeric. Number of cases in the data. This is passed to [efa_parallel].
-#'  Only has to be specified if x is a correlation matrix, otherwise it is determined
-#'  based on the dimensions of x.
+#' @param x data.frame or matrix. Raw data or a correlation matrix.
+#' @param N numeric. The number of observations. Only needed if `x` is a correlation
+#'  matrix. Must be larger than the number of variables.
 #' @param n_fac_theor numeric. Theoretical number of factors to retain. One plus
 #'   the larger of this number and the number of factors suggested by [efa_parallel]
 #'   is used as the upper bound *J* of factors to extract in the Hull method.
@@ -26,13 +24,12 @@
 #'   squared multiple correlations on its diagonal, and `"EFA"` puts the communalities
 #'   of an EFA solution on its diagonal (see details). This is passed to
 #'   [efa_parallel()].
-#' @param use character. Passed to [stats::cor()] if raw data
-#' is given as input. Default is `"pairwise.complete.obs"`.
+#' @param use character. Passed to [stats::cor()] for raw data. Default is
+#'   `"pairwise.complete.obs"`.
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
-#'   passed to [stats::cor()]. `"poly"` and `"tetra"` are not supported because
-#'   `HULL` derives its factor-search bound from an internal parallel analysis
-#'   against continuous reference data.
-#'  Default is  `"pearson"`.
+#'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
+#'   supported because the Hull method takes its factor-search bound from a parallel
+#'   analysis against continuous reference data.
 #' @param n_datasets numeric. The number of reference correlation matrices to simulate.
 #'   Must be at least 1. Default is 1000. This is passed to [efa_parallel()].
 #' @param percent numeric. The percentile to take from the simulated eigenvalues.
@@ -326,7 +323,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
     # 0-factor (independence model) reference, on the same uncorrected (N - 1) discrepancy scale
     # the RMSEA of the 1:J solutions uses in .chi_fit_indices(). When N is too small for the
     # Bartlett correction (the corrected null chi-square is NA) the chi-square asymptotics break
-    # down, so the reference is left undefined too -- matching how .gof()/SMT() drop the RMSEA at
+    # down, so the reference is left undefined too -- as .gof() and efa_smt() drop the RMSEA at
     # such N (where every fitted 1:J solution is likewise NA, the factor-count term only lowering
     # the multiplier further). The log-determinant is computed once and reused for both calls.
     ld_R <- determinant(R, logarithm = TRUE)
@@ -341,10 +338,8 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
 
   }
 
-  # Calculate loadings with the EFA function. future.seed = TRUE because a
-  # criterion-based rotation passed through `...` (e.g. oblimin) draws random starts, so
-  # the workers need a managed random-number stream; without one an oblique HULL run
-  # would not be reproducible from set.seed() under a parallel plan.
+  # Unrotated efa_fit() solutions for 1 to J factors. These fits draw no random numbers;
+  # future.seed = TRUE is a safeguard.
   loadings <- suppressWarnings(future.apply::future_lapply(seq_len(J), efa_fit,
                                                            x = R,
                                                            estimator = estimator,

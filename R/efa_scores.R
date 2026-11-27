@@ -359,9 +359,9 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
     # A correlation matrix `x` describes the same model axis, and takes the checks the
     # scoring matrix takes, whether or not it ends up being that matrix: a fitted `f`
     # carries the correlations the model was estimated from, so `x` is not read for the
-    # weights there, and left unchecked a matrix of the wrong size or of entirely
-    # different variables returned the fitted solution's weights as though it had produced
-    # them. Aligned as well as checked, so the branch below that does read it gets the
+    # weights there. A matrix of the wrong size or of other variables is refused all the
+    # same. Otherwise the fitted solution's weights would be returned as though `x` had
+    # produced them. Aligned as well as checked, so the branch below that does read it gets the
     # model's variable order, as the raw branch above does. Coerced first because `x` also
     # takes a data frame, which a correlation matrix is as readily given as.
     x <- .align_correlation_axis(as.matrix(x), n = nrow(Lambda),
@@ -809,8 +809,7 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
   # `Lambda / u2`, so the dense p x p diagonal matrix is never formed. A non-positive
   # uniqueness makes the weighting undefined; abort instead of dividing by zero or
   # returning finite-looking output from an invalid negative weight. A very small
-  # positive uniqueness is defined but ill-conditioned, so retain the existing warning
-  # for that distinct case.
+  # positive uniqueness is defined but ill-conditioned, so it gives a warning.
   uniquenesses <- function() {
     u2 <- 1 - h2
     nonpositive <- u2 <= 0

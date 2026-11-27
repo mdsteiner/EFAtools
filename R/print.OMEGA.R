@@ -46,8 +46,8 @@ format.OMEGA <- function(x, digits = 3, ...) {
 
   cli::cli_format_method({
 
-    # Render an omega-coefficient matrix as before (base R's matrix layout with blank NA
-    # cells), emitted verbatim so cli does not reflow the aligned columns.
+    # Render an omega-coefficient matrix in base R's matrix layout with blank NA cells,
+    # emitted verbatim so cli does not reflow the aligned columns.
     emit_matrix <- function(mat) {
       cli::cli_verbatim(utils::capture.output(
         print(round(unclass(mat), digits = digits), na.print = "")))

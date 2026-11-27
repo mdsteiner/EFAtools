@@ -706,10 +706,9 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   # A fixed seed makes the whole call reproducible and independent of the number of parallel
   # workers. The caller's RNG stream is saved and restored afterwards -- or, if none existed yet,
   # the stream set.seed() creates is removed again -- so efa_simulate() leaves no side effect on
-  # it (mirrors EFA()'s bootstrap seeding). Seeding here (before the optional model-error draw and
-  # before the replicate loop) puts both under one umbrella; the model-error draw runs once in the
-  # main process, and nothing between it and the replicate loop consumes random numbers, so a call
-  # without model error draws the identical stream it did before this argument existed.
+  # it (as in efa_fit()'s bootstrap seeding). Seeding here (before the optional model-error draw
+  # and before the replicate loop) covers both; the model-error draw runs once in the main
+  # process, and nothing between it and the replicate loop consumes random numbers.
   .set_local_seed(seed)
 
   # Inject model error: perturb the population so the q-factor model fits it with the target
@@ -1746,8 +1745,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 # and its top-`q` eigenpairs give loadings `L` with `L L' + diag(psi) == R_pop` -- then hands
 # them to the chosen method. Returns the perturbed correlation and the achieved fit -- the misfit
 # of the specified q-factor (generating) model to the perturbed population, measured with the
-# shared population-limit wrapper (.efa_population_fit) using EFA()'s fit-index formulas. For CB
-# the generating model is the minimizer, so this equals the target; for TKL/WB it is the
+# shared population-limit wrapper (.efa_population_fit) using efa_fit()'s fit-index formulas. For
+# CB the generating model is the minimizer, so this equals the target; for TKL/WB it is the
 # generating model's misfit (as in fungible/noisemaker), which a re-fitted EFA of the data may
 # recover as somewhat smaller since it re-optimizes the loadings.
 .apply_model_error <- function(R_pop, common, Sigma_cov, q, method,

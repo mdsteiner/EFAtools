@@ -33,8 +33,7 @@ efa_kgc(
 )
 }
 \arguments{
-\item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.}
+\item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{eigen_type}{character. On what the eigenvalues should be found. Can be
 either "PCA", "SMC", or "EFA", or some combination of them. If using "PCA",
@@ -46,14 +45,16 @@ matrices with the final communalities of an exploratory factor analysis
 solution (default is principal axis factoring extracting 1 factor) as
 diagonal. Default is \code{"PCA"}; \code{"EFA"} is the only one that fits a model.}
 
-\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw
-data is given as input. Default is "pairwise.complete.obs".}
+\item{use}{character. The missing-data policy for raw data. Passed to
+\code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /
+\code{"tetra"} the same policies are applied to the raw data before the polychoric
+estimation, where \code{"all.obs"} and \code{"everything"} abort on a missing value instead
+of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 
 \item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} /
 \code{"tetra"} for polychoric / tetrachoric correlations of ordinal / binary data
-(a two-step estimator).
-Default is "pearson".}
+(a two-step estimator). Default is \code{"pearson"}.}
 
 \item{n_factors}{numeric. Number of factors to extract if "EFA" is included in
 \code{eigen_type}. Default is 1.}

@@ -139,71 +139,18 @@ static arma::vec kaiser_normalize_rows(arma::mat& A_work) {
 // fitted transformation) is a shared inline in gpf_engine.h, used by this Procrustes path
 // and the criterion rotations in rotate.cpp.
 
-//' Oblique Procrustes target rotation using a k x k inner objective
-//'
-//' Compute an oblique target rotation for a loading matrix using a
-//' `targetQ`-compatible parameterization and a `k x k` objective.
-//'
-//' The rotated loading matrix is defined as
-//' `L = A %*% solve(t(T))`, and the corresponding factor correlation matrix is
-//' `Phi = t(T) %*% T`. The optimization is carried out over the transformation
-//' matrix `T` under the oblique normalization constraint `diag(t(T) %*% T) = 1`.
-//'
-//' Non-invertible candidate transformations are rejected rather than evaluated
-//' through a pseudo-inverse.
-//'
-//' Additional random starts may be requested. To reduce runtime, the solver uses
-//' a two-stage strategy for extra starts: cheap objective screening, followed by
-//' short triage optimization, followed by full optimization only for starts that
-//' improve on the current incumbent by at least `triage_improve_tol`.
-//'
-//' @param A Numeric matrix. Loading matrix to be rotated.
-//' @param B Numeric matrix. Target loading matrix with the same dimensions as
-//'   `A`.
-//' @param S_r Optional numeric `k x k` matrix containing `crossprod(A)`.
-//'   Supplying this is useful when the same `A` is rotated repeatedly. Ignored
-//'   when `normalize = TRUE` because the normalized cross-product is different.
-//' @param T_init_r Optional numeric `k x k` starting transformation matrix.
-//'   If `NULL`, the identity matrix is used for the primary start.
-//' @param eps Numeric scalar. Convergence tolerance for the projected-gradient
-//'   norm.
-//' @param maxit Integer scalar. Maximum number of full projected-gradient
-//'   updates.
-//' @param max_line_search Integer scalar. Maximum number of step-halving
-//'   attempts after the initial trial step in each line-search phase.
-//' @param step0 Numeric scalar. Initial step size used in the projected-gradient
-//'   update.
-//' @param normalize Logical scalar. If `TRUE`, apply Kaiser normalization to the
-//'   loadings (only) before rotation and reverse it afterwards; the target is left
-//'   unnormalized, matching `GPArotation::targetQ(normalize = TRUE)`.
-//' @param random_starts Integer scalar. Number of additional random starts.
-//' @param screen_keep Integer scalar. Number of screened random starts retained
-//'   for triage optimization.
-//' @param triage_maxit Integer scalar. Number of short optimization iterations
-//'   used in the triage stage.
-//' @param triage_improve_tol Numeric scalar. Relative improvement required for a
-//'   triaged start to be promoted to full optimization.
-//'
-//' @returns A named list containing the rotated loadings, transformation matrix,
-//'   factor correlation matrix, target criterion value, convergence diagnostics,
-//'   line-search diagnostics, and multi-start summaries.
-//'
-//' @details
-//' The routine is intended for repeated oblique target rotations in workflows
-//' such as bootstrap alignment or consensus alignment of exploratory factor
-//' solutions across multiply imputed datasets. It follows the same oblique
-//' transformation convention as `GPArotation::targetQ()`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms
-//' and software for arbitrary rotation criteria in factor analysis.
-//' *Educational and Psychological Measurement*, 65, 676-696.
-//'
-//' Browne, M. W. (2001). An overview of analytic rotation in exploratory factor
-//' analysis. *Multivariate Behavioral Research*, 36, 111-150.
-//'
-//' @keywords internal
-//'
+// Oblique Procrustes rotation of A to the target B by gradient projection (multistart).
+// Same convention as GPArotation::targetQ(): A %*% solve(t(T)) gives the rotated loadings,
+// Phi = t(T) %*% T, and diag(t(T) %*% T) = 1. The objective is 0.5 * ||A solve(t(T)) - B||_F^2.
+// S_r is an optional crossprod(A); it is ignored when normalize = TRUE. T_init_r is the
+// primary start (identity when NULL). normalize = TRUE applies Kaiser normalization to A only,
+// not to B. Random starts are screened by their start objective; the best screen_keep starts
+// get triage_maxit triage iterations, and a start gets a full optimization only if it improves
+// on the incumbent by the relative amount triage_improve_tol.
+// Returns the loadings, T, Phi, the objective value, convergence and line-search diagnostics,
+// kappa_T (condition number of T), the iteration Table and the multistart summaries.
+// Refs: Bernaards & Jennrich (2005), Educ. Psychol. Meas. 65, 676-696;
+// Browne (2001), Multivariate Behav. Res. 36, 111-150.
 // [[Rcpp::export(.oblique_procrustes)]]
 Rcpp::List oblique_procrustes(const arma::mat& A,
                               const arma::mat& B,
@@ -323,56 +270,13 @@ Rcpp::List oblique_procrustes(const arma::mat& A,
   );
 }
 
-//' Batched oblique Procrustes target rotation over a cube of loading matrices
-//'
-//' Align each slice of a loading-matrix cube to a single shared target using the
-//' same oblique target rotation as `.oblique_procrustes()`, in one call. This
-//' removes the per-replicate marshalling overhead of looping `efa_procrustes()` in R
-//' over bootstrap or multiple-imputation arrays.
-//'
-//' Each slice `A[, , i]` is aligned to `B`. For a single-factor cube the alignment
-//' reduces to the closed-form sign match `T = sign(crossprod(A_i, B))` with factor
-//' correlation `1`, matching the one-factor short-circuit in `efa_procrustes()`. For
-//' two or more factors the slice is warm-started from the closed-form orthogonal
-//' Procrustes solution (mirroring `efa_procrustes()`) and optimized with the same
-//' multi-start oblique solver as `.oblique_procrustes()`. Random starts are drawn
-//' serially with `R::rnorm` in the calling process.
-//'
-//' Slices are aligned independently. A slice that cannot be aligned (a non-finite
-//' loading matrix, a failed warm-start decomposition, an invalid fit, or any
-//' linear-algebra exception) is reported with `valid = FALSE` and `NA` for the
-//' loadings, factor correlations, and all other per-slice diagnostics, rather than
-//' aborting the whole call, so one degenerate replicate does not discard the rest.
-//'
-//' @param A Numeric array of dimension `n x m x b`: the `b` loading matrices to
-//'   align.
-//' @param B Numeric `n x m` target loading matrix shared across all slices.
-//' @param eps Numeric scalar. Convergence tolerance for the projected-gradient
-//'   norm.
-//' @param maxit Integer scalar. Maximum number of full projected-gradient updates.
-//' @param max_line_search Integer scalar. Maximum number of step-halving attempts
-//'   after the initial trial step in each line-search phase.
-//' @param step0 Numeric scalar. Initial step size used in the projected-gradient
-//'   update.
-//' @param normalize Logical scalar. If `TRUE`, apply Kaiser normalization to the
-//'   loadings (only) before rotation and reverse it afterwards, leaving the target
-//'   unnormalized (ignored for single-factor slices).
-//' @param random_starts Integer scalar. Number of additional random starts per
-//'   slice.
-//' @param screen_keep Integer scalar. Number of screened random starts retained
-//'   for triage optimization.
-//' @param triage_maxit Integer scalar. Number of short optimization iterations
-//'   used in the triage stage.
-//' @param triage_improve_tol Numeric scalar. Relative improvement required for a
-//'   triaged start to be promoted to full optimization.
-//'
-//' @returns A named list with the aligned-loadings array `loadings` (`n x m x b`),
-//'   the factor-correlation array `Phi` (`m x m x b`), and the per-slice
-//'   diagnostics `valid`, `convergence`, `value`, `iterations`, and
-//'   `line_search_failed`.
-//'
-//' @keywords internal
-//'
+// Oblique Procrustes rotation of each slice A[, , i] (n x m) of a cube to one target B, with the
+// same solver and arguments as .oblique_procrustes(). Each slice starts from the closed-form
+// orthogonal Procrustes solution, as in efa_procrustes(). For m = 1 the result is a sign match
+// with Phi = 1 (normalize is then ignored). A slice that fails gets valid = FALSE and NA in all
+// other outputs; the other slices continue.
+// Returns list(loadings (n x m x b), Phi (m x m x b), valid, convergence, value, iterations,
+// line_search_failed), with one entry per slice in the vectors.
 // [[Rcpp::export(.oblique_procrustes_batch)]]
 Rcpp::List oblique_procrustes_batch(const arma::cube& A,
                                     const arma::mat& B,
@@ -404,9 +308,8 @@ Rcpp::List oblique_procrustes_batch(const arma::cube& A,
   // Each slice is aligned independently. A slice that cannot be aligned -- a
   // non-finite loading matrix, a failed warm-start decomposition, an invalid fit,
   // or any unexpected linear-algebra exception -- is marked invalid and left as
-  // NA, rather than aborting the whole batch. This preserves the per-replicate
-  // failure isolation of the per-replicate efa_procrustes() loop it replaces: one
-  // degenerate bootstrap replicate drops out instead of losing the entire run.
+  // NA, rather than aborting the whole batch: one degenerate bootstrap replicate
+  // drops out instead of losing the entire run.
   // An invalid slice is reported as valid = FALSE with everything else NA, so a
   // skipped replicate is never mistaken for a fit that ran but failed to converge.
   arma::cube loadings(n, m, b);

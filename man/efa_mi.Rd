@@ -44,8 +44,7 @@ rotated solutions, for example \code{oblique_maxit}.}
 \item{rmsea_ci_level}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Ignored. The RMSEA interval is
 a 90\% interval, as in \code{\link[=efa_fit]{efa_fit()}}.}
 
-\item{rmsr_upper}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Ignored. It never changed the
-RMSR.}
+\item{rmsr_upper}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Ignored.}
 
 \item{...}{Arguments to \code{\link[=efa_fit]{efa_fit()}}, for example \code{n_factors}, \code{estimator},
 \code{rotation}, \code{se}, \code{N}, \code{estimate_control}, and \code{rotate_control}. \code{ci} also sets the

@@ -28,16 +28,18 @@ efa_map(
 )
 }
 \arguments{
-\item{x}{A numeric \code{matrix} or \code{data.frame}. Can be either (a) a correlation matrix, or
-(b) raw data (rows = observations, columns = variables) from which correlations are computed.}
+\item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{use}{Character string specifying the treatment of missing values when computing correlations.
-Passed to \code{\link[stats:cor]{stats::cor()}}. Defaults to \code{"pairwise.complete.obs"}.}
+\item{use}{character. The missing-data policy for raw data. Passed to
+\code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /
+\code{"tetra"} the same policies are applied to the raw data before the polychoric
+estimation, where \code{"all.obs"} and \code{"everything"} abort on a missing value instead
+of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 
-\item{cor_method}{Character string specifying the correlation coefficient to be computed if raw
-data are supplied. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"} (passed to
-\code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"} for polychoric / tetrachoric correlations
-of ordinal / binary data (a two-step estimator). Defaults to \code{"pearson"}.}
+\item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
+\code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} /
+\code{"tetra"} for polychoric / tetrachoric correlations of ordinal / binary data
+(a two-step estimator). Default is \code{"pearson"}.}
 }
 \value{
 An object of class \code{efa_retention} (see \code{\link[=print.efa_retention]{print.efa_retention()}} for the

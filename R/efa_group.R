@@ -605,7 +605,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
 }
 
 
-# The N to pass to each EFA call: NA for raw data (EFA derives it from the data),
+# The N to pass to each efa_fit() call: NA for raw data (efa_fit() derives it from the data),
 # a single value recycled or one value per group for correlation matrices.
 .efa_group_resolve_N <- function(N, m, input_type) {
   if (input_type == "raw") {
@@ -921,11 +921,9 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
 # standard error and the basic bootstrap limits 2 est - q(1 - a/2), 2 est - q(a/2), kept in
 # [-1, 1] (Davison & Hinkley, 1997, eq. 5.6): the replicates have sampling error in both
 # groups, so their congruences are lower than the estimate by about the bias of the estimate
-# itself, and the reflection corrects for this. In a simulation with a true congruence below
-# 1, 95% percentile and bias-corrected percentile intervals contained it in only 35-85% of
-# the samples, the basic interval in 91%; at a true congruence of exactly 1, no interval
-# type contained it. The differences get percentile limits and the replicate SD as their
-# standard error.
+# itself, and the reflection corrects for this. At a true congruence of exactly 1, no
+# interval type contains it. The differences get percentile limits and the replicate SD as
+# their standard error.
 .efa_group_boot <- function(boot_cubes, target, oblique, ci, matched) {
   m <- length(boot_cubes)
   group_names <- names(boot_cubes)

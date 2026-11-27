@@ -119,11 +119,8 @@ Default is \code{"means"}, which uses the average simulated eigenvalues. \code{"
 uses the percentiles specified in \code{percent}. \code{"crawford"} uses the 95th percentile
 for the first factor and the mean afterwards (based on Crawford et al., 2010).}
 
-\item{ekc_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored. It
-used to select between two ways to compute the \code{\link[=efa_ekc]{efa_ekc()}} reference values.
-The \code{"AM2019"} reference values do not depend on the observed eigenvalues.
-They therefore skip the empirical correction that defines the criterion, so
-they are no longer computed.}
+\item{ekc_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored (see
+the \code{type} argument of \code{\link[=efa_ekc]{efa_ekc()}}).}
 
 \item{n_datasets_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}}. The number of reference
 correlation matrices to simulate. Default is 1000.}

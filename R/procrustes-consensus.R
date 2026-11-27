@@ -161,10 +161,8 @@
 # `S` replaces `crossprod(A)` inside the compiled oblique objective and its analytic
 # gradient, so anything else makes the solver minimize a different criterion while
 # still reporting `convergence` and `valid`: the returned `value` then does not
-# measure the returned loadings and is not even bounded below by zero. Checking
-# costs the very O(p k^2) product the argument was meant to save, which is the
-# right trade against an iterative solver that performs hundreds of k x k
-# factorizations -- `S` survives as a compatibility argument, not an optimization.
+# measure the returned loadings and is not even bounded below by zero. So `S` is
+# validated wherever it is used.
 .procrustes_validate_crossprod <- function(S, k, A) {
   S <- .procrustes_as_matrix(S, "S")
   if (!identical(dim(S), c(k, k))) {

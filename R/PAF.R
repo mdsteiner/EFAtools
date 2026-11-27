@@ -6,7 +6,7 @@
                 init_comm = NA, criterion = NA,
                 criterion_type = NA, abs_eigen = NA) {
 
-  # Get correlation matrix entered or created in EFA
+  # Get correlation matrix entered or created in efa_fit()
   R <- x
 
   # Fill the type preset defaults and warn about any pinned tuning arguments.

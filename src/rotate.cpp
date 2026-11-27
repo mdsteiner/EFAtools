@@ -17,6 +17,17 @@ using namespace arma;
 // line search, and retracts back onto the orthogonal group via a polar
 // (SVD) projection. This mirrors GPArotation::GPForth(); only the criterion functor
 // changes between rotation methods.
+//
+// References (cited below by author and year):
+//   Bentler (1977), Psychometrika 42, 277-295.
+//   Bernaards & Jennrich (2005), Educ. Psychol. Meas. 65, 676-696.
+//   Browne (2001), Multivariate Behav. Res. 36, 111-150.
+//   Crawford & Ferguson (1970), Psychometrika 35, 321-332.
+//   Grippo, Lampariello & Lucidi (1986), SIAM J. Numer. Anal. 23, 707-716.
+//   Jennrich (1973), Psychometrika 38, 593-604.
+//   Jennrich & Bentler (2011), Psychometrika 76, 537-549.
+//   Jennrich & Sampson (1966), Psychometrika 31, 313-323.
+//   Kiers (1994), Psychometrika 59, 567-579.
 
 // A rotation criterion: value f and gradient Gq = dQ/dL at the rotated loadings L.
 struct RotationCriterion {
@@ -525,46 +536,19 @@ static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
   );
 }
 
-//' Orthogonal Crawford-Ferguson factor rotation
-//'
-//' Rotate a loading matrix orthogonally under the Crawford-Ferguson criterion using a
-//' gradient-projection optimizer along the orthogonal (Stiefel) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% T` define the search; the engine maps the gradient to the orthogonal
-//' transformation `T`, projects it onto the tangent space, performs a
-//' non-monotone line search, and retracts back onto the orthogonal group via a
-//' polar (singular value) projection. `kappa = 0` is the quartimax criterion and
-//' `kappa = ncol(A) / (2 * nrow(A))` is the equamax criterion.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @param L Numeric matrix. The unrotated loading matrix (variables by factors).
-//' @param kappa Numeric scalar in `[0, 1]`. The Crawford-Ferguson parameter.
-//' @param eps Numeric scalar. Convergence tolerance for the projected-gradient norm.
-//' @param normalize Logical scalar. If `TRUE`, apply Kaiser normalization before
-//'   rotation and reverse it afterwards.
-//' @param random_starts Integer scalar. Number of additional random orthogonal starts.
-//' @param maxit Integer scalar. Maximum number of projected-gradient updates.
-//' @param max_line_search Integer scalar. Maximum number of step-halving attempts after
-//'   the initial trial step in each line-search phase.
-//' @param step0 Numeric scalar. Initial step size used in the projected-gradient update.
-//'
-//' @returns A named list with the rotated loadings, the orthogonal rotation matrix `Th`
-//'   (with `L %*% Th` reproducing the rotated loadings), the attained criterion value, and
-//'   the convergence and validity flags. The list additionally reports the
-//'   criterion value reached at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Crawford, C. B., & Ferguson, G. A. (1970). A general rotation criterion and its use
-//' in orthogonal rotation. *Psychometrika*, 35, 321-332.
-//'
-//' @keywords internal
+// Exported criterion rotations (Ref: Bernaards & Jennrich, 2005). Each entry takes the
+// unrotated loadings L (variables x factors). It fully optimizes the identity start and
+// `random_starts` random orthogonal starts, and keeps the solution with the lowest criterion
+// value (Browne, 2001). `eps` is the tolerance for the projected-gradient norm.
+// `max_line_search` is the number of step halvings after the first trial step.
+// Orthogonal entries return list(loadings, Th, value, convergence, valid, all_values,
+// all_converged); L %*% Th gives the rotated loadings. Oblique entries also return Phi;
+// L %*% t(solve(Th)) gives the rotated loadings and Phi = t(Th) %*% Th. `all_values` and
+// `all_converged` hold the criterion value and the convergence flag of each start.
+
+// Orthogonal Crawford-Ferguson rotation by gradient projection (multistart).
+// kappa is in [0, 1]: kappa = 0 is quartimax, kappa = ncol(L) / (2 * nrow(L)) is equamax.
+// Ref: Crawford & Ferguson (1970).
 // [[Rcpp::export(.rotate_cf_orth)]]
 Rcpp::List rotate_cf_orth(const arma::mat& L,
                           double kappa,
@@ -585,41 +569,10 @@ Rcpp::List rotate_cf_orth(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Oblique oblimin factor rotation
-//'
-//' Rotate a loading matrix obliquely under the oblimin criterion using a
-//' gradient-projection optimizer along the oblique (column-normalized) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% solve(t(T))` define the search; the engine maps the gradient to the
-//' transformation `T` on the manifold `diag(t(T) %*% T) = 1`, projects it onto the tangent
-//' space, performs a non-monotone line search, and retracts back onto the manifold
-//' by column normalization. `gam = 0` is the quartimin criterion.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//' @param gam Numeric scalar. The oblimin parameter; `gam = 0` is the quartimin criterion
-//'   and the recommended setting. Larger values increasingly reward correlated factors and
-//'   can drive the solution toward factor collapse, where the rotation may also fail to
-//'   converge; inspect `Phi` before interpreting a fit with `gam > 0`.
-//'
-//' @returns A named list with the rotated loadings, the transformation matrix `Th`
-//'   (with `L %*% t(solve(Th))` reproducing the rotated loadings), the factor correlation
-//'   matrix `Phi` (`t(Th) %*% Th`), the attained criterion value, and the convergence and
-//'   validity flags. The list additionally reports the criterion value reached
-//'   at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Jennrich, R. I., & Sampson, P. F. (1966). Rotation for simple loadings.
-//' *Psychometrika*, 31, 313-323.
-//'
-//' @keywords internal
+// Oblique oblimin rotation by gradient projection (multistart).
+// gam = 0 is quartimin and the recommended value. A larger gam rewards correlated factors.
+// It can cause factor collapse or non-convergence, so examine Phi when gam > 0.
+// Ref: Jennrich & Sampson (1966).
 // [[Rcpp::export(.rotate_oblimin)]]
 Rcpp::List rotate_oblimin(const arma::mat& L,
                           double gam = 0.0,
@@ -640,40 +593,9 @@ Rcpp::List rotate_oblimin(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Orthogonal geomin factor rotation
-//'
-//' Rotate a loading matrix orthogonally under the geomin criterion using a
-//' gradient-projection optimizer along the orthogonal (Stiefel) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% T` define the search; the engine maps the gradient to the orthogonal
-//' transformation `T`, projects it onto the tangent space, performs a non-monotone
-//' line search, and retracts back onto the orthogonal group via a polar (singular value)
-//' projection. The geomin criterion sums the per-variable geometric mean of the squared
-//' loadings offset by `delta`; it is prone to local minima, so additional random starts are
-//' recommended.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//' @param delta Numeric scalar. The geomin offset added to the squared loadings; must be a
-//'   positive finite scalar. `delta = 0.01` is the usual default.
-//'
-//' @returns A named list with the rotated loadings, the orthogonal rotation matrix `Th`
-//'   (with `L %*% Th` reproducing the rotated loadings), the attained criterion value, and the
-//'   convergence and validity flags. The list additionally reports the criterion
-//'   value reached at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Browne, M. W. (2001). An overview of analytic rotation in exploratory factor analysis.
-//' *Multivariate Behavioral Research*, 36, 111-150.
-//'
-//' @keywords internal
+// Orthogonal geomin rotation by gradient projection (multistart).
+// delta > 0 is the offset added to the squared loadings (usual value 0.01). The criterion
+// has many local minima, so use random starts. Ref: Browne (2001).
 // [[Rcpp::export(.rotate_geomin_orth)]]
 Rcpp::List rotate_geomin_orth(const arma::mat& L,
                               double delta = 0.01,
@@ -694,41 +616,9 @@ Rcpp::List rotate_geomin_orth(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Oblique geomin factor rotation
-//'
-//' Rotate a loading matrix obliquely under the geomin criterion using a gradient-projection
-//' optimizer along the oblique (column-normalized) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% solve(t(T))` define the search; the engine maps the gradient to the
-//' transformation `T` on the manifold `diag(t(T) %*% T) = 1`, projects it onto the tangent
-//' space, performs a non-monotone line search, and retracts back onto the manifold by
-//' column normalization. The geomin criterion sums the per-variable geometric mean of the
-//' squared loadings offset by `delta`; it is prone to local minima, so additional random
-//' starts are recommended.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//' @param delta Numeric scalar. The geomin offset added to the squared loadings; must be a
-//'   positive finite scalar. `delta = 0.01` is the usual default.
-//'
-//' @returns A named list with the rotated loadings, the transformation matrix `Th`
-//'   (with `L %*% t(solve(Th))` reproducing the rotated loadings), the factor correlation
-//'   matrix `Phi` (`t(Th) %*% Th`), the attained criterion value, and the convergence and
-//'   validity flags. The list additionally reports the criterion value reached
-//'   at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Browne, M. W. (2001). An overview of analytic rotation in exploratory factor analysis.
-//' *Multivariate Behavioral Research*, 36, 111-150.
-//'
-//' @keywords internal
+// Oblique geomin rotation by gradient projection (multistart).
+// delta > 0 is the offset added to the squared loadings (usual value 0.01). The criterion
+// has many local minima, so use random starts. Ref: Browne (2001).
 // [[Rcpp::export(.rotate_geomin_oblq)]]
 Rcpp::List rotate_geomin_oblq(const arma::mat& L,
                               double delta = 0.01,
@@ -749,37 +639,9 @@ Rcpp::List rotate_geomin_oblq(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Orthogonal Bentler factor rotation
-//'
-//' Rotate a loading matrix orthogonally under Bentler's invariant pattern simplicity criterion
-//' using a gradient-projection optimizer along the orthogonal (Stiefel) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% T` define the search; the engine maps the gradient to the orthogonal
-//' transformation `T`, projects it onto the tangent space, performs a non-monotone line
-//' search, and retracts back onto the orthogonal group via a polar (singular value) projection.
-//' The Bentler criterion measures the departure of the cross-products of squared loadings from a
-//' diagonal pattern; it is prone to local minima, so additional random starts are recommended.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//'
-//' @returns A named list with the rotated loadings, the orthogonal rotation matrix `Th`
-//'   (with `L %*% Th` reproducing the rotated loadings), the attained criterion value, and the
-//'   convergence and validity flags. The list additionally reports the criterion
-//'   value reached at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bentler, P. M. (1977). Factor simplicity index and transformations. *Psychometrika*, 42,
-//' 277-295.
-//'
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' @keywords internal
+// Orthogonal Bentler (invariant pattern simplicity) rotation by gradient projection
+// (multistart). The criterion has many local minima, so use random starts.
+// Ref: Bentler (1977).
 // [[Rcpp::export(.rotate_bentler_orth)]]
 Rcpp::List rotate_bentler_orth(const arma::mat& L,
                                double eps = 1e-5,
@@ -796,39 +658,9 @@ Rcpp::List rotate_bentler_orth(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Oblique Bentler factor rotation
-//'
-//' Rotate a loading matrix obliquely under Bentler's invariant pattern simplicity criterion
-//' using a gradient-projection optimizer along the oblique (column-normalized) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% solve(t(T))` define the search; the engine maps the gradient to the
-//' transformation `T` on the manifold `diag(t(T) %*% T) = 1`, projects it onto the tangent
-//' space, performs a non-monotone line search, and retracts back onto the manifold by
-//' column normalization. The Bentler criterion measures the departure of the cross-products of
-//' squared loadings from a diagonal pattern; it is prone to local minima, so additional random
-//' starts are recommended.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//'
-//' @returns A named list with the rotated loadings, the transformation matrix `Th`
-//'   (with `L %*% t(solve(Th))` reproducing the rotated loadings), the factor correlation
-//'   matrix `Phi` (`t(Th) %*% Th`), the attained criterion value, and the convergence and
-//'   validity flags. The list additionally reports the criterion value reached
-//'   at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bentler, P. M. (1977). Factor simplicity index and transformations. *Psychometrika*, 42,
-//' 277-295.
-//'
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' @keywords internal
+// Oblique Bentler (invariant pattern simplicity) rotation by gradient projection
+// (multistart). The criterion has many local minima, so use random starts.
+// Ref: Bentler (1977).
 // [[Rcpp::export(.rotate_bentler_oblq)]]
 Rcpp::List rotate_bentler_oblq(const arma::mat& L,
                                double eps = 1e-5,
@@ -845,39 +677,9 @@ Rcpp::List rotate_bentler_oblq(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Orthogonal bifactor factor rotation
-//'
-//' Rotate a loading matrix orthogonally under the Jennrich-Bentler bifactor criterion using a
-//' gradient-projection optimizer along the orthogonal (Stiefel) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% T` define the search; the engine maps the gradient to the orthogonal
-//' transformation `T`, projects it onto the tangent space, performs a non-monotone line
-//' search, and retracts back onto the orthogonal group via a polar (singular value) projection.
-//' The first factor is treated as a general factor and is exempt from the penalty; the criterion
-//' measures the between-group-factor cross-products of the squared loadings, so it is minimized
-//' when each variable loads on the general factor plus at most one group factor. The criterion is
-//' prone to local minima, so additional random starts are recommended.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//'
-//' @returns A named list with the rotated loadings, the orthogonal rotation matrix `Th`
-//'   (with `L %*% Th` reproducing the rotated loadings), the attained criterion value, and the
-//'   convergence and validity flags. The list additionally reports the criterion
-//'   value reached at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Jennrich, R. I., & Bentler, P. M. (2011). Exploratory bi-factor analysis. *Psychometrika*,
-//' 76, 537-549.
-//'
-//' @keywords internal
+// Orthogonal Jennrich-Bentler bifactor rotation by gradient projection (multistart).
+// The first factor is the general factor. The criterion has many local minima, so use
+// random starts. Ref: Jennrich & Bentler (2011).
 // [[Rcpp::export(.rotate_bifactor_orth)]]
 Rcpp::List rotate_bifactor_orth(const arma::mat& L,
                                 double eps = 1e-5,
@@ -894,41 +696,9 @@ Rcpp::List rotate_bifactor_orth(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Oblique bifactor factor rotation
-//'
-//' Rotate a loading matrix obliquely under the Jennrich-Bentler bifactor criterion using a
-//' gradient-projection optimizer along the oblique (column-normalized) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% solve(t(T))` define the search; the engine maps the gradient to the
-//' transformation `T` on the manifold `diag(t(T) %*% T) = 1`, projects it onto the tangent
-//' space, performs a non-monotone line search, and retracts back onto the manifold by
-//' column normalization. The first factor is treated as a general factor and is exempt from the
-//' penalty; the criterion measures the between-group-factor cross-products of the squared
-//' loadings, so it is minimized when each variable loads on the general factor plus at most one
-//' group factor. The criterion is prone to local minima, so additional random starts are
-//' recommended.
-//'
-//' You can request additional random starts. The solver fully optimizes every start and
-//' returns the solution with the lowest criterion value.
-//'
-//' @inheritParams .rotate_cf_orth
-//'
-//' @returns A named list with the rotated loadings, the transformation matrix `Th`
-//'   (with `L %*% t(solve(Th))` reproducing the rotated loadings), the factor correlation
-//'   matrix `Phi` (`t(Th) %*% Th`), the attained criterion value, and the convergence and
-//'   validity flags. The list additionally reports the criterion value reached
-//'   at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Jennrich, R. I., & Bentler, P. M. (2011). Exploratory bi-factor analysis. *Psychometrika*,
-//' 76, 537-549.
-//'
-//' @keywords internal
+// Oblique Jennrich-Bentler bifactor rotation by gradient projection (multistart).
+// The first factor is the general factor. The criterion has many local minima, so use
+// random starts. Ref: Jennrich & Bentler (2011).
 // [[Rcpp::export(.rotate_bifactor_oblq)]]
 Rcpp::List rotate_bifactor_oblq(const arma::mat& L,
                                 double eps = 1e-5,
@@ -945,60 +715,13 @@ Rcpp::List rotate_bifactor_oblq(const arma::mat& L,
                          max_line_search, step0);
 }
 
-//' Oblique simplimax factor rotation
-//'
-//' Rotate a loading matrix obliquely under the simplimax criterion using a gradient-projection
-//' optimizer along the oblique (column-normalized) manifold.
-//'
-//' The criterion value `f` and its gradient `dQ/dL` at the rotated loadings
-//' `L = A %*% solve(t(T))` define the search; the engine maps the gradient to the
-//' transformation `T` on the manifold `diag(t(T) %*% T) = 1`, projects it onto the tangent
-//' space, performs a non-monotone line search, and retracts back onto the manifold by column
-//' normalization. The simplimax criterion sums the `k` smallest squared loadings, so it is
-//' minimized when the `k` "close-to-zero" loadings are driven toward zero; the count `k` is a
-//' tuning parameter. Because the set of `k` smallest loadings is reselected at every evaluation,
-//' the criterion is only piecewise smooth: its gradient jumps as loadings cross the kth-smallest threshold, so the
-//' line search accepts a step whenever it decreases the largest objective over a short window of
-//' recent iterations (a non-monotone test; Grippo, Lampariello, & Lucidi, 1986), letting the
-//' optimizer step across the kinks where a strictly monotone descent would stall.
-//'
-//' The criterion is strongly prone to local minima, so the solver fully optimizes the identity
-//' start together with `random_starts` random orthogonal starts and keeps the solution with the
-//' lowest criterion value, which is the standard remedy for the local minima of complexity-based
-//' rotation criteria (Kiers, 1994; Browne, 2001).
-//'
-//' @inheritParams .rotate_cf_orth
-//' @param k Integer scalar. The number of "close-to-zero" loadings the criterion targets; must
-//'   be in `[1, nrow(L) * ncol(L)]`. `k = nrow(L)` is the usual default.
-//' @param eps Numeric scalar. Convergence tolerance for the projected-gradient norm. Because the
-//'   simplimax criterion is only piecewise smooth, the projected gradient need not reach this
-//'   tolerance at the optimum; convergence is then reported when the criterion value stalls (the
-//'   non-monotone search described above), so `eps` mainly governs the smooth phases of the search.
-//' @param random_starts Integer scalar. Number of random orthogonal starts fully optimized in
-//'   addition to the identity start.
-//' @param maxit Integer scalar. Maximum number of projected-gradient updates per start.
-//'
-//' @returns A named list with the rotated loadings, the transformation matrix `Th`
-//'   (with `L %*% t(solve(Th))` reproducing the rotated loadings), the factor correlation
-//'   matrix `Phi` (`t(Th) %*% Th`), the attained criterion value, and the convergence and
-//'   validity flags. The list additionally reports the criterion value reached
-//'   at each optimized start in `all_values`, with a per-start convergence flag in `all_converged`.
-//'
-//' @references
-//' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and
-//' software for arbitrary rotation criteria in factor analysis. *Educational and
-//' Psychological Measurement*, 65, 676-696.
-//'
-//' Browne, M. W. (2001). An overview of analytic rotation in exploratory factor analysis.
-//' *Multivariate Behavioral Research*, 36, 111-150.
-//'
-//' Grippo, L., Lampariello, F., & Lucidi, S. (1986). A nonmonotone line search technique for
-//' Newton's method. *SIAM Journal on Numerical Analysis*, 23, 707-716.
-//'
-//' Kiers, H. A. L. (1994). Simplimax: Oblique rotation to an optimal target with simple
-//' structure. *Psychometrika*, 59, 567-579.
-//'
-//' @keywords internal
+// Oblique simplimax rotation by gradient projection (multistart).
+// k in [1, nrow(L) * ncol(L)] is the number of near-zero loadings (usual value nrow(L)).
+// The criterion is only piecewise smooth, so the projected gradient can stay above eps at the
+// optimum. The non-monotone line search crosses the kinks (Grippo, Lampariello & Lucidi, 1986).
+// A start that reaches maxit also counts as converged if its best criterion value did not
+// improve over the last 10 updates.
+// The criterion has many local minima, so use random starts. Refs: Kiers (1994); Browne (2001).
 // [[Rcpp::export(.rotate_simplimax_oblq)]]
 Rcpp::List rotate_simplimax_oblq(const arma::mat& L,
                                  int k,
@@ -1012,9 +735,6 @@ Rcpp::List rotate_simplimax_oblq(const arma::mat& L,
   if (k < 1 || static_cast<arma::uword>(k) > L.n_elem) {
     Rcpp::stop("k must be an integer in [1, nrow(L) * ncol(L)].");
   }
-
-  // The engine's non-monotone line search (Grippo, Lampariello, & Lucidi, 1986) handles the
-  // piecewise-smoothness; the stall rule reports convergence where the gradient test cannot.
   validate_gpf_scalars(eps, maxit, max_line_search, step0, random_starts, 0, 0, 0.0);
 
   SimplimaxCriterion crit(static_cast<arma::uword>(k));
@@ -1137,34 +857,14 @@ static Rcpp::List se_jacobian_impl(const arma::mat& A, const Crit& crit,
   return out;
 }
 
-//' Rotation Jacobians for analytic rotation standard errors
-//'
-//' Forward-difference the warm-started re-rotation map `A -> (rotated loadings, Phi)` over the
-//' unrotated loadings `A` to obtain the rotation Jacobians used by the analytic standard errors for
-//' rotated loadings (`se = "information"` in [efa_fit()]). The full `nrow(A) * ncol(A)` finite-
-//' difference loop runs in compiled code, re-solving the rotation from the converged transformation
-//' `T_init` at each perturbation; the caller forms `J V J'` in R.
-//'
-//' @param A Numeric matrix. The unrotated loading matrix at the solution.
-//' @param T_init Numeric matrix. The converged transformation that warm-starts each re-rotation.
-//' @param method Character scalar. The criterion family: one of `"cf"`, `"oblimin"`, `"geomin"`,
-//'   `"bentler"`, `"bifactor"`.
-//' @param param Numeric scalar. The criterion's tuning argument (`kappa` for `"cf"`, `gam` for
-//'   `"oblimin"`, `delta` for `"geomin"`); ignored for `"bentler"` and `"bifactor"`.
-//' @param normalize Logical scalar. Apply Kaiser normalization before rotation and reverse it after.
-//' @param oblique Logical scalar. Use the oblique (column-normalized) manifold; otherwise orthogonal.
-//' @param eps Numeric scalar. The forward-difference step on the loadings.
-//' @param general_col Integer scalar. For `method = "bifactor"`, the zero-based column holding the
-//'   general factor in the (factor-reordered) reported solution; ignored by the other criteria.
-//'
-//' @returns A named list with the Jacobian `J_L` (`pk x pk`), the re-rotated `base_loadings`, a
-//'   validity flag, and -- when oblique -- the Jacobian `J_Phi` (`k^2 x pk`) and `base_Phi`.
-//'
-//' @references
-//' Jennrich, R. I. (1973). Standard errors for obliquely rotated factor loadings.
-//' *Psychometrika*, 38, 593-604.
-//'
-//' @keywords internal
+// Rotation Jacobians d vec(loadings) / d vec(A) and (oblique) d vec(Phi) / d vec(A) for the
+// analytic rotated-loading standard errors; the R caller forms J V J'. Each of the p*k forward
+// differences (step eps) re-solves the rotation from the converged transformation T_init.
+// method is "cf", "oblimin", "geomin", "bentler" or "bifactor". param is kappa, gam or delta
+// for the first three and is ignored otherwise. general_col is the zero-based general-factor
+// column for "bifactor" in the reordered reported solution.
+// Returns list(J_L (pk x pk), base_loadings, valid) plus J_Phi (k^2 x pk) and base_Phi
+// when oblique. Ref: Jennrich (1973).
 // [[Rcpp::export(.rotation_se_jacobian, rng = false)]]
 Rcpp::List rotation_se_jacobian(const arma::mat& A, const arma::mat& T_init,
                                 std::string method, double param,

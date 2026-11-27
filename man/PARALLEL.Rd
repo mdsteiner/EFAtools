@@ -42,13 +42,13 @@ Default is 95.}
 \item{eigen_type}{character. One or more of \code{"PCA"}, \code{"SMC"}, and \code{"EFA"} (see
 \code{\link[=efa_parallel]{efa_parallel()}}). Default is all three.}
 
-\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data
-is given as input. Default is "pairwise.complete.obs".}
+\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
+\code{"pairwise.complete.obs"}.}
 
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
-passed to \code{\link[stats:cor]{stats::cor()}}. \code{"poly"} and \code{"tetra"} are not supported because
-\code{PARALLEL} compares the data against simulated continuous reference data.
-Default is "pearson".}
+passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
+supported because parallel analysis compares the data against simulated continuous
+reference data.}
 
 \item{decision_rule}{character. Which rule to use to determine the number of
 factors to retain. Default is \code{"means"}, which will use the average

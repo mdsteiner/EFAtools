@@ -15,20 +15,21 @@ SCREE(
 )
 }
 \arguments{
-\item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.}
+\item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{eigen_type}{character. One or more of \code{"PCA"}, \code{"SMC"}, and \code{"EFA"} (see
 \code{\link[=efa_scree]{efa_scree()}}). Default is all three.}
 
-\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw
-data is given as input. Default is "pairwise.complete.obs".}
+\item{use}{character. The missing-data policy for raw data. Passed to
+\code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /
+\code{"tetra"} the same policies are applied to the raw data before the polychoric
+estimation, where \code{"all.obs"} and \code{"everything"} abort on a missing value instead
+of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 
 \item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} /
 \code{"tetra"} for polychoric / tetrachoric correlations of ordinal / binary data
-(a two-step estimator).
-Default is "pearson".}
+(a two-step estimator). Default is \code{"pearson"}.}
 
 \item{n_factors}{numeric. Number of factors to extract if "EFA" is included in
 \code{eigen_type}. Default is 1.}

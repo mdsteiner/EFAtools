@@ -16,21 +16,20 @@ NEST(
 )
 }
 \arguments{
-\item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.}
+\item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if x is a correlation
+\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
 matrix. Must be larger than the number of variables.}
 
 \item{alpha}{numeric. The alpha level to use (i.e., 1-alpha percentile of eigenvalues is used for reference values).}
 
-\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw
-data is given as input. Default is "pairwise.complete.obs".}
+\item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
+\code{"pairwise.complete.obs"}.}
 
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
-passed to \code{\link[stats:cor]{stats::cor()}}. \code{"poly"} and \code{"tetra"} are not supported because
-\code{NEST} compares the data against simulated continuous reference data.
-Default is  \code{"pearson"}.}
+passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
+supported because NEST compares the data against simulated continuous reference
+data.}
 
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Default is 1000.}

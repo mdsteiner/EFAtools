@@ -1,15 +1,10 @@
 .efa_pooled_medoid_anchor <- function(unrot_loadings) {
   # Index of the imputation that is closest, in aligned squared Frobenius
-  # distance, to all the others. Anchoring the alignment there instead of on
-  # whichever imputation happens to be first makes the pooled solution invariant
-  # to the order of `data_list`: the medoid is a property of the set. Cost is
-  # O(D^2) cheap column matchings.
-  #
-  # Aligning to a single arbitrarily chosen imputation, as psych's fa.pooled() does,
-  # makes the result depend on which imputation that is. The alternative in the
-  # literature is a Generalized Procrustes consensus (Gower 1975; van Ginkel &
-  # Kroonenberg 2014); a central reference keeps the pooled estimate a plain
-  # average of matched solutions, which the consensus centroid is not.
+  # distance, to all the others. Anchoring the alignment on the medoid makes the
+  # pooled solution invariant to the order of `data_list`: the medoid is a property
+  # of the set. A central reference keeps the pooled estimate a plain average of
+  # matched solutions, which a Generalized Procrustes consensus centroid (Gower 1975;
+  # van Ginkel & Kroonenberg 2014) is not. Cost is O(D^2) cheap column matchings.
   D <- length(unrot_loadings)
   if (D < 2L) return(1L)
   Ls <- lapply(unrot_loadings, as.matrix)
@@ -81,12 +76,9 @@
   d_g <- defect(gram(anchor))
   d_w <- defect(wgram(anchor))
   # Loose enough to clear the extraction's own convergence noise, tight enough
-  # that the constraint the estimator does *not* use does not pass. The margin is
-  # narrower than it looks: over a sweep of 492 fits (PAF/ML/ULS/MINRES/DWLS x
-  # pearson/poly/tetra) the smallest defect for a *used* constraint was 1.7e-3
-  # away on the ML side, while the *unused* constraint came as low as 2.5e-4
-  # (DWLS with polychoric correlations). Do not widen this to 1e-3 on the
-  # assumption that the two are an order of magnitude apart -- they are not.
+  # that the constraint the estimator does *not* use does not pass. Measured: the
+  # defect of the unused constraint came as low as 2.5e-4 (DWLS with polychoric
+  # correlations), so `tol` must stay below 2.5e-4 (e.g. not 1e-3).
   # Ties are settled by taking the smaller defect, not by the tolerance alone.
   tol <- 1e-4
   A <- if (is.finite(d_g) && d_g <= tol && d_g <= d_w) {
@@ -95,10 +87,7 @@
     # A row at or past the Heywood boundary carries no usable uniqueness, so leave an
     # improper average in the gauge the alignment produced rather than letting a
     # degenerate row steer the weighting. `wgram()` floors psi at `.uniqueness_floor`,
-    # which already bounds the weight (at 1 / 0.005 = 200, not the unbounded blow-up an
-    # unfloored Psi^-1 would give), so this guard is the second line of defence and not
-    # the thing that keeps the weight finite -- do not remove the floor on the strength
-    # of it.
+    # which bounds the weight at 1 / 0.005 = 200; this guard is secondary to that floor.
     if (any(1 - rowSums(M^2) <= 1e-6)) return(diag(k))
     wgram(M)
   } else {

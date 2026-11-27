@@ -55,14 +55,7 @@
 #' A non-positive-definite input correlation matrix (e.g. from sampling error) is
 #' smoothed with [psych::cor.smooth()].
 #'
-#' @param x A numeric `matrix` or `data.frame`. Can be either (a) a correlation matrix, or
-#'   (b) raw data (rows = observations, columns = variables) from which correlations are computed.
-#' @param use Character string specifying the treatment of missing values when computing correlations.
-#'   Passed to [stats::cor()]. Defaults to `"pairwise.complete.obs"`.
-#' @param cor_method Character string specifying the correlation coefficient to be computed if raw
-#'   data are supplied. One of `"pearson"`, `"spearman"`, or `"kendall"` (passed to
-#'   [stats::cor()]), or `"poly"` / `"tetra"` for polychoric / tetrachoric correlations
-#'   of ordinal / binary data (a two-step estimator). Defaults to `"pearson"`.
+#' @inheritParams efa_kmo
 #'
 #' @returns An object of class `efa_retention` (see [print.efa_retention()] for the
 #'   print method). MAP has no plot; [plot.efa_retention()] returns `NULL` with a

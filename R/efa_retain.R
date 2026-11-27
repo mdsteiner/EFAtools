@@ -82,11 +82,8 @@
 #'  average simulated eigenvalues. `"percentile"` uses the percentiles specified in
 #'  `percent`. `"crawford"` uses the 95th percentile for the first factor and the mean
 #'  afterwards (based on Crawford et al., 2010).
-#' @param ekc_type `r lifecycle::badge("deprecated")` Accepted and ignored. It
-#'   used to select between two ways to compute the [efa_ekc()] reference values.
-#'   The `"AM2019"` reference values do not depend on the observed eigenvalues.
-#'   They therefore skip the empirical correction that defines the criterion, so
-#'   they are no longer computed.
+#' @param ekc_type `r lifecycle::badge("deprecated")` Accepted and ignored (see
+#'   the `type` argument of [efa_ekc()]).
 #' @param n_datasets_nest numeric. Passed to [efa_nest()]. The number of reference
 #'   correlation matrices to simulate. Default is 1000.
 #' @param alpha_nest numeric. Passed to [efa_nest()]. The alpha level to use.

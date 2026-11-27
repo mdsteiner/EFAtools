@@ -26,12 +26,11 @@
 #'  are left to be 1. If using "EFA", eigenvalues are found on the correlation
 #'  matrices with the final communalities of an EFA solution as diagonal. One or more of
 #'  them; default is `"PCA"`. `"EFA"` fits an EFA to every simulated correlation matrix.
-#' @param use character. Passed to [stats::cor()] if raw data
-#' is given as input. Default is "pairwise.complete.obs".
+#' @inheritParams efa_hull
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
-#'   passed to [stats::cor()]. `"poly"` and `"tetra"` are not supported because
-#'   `PARALLEL` compares the data against simulated continuous reference data.
-#' Default is "pearson".
+#'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
+#'   supported because parallel analysis compares the data against simulated continuous
+#'   reference data.
 #' @param decision_rule character. Which rule to use to determine the number of
 #'  factors to retain. Default is `"means"`, which will use the average
 #'  simulated eigenvalues. `"percentile"`, uses the percentiles specified
@@ -212,13 +211,9 @@ efa_parallel <- function(x = NULL,
   # vector. The number of chunks therefore has to be independent of the number of
   # workers: deriving it from nbrOfWorkers() would make the per-chunk streams, and hence
   # the reference eigenvalues, differ between a sequential and a multisession plan for the
-  # same set.seed(). A fixed chunk count keeps a seeded run reproducible on any plan. The
-  # trade-off is that the granularity no longer adapts to the pool: a plan with more than
-  # 20 workers leaves the surplus idle, so a very wide pool is slower than it would be with
-  # worker-matched chunking. 20 is the compromise -- enough chunks to keep a typical pool
-  # busy, few enough that the per-chunk dispatch stays negligible. The chunk count never
-  # exceeds n_datasets, so no chunk is empty; the lower bound of one is a backstop only,
-  # since n_datasets is refused above unless it is at least one.
+  # same set.seed(). A fixed count of 20 chunks keeps a seeded run reproducible on any plan;
+  # workers beyond 20 stay idle. The chunk count never exceeds n_datasets, so no chunk is
+  # empty.
   size_vec <- .parallel_chunks(n_datasets, max(1L, min(n_datasets, 20L)))
 
   # Prepare objects

@@ -303,12 +303,8 @@
 # Neudecker, 2019, Matrix Differential Calculus, 3rd ed., ch. 10). No Kronecker product is
 # formed: every entry of the covariance block is a product of two entries of M and W, which
 # the index vectors below read off directly, and only the pattern's own observed parameters
-# are touched, since M and W vanish outside its observed block.
-#
-# Cost is one factorisation per missingness pattern, against the 1 + 2 * (p + p(p+1)/2) score
-# evaluations -- and as many factorisations per pattern -- that a numerical Jacobian of the
-# score needs; the difference is what makes a FIML bootstrap, which rebuilds this for every
-# replicate, affordable at realistic p.
+# are touched, since M and W vanish outside its observed block. Cost is one factorisation
+# per missingness pattern.
 #
 # `sigma` must be positive definite and `Y` and `patterns` must be the matrix and grouping
 # .fiml_saturated_acov() has already prepared: it raises the classed efa_fiml_not_posdef

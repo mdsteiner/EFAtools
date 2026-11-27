@@ -6,8 +6,7 @@
 #' and van Assen (2017).
 #'
 #' @inheritParams efa_kgc
-#' @param N numeric. The number of observations. Only needed if x is a correlation
-#'  matrix. Must be larger than the number of variables.
+#' @inheritParams efa_hull
 #' @param cor_method character. Correlation computed from raw data: `"pearson"`,
 #'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` /
 #'   `"tetra"` for polychoric / tetrachoric correlations of ordinal / binary data
@@ -17,10 +16,10 @@
 #'   behaviour of product-moment correlations; with `"poly"` / `"tetra"` (and, to a
 #'   lesser degree, the rank-based methods) the reference series is therefore an
 #'   approximation.
-#' @param type `r lifecycle::badge("deprecated")` Accepted and ignored. It selected
-#'   between two ways to compute the reference values. The `"AM2019"` reference values
+#' @param type `r lifecycle::badge("deprecated")` Accepted and ignored. The reference
+#'   values always follow Braeken and van Assen (2017). The `"AM2019"` reference values
 #'   do not depend on the observed eigenvalues, so they do not apply the empirical
-#'   correction that defines the criterion, and they are no longer computed.
+#'   correction that defines the criterion.
 #'
 #' @details The Kaiser-Guttman criterion was defined with the intention that a factor
 #'  should only be extracted if it explains at least as much variance as a single

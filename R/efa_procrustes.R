@@ -36,16 +36,11 @@
 #'   give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.
 #' @param Target Numeric target matrix with the same dimensions as `A`.
 #' @param rotation Character string, either `"orthogonal"` or `"oblique"`.
-#' @param S Optional `k x k` cross-product matrix `crossprod(A)`, kept for
-#'   compatibility. It enters both the oblique criterion and its gradient, so any
-#'   other matrix would minimize a different criterion: where `S` is used it is
-#'   checked against `crossprod(A)` and must agree with it up to a relative
-#'   tolerance of `1e-8`. That check forms `crossprod(A)` itself, so passing `S`
-#'   no longer avoids any work: omitting it gives the same result for slightly
-#'   less. `S` is used, and therefore checked, only on the oblique path with more
-#'   than one factor and `oblique_normalize = FALSE`; if Kaiser normalization is
-#'   requested, the cross-product must be recomputed on the normalized matrix and
-#'   `S` is ignored.
+#' @param S Optional `k x k` cross-product matrix `crossprod(A)`. Omitting it gives
+#'   the same result. It enters both the oblique criterion and its gradient, so it
+#'   must agree with `crossprod(A)` up to a relative tolerance of `1e-8`. `S` is used,
+#'   and checked, only on the oblique path with more than one factor and
+#'   `oblique_normalize = FALSE`; under Kaiser normalization it is ignored.
 #' @param T_init Optional `k x k` starting transformation matrix for the oblique
 #'   solver. Its columns are normalized internally, and the normalized matrix must
 #'   be well enough conditioned to define a proper factor correlation matrix: its

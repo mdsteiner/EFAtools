@@ -154,7 +154,7 @@
 # rotation engine's `...` by EXACT name, falling back to `default`. Looking the value up by
 # exact name -- rather than declaring the parameter as a named formal before `...` -- keeps
 # R's partial matching from silently binding an abbreviated or misspelled dot argument (e.g.
-# `EFA(rotation = "geominT", del = 1)`) to the criterion parameter. efa_fit() and
+# `del = 1` with `rotation = "geominT"`) to the criterion parameter. efa_fit() and
 # rotate_control() reject a name their engines cannot consume up front (see
 # `.rotation_dot_extras()`); the exact-name lookup remains the guard against partial matching
 # for direct internal callers, where an unrecognised argument is simply ignored.

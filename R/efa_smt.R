@@ -26,14 +26,11 @@
 #' suggested number of factors to retain. For the AIC, it is the number of factors
 #' where the AIC is lowest.
 #'
-#' @inheritParams efa_kgc
+#' @inheritParams efa_hull
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
-#'   passed to [stats::cor()]. `"poly"` and `"tetra"` are not supported because
-#'   `SMT` rests on a normal-theory chi-square test that is not valid for
-#'   polychoric / tetrachoric correlations.
-#'  Default is `"pearson"`.
-#' @param N numeric. The number of observations. Needs only be specified if a
-#' correlation matrix is used. Must be larger than the number of variables.
+#'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
+#'   supported because the sequential model test rests on a normal-theory chi-square
+#'   test that is not valid for polychoric / tetrachoric correlations.
 #' @param estimate_control an [estimate_control()] object with the estimation settings for the
 #'  sequential [efa_fit()] fits. `NULL` (default) uses the [efa_fit()] defaults. The sequential
 #'  models are fitted with maximum likelihood (the chi-square, RMSEA, and AIC the SMT is built on

@@ -62,7 +62,7 @@
     return(NULL)
   }
 
-  # Whole-fit reliability gate (every alignment method). `EFA()` NA-fills the
+  # Whole-fit reliability gate (every alignment method). `efa_fit()` NA-fills the
   # entire `vcov_unrot_loadings` when the analytic covariance is unreliable (a
   # Heywood case or a singular bordered information matrix), NA-filling the
   # marginal SE matrices in lockstep and firing `efa_se_unreliable` at fit time.
@@ -260,7 +260,7 @@
   ## (Archer & Jennrich 1973; Jennrich 1973, 1974; Zhang, Preacher, & Jennrich
   ## 2012; Zhang & Preacher 2015), so for orthogonal
   ## and oblique rotations alike the within-imputation variance is each fit's own
-  ## criterion-aware delta-method rotated SE (the quantity EFA() returns), reused
+  ## criterion-aware delta-method rotated SE (the quantity efa_fit() returns), reused
   ## after a signed-permutation alignment to the MI target. The between-imputation
   ## spread of the aligned point estimates supplies B, so the pooled SE shares the
   ## estimand of the np-boot pool, which likewise aligns each replicate to the
@@ -363,10 +363,10 @@
                                           method = "gauge_invariant")
     SE$communalities <- h2_asm$SE; CI$communalities <- h2_asm$CI
     MI$communalities <- h2_asm$MI
-    # `communalities` is the name EFA() uses, so it is the canonical one here too;
-    # `h2` is what this route has always returned and is kept as an alias of it. The
-    # MI diagnostics carry no alias: the printed FMI/RIV summary walks the whole MI
-    # tree, so a duplicated family would enter those statistics twice.
+    # `communalities` is the name efa_fit() uses, so it is the canonical one here too;
+    # `h2` is an alias of it. The MI diagnostics carry no alias: the printed FMI/RIV
+    # summary walks the whole MI tree, so a duplicated family would enter those
+    # statistics twice.
     SE$h2 <- SE$communalities; CI$h2 <- CI$communalities
 
     if (oblique) {
@@ -501,7 +501,7 @@
 
   # A single factor cannot be rotated and has no factor correlations, so an
   # oblique request on one factor degenerates to the no-Phi case (matching a
-  # single-fit EFA()); align such a solution by sign only.
+  # single-fit efa_fit()); align such a solution by sign only.
   oblique <- rotation_type == "oblique" && k >= 2L
   boot_proc_rotation <- if (oblique) "oblique" else "orthogonal"
 
@@ -582,7 +582,7 @@
     for (b in seq_len(B_use)) {
       Lb_unrot0 <- unrot_arr[, , b]
 
-      # A component EFA NA-fills a bootstrap replicate it could not fit; skip it
+      # A component efa_fit() NA-fills a bootstrap replicate it could not fit; skip it
       # (its pre-initialized rows stay NA and are dropped by the NA-tolerant
       # pooling) and tally it, rather than letting the NA reach the alignment /
       # Procrustes step and abort the whole pooled bootstrap.
@@ -600,7 +600,7 @@
 
       if (rotation_type != "none") {
         # Do not use arr$rot_loadings here. Those matrices were aligned to the
-        # imputation-specific EFA target. MI pooling requires every bootstrap
+        # imputation-specific efa_fit() target. MI pooling requires every bootstrap
         # replicate to be represented in the final MI target space.
         rot_b <- .efa_pooled_align_rot_boot(
           L_boot_unrot = Lb_unrot0,
@@ -695,7 +695,7 @@
     communalities = list(RIV = pool_h2$RIV, FMI = pool_h2$FMI, df = pool_h2$df),
     residuals = list(RIV = pool_residuals$RIV, FMI = pool_residuals$FMI, df = pool_residuals$df),
     # Per-imputation alignment outcomes. `boot_failures` are replicates the
-    # component EFA could not fit (NA-filled, dropped before rotation);
+    # component efa_fit() could not fit (NA-filled, dropped before rotation);
     # `bootstrap_rotation_failures` are replicates whose Procrustes alignment to
     # the MI target did not produce a valid rotation. The valid count subtracts
     # both, so it never overstates the replicates that actually entered the pool.

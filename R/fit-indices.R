@@ -93,7 +93,7 @@
 # Bartlett's (1951) small-sample multiplier for the ML/ULS discrepancy chi-square,
 # N - 1 - (2p + 5)/6 - (2q)/3 with p variables and q factors. q = 0 gives the
 # independence-model (sphericity) multiplier. Shared by the model chi-square in
-# .gof(), the baseline chi-square in .null_chisq(), and EFA_POOLED()'s pooled
+# .gof(), the baseline chi-square in .null_chisq(), and efa_mi()'s pooled
 # (N - 1) rescaling so all three use one definition.
 .bartlett_mult <- function(N, p, q = 0) N - 1 - (2 * p + 5) / 6 - (2 * q) / 3
 
@@ -160,22 +160,23 @@
 # Independence-model (baseline) chi-square of the null model (model-implied matrix =
 # identity), -log|R| * mult. With `corrected = TRUE` (default) mult is the Bartlett
 # multiplier N - 1 - (2p + 5)/6: this is Bartlett's test of sphericity, the reported
-# baseline statistic shared with BARTLETT(). It is not the CFI/TLI baseline -- .gof() builds
+# baseline statistic shared with efa_bartlett(). It is not the CFI/TLI baseline -- .gof() builds
 # that one at (N - 1) directly (see chi_null_cfi there). With
 # `corrected = FALSE` mult is (N - 1), the uncorrected discrepancy scale on which the
-# RMSEA noncentrality is built (the 0-factor reference in HULL() and the null model in SMT()).
+# RMSEA noncentrality is built (the 0-factor reference in efa_hull() and the null model in
+# efa_smt()).
 .null_chisq <- function(R, N, ld = determinant(R, logarithm = TRUE),
                         corrected = TRUE) {
   p <- ncol(R)
   # Use the log-determinant directly: det(R) underflows to 0 for large,
   # near-singular (but still positive-definite) matrices, which would otherwise
-  # turn the statistic into NA and propagate into .gof(), SMT(), and BARTLETT().
+  # turn the statistic into NA and propagate into .gof(), efa_smt(), and efa_bartlett().
   # `ld` defaults to that decomposition; callers that already have it (e.g. .gof()
   # for the model chi-square) pass it in to avoid recomputing determinant(R).
   if (ld$sign <= 0 || !is.finite(ld$modulus)) return(NA_real_)
   # Guard the multiplier: for small N relative to p the Bartlett multiplier turns
   # non-positive, which would flip the baseline chi-square sign and propagate a
-  # spurious statistic into .gof(), SMT(), and BARTLETT().
+  # spurious statistic into .gof(), efa_smt(), and efa_bartlett().
   mult <- if (corrected) .bartlett_mult(N, p) else N - 1
   if (is.na(mult) || mult <= 0) return(NA_real_)
   -as.numeric(ld$modulus) * mult
@@ -184,7 +185,7 @@
 # Noncentrality parameter for an RMSEA confidence bound: solve pchisq(chi, df, ncp) = goal
 # for ncp via stats::uniroot (the 90% CI lower bound uses goal = .95, the upper bound goal =
 # .05; Browne & Cudeck, 1992). Returns 0 when the model chi-square already lies below the
-# target quantile, so the bound collapses to 0. Shared by .gof(), SMT(), and the pooled
+# target quantile, so the bound collapses to 0. Shared by .gof(), efa_smt(), and the pooled
 # .efa_pooled_rmsea_ci(), so the inversion lives in one place.
 .rmsea_lambda <- function(chi, df, goal) {
   # An undefined chi-square or df (e.g. the null model for a tiny N, where .null_chisq()
@@ -223,7 +224,7 @@
 # RMSEA point estimate from a model chi-square on the (N - 1) noncentrality scale: the
 # self-consistent Browne & Cudeck (1992) quantity sqrt(max(0, chi_cfi - df) / (df * (N - 1))).
 # Callers guard df > 0 and N > 1 (a positive divisor); the cap at 1, where wanted, is applied by
-# the caller. Shared by .chi_fit_indices(), HULL(), and the EFA_POOLED() D2 pooler so the RMSEA
+# the caller. Shared by .chi_fit_indices(), efa_hull(), and the efa_mi() D2 pooler so the RMSEA
 # convention lives in one place.
 .rmsea_point <- function(chi_cfi, df, N) {
   sqrt(max(0, chi_cfi - df) / (df * (N - 1)))
@@ -244,7 +245,7 @@
 # its df subtracted and floored at 0 so an over-fitting model cannot deflate the
 # index and it stays in [0, 1] (matches lavaan::fitMeasures()). Returns NA for both
 # when either statistic is undefined. Called from .chi_fit_indices() (the per-model
-# path); EFA_POOLED() reports the average of the per-imputation indices this produces
+# path); efa_mi() reports the average of the per-imputation indices this produces
 # rather than calling it on pooled statistics.
 .incremental_fit <- function(chi_cfi, df, chi_null_cfi, df_null) {
   if (is.na(chi_cfi) || is.na(chi_null_cfi)) {
@@ -447,7 +448,7 @@
   # the point-estimate path, where fiml$data is the user's raw data and may keep a fully-missing
   # row the EM dropped when forming logl_sat (the bootstrap resample pool already excludes such
   # rows).
-  data <- as.matrix(fiml$data)         # EFA() accepts a data frame; match .fiml_loglik()
+  data <- as.matrix(fiml$data)         # efa_fit() accepts a data frame; match .fiml_loglik()
   obs <- !is.na(data)
   keep <- rowSums(obs) > 0L
   data <- data[keep, , drop = FALSE]

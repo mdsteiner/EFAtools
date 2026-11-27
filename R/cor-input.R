@@ -1,5 +1,5 @@
 # Detect or build the analysis correlation matrix, then validate it once: assert the
-# input type, smooth a non-positive-definite matrix, and resolve N. Shared by EFA and
+# input type, smooth a non-positive-definite matrix, and resolve N. Shared by efa_fit() and
 # the suitability/retention functions so these checks live in one place.
 
 # Unit diagonal on one shared tolerance: the correlation-vs-covariance classification
@@ -109,10 +109,9 @@
   # precision (isSymmetric()'s tolerance is 100 * .Machine$double.eps). Neither classifier
   # accepts it, so passed on it would be fed to stats::cor() as if its p columns were p cases
   # -- singular by construction, and reported as such, which sends the user looking for
-  # collinearity that does not exist. It is deliberately not symmetrised here: with one
-  # triangle left empty the other is authoritative, but an asymmetry from a transcription slip
-  # leaves neither triangle authoritative, and repairing it either way would analyse a matrix
-  # the user never entered.
+  # collinearity that does not exist. It is never symmetrised here: an asymmetry from a
+  # transcription slip leaves neither triangle authoritative, so a repair could analyse a
+  # matrix the user never entered.
   xm <- .cormat_shape(x)
   if (!is.null(xm) && !isSymmetric(unclass(unname(xm)))) {
     sym_lead <- if (raw_only) {
@@ -164,13 +163,11 @@
 # to stats::cor(), i.e. the correlation of the covariance matrix's own p columns over p
 # "cases", which is singular by construction and misdiagnoses the user's input. A square,
 # symmetric, all-finite numeric matrix with positive non-unit diagonal entries is never raw
-# data in practice -- symmetry alone is already decisive. Positive semi-definiteness is
-# deliberately NOT required: the covariance matrices this guard exists for -- built with
-# pairwise deletion, or transcribed from published tables at few decimals -- are routinely
-# indefinite, and an indefinite correlation matrix is likewise accepted (and smoothed
-# downstream), so demanding PSD of the covariance side only would send exactly the
-# problematic inputs down the raw-data misdiagnosis. The positive-diagonal test keeps
-# zero-diagonal distance/dissimilarity matrices out.
+# data in practice -- symmetry alone is already decisive. Positive semi-definiteness is NOT
+# required: covariance matrices built with pairwise deletion, or transcribed from published
+# tables at few decimals, are often indefinite, and an indefinite correlation matrix is also
+# accepted (and smoothed downstream). The positive-diagonal test keeps zero-diagonal
+# distance/dissimilarity matrices out.
 .is_covmat <- function(x) {
 
   # Cheapest test first, and before any coercion: raw data is almost never square, and
@@ -268,9 +265,7 @@
 # this screen as NA by construction -- see .polychoric(). That is caught by the non-finite clause,
 # so the branch taken here does not depend on the platform. The `> 1` clause is a residual net for
 # any remaining pair whose variance is finite but useless: a variance above 1 already implies a
-# +/- 1 SE interval as wide as the whole [-1, 1] range of a correlation. (Searches over
-# strongly-correlated tables found no table off a Frechet bound that reaches it -- the largest was
-# ~0.008 -- so it is expected to be inert, but it costs nothing to keep.) Non-positive values are
+# +/- 1 SE interval as wide as the whole [-1, 1] range of a correlation. Non-positive values are
 # degenerate a fortiori.
 .warn_acov_degenerate <- function(acov_diag, labels = names(acov_diag)) {
   bad <- !is.finite(acov_diag) | acov_diag <= 0 | acov_diag > 1
@@ -297,8 +292,7 @@
 # the columns standardised to unit variance; Gamma = crossprod(IF). The -1/2 r (w_ni^2 + w_nj^2)
 # terms are the delta-method correction for estimating the marginal SDs (the standardisation
 # nuisance, the continuous counterpart of the polychoric threshold influence). N * Gamma equals
-# lavaan's correlation-structure NACOV (the basis of the MLM/MLR robust statistics). Kept in R:
-# the cost is the BLAS crossprod (about 0.4 s at p = 40, N = 800); the influence build is cheap.
+# lavaan's correlation-structure NACOV (the basis of the MLM/MLR robust statistics).
 .adf_gamma <- function(x) {
   x <- as.matrix(x)
   N <- nrow(x)
@@ -335,8 +329,7 @@
 
 # The `use` to give stats::cor(). For Spearman under "pairwise.complete.obs", stats::cor()
 # ranks the data again for each pair in an R loop. Without missing values, "everything" gives
-# the same matrix up to rounding and ranks each column once (about 20 times faster at 20
-# variables).
+# the same matrix up to rounding and ranks each column only once.
 .rank_cor_use <- function(x, use, cor_method) {
   if (use == "pairwise.complete.obs" && cor_method == "spearman" && !anyNA(x)) {
     "everything"
@@ -380,20 +373,15 @@
   # backward-stable symmetric eigensolver returns eigenvalues with absolute error of order
   # eps * ||R||_2 (Golub & Van Loan, 2013, Matrix Computations, 4th ed., sec. 8.1; Higham,
   # 2002, Accuracy and Stability of Numerical Algorithms, 2nd ed., ch. 5), so for an exactly
-  # rank-deficient matrix the computed min(|lambda|) IS that rounding error: testing it
-  # against eps alone compares a quantity against the noise floor that produced it, and the
-  # verdict becomes a coin flip. Measured on 495 rank-deficient correlation matrices
-  # (p = 4 to 40; a duplicated item, an item equal to the sum of two others, two redundant
-  # items), a bare epsilon missed 124 of them while p * eps missed none.
+  # rank-deficient matrix the computed min(|lambda|) IS that rounding error: a test against
+  # eps alone compares a quantity against the noise floor that produced it.
   #
   # This threshold refuses every matrix that solve() refuses:
   # kappa_1 <= p * kappa_2 for a symmetric matrix (the norm-equivalence bounds in Golub & Van
   # Loan, sec. 2.3), so solve()'s gate (reciprocal 1-norm
   # condition number below eps) implies min(|lambda|) / max(|lambda|) < p * eps. It also
-  # refuses a narrow band just above it -- 47 of the 600 matrices in that sweep -- which is
-  # the intended direction: a correlation matrix with a condition number above 1 / (p * eps)
-  # carries no usable inverse. Well-conditioned data is nowhere near the threshold; every
-  # correlation matrix shipped with the package sits at 1e13 to 1e15 times eps.
+  # refuses a narrow band just above it: a correlation matrix with a condition number above
+  # 1 / (p * eps) carries no usable inverse.
   #
   # The two checks are NOT interchangeable and both are kept, in this order: an indefinite
   # matrix can be perfectly well conditioned (it is smoothed, not refused -- only the
@@ -431,10 +419,8 @@
   # that asks for the eigenvectors, whereas the eigenvalues above are values-only. LAPACK runs
   # a different driver for each, so their smallest eigenvalues differ by the rounding of the
   # decomposition itself (of order eps * ||R||). For a matrix that is singular to working
-  # precision that rounding IS the eigenvalue, so the two verdicts disagree on a substantial
-  # share of such matrices -- measured at two in five over a sweep of exactly rank-deficient
-  # correlation matrices of order 5 to 40 -- and cor.smooth() then returns the matrix
-  # untouched, leaving a matrix reported as smoothed still indefinite. Which side of the
+  # precision that rounding IS the eigenvalue, so the two verdicts can disagree, and
+  # cor.smooth() then returns the matrix untouched, still indefinite. Which side of the
   # disagreement a build lands on is a property of its LAPACK, so verify the result here and
   # project it on the same eigenvalue floor when it was left alone.
   if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) <
@@ -447,7 +433,7 @@
 
 # Detect or compute the correlation matrix, check invertibility, and smooth a
 # non-positive-definite matrix. Assumes `x` has already been validated as a
-# matrix or data frame (see .assert_cor_input()). Shared by EFA and the
+# matrix or data frame (see .assert_cor_input()). Shared by efa_fit() and the
 # suitability/retention functions so these checks live in one place. The flags
 # reproduce each function's specifics (whether N is needed, the wording of the
 # singular message, the SPSS positive-definite abort, etc.).
@@ -544,8 +530,8 @@
     # meat: a diagonal (DWLS-weight) covariance and any rank-correlation covariance are ordinal
     # constructs supplied on the polychoric path, not here. Reject the unsupported combinations
     # before reporting any listwise deletion below, so an override is not announced for a
-    # computation that is then refused. EFA() gates these earlier; the guard keeps the helper's
-    # contract local for any other caller.
+    # computation that is then refused. efa_fit() gates these earlier; the guard keeps the
+    # helper's contract local for any other caller.
     if (!.is_poly_cor(cor_method) && acov != "none" &&
         !(acov == "full" && cor_method == "pearson")) {
       cli::cli_abort(
@@ -711,7 +697,7 @@
         # cannot judge: sd() is NA for fewer than two values and NaN for a column carrying an
         # infinity, and a single NA in `const` would make `any(const)` NA and abort with an
         # unclassed base error in place of the classed condition below. Such a column falls
-        # through to the generic bullet instead, which is what this branch reported before.
+        # through to the generic bullet instead.
         nms <- colnames(x)
         if (is.null(nms)) nms <- paste0("V", seq_len(ncol(x)))   # unnamed input: by position
         usable <- if (is.data.frame(x)) {
@@ -895,11 +881,8 @@
     cli::cli_abort(
       c("{.val {cor_method}} correlations are not supported by {.fn {fn}}.",
         "x" = why,
-        # Kendall's tau is deliberately absent: it is not on the Pearson scale the factor
-        # model parameterises (for bivariate-normal data tau = (2/pi) asin(rho)), so
-        # offering it as the remedy to a user who correctly reached for a polychoric
-        # correlation would steer an ordinal analysis onto the most attenuated metric of
-        # the three. Spearman is kept: it stays a correlation coefficient.
+        # Kendall's tau is not offered: it is not on the Pearson scale the factor model
+        # parameterises (for bivariate-normal data tau = (2/pi) asin(rho)).
         "i" = "Use {.val pearson} or {.val spearman}."),
       class = "efa_cor_method_unsupported", call = error_call)
   }

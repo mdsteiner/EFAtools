@@ -9,22 +9,13 @@ using namespace arma;
 void wishart_factor(arma::mat& U, const int n);
 void cov2cor_inplace(arma::mat& W);
 
-//' Parallel analysis on simulated correlation matrices.
-//'
-//' Function called from within efa_parallel() so usually no call to this is needed by the user.
-//' Provides a C++ implementation of the efa_parallel() simulation procedure for Pearson
-//' correlations. Each simulated correlation matrix is drawn directly from the sampling
-//' distribution of the Pearson correlation matrix of `N` cases of `n_vars` uncorrelated
-//' normal variables: a Wishart matrix with identity covariance and `N - 1` degrees of
-//' freedom, rescaled to correlations. This is exact and does not simulate the data.
-//'
-//' @param n_datasets numeric. Number of correlation matrices to draw.
-//' @param n_vars numeric. Number of variables / indicators in dataset.
-//' @param N numeric. Number of cases / observations in dataset. Must be larger than `n_vars`.
-//' @param eigen_type numeric. Whether PCA (eigen_type = 1; i.e., leaving diagonal of correlation matrix at 1), SMC (eigen_type = 2; i.e., setting diagonal of correlation matrix to SMCs), or both from the same draws (eigen_type = 3), in which case the returned matrix holds the PCA eigenvalues in the first n_vars columns and the SMC eigenvalues in the next n_vars.
-//' @param maxit numeric. Maximum iterations to perform after which to abort.
-//'
-//' @keywords internal
+// Eigenvalues of simulated Pearson correlation matrices for efa_parallel().
+// Each matrix is a Wishart(I, N - 1) draw rescaled to correlations: the exact sampling
+// distribution for N cases of n_vars uncorrelated normal variables, without simulated data.
+// N must be larger than n_vars. eigen_type 1 = PCA (unit diagonal), 2 = SMC diagonal,
+// 3 = both from the same draws (PCA in the first n_vars columns, SMC in the next n_vars).
+// Returns one row of descending eigenvalues per draw. maxit limits the draws only when SMCs are
+// needed: a singular draw is discarded for both series.
 // [[Rcpp::export(.parallel_sim)]]
 arma::mat parallel_sim(const int n_datasets, const int n_vars, const int N,
                           const int eigen_type, const int maxit = 10000) {

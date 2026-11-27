@@ -5,18 +5,16 @@
 #' which each observed variable is predicted by the other variables in the
 #' dataset and with this indicates the suitability for factor analysis.
 #'
-#' @param x data.frame or matrix. Dataframe or matrix of raw data or matrix with
-#'  correlations.
+#' @param x data.frame or matrix. Raw data or a correlation matrix.
 #' @param use character. The missing-data policy for raw data. Passed to
 #'  [stats::cor()] for `"pearson"`, `"spearman"`, and `"kendall"`; for `"poly"` /
 #'  `"tetra"` the same policies are applied to the raw data before the polychoric
 #'  estimation, where `"all.obs"` and `"everything"` abort on a missing value instead
-#'  of returning `NA` correlations. Default is "pairwise.complete.obs".
+#'  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 #' @param cor_method character. Correlation computed from raw data: `"pearson"`,
 #'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` /
 #'   `"tetra"` for polychoric / tetrachoric correlations of ordinal / binary data
-#'   (a two-step estimator).
-#' Default is "pearson".
+#'   (a two-step estimator). Default is `"pearson"`.
 #'
 #' @details Kaiser (1970) proposed this index, originally called measure of
 #' sampling adequacy (MSA), that indicates how near the inverted correlation
