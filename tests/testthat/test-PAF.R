@@ -24,69 +24,37 @@ paf_F1_f <- .estimate_model(method = "PAF",test_models$baseline$cormat, n_factor
                max_iter = 500, type = "none", init_comm = "mac",
                criterion = 1e-4, criterion_type = "max_individual", abs_eigen = FALSE)
 
+paf_fits <- list(EFAtools = paf_efatools, psych = paf_psych, SPSS = paf_spss,
+                 none = paf_none, mac_t = paf_mac_t, mac_f = paf_mac_f,
+                 F1_t = paf_F1_t, F1_f = paf_F1_f)
+# one expected value per fixture, named so that a failure names the fixture
+per_fit <- function(value) setNames(rep(value, length(paf_fits)), names(paf_fits))
 
 test_that("output class and dimensions are correct", {
-  expect_s3_class(paf_efatools$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_psych$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_spss$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_none$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_mac_t$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_mac_f$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_F1_t$unrot_loadings, "LOADINGS")
-  expect_s3_class(paf_F1_f$unrot_loadings, "LOADINGS")
-
-
-  expect_output(str(paf_efatools), "List of 15")
-  expect_output(str(paf_psych), "List of 15")
-  expect_output(str(paf_spss), "List of 15")
-  expect_output(str(paf_none), "List of 15")
-  expect_output(str(paf_mac_t), "List of 15")
-  expect_output(str(paf_mac_f), "List of 15")
-  expect_output(str(paf_F1_t), "List of 15")
-  expect_output(str(paf_F1_f), "List of 15")
+  expect_identical(vapply(paf_fits, \(f) inherits(f$unrot_loadings, "LOADINGS"), TRUE),
+                   per_fit(TRUE))
+  expect_identical(lengths(paf_fits), per_fit(15L))
 })
 
 test_that("original correlation matrix and eigenvalues are correct", {
-  expect_equal(paf_efatools$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_psych$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_spss$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_none$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_mac_t$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_mac_f$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_F1_t$orig_R, test_models$baseline$cormat)
-  expect_equal(paf_F1_f$orig_R, test_models$baseline$cormat)
-
-  expect_equal(sum(paf_efatools$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_psych$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_spss$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_none$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_mac_t$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_mac_f$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_F1_t$orig_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_F1_f$orig_eigen), ncol(test_models$baseline$cormat))
+  p <- ncol(test_models$baseline$cormat)
 
   # The initial eigenvalues are taken from the correlation matrix after its diagonal has
   # been replaced by the initial communalities, so their sum is the trace of the reduced
   # matrix. Every init_comm rule that estimates communalities (smc, mac) puts something
   # below 1 on the diagonal and the sum therefore falls short of p; init_comm = "unity"
   # leaves the unit diagonal in place, so there the sum is exactly p.
-  expect_lt(sum(paf_efatools$init_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_psych$init_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_spss$init_eigen), ncol(test_models$baseline$cormat))
-  expect_equal(sum(paf_none$init_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_mac_t$init_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_mac_f$init_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_F1_t$init_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_F1_f$init_eigen), ncol(test_models$baseline$cormat))
-
-  expect_lt(sum(paf_efatools$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_psych$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_spss$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_none$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_mac_t$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_mac_f$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_F1_t$final_eigen), ncol(test_models$baseline$cormat))
-  expect_lt(sum(paf_F1_f$final_eigen), ncol(test_models$baseline$cormat))
+  for (nm in names(paf_fits)) {
+    fit <- paf_fits[[nm]]
+    expect_equal(fit$orig_R, test_models$baseline$cormat, info = nm)
+    expect_equal(sum(fit$orig_eigen), p, info = nm)
+    if (nm == "none") {
+      expect_equal(sum(fit$init_eigen), p, info = nm)
+    } else {
+      expect_lt(sum(fit$init_eigen), p, label = paste(nm, "initial eigenvalue sum"))
+    }
+    expect_lt(sum(fit$final_eigen), p, label = paste(nm, "final eigenvalue sum"))
+  }
 })
 
 test_that("the PAF kernel extracts the leading eigenpairs", {
@@ -110,109 +78,34 @@ test_that("the PAF kernel extracts the leading eigenpairs", {
 })
 
 test_that("fit indices are returned correctly", {
-  expect_output(str(paf_efatools$fit_indices), "List of 18")
-  expect_output(str(paf_psych$fit_indices), "List of 18")
-  expect_output(str(paf_spss$fit_indices), "List of 18")
-  expect_output(str(paf_none$fit_indices), "List of 18")
-  expect_output(str(paf_mac_t$fit_indices), "List of 18")
-  expect_output(str(paf_mac_f$fit_indices), "List of 18")
-  expect_output(str(paf_F1_t$fit_indices), "List of 18")
-  expect_output(str(paf_F1_f$fit_indices), "List of 18")
-
   # PAF converges to the ULS solution, so it gets the same ML-discrepancy chi-square block
   # (with N known); only its own objective value Fm is undefined.
-  paf_fits <- list(EFAtools = paf_efatools, psych = paf_psych, SPSS = paf_spss,
-                   none = paf_none, mac_t = paf_mac_t, mac_f = paf_mac_f,
-                   F1_t = paf_F1_t, F1_f = paf_F1_f)
   for (nm in names(paf_fits)) {
     fi <- paf_fits[[nm]]$fit_indices
+    expect_identical(length(fi), 18L, info = nm)
     expect_true(all(is.finite(unlist(fi[c("chi", "CFI", "TLI", "RMSEA", "AIC", "BIC",
                                           "chi_null", "df_null")]))), info = nm)
     expect_identical(fi$Fm, NA_real_, info = nm)
+    expect_identical(c(typeof(fi$df), typeof(fi$CAF)), c("double", "double"), info = nm)
   }
-
-  expect_type(paf_efatools$fit_indices$df, "double")
-  expect_type(paf_psych$fit_indices$df, "double")
-  expect_type(paf_spss$fit_indices$df, "double")
-  expect_type(paf_none$fit_indices$df, "double")
-  expect_type(paf_mac_t$fit_indices$df, "double")
-  expect_type(paf_mac_f$fit_indices$df, "double")
-  expect_type(paf_F1_t$fit_indices$df, "double")
-  expect_type(paf_F1_f$fit_indices$df, "double")
-
-  expect_type(paf_efatools$fit_indices$CAF, "double")
-  expect_type(paf_psych$fit_indices$CAF, "double")
-  expect_type(paf_spss$fit_indices$CAF, "double")
-  expect_type(paf_none$fit_indices$CAF, "double")
-  expect_type(paf_mac_t$fit_indices$CAF, "double")
-  expect_type(paf_mac_f$fit_indices$CAF, "double")
-  expect_type(paf_F1_t$fit_indices$CAF, "double")
-  expect_type(paf_F1_f$fit_indices$CAF, "double")
-
 })
 
 test_that("settings are returned correctly", {
-  expect_named(paf_efatools$settings, c("max_iter", "init_comm", "criterion",
-                                        "criterion_type", "abs_eigen"))
-  expect_named(paf_psych$settings, c("max_iter", "init_comm", "criterion",
-                                        "criterion_type", "abs_eigen"))
-  expect_named(paf_spss$settings, c("max_iter", "init_comm", "criterion",
-                                        "criterion_type", "abs_eigen"))
-  expect_named(paf_none$settings, c("max_iter", "init_comm", "criterion",
-                                    "criterion_type", "abs_eigen"))
-  expect_named(paf_mac_t$settings, c("max_iter", "init_comm", "criterion",
-                                    "criterion_type", "abs_eigen"))
-  expect_named(paf_mac_f$settings, c("max_iter", "init_comm", "criterion",
-                                   "criterion_type", "abs_eigen"))
-  expect_named(paf_F1_t$settings, c("max_iter", "init_comm", "criterion",
-                                   "criterion_type", "abs_eigen"))
-  expect_named(paf_F1_f$settings, c("max_iter", "init_comm", "criterion",
-                                   "criterion_type", "abs_eigen"))
+  setting <- function(name, type) vapply(paf_fits, \(f) f$settings[[name]], type)
 
-  expect_equal(paf_efatools$settings$max_iter, 300)
-  expect_equal(paf_psych$settings$max_iter, 50)
-  expect_equal(paf_spss$settings$max_iter, 25)
-  expect_equal(paf_none$settings$max_iter, 500)
-  expect_equal(paf_mac_t$settings$max_iter, 500)
-  expect_equal(paf_mac_f$settings$max_iter, 500)
-  expect_equal(paf_F1_t$settings$max_iter, 500)
-  expect_equal(paf_F1_f$settings$max_iter, 500)
-
-  expect_equal(paf_efatools$settings$init_comm, "smc")
-  expect_equal(paf_psych$settings$init_comm, "smc")
-  expect_equal(paf_spss$settings$init_comm, "smc")
-  expect_equal(paf_none$settings$init_comm, "unity")
-  expect_equal(paf_mac_t$settings$init_comm, "mac")
-  expect_equal(paf_mac_f$settings$init_comm, "mac")
-  expect_equal(paf_F1_t$settings$init_comm, "mac")
-  expect_equal(paf_F1_f$settings$init_comm, "mac")
-
-  expect_equal(paf_efatools$settings$criterion, 0.001)
-  expect_equal(paf_psych$settings$criterion, 0.001)
-  expect_equal(paf_spss$settings$criterion, 0.001)
-  expect_equal(paf_none$settings$criterion, 1e-4)
-  expect_equal(paf_mac_t$settings$criterion, 1e-4)
-  expect_equal(paf_mac_f$settings$criterion, 1e-4)
-  expect_equal(paf_F1_t$settings$criterion, 1e-4)
-  expect_equal(paf_F1_f$settings$criterion, 1e-4)
-
-  expect_equal(paf_efatools$settings$criterion_type, "sum")
-  expect_equal(paf_psych$settings$criterion_type, "sum")
-  expect_equal(paf_spss$settings$criterion_type, "max_individual")
-  expect_equal(paf_none$settings$criterion_type, "sum")
-  expect_equal(paf_mac_t$settings$criterion_type, "max_individual")
-  expect_equal(paf_mac_f$settings$criterion_type, "max_individual")
-  expect_equal(paf_F1_t$settings$criterion_type, "max_individual")
-  expect_equal(paf_F1_f$settings$criterion_type, "max_individual")
-
-  expect_equal(paf_efatools$settings$abs_eigen, TRUE)
-  expect_equal(paf_psych$settings$abs_eigen, FALSE)
-  expect_equal(paf_spss$settings$abs_eigen, TRUE)
-  expect_equal(paf_none$settings$abs_eigen, TRUE)
-  expect_equal(paf_mac_t$settings$abs_eigen, TRUE)
-  expect_equal(paf_mac_f$settings$abs_eigen, FALSE)
-  expect_equal(paf_F1_t$settings$abs_eigen, TRUE)
-  expect_equal(paf_F1_f$settings$abs_eigen, FALSE)
+  expect_identical(lapply(paf_fits, \(f) names(f$settings)),
+                   per_fit(list(c("max_iter", "init_comm", "criterion", "criterion_type",
+                                  "abs_eigen"))))
+  expect_equal(setting("max_iter", 1), setNames(c(300, 50, 25, rep(500, 5)), names(paf_fits)))
+  expect_equal(setting("init_comm", ""),
+               setNames(c(rep("smc", 3), "unity", rep("mac", 4)), names(paf_fits)))
+  expect_equal(setting("criterion", 1),
+               setNames(c(rep(0.001, 3), rep(1e-4, 5)), names(paf_fits)))
+  expect_equal(setting("criterion_type", ""),
+               setNames(c("sum", "sum", "max_individual", "sum", rep("max_individual", 4)),
+                        names(paf_fits)))
+  expect_equal(setting("abs_eigen", TRUE),
+               setNames(c(TRUE, FALSE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE), names(paf_fits)))
 })
 
 
@@ -238,5 +131,5 @@ test_that("warnings and errors are thrown correctly", {
 })
 
 rm(paf_efatools, paf_psych, paf_spss, paf_none, paf_mac_t, paf_mac_f, paf_F1_t,
-   paf_F1_f)
+   paf_F1_f, paf_fits, per_fit)
 

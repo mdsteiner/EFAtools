@@ -42,15 +42,11 @@ om_man <- OMEGA(model = NULL, type = "EFAtools", var_names = rownames(sl_mod$sl)
 
 test_that("output class and dimensions are correct", {
   skip_if_not_installed("lavaan")
-  expect_s3_class(om_lav, "OMEGA")
-  expect_s3_class(om_sl, "OMEGA")
-  expect_s3_class(om_schmid, "OMEGA")
-  expect_s3_class(om_man, "OMEGA")
-
-  expect_output(str(om_lav), "List of 2")
-  expect_output(str(om_sl), "List of 2")
-  expect_output(str(om_schmid), "List of 2")
-  expect_output(str(om_man), "List of 2")
+  oms <- list(lav = om_lav, sl = om_sl, schmid = om_schmid, man = om_man)
+  expect_identical(vapply(oms, inherits, TRUE, what = "OMEGA"),
+                   c(lav = TRUE, sl = TRUE, schmid = TRUE, man = TRUE))
+  # a general-factor row and three group-factor rows
+  expect_identical(lapply(oms, dim), lapply(oms, \(x) c(4L, 6L)))
 })
 
 test_that("a second-order lavaan model is Schmid-Leiman transformed", {
@@ -220,8 +216,6 @@ test_that("a solution whose variables are keyed against each other is flagged", 
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   # single group, full coefficient matrix (general factor plus group factors)
   expect_snapshot(print(om_sl), transform = scrub_num)
 

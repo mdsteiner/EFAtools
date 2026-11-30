@@ -284,8 +284,6 @@ test_that("a knob pinned alongside a type is carried through and wins over the p
 })
 
 test_that("control objects print", {
-  testthat::local_reproducible_output()
-
   expect_snapshot(print(estimate_control(type = "SPSS")))
   expect_snapshot(print(estimate_control(type = "none", init_comm = "smc",
                                          criterion = 1e-3, criterion_type = "sum",

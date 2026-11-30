@@ -3,7 +3,7 @@
 # matrices with hand-chosen values (including negatives, a Heywood loading > 1, h2 > 1 and
 # u2 < 0), so the printed decimals are platform-stable and the snapshots pin down vertical
 # alignment, styling structure, the legend, and the block-wise wrapping directly. Snapshots
-# are recorded under local_reproducible_output() (plain text, no ANSI).
+# are recorded under the reproducible output that test_that() sets (plain text, no ANSI).
 
 make_loadings <- function() {
   L <- matrix(c( 0.82, -0.11,  0.05,
@@ -61,20 +61,17 @@ make_sl <- function(heywood = TRUE) {
 }
 
 test_that("format.efa_loadings aligns decimals and renders a plain table", {
-  local_reproducible_output()
   expect_snapshot(print(make_loadings()))
 })
 
 test_that("format.efa_loadings prints communalities", {
-  local_reproducible_output()
-  # local_reproducible_output() turns colours off, so the requested legend is omitted:
+  # test_that() turns colours off, so the requested legend is omitted:
   # it only describes styling, and none is rendered here (see the legend test below).
   h2 <- c(0.70, 0.58, 0.63, 1.18)
   expect_snapshot(print(make_loadings(), h2 = h2, legend = TRUE))
 })
 
 test_that("format.efa_loadings sorts rows when requested", {
-  local_reproducible_output()
   expect_snapshot(print(make_loadings(), sort_loadings = "clustered"))
 })
 
@@ -153,7 +150,6 @@ test_that("the loading legend is printed only when its styling is rendered", {
 
 
 test_that("the loading legend names the marks it describes", {
-  local_reproducible_output()
   L <- make_loadings()
   withr::local_options(cli.num_colors = 8L)
 
@@ -173,8 +169,6 @@ test_that("the loading legend names the marks it describes", {
 
 
 test_that("the efa report carries the loading legend through its nested render", {
-  local_reproducible_output()
-
   # print.efa()/summary.efa() render the loading table through a format.efa_loadings()
   # call nested in their own cli::cli_format_method(), i.e. one cli_format_method inside
   # another. A sink makes cli report a single colour, so the legend would
@@ -225,18 +219,15 @@ test_that(".efa_styling_visible tracks both the caller and the target", {
 })
 
 test_that("wide matrices wrap into stacked blocks via max_factors_per_block", {
-  local_reproducible_output()
   expect_snapshot(print(make_wide_loadings(), max_factors_per_block = 3))
 })
 
 test_that("wide matrices wrap into stacked blocks on a narrow console", {
-  local_reproducible_output()
   withr::local_options(cli.width = 40)
   expect_snapshot(print(make_wide_loadings()))
 })
 
 test_that("block wrapping stacks blocks and never folds a row", {
-  local_reproducible_output()
   withr::local_options(cli.width = 40)
   out <- format(make_wide_loadings())
   # more than one block: each block carries its own "(block i/n)" label
@@ -246,8 +237,6 @@ test_that("block wrapping stacks blocks and never folds a row", {
 })
 
 test_that("stacked column blocks are separated by a blank line", {
-  local_reproducible_output()
-
   # The renderer puts a blank line before every block after the first, and that separator has
   # to survive into format(): without it the blocks run together and the "(block i/n)" label
   # of one sits directly under the last data row of the previous. Both loading classes, and
@@ -278,7 +267,6 @@ test_that("stacked column blocks are separated by a blank line", {
 })
 
 test_that("wide non-loading tables wrap into stacked blocks", {
-  local_reproducible_output() # console width 80
   # a rectangular variances-accounted table and a symmetric Phi (lower triangle only),
   # through .efa_corr_lines(): the wrapper the reports actually use for these tables
   expect_snapshot(writeLines(.efa_corr_lines(make_wide_vars())))
@@ -286,8 +274,6 @@ test_that("wide non-loading tables wrap into stacked blocks", {
 })
 
 test_that("non-loading block wrapping splits columns without folding rows", {
-  local_reproducible_output() # console width 80
-
   corr_lines <- function(values, lower_only = FALSE) {
     .efa_format_matrix(values,
                        row_labels = rownames(values),
@@ -420,7 +406,6 @@ test_that("repairing a collision never warns about non-ASCII names", {
 })
 
 test_that("format.efa_sl_loadings honours the sibling display controls", {
-  local_reproducible_output()
   sl <- make_sl(heywood = FALSE)
   rownames(sl) <- c("premeditation_1", "premeditation_2", "perseverance_1")
 
@@ -455,12 +440,10 @@ test_that("format.efa_sl_loadings honours the sibling display controls", {
 })
 
 test_that("format.efa_sl_loadings flags a Heywood case", {
-  local_reproducible_output()
   expect_snapshot(print(make_sl(heywood = TRUE)))
 })
 
 test_that("format.efa_sl_loadings prints cleanly without Heywood cases", {
-  local_reproducible_output()
   expect_snapshot(print(make_sl(heywood = FALSE)))
 })
 

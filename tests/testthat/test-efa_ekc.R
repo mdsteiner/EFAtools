@@ -1,6 +1,6 @@
 
 ekc_cor <- efa_ekc(test_models$baseline$cormat, N = 500)
-ekc_raw <- efa_ekc(GRiPS_raw)
+ekc_raw <- suppressMessages(efa_ekc(GRiPS_raw), classes = "efa_cor_from_data")
 
 test_that("output class and dimensions are correct", {
   expect_s3_class(ekc_cor, "efa_retention")
@@ -156,8 +156,10 @@ test_that("errors are thrown correctly", {
   expect_error(efa_ekc(1:5), class = "efa_input_not_matrix")
   expect_error(efa_ekc(test_models$baseline$cormat), class = "efa_n_required")
   expect_message(efa_ekc(GRiPS_raw), class = "efa_cor_from_data")
-  expect_warning(efa_ekc(GRiPS_raw, N = 20), class = "efa_n_from_data")
-  expect_error(efa_ekc(sing_raw), class = "efa_cor_singular")
+  expect_warning(suppressMessages(efa_ekc(GRiPS_raw, N = 20), classes = "efa_cor_from_data"),
+                 class = "efa_n_from_data")
+  expect_error(suppressMessages(efa_ekc(sing_raw), classes = "efa_cor_from_data"),
+               class = "efa_cor_singular")
   expect_error(efa_ekc(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_ekc(cor_nposdef, N = 20), class = "efa_cor_smoothed")
 })

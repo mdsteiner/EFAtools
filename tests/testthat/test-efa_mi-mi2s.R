@@ -263,7 +263,6 @@ test_that("the two-stage pool reports its own fit's Heywood cases", {
   # MI2S returns one fit on the pooled inputs, so that fit's Heywood detector is the
   # pooled solution's. Without it the count falls back to h2 >= 1, which cannot see the
   # boundary uniqueness an ML/ULS solution expresses an improper solution as.
-  local_reproducible_output()
 
   imps <- .mi2s_ord_imps(m = 5L)
   pooled <- .mi2s_fit(imps, n_factors = 1L, method = "ULS", rotation = "none",

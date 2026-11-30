@@ -1203,16 +1203,32 @@ efa_fit <- function(x, n_factors, N = NA,
 # future.seed = TRUE gives each replicate its own L'Ecuyer-CMRG stream, so the result does not
 # depend on the number of workers. A replicate that cannot be built or fitted is NULL and is
 # skipped later. Per-replicate warnings would repeat the same information for every replicate,
-# so they are suppressed; non-convergence is counted and reported once. `future_seed = FALSE`
-# is for fits that draw no random numbers: it leaves the caller's random-number stream as it was,
+# so they are suppressed; non-convergence and the efa_smc_adjusted message are counted and
+# reported once. `future_seed = FALSE` is for fits that draw no random numbers: it leaves the caller's random-number stream as it was,
 # which future.seed = TRUE advances.
 .boot_fun <- function(boot_rep, units, call_fun, ..., future_seed = TRUE) {
   boot_list <- future.apply::future_lapply(units, function(unit) {
     rep_i <- boot_rep(unit)
     if (is.null(rep_i)) return(NULL)
-    tryCatch(suppressWarnings(call_fun(rep_i$R, ..., weights = rep_i$W)),
-             error = function(e) NULL)
+    smc <- FALSE
+    fit <- tryCatch(suppressWarnings(withCallingHandlers(
+      call_fun(rep_i$R, ..., weights = rep_i$W),
+      efa_smc_adjusted = function(m) {
+        smc <<- TRUE
+        invokeRestart("muffleMessage")
+      })), error = function(e) NULL)
+    list(fit = fit, smc = smc)
   }, future.seed = future_seed)
+
+  n_smc <- sum(vapply(boot_list, function(b) isTRUE(b$smc), logical(1)))
+  boot_list <- lapply(boot_list, function(b) b$fit)
+  if (n_smc > 0L) {
+    cli::cli_inform(
+      c("i" = paste("{.fn psych::smc} changed the initial communalities in {n_smc} of",
+                    "{length(units)} bootstrap replicate{?s}.")),
+      class = "efa_smc_adjusted"
+    )
+  }
 
   n_nonconverged <- sum(vapply(boot_list,
                                function(fit_i) isTRUE(fit_i$convergence != 0),
@@ -1258,11 +1274,12 @@ efa_fit <- function(x, n_factors, N = NA,
   boot_rep <- .boot_rep_maker(x_yhy, cor_method = "pearson", use = use, dwls = FALSE,
                               fiml_max_iter = NA, fiml_tol = NA,
                               check_singular = check_singular, posdef_abort = posdef_abort)
-  # One warning about non-converged replicates is enough: these fits enter the percentiles in
-  # the same way as those of the case bootstrap, which has already warned.
-  fits <- suppressWarnings(
+  # One warning about non-converged replicates and one efa_smc_adjusted message are enough:
+  # these fits enter the percentiles in the same way as those of the case bootstrap, which
+  # has already given them.
+  fits <- suppressMessages(suppressWarnings(
     .boot_fun(boot_rep, boot_idx, .yhy_rep_fit, ..., future_seed = FALSE),
-    classes = "efa_boot_nonconvergence")
+    classes = "efa_boot_nonconvergence"), classes = "efa_smc_adjusted")
 
   keep <- c("RMSEA", "CFI", "TLI")
   reps <- t(vapply(fits, function(fit_i) {

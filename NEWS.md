@@ -11,6 +11,7 @@
   * `...` is deprecated. Give the rotation-engine arguments `gam`, `delta`, and `maxit` to `rotate_control()`.
   * With `se = "sandwich"` and `use = "all.obs"` or `"everything"`, missing values now give the error `efa_cor_na`, as without `se`. Before, the rows with missing values were dropped without a message.
   * Raw data no longer give the message that correlations are computed from the raw data.
+  * With `estimator = "PAF"` and `type = "psych"`, the messages of `psych::smc()` now have the class `efa_smc_adjusted`, so `suppressMessages(classes = "efa_smc_adjusted")` can remove them. By default, they are still shown. The bootstrap (`se = "np-boot"`) and `efa_average()` give one summary message with the number of fits, not one message for each fit.
   * The parallel workers of the bootstrap now also compute the correlations of the resamples, which take most of the time for polychoric and FIML correlations. A parallel plan is thus much faster there. This change alone leaves the results for a given seed unchanged.
   * With `se = "np-boot"`, the correlation matrix of each resample now gets the same checks and smoothing as that of the sample. A resample that the sample analysis would refuse is dropped. Before, the resample matrices were not smoothed: with polychoric, tetrachoric, or pairwise-deleted correlations, ML kept only a few replicates or stopped with an error, and ULS and PAF fitted matrices that were not positive definite.
   * A fit with `se = "sandwich"` no longer returns `Gamma`, which needs about 11 MB at 50 variables.

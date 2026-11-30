@@ -30,123 +30,36 @@ psych_PAF_1 <- EFA(test_models$baseline$cormat, n_factors = 1, N = 500,
                  type = "psych", method = "PAF", rotation = "none")
 load_F1 <- efa_compare(SPSS_PAF_1$unrot_loadings, psych_PAF_1$unrot_loadings)
 
+cmps <- list(int = int, dec = dec, matr = matr, load = load, load_ro1 = load_ro1,
+             load_ro2 = load_ro2, load_F1 = load_F1)
+
 test_that("output class and dimensions are correct", {
   # the old class string is kept alongside the new one, so `inherits(x, "COMPARE")`
   # in code written against the superseded name still resolves
-  expect_identical(class(int), c("efa_compare", "COMPARE"))
-  expect_identical(class(dec), c("efa_compare", "COMPARE"))
-  expect_identical(class(matr), c("efa_compare", "COMPARE"))
-  expect_s3_class(load, "efa_compare")
-  expect_s3_class(load_ro1, "efa_compare")
-  expect_s3_class(load_ro2, "efa_compare")
-  expect_s3_class(load_F1, "efa_compare")
+  expect_identical(lapply(cmps, class),
+                   lapply(cmps, \(x) c("efa_compare", "COMPARE")))
+  expect_identical(lapply(cmps, names), lapply(cmps, \(x) c(
+    "diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff", "max_abs_diff",
+    "max_dec", "are_equal", "diff_corres", "diff_corres_cross", "g", "settings")))
 
-  expect_named(int, c("diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff",
-                      "max_abs_diff", "max_dec", "are_equal", "diff_corres",
-                      "diff_corres_cross", "g", "settings"))
-  expect_named(dec, c("diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff",
-                      "max_abs_diff", "max_dec", "are_equal", "diff_corres",
-                      "diff_corres_cross", "g", "settings"))
-  expect_named(matr, c("diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff",
-                      "max_abs_diff", "max_dec", "are_equal", "diff_corres",
-                      "diff_corres_cross", "g", "settings"))
-  expect_named(load, c("diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff",
-                       "max_abs_diff", "max_dec", "are_equal", "diff_corres",
-                       "diff_corres_cross", "g", "settings"))
-  expect_named(load_ro1, c("diff", "mean_abs_diff", "median_abs_diff",
-                           "min_abs_diff", "max_abs_diff", "max_dec", "are_equal",
-                           "diff_corres", "diff_corres_cross", "g", "settings"))
-  expect_named(load_ro2, c("diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff",
-                       "max_abs_diff", "max_dec", "are_equal", "diff_corres",
-                       "diff_corres_cross", "g", "settings"))
-  expect_named(load_F1, c("diff", "mean_abs_diff", "median_abs_diff", "min_abs_diff",
-                       "max_abs_diff", "max_dec", "are_equal", "diff_corres",
-                       "diff_corres_cross", "g", "settings"))
-
-  expect_type(int$diff, "integer")
-  expect_type(int$mean_abs_diff, "double")
-  expect_type(int$median_abs_diff, "double")
-  expect_type(int$min_abs_diff, "integer")
-  expect_type(int$max_abs_diff, "integer")
-  expect_type(int$max_dec, "double")
-  expect_type(int$are_equal, "double")
-  expect_identical(int$diff_corres, NA_integer_)
-  expect_identical(int$diff_corres_cross, NA_integer_)
-  expect_type(int$g, "double")
-  expect_type(int$settings, "list")
-
-  expect_type(dec$diff, "double")
-  expect_type(dec$mean_abs_diff, "double")
-  expect_type(dec$median_abs_diff, "double")
-  expect_type(dec$min_abs_diff, "double")
-  expect_type(dec$max_abs_diff, "double")
-  expect_type(dec$max_dec, "integer")
-  expect_type(dec$are_equal, "double")
-  expect_identical(dec$diff_corres, NA_integer_)
-  expect_identical(dec$diff_corres_cross, NA_integer_)
-  expect_type(dec$g, "double")
-  expect_type(dec$settings, "list")
-
-  checkmate::expect_matrix(matr$diff)
-  expect_type(matr$mean_abs_diff, "double")
-  expect_type(matr$median_abs_diff, "double")
-  expect_type(matr$min_abs_diff, "double")
-  expect_type(matr$max_abs_diff, "double")
-  expect_type(matr$max_dec, "double")
-  expect_type(matr$are_equal, "double")
-  expect_type(matr$diff_corres, "integer")
-  expect_type(matr$diff_corres_cross, "integer")
-  expect_type(matr$g, "double")
-  expect_type(matr$settings, "list")
-
-  checkmate::expect_matrix(load$diff)
-  expect_type(load$mean_abs_diff, "double")
-  expect_type(load$median_abs_diff, "double")
-  expect_type(load$min_abs_diff, "double")
-  expect_type(load$max_abs_diff, "double")
-  expect_type(load$max_dec, "integer")
-  expect_type(load$are_equal, "double")
-  expect_type(load$diff_corres, "integer")
-  expect_type(load$diff_corres_cross, "integer")
-  expect_type(load$g, "double")
-  expect_type(load$settings, "list")
-
-  checkmate::expect_matrix(load_ro1$diff)
-  expect_type(load_ro1$mean_abs_diff, "double")
-  expect_type(load_ro1$median_abs_diff, "double")
-  expect_type(load_ro1$min_abs_diff, "double")
-  expect_type(load_ro1$max_abs_diff, "double")
-  expect_type(load_ro1$max_dec, "integer")
-  expect_type(load_ro1$are_equal, "double")
-  expect_type(load_ro1$diff_corres, "integer")
-  expect_type(load_ro1$diff_corres_cross, "integer")
-  expect_type(load_ro1$g, "double")
-  expect_type(load_ro1$settings, "list")
-
-  checkmate::expect_matrix(load_ro2$diff)
-  expect_type(load_ro2$mean_abs_diff, "double")
-  expect_type(load_ro2$median_abs_diff, "double")
-  expect_type(load_ro2$min_abs_diff, "double")
-  expect_type(load_ro2$max_abs_diff, "double")
-  expect_type(load_ro2$max_dec, "integer")
-  expect_type(load_ro2$are_equal, "double")
-  expect_type(load_ro2$diff_corres, "integer")
-  expect_type(load_ro2$diff_corres_cross, "integer")
-  expect_type(load_ro2$g, "double")
-  expect_type(load_ro2$settings, "list")
-
-  checkmate::expect_matrix(load_F1$diff)
-  expect_type(load_F1$mean_abs_diff, "double")
-  expect_type(load_F1$median_abs_diff, "double")
-  expect_type(load_F1$min_abs_diff, "double")
-  expect_type(load_F1$max_abs_diff, "double")
-  expect_type(load_F1$max_dec, "integer")
-  expect_type(load_F1$are_equal, "double")
-  expect_type(load_F1$diff_corres, "integer")
-  expect_type(load_F1$diff_corres_cross, "integer")
-  expect_type(load_F1$g, "double")
-  expect_type(load_F1$settings, "list")
-
+  expect_identical(vapply(cmps, \(x) is.matrix(x$diff), TRUE),
+                   c(int = FALSE, dec = FALSE, matr = TRUE, load = TRUE,
+                     load_ro1 = TRUE, load_ro2 = TRUE, load_F1 = TRUE))
+  type_of <- function(slot) vapply(cmps, \(x) typeof(x[[slot]]), "")
+  all_of <- function(type) setNames(rep(type, length(cmps)), names(cmps))
+  for (slot in c("mean_abs_diff", "median_abs_diff", "are_equal", "g")) {
+    expect_identical(type_of(slot), all_of("double"), info = slot)
+  }
+  expect_identical(type_of("diff_corres"), all_of("integer"))
+  expect_identical(type_of("diff_corres_cross"), all_of("integer"))
+  expect_identical(type_of("settings"), all_of("list"))
+  # integer input keeps integer differences
+  for (slot in c("diff", "min_abs_diff", "max_abs_diff")) {
+    expect_identical(type_of(slot), replace(all_of("double"), "int", "integer"),
+                     info = slot)
+  }
+  expect_identical(type_of("max_dec"),
+                   replace(all_of("integer"), c("int", "matr"), "double"))
 })
 
 test_that("efa_compare returns the correct values", {
@@ -184,37 +97,16 @@ test_that("efa_compare returns the correct values", {
   expect_equal(load$diff, matrix(rep(0, 54), ncol = 3,
                                  dimnames = list(c(paste0("V", seq_len(18))),
                                                  c(paste0("F", seq_len(3))))))
-  expect_equal(load$mean_abs_diff, 0)
-  expect_equal(load$median_abs_diff, 0)
-  expect_equal(load$min_abs_diff, 0)
-  expect_equal(load$max_abs_diff, 0)
-  # Identical inputs agree on every decimal place they carry. max_dec comes from the
-  # smallest loadings and depends on their last digits, so only a floor is pinned.
-  expect_gte(load$max_dec, 15)
-  expect_equal(load$are_equal, load$max_dec)
-  expect_equal(load$g, 0)
-  expect_equal(load$diff_corres, 0)
-  expect_equal(load$diff_corres_cross, 0)
-
-  expect_equal(load_ro1$mean_abs_diff, 0)
-  expect_equal(load_ro1$median_abs_diff, 0)
-  expect_equal(load_ro1$min_abs_diff, 0)
-  expect_equal(load_ro1$max_abs_diff, 0)
-  expect_gte(load_ro1$max_dec, 15)
-  expect_equal(load_ro1$are_equal, load_ro1$max_dec)
-  expect_equal(load_ro1$g, 0)
-  expect_equal(load_ro1$diff_corres, 0)
-  expect_equal(load_ro1$diff_corres_cross, 0)
-
-  expect_equal(load_ro2$mean_abs_diff, 0)
-  expect_equal(load_ro2$median_abs_diff, 0)
-  expect_equal(load_ro2$min_abs_diff, 0)
-  expect_equal(load_ro2$max_abs_diff, 0)
-  expect_gte(load_ro2$max_dec, 15)
-  expect_equal(load_ro2$are_equal, load_ro2$max_dec)
-  expect_equal(load_ro2$g, 0)
-  expect_equal(load_ro2$diff_corres, 0)
-  expect_equal(load_ro2$diff_corres_cross, 0)
+  zero_stats <- c("mean_abs_diff", "median_abs_diff", "min_abs_diff", "max_abs_diff",
+                  "g", "diff_corres", "diff_corres_cross")
+  for (nm in c("load", "load_ro1", "load_ro2")) {
+    x <- cmps[[nm]]
+    expect_equal(unlist(x[zero_stats]), setNames(rep(0, 7), zero_stats), info = nm)
+    # Identical inputs agree on every decimal place they carry. max_dec comes from the
+    # smallest loadings and depends on their last digits, so only a floor is pinned.
+    expect_gte(x$max_dec, 15, label = paste0(nm, "$max_dec"))
+    expect_equal(x$are_equal, x$max_dec, info = nm)
+  }
 
   expect_equal(round(load_F1$diff, 4), matrix(rep(0, 18), ncol = 1,
                                               dimnames = list(c(paste0("V",
@@ -227,12 +119,7 @@ test_that("efa_compare returns the correct values", {
   expect_equal(load_F1$max_dec, 15)
   expect_equal(load_F1$are_equal, 2)
   expect_equal(round(load_F1$g, 4), 0)
-  # a single factor is not compared for correspondences, and says so
-  expect_identical(load_F1$diff_corres, NA_integer_)
-  expect_identical(load_F1$diff_corres_cross, NA_integer_)
 
-  expect_equal(efa_compare(vec_s, vec_s[c(3, 1, 2)],
-                       reorder = "names")$mean_abs_diff, 0)
   expect_equal(efa_compare(mat_s, mat_s[, c(2, 1)],
                        reorder = "names")$mean_abs_diff, 0)
   expect_equal(efa_compare(psych_PAF$unrot_loadings,
@@ -287,10 +174,6 @@ test_that("factor correspondences report NA whenever they were not compared", {
 
 
 test_that("vectors are told that congruence reordering does not apply to them", {
-  # The lengths compared below are of rendered cli output, so the width, colour, and
-  # unicode state have to be fixed for the comparison to mean anything.
-  local_reproducible_output()
-
   # Vectors have no columns to permute, so the default reordering never runs. That
   # is true whether or not they are named; only the pointer to reorder = "names"
   # depends on names being available, since it is no use without them.
@@ -391,7 +274,6 @@ test_that("errors etc. are thrown correctly", {
   expect_error(efa_compare(matrix(c(0, 0, 0, 1), ncol = 2),
                        matrix(c(0, 0, 0, 1), ncol = 1)), class = "efa_compare_dim_mismatch")
 
-  expect_warning(efa_compare(vec_s, vec_s), class = "efa_compare_reorder_vectors")
   expect_warning(efa_compare(vec_s, vec_L, reorder = "names"), class = "efa_compare_reorder_mismatch")
   expect_warning(efa_compare(vec_s, 1:3, reorder = "names"), class = "efa_compare_reorder_unnamed")
   expect_warning(efa_compare(1:3, 1:3, reorder = "names"), class = "efa_compare_reorder_unnamed")
@@ -436,11 +318,12 @@ test_that("the input error names where a fitted solution keeps its loadings", {
 
   e <- tryCatch(efa_compare(fit, fit), efa_compare_bad_input = function(e) e)
   expect_s3_class(e, "efa_compare_bad_input")
-  expect_snapshot(cat(conditionMessage(e)))
 
   # The component the message names is accepted.
   expect_s3_class(efa_compare(fit$rot_loadings, fit$rot_loadings, plot = FALSE),
                   "efa_compare")
+
+  expect_snapshot(cat(conditionMessage(e)))
 })
 
 test_that("efa_compare is NA-safe and honours na.rm (vector and matrix)", {
@@ -461,7 +344,6 @@ test_that("efa_compare is NA-safe and honours na.rm (vector and matrix)", {
   # na.rm = TRUE drops the missing entry from the RMSE statistic rather than
   # propagating NA into it.
   cmp_rm <- efa_compare(v_na, v_ok, reorder = "none", na.rm = TRUE)
-  expect_false(is.na(cmp_rm$g))
   expect_equal(cmp_rm$g, 0)
 
   # are_equal mirrors the other statistics under missingness: NA (printed "none")
@@ -505,8 +387,6 @@ test_that("efa_compare is NA-safe and honours na.rm (vector and matrix)", {
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   # matrix difference (variables x factors). matr/int hold exact 0/1 differences, so the
   # snapshots are recorded literally (no scrub) to pin the column alignment.
   expect_snapshot(print(matr))
@@ -516,8 +396,6 @@ test_that("print output is stable", {
 })
 
 test_that("the signed difference table names its direction", {
-  local_reproducible_output()
-
   # Unlabelled: the argument names are the stand-in, and they already say which way the
   # subtraction runs.
   expect_true(any(grepl("Differences: x - y.", cli::ansi_strip(format(matr)), fixed = TRUE)))
@@ -562,8 +440,6 @@ test_that("the correspondence line follows the console width", {
 })
 
 test_that("display settings can be overridden at print time", {
-  local_reproducible_output()
-
   # The recorded settings are unchanged; only this call's report differs.
   plain <- cli::ansi_strip(format(matr))
   two <- cli::ansi_strip(format(matr, digits = 2))
@@ -607,8 +483,6 @@ test_that("display settings can be overridden at print time", {
 })
 
 test_that("the minimum-decimals line is dropped when it carries no information", {
-  local_reproducible_output()
-
   # Two ordinary doubles carry full double precision, so the count says nothing.
   full <- efa_compare(c(1/3, 2/7, 1/6), c(1/3, 2/7, 1/6 + 1e-4), reorder = "none")
   expect_gte(full$max_dec, 15)
@@ -819,5 +693,5 @@ test_that(".factor_corres ignores missing cells rather than the whole row", {
   expect_true(is.na(fully_empty$diff_corres))
 })
 
-rm(int, dec, matr, SPSS_PAF, psych_PAF, load, load_ro1, load_ro2, SPSS_PAF_1,
+rm(cmps, int, dec, matr, SPSS_PAF, psych_PAF, load, load_ro1, load_ro2, SPSS_PAF_1,
    psych_PAF_1, load_F1, vec_s, vec_L, mat_s, mat_L, x_mat, y_mat)

@@ -2,7 +2,7 @@
 # two-stage FIML correlation (estimated once and reused across the grid), and the
 # simulation-/eigenvalue-based retention and suitability functions leave "fiml" out of
 # their choices. The EM engine and the EFA() routing themselves are covered elsewhere
-# (test-fiml-moments.R, test-EFA-fiml.R).
+# (test-fiml-moments.R, test-efa_fit-fiml.R).
 
 # A missing-at-random fixture: a clean two-factor population, with column 1 fully observed
 # and driving the missingness in the others (so the mechanism depends only on observed data).

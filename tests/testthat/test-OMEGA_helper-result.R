@@ -150,7 +150,6 @@ test_that("a solution with no general factor labels its whole-scale row for what
 })
 
 test_that("a group factor sharing the whole-scale row's label keeps its own printed row", {
-  local_reproducible_output()
   # The whole-scale row carries a label of its own -- "g" for a hierarchy, "total" for a
   # correlated-factors solution -- and a group factor may be named the same. The printed
   # table is keyed on the level and the factor together for that reason: keyed on the
@@ -172,8 +171,6 @@ test_that("a group factor sharing the whole-scale row's label keeps its own prin
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   # single group, full menu (reliability and common-variance blocks)
   expect_snapshot(print(res), transform = scrub_num)
 

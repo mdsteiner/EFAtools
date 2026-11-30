@@ -390,6 +390,13 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
   efa_list <- lapply(runs, `[[`, "fit")
   names(efa_list) <- rownames(arg_grid)
   rot_converged <- vapply(runs, `[[`, logical(1), "rot_converged")
+  n_smc <- sum(vapply(runs, `[[`, logical(1), "smc"))
+  if (n_smc > 0L) {
+    cli::cli_inform(
+      c("i" = "{.fn psych::smc} changed the initial communalities in {n_smc} of {n_efa} EFA{?s}."),
+      class = "efa_smc_adjusted"
+    )
+  }
 
   errored <- vapply(efa_list, inherits, logical(1), "try-error")
   # The first line of each different error message, most frequent first. The bullets refer to

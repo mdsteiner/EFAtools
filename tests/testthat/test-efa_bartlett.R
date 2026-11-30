@@ -1,14 +1,15 @@
 bart_cor <- efa_bartlett(test_models$baseline$cormat, N = 500)
-bart_raw <- efa_bartlett(GRiPS_raw)
+bart_raw <- suppressMessages(efa_bartlett(GRiPS_raw), classes = "efa_cor_from_data")
 
 set.seed(500)
-bart_rand <- efa_bartlett(matrix(rnorm(100), ncol = 4))
+bart_rand <- suppressMessages(efa_bartlett(matrix(rnorm(100), ncol = 4)),
+                              classes = "efa_cor_from_data")
 
 test_that("output class and dimensions are correct", {
   expect_identical(class(bart_cor), c("efa_bartlett", "BARTLETT"))
-  expect_output(str(bart_cor), "List of 4")
+  expect_length(bart_cor, 4)
   expect_identical(class(bart_raw), c("efa_bartlett", "BARTLETT"))
-  expect_output(str(bart_raw), "List of 4")
+  expect_length(bart_raw, 4)
 })
 
 
@@ -50,20 +51,13 @@ test_that("chi-square statistic matches psych", {
 
 test_that("settings are returned correctly", {
   expect_named(bart_cor$settings, c("N", "use", "cor_method"))
-  expect_named(bart_raw$settings, c("N", "use", "cor_method"))
-  expect_named(bart_rand$settings, c("N", "use", "cor_method"))
 
   expect_equal(bart_cor$settings$N, 500)
   expect_equal(bart_raw$settings$N, 810)
   expect_equal(bart_rand$settings$N, 25)
 
-  expect_equal(bart_cor$settings$use, "pairwise.complete.obs")
   expect_equal(bart_raw$settings$use, "pairwise.complete.obs")
-  expect_equal(bart_rand$settings$use, "pairwise.complete.obs")
-
-  expect_equal(bart_cor$settings$cor_method, "pearson")
   expect_equal(bart_raw$settings$cor_method, "pearson")
-  expect_equal(bart_rand$settings$cor_method, "pearson")
 })
 
 test_that("the chi-square is NA when N is too small for the Bartlett correction", {
@@ -84,8 +78,10 @@ test_that("errors are thrown correctly", {
   expect_error(efa_bartlett(1:5), class = "efa_input_not_matrix")
   expect_error(efa_bartlett(test_models$baseline$cormat), class = "efa_n_required")
   expect_message(efa_bartlett(GRiPS_raw), class = "efa_cor_from_data")
-  expect_warning(efa_bartlett(GRiPS_raw, N = 20), class = "efa_n_from_data")
-  expect_error(efa_bartlett(sing_raw), class = "efa_cor_singular")
+  expect_warning(suppressMessages(efa_bartlett(GRiPS_raw, N = 20), classes = "efa_cor_from_data"),
+                 class = "efa_n_from_data")
+  expect_error(suppressMessages(efa_bartlett(sing_raw), classes = "efa_cor_from_data"),
+               class = "efa_cor_singular")
   expect_error(efa_bartlett(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_bartlett(cor_nposdef, N = 10), class = "efa_cor_smoothed")
 })
@@ -110,8 +106,6 @@ test_that("a near-singular but positive-definite matrix still yields a statistic
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   # significant
   expect_snapshot(print(bart_cor), transform = scrub_num)
 

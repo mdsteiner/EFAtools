@@ -29,7 +29,6 @@ test_that("efa_group fits every group at a common k and returns an efa_group obj
   mg <- ident_fit
 
   expect_s3_class(mg, "efa_group")
-  expect_length(mg$loadings, 3)
   expect_named(mg$loadings, c("a", "b", "c"))
   expect_true(all(vapply(mg$efa, inherits, logical(1), "EFA")))
   expect_true(all(vapply(mg$efa, function(f) as.numeric(f$settings$n_factors),
@@ -496,7 +495,6 @@ test_that("unused factor levels in groups do not create phantom groups", {
               levels = c("a", "b", "c"))
   mg <- suppressMessages(efa_group(GRiPS_raw, groups = g, n_factors = 1))
 
-  expect_length(mg$loadings, 2)
   expect_named(mg$loadings, c("a", "b"))
   expect_named(mg$efa, c("a", "b"))
 })
@@ -698,7 +696,6 @@ test_that("rows with a missing group value are dropped with a classed warning", 
   expect_warning(mg <- efa_group(x, groups = g, n_factors = 1),
                  class = "efa_group_na_group")
   # the two rows are dropped, not assigned to a phantom third group
-  expect_length(mg$loadings, 2)
   expect_named(mg$loadings, c("a", "b"))
 })
 
@@ -1208,11 +1205,8 @@ wj_pair_fit_inv <- efa_group(wj_pair, n_factors = 3, N = wj_pair_N,
                              rotation = "varimax", invariance = TRUE)
 
 test_that("print and format render the efa_group report", {
-  local_reproducible_output()
-
   # consensus alignment, orthogonal rotation, invariance verdicts, no bootstrap
   mg <- wj_pair_fit_inv
-  expect_snapshot(print(mg), transform = scrub_group)
 
   # print() is exactly cat(format(x), sep = "\n"), so the two agree line for line
   expect_identical(utils::capture.output(print(mg)), format(mg))
@@ -1221,19 +1215,20 @@ test_that("print and format render the efa_group report", {
   cmat <- test_models$baseline$cormat
   mg_ident <- efa_group(list(a = cmat, b = cmat, c = cmat), n_factors = 2, N = 500,
                         rotation = "varimax", invariance = TRUE)
-  expect_snapshot(print(mg_ident), transform = scrub_group)
 
   # oblique rotation aligned to a reference group, no invariance section
   mg_ob <- suppressWarnings(
     efa_group(wj_pair, n_factors = 3, N = wj_pair_N, rotation = "promax",
               reference_group = "age_6_8"))
+
+  expect_snapshot(print(mg), transform = scrub_group)
+  expect_snapshot(print(mg_ident), transform = scrub_group)
   expect_snapshot(print(mg_ob), transform = scrub_group)
 })
 
 
 test_that("print reports the bootstrap congruence intervals and verdicts", {
   skip_on_cran()
-  local_reproducible_output()
 
   g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))
   mg <- suppressMessages(suppressWarnings(
@@ -1245,8 +1240,6 @@ test_that("print reports the bootstrap congruence intervals and verdicts", {
 
 
 test_that("print points out an 'equal' verdict that rests on scale-invariance", {
-  local_reproducible_output()
-
   # Tucker's congruence is invariant to a proportional rescaling of a factor's loadings,
   # so a group whose loadings are uniformly 0.55x another's is graded "equal" on every
   # factor while every cell differs. Build that case exactly: two correlation matrices
@@ -1269,8 +1262,6 @@ test_that("print points out an 'equal' verdict that rests on scale-invariance", 
   expect_true(all(mg$invariance$verdict == "equal"))
   expect_gt(mg$diffs$mean_abs_diff, 0.1)
 
-  expect_snapshot(print(mg), transform = scrub_group)
-
   # The pointer is keyed off the salience threshold, so it stays silent when `delta = 0`
   # (which flags every cell by construction) and when the groups genuinely agree.
   shows_pointer <- function(x) {
@@ -1286,6 +1277,8 @@ test_that("print points out an 'equal' verdict that rests on scale-invariance", 
   expect_true(all(mg_bands$invariance$verdict == "equal"))
   expect_lt(max(mg_bands$diffs$mean_abs_diff), 0.1)
   expect_false(shows_pointer(mg_bands))
+
+  expect_snapshot(print(mg), transform = scrub_group)
 })
 
 
@@ -1303,7 +1296,6 @@ test_that("the report wraps its header to the console width", {
   lines <- format(mg)
   # nothing overruns the console (the rules are drawn to exactly that width)
   expect_lte(max(cli::ansi_nchar(lines, type = "width")), 60L)
-  expect_snapshot(print(mg), transform = scrub_group)
 
   # the same holds for the report that carries the scale-invariance pointer, which is
   # long enough to overrun any console unless it is wrapped
@@ -1318,6 +1310,8 @@ test_that("the report wraps its header to the console width", {
   mg_scaled <- efa_group(list(g1 = R2, g2 = R), n_factors = 2, N = c(500, 500),
                          rotation = "varimax", invariance = TRUE, seed = 42)
   expect_lte(max(cli::ansi_nchar(format(mg_scaled), type = "width")), 60L)
+
+  expect_snapshot(print(mg), transform = scrub_group)
 })
 
 

@@ -323,12 +323,20 @@ test_that("non-numeric raw data aborts with a distinct classed error", {
 })
 
 test_that("the uncomputable-correlation abort names the offending columns", {
-  local_reproducible_output()
+  # An asymptotic covariance reduces the data to its listwise-complete rows before the
+  # correlation is attempted, so a column can be constant there and vary in the data the user
+  # supplied. The verdict has to say which rows it describes rather than advising a drop.
+  set.seed(9)
+  dat_lw <- cbind(a = stats::rnorm(60), b = stats::rnorm(60), c = stats::rnorm(60))
+  keep <- c(3, 11, 25, 40)
+  dat_lw[-keep, "a"] <- NA                    # only these rows are complete
+  dat_lw[keep, "c"] <- 7                      # constant among the complete rows only
+  expect_gt(stats::sd(dat_lw[, "c"]), 0)      # but not in the data as supplied
 
   # Which column is at fault, and what to do about it, is the whole content of this message:
   # a factor or character column is what an ordinal item read from a file looks like, and
   # cor_method = "poly" is the fix rather than a reason to drop it.
-  dat_fct <- data.frame(item_1 = factor(c("x", "y", "z")), item_2 = c(1, 2, 3),
+  dat_fct <-data.frame(item_1 = factor(c("x", "y", "z")), item_2 = c(1, 2, 3),
                         item_3 = c(3, 1, 2))
   expect_snapshot(error = TRUE,
                   .prepare_cor_input(dat_fct, inform_from_data = FALSE))
@@ -363,15 +371,7 @@ test_that("the uncomputable-correlation abort names the offending columns", {
   expect_snapshot(error = TRUE,
                   .prepare_cor_input(matrix(c(1, 2, 3), nrow = 1), inform_from_data = FALSE))
 
-  # An asymptotic covariance reduces the data to its listwise-complete rows before the
-  # correlation is attempted, so a column can be constant there and vary in the data the user
-  # supplied. The verdict has to say which rows it describes rather than advising a drop.
-  set.seed(9)
-  dat_lw <- cbind(a = stats::rnorm(60), b = stats::rnorm(60), c = stats::rnorm(60))
-  keep <- c(3, 11, 25, 40)
-  dat_lw[-keep, "a"] <- NA                    # only these rows are complete
-  dat_lw[keep, "c"] <- 7                      # constant among the complete rows only
-  expect_gt(stats::sd(dat_lw[, "c"]), 0)      # but not in the data as supplied
+  # the column that is constant only among the listwise-complete rows (built above)
   expect_snapshot(error = TRUE,
                   .prepare_cor_input(dat_lw, acov = "full", inform_from_data = FALSE))
 
@@ -388,8 +388,6 @@ test_that("the uncomputable-correlation abort names the offending columns", {
 })
 
 test_that("the non-symmetric abort names the triangle that is actually empty", {
-  local_reproducible_output()
-
   # Which triangle to mirror is read off the data: printing the lower-triangle repair for an
   # upper-triangle transcription would tell the user to overwrite everything they entered.
   R_lower <- cormat[1:5, 1:5]
@@ -436,20 +434,6 @@ test_that("a singular matrix aborts unless the check is disabled", {
   expect_error(suppressMessages(efa_fit(sing_cor, n_factors = 2, N = sing_N)),
                class = "efa_cor_singular")
 
-  # The two causes take different bullets. Here the rank deficiency is in the variables, so
-  # the message hands the reader on to the function that names them.
-  expect_snapshot(error = TRUE, .prepare_cor_input(sing_cor, N = sing_N))
-
-  # A sample no larger than the number of variables is the other cause, and no variable is at
-  # fault: the matrix is taken about the sample means, so its rank is at most N - 1 and the
-  # numbers are the whole diagnosis. The boundary is N <= p, so the equality case takes this
-  # branch too -- with N = p, efa_screen() would report an exact linear combination that is an
-  # artefact of the sample size rather than a property of the variables.
-  expect_snapshot(error = TRUE,
-                  suppressMessages(.prepare_cor_input(GRiPS_raw[1:4, ])))
-  expect_snapshot(error = TRUE,
-                  suppressMessages(.prepare_cor_input(GRiPS_raw[1:8, ])))
-
   # check_singular = FALSE skips the abort. Whether the smoothing branch is entered at all is a
   # property of the build rather than of the data: for an exactly rank-deficient matrix the
   # smallest computed eigenvalue IS the eigensolver's rounding, so its sign -- and with it the
@@ -472,6 +456,20 @@ test_that("a singular matrix aborts unless the check is disabled", {
   expect_gt(min(abs(ev_ok)) / max(abs(ev_ok)),
             1e6 * ncol(cormat) * .Machine$double.eps)
   expect_silent(.prepare_cor_input(cormat, N = 500))
+
+  # The two causes take different bullets. Here the rank deficiency is in the variables, so
+  # the message hands the reader on to the function that names them.
+  expect_snapshot(error = TRUE, .prepare_cor_input(sing_cor, N = sing_N))
+
+  # A sample no larger than the number of variables is the other cause, and no variable is at
+  # fault: the matrix is taken about the sample means, so its rank is at most N - 1 and the
+  # numbers are the whole diagnosis. The boundary is N <= p, so the equality case takes this
+  # branch too -- with N = p, efa_screen() would report an exact linear combination that is an
+  # artefact of the sample size rather than a property of the variables.
+  expect_snapshot(error = TRUE,
+                  suppressMessages(.prepare_cor_input(GRiPS_raw[1:4, ])))
+  expect_snapshot(error = TRUE,
+                  suppressMessages(.prepare_cor_input(GRiPS_raw[1:8, ])))
 })
 
 test_that("a covariance matrix is rejected with a pointer to cov2cor()", {

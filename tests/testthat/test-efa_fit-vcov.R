@@ -17,7 +17,7 @@
 }
 
 # Self-contained continuous fixture (skewed simple-structure factor model, ~unit variance per
-# column). Independent of test-se-sandwich.R so the file can run in isolation.
+# column). Independent of test-se-analytic-sandwich.R so the file can run in isolation.
 make_adf_fixture <- function(N, loadings, seed) {
   set.seed(seed)
   p <- nrow(loadings)
@@ -257,7 +257,7 @@ test_that("a finite-but-not-PSD sandwich V_AA is NA-filled to match the marginal
 
 
 test_that("the top-level name vector under analytic SE is pinned", {
-  # The 9 `expect_named()` blocks in test-EFA.R only fire on se = "none" fits, where the
+  # The slot-name check in test-efa_fit.R covers only se = "none" fits, where the
   # analytic-SE branch is skipped, so the order `..., settings, SE, CI, replicates,
   # vcov_unrot_loadings` is never asserted there. Pin it here so a future refactor that
   # reorders the slot assignments around `.compute_se_ci()` cannot silently drift.

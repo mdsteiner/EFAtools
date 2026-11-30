@@ -11,43 +11,30 @@ bentT <- .rotate_model(unrot, rotation = "bentlerT", type = "none",
 geoT <- .rotate_model(unrot, rotation = "geominT", type = "SPSS")
 bifacT <- .rotate_model(unrot, rotation = "bifactorT", type = "EFAtools")
 
+orth_fits <- list(equa = equa, equa_1 = equa_1, quarti = quarti, bentT = bentT,
+                  geoT = geoT, bifacT = bifacT)
+# one expected value per fixture, named so that a failure names the fixture
+per_fit <- function(value) setNames(rep(value, length(orth_fits)), names(orth_fits))
+
 test_that("output class and dimensions are correct", {
-  expect_s3_class(equa$rot_loadings, "LOADINGS")
-  expect_s3_class(equa_1$rot_loadings, "LOADINGS") # The unrotated loadings here!
-  expect_s3_class(quarti$rot_loadings, "LOADINGS")
-  expect_s3_class(bentT$rot_loadings, "LOADINGS")
-  expect_s3_class(geoT$rot_loadings, "LOADINGS")
-  expect_s3_class(bifacT$rot_loadings, "LOADINGS")
+  # equa_1 carries the unrotated loadings here
+  expect_identical(vapply(orth_fits, \(f) inherits(f$rot_loadings, "LOADINGS"), TRUE),
+                   per_fit(TRUE))
+  expect_identical(lengths(orth_fits), per_fit(4L))
 
-  expect_output(str(equa), "List of 4")
-  expect_output(str(equa_1), "List of 4")
-  expect_output(str(quarti), "List of 4")
-  expect_output(str(bentT), "List of 4")
-  expect_output(str(geoT), "List of 4")
-  expect_output(str(bifacT), "List of 4")
-
-  checkmate::expect_matrix(equa$rotmat)
-  checkmate::expect_matrix(equa$vars_accounted_rot)
-
-  checkmate::expect_matrix(quarti$rotmat)
-  checkmate::expect_matrix(quarti$vars_accounted_rot)
-
-  checkmate::expect_matrix(bentT$rotmat)
-  checkmate::expect_matrix(bentT$vars_accounted_rot)
-
-  checkmate::expect_matrix(geoT$rotmat)
-  checkmate::expect_matrix(geoT$vars_accounted_rot)
-
-  checkmate::expect_matrix(bifacT$rotmat)
-  checkmate::expect_matrix(bifacT$vars_accounted_rot)
+  shape <- vapply(orth_fits[names(orth_fits) != "equa_1"], \(f) c(
+    rotmat = checkmate::test_matrix(f$rotmat),
+    vars_accounted_rot = checkmate::test_matrix(f$vars_accounted_rot)
+  ), logical(2))
+  expect_identical(shape, array(TRUE, dim(shape), dimnames(shape)))
 
   expect_equal(equa_1$rotmat, NA)
   expect_null(equa_1$vars_accounted_rot)
 })
 
 test_that("every orthogonal rotation labels its factor columns", {
-  # The oblique counterpart of this test lives in test-ROTATE_OBLQ.R; together they cover
-  # every rotation efa_fit() offers. Downstream consumers match factors by column name, so
+  # The oblique counterpart of this test lives in test-rotate_model-oblique.R; together they
+  # cover every rotation efa_fit() offers. Downstream consumers match factors by column name, so
   # the labels must be present for the criterion rotations too, not just for varimax.
   for (rot in .orth_rotations) {
     set.seed(42)
@@ -61,12 +48,12 @@ test_that("every orthogonal rotation labels its factor columns", {
 })
 
 test_that("settings are returned correctly", {
-  expect_named(equa$settings, c("normalize", "precision", "order_type", "randomStarts", "rotation_diagnostics"))
-  expect_named(equa_1$settings,c("normalize", "precision", "order_type", "randomStarts"))
-  expect_named(quarti$settings, c("normalize", "precision", "order_type", "randomStarts", "rotation_diagnostics"))
-  expect_named(bentT$settings, c("normalize", "precision", "order_type", "randomStarts", "rotation_diagnostics"))
-  expect_named(geoT$settings, c("normalize", "precision", "order_type", "randomStarts", "rotation_diagnostics"))
-  expect_named(bifacT$settings, c("normalize", "precision", "order_type", "randomStarts", "rotation_diagnostics"))
+  setting <- function(name, type) vapply(orth_fits, \(f) f$settings[[name]], type)
+
+  settings_names <- per_fit(list(c("normalize", "precision", "order_type", "randomStarts",
+                                   "rotation_diagnostics")))
+  settings_names$equa_1 <- c("normalize", "precision", "order_type", "randomStarts")
+  expect_identical(lapply(orth_fits, \(f) names(f$settings)), settings_names)
 
   # the diagnostic carries forwarded per-start criterion values for every native
   # orthogonal rotation (a dropped all_values would leave criterion_best at NA)
@@ -74,26 +61,9 @@ test_that("settings are returned correctly", {
     expect_true(is.finite(obj$settings$rotation_diagnostics$criterion_best))
   }
 
-  expect_equal(equa$settings$normalize, TRUE)
-  expect_equal(equa_1$settings$normalize, TRUE)
-  expect_equal(quarti$settings$normalize, TRUE)
-  expect_equal(bentT$settings$normalize, TRUE)
-  expect_equal(geoT$settings$normalize, TRUE)
-  expect_equal(bifacT$settings$normalize, TRUE)
-
-  expect_equal(equa$settings$precision, 1e-5)
-  expect_equal(equa_1$settings$precision, 1e-5)
-  expect_equal(quarti$settings$precision, 1e-5)
-  expect_equal(bentT$settings$precision, 1e-5)
-  expect_equal(geoT$settings$precision, 1e-5)
-  expect_equal(bifacT$settings$precision, 1e-5)
-
-  expect_equal(equa$settings$order_type, "eigen")
-  expect_equal(equa_1$settings$order_type, "eigen")
-  expect_equal(quarti$settings$order_type, "eigen")
-  expect_equal(bentT$settings$order_type, "eigen")
-  expect_equal(geoT$settings$order_type, "ss_factors")
-  expect_equal(bifacT$settings$order_type, "eigen")
+  expect_equal(setting("normalize", TRUE), per_fit(TRUE))
+  expect_equal(setting("precision", 1), per_fit(1e-5))
+  expect_equal(setting("order_type", ""), replace(per_fit("eigen"), "geoT", "ss_factors"))
 })
 
 test_that("errors etc. are thrown correctly", {
@@ -124,7 +94,7 @@ test_that("a two-factor bifactorT request warns that the criterion is degenerate
   # identity start wins the tie. The returned solution is then the unrotated one, while the
   # multistart diagnostics (one distinct optimum, zero spread) read like a perfectly
   # identified rotation -- so the degeneracy has to be signalled. The oblique counterpart of
-  # this test lives in test-ROTATE_OBLQ.R.
+  # this test lives in test-rotate_model-oblique.R.
   unrot_2 <- EFA(test_models$baseline$cormat, 2, N = 500)
 
   expect_warning(.rotate_model(unrot_2, rotation = "bifactorT", type = "EFAtools"),
@@ -159,7 +129,7 @@ test_that("the orthogonal engines validate their arguments before the compiled e
   # whose messages name neither the function nor the argument, and a non-numeric value never
   # reaches them at all (the numeric coercion at the C boundary fails first). Validating in
   # R gives all of them one class that user code can catch. The oblique criterion parameters
-  # are covered in test-ROTATE_OBLQ.R.
+  # are covered in test-rotate_model-oblique.R.
   cm <- test_models$baseline$cormat
   fit <- function(rotation, ...) {
     efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = rotation,
@@ -258,4 +228,4 @@ test_that("every random start is optimized and the lowest criterion is returned"
   expect_equal(fits[[3]]$value, fits[[1]]$value, tolerance = 1e-6)
 })
 
-rm(unrot, equa, unrot_1, equa_1, quarti, bentT, geoT, bifacT)
+rm(unrot, equa, unrot_1, equa_1, quarti, bentT, geoT, bifacT, orth_fits, per_fit)

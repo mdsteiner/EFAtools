@@ -4,8 +4,8 @@ EFA_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
 SL_EFAtools <- efa_schmid_leiman(EFA_mod, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF")
 
 # with type SPSS and method ULS. The second-order fit notes that only PAF is validated
-# against SPSS; that note is asserted where it belongs (test-superseded.R) and is muffled
-# here so the fixture does not raise a warning outside any test.
+# against SPSS; that note is asserted where it belongs (test-EFAtools-superseded.R) and is
+# muffled here so the fixture does not raise a warning outside any test.
 SL_SPSS <- suppressWarnings(
   efa_schmid_leiman(EFA_mod, estimate_control = estimate_control(type = "SPSS"),
                     estimator = "ULS"))
@@ -30,27 +30,20 @@ lav_fit_ho <- suppressWarnings(lavaan::cfa(lav_mod_ho,
                                            sample.cov = test_models$baseline$cormat,
                                            sample.nobs = 500, estimator = "ml"))
 SL_lav <- efa_schmid_leiman(lav_fit_ho, g_name = "g")
+sls <- list(EFAtools = SL_EFAtools, SPSS = SL_SPSS, psych = SL_psych, flex = SL_flex,
+            lav = SL_lav)
 }
 
 test_that("output class and dimensions are correct", {
   skip_if_not_installed("lavaan")
-  expect_identical(class(SL_EFAtools), c("efa_schmid_leiman", "SL"))
+  expect_identical(lapply(sls, class),
+                   lapply(sls, \(x) c("efa_schmid_leiman", "SL")))
   expect_identical(class(SL_EFAtools$sl), c("efa_sl_loadings", "SLLOADINGS"))
-  expect_s3_class(SL_SPSS, "efa_schmid_leiman")
-  expect_s3_class(SL_psych, "efa_schmid_leiman")
-  expect_s3_class(SL_flex, "efa_schmid_leiman")
-  expect_s3_class(SL_lav, "efa_schmid_leiman")
-
-  expect_output(str(SL_EFAtools), "List of 7")
-  expect_output(str(SL_SPSS), "List of 7")
-  expect_output(str(SL_psych), "List of 7")
-  expect_output(str(SL_flex), "List of 7")
-  expect_output(str(SL_lav), "List of 7")
+  expect_identical(lengths(sls),
+                   c(EFAtools = 7L, SPSS = 7L, psych = 7L, flex = 7L, lav = 7L))
 })
 
 test_that("non-convergence of the second-order EFA is recorded and surfaced", {
-  testthat::local_reproducible_output()
-
   # The convergence code of the second-order EFA is carried on the SL object.
   expect_equal(SL_SPSS$convergence, 0)
 
@@ -72,67 +65,31 @@ test_that("non-convergence of the second-order EFA is recorded and surfaced", {
 
 test_that("original correlation is correct", {
   skip_if_not_installed("lavaan")
-  expect_equal(SL_EFAtools$orig_R, test_models$baseline$cormat)
-  expect_equal(SL_SPSS$orig_R, test_models$baseline$cormat)
-  expect_equal(SL_psych$orig_R, test_models$baseline$cormat)
+  # SL_SPSS is built from the same EFA object as SL_EFAtools
+  for (nm in c("EFAtools", "psych", "lav")) {
+    expect_equal(sls[[nm]]$orig_R, test_models$baseline$cormat, info = nm)
+  }
   expect_equal(SL_flex$orig_R, NA)
-  expect_equal(SL_lav$orig_R, test_models$baseline$cormat)
 })
 
 test_that("sl solution is correct", {
   skip_if_not_installed("lavaan")
-  expect_equal(unname(SL_EFAtools$sl[, "h2"]) + unname(SL_EFAtools$sl[, "u2"]),
-               rep(1, 18))
-  expect_equal(unname(SL_SPSS$sl[, "h2"]) + unname(SL_SPSS$sl[, "u2"]),
-               rep(1, 18))
-  expect_equal(unname(SL_psych$sl[, "h2"]) + unname(SL_psych$sl[, "u2"]),
-               rep(1, 18))
-  expect_equal(unname(SL_flex$sl[, "h2"]) + unname(SL_flex$sl[, "u2"]),
-               rep(1, 18))
-  expect_equal(unname(SL_lav$sl[, "h2"]) + unname(SL_lav$sl[, "u2"]),
-               rep(1, 18))
-
-  expect_equal(unname(SL_EFAtools$sl[, "g"]) >= .20, rep(TRUE, 18))
-  expect_equal(unname(SL_SPSS$sl[, "g"]) >= .20, rep(TRUE, 18))
-  expect_equal(unname(SL_psych$sl[, "g"]) >= .20, rep(TRUE, 18))
-  expect_equal(unname(SL_flex$sl[, "g"]) >= .20, rep(TRUE, 18))
-  expect_equal(unname(SL_lav$sl[, "g"]) >= .20, rep(TRUE, 18))
-
-  expect_equal(unname(SL_EFAtools$sl[13:18, "F1"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_SPSS$sl[13:18, "F1"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_psych$sl[13:18, "PA1"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_flex$sl[13:18, "F1"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_lav$sl[1:6, "F1"]) >= .20, rep(TRUE, 6))
-
-  expect_equal(unname(SL_EFAtools$sl[1:12, "F1"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_SPSS$sl[1:12, "F1"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_psych$sl[1:12, "PA1"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_flex$sl[1:12, "F1"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_lav$sl[7:18, "F1"]) < .20, rep(TRUE, 12))
-
-  expect_equal(unname(SL_EFAtools$sl[7:12, "F2"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_SPSS$sl[7:12, "F2"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_psych$sl[7:12, "PA2"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_flex$sl[7:12, "F2"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_lav$sl[7:12, "F2"]) >= .20, rep(TRUE, 6))
-
-  expect_equal(unname(SL_EFAtools$sl[c(1:6, 13:18), "F2"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_SPSS$sl[c(1:6, 13:18), "F2"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_psych$sl[c(1:6, 13:18), "PA2"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_flex$sl[c(1:6, 13:18), "F2"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_lav$sl[c(1:6, 13:18), "F2"]) < .20, rep(TRUE, 12))
-
-  expect_equal(unname(SL_EFAtools$sl[1:6, "F3"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_SPSS$sl[1:6, "F3"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_psych$sl[1:6, "PA3"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_flex$sl[1:6, "F3"]) >= .20, rep(TRUE, 6))
-  expect_equal(unname(SL_lav$sl[13:18, "F3"]) >= .20, rep(TRUE, 6))
-
-  expect_equal(unname(SL_EFAtools$sl[7:18, "F3"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_SPSS$sl[7:18, "F3"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_psych$sl[7:18, "PA3"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_flex$sl[7:18, "F3"]) < .20, rep(TRUE, 12))
-  expect_equal(unname(SL_lav$sl[1:12, "F3"]) < .20, rep(TRUE, 12))
+  # the six variables each group factor carries; psych labels the factors PA* and the
+  # lavaan model numbers them in item order
+  efa_groups <- list(F1 = 13:18, F2 = 7:12, F3 = 1:6)
+  groups <- list(EFAtools = efa_groups, SPSS = efa_groups,
+                 psych = list(PA1 = 13:18, PA2 = 7:12, PA3 = 1:6), flex = efa_groups,
+                 lav = list(F1 = 1:6, F2 = 7:12, F3 = 13:18))
+  for (nm in names(sls)) {
+    sl <- sls[[nm]]$sl
+    expect_equal(unname(sl[, "h2"]) + unname(sl[, "u2"]), rep(1, 18), info = nm)
+    expect_equal(unname(sl[, "g"]) >= .20, rep(TRUE, 18), info = nm)
+    for (f in names(groups[[nm]])) {
+      on <- groups[[nm]][[f]]
+      expect_equal(unname(sl[on, f]) >= .20, rep(TRUE, 6), info = paste(nm, f))
+      expect_equal(unname(sl[-on, f]) < .20, rep(TRUE, 12), info = paste(nm, f))
+    }
+  }
 })
 
 test_that("sl loadings reproduce psych::schmid", {
@@ -180,15 +137,12 @@ test_that("settings are returned correctly", {
   expect_named(SL_flex$settings, c("estimator", "type", "start_method"))
   expect_equal(SL_lav$settings, NA)
 
-  expect_equal(SL_EFAtools$settings$estimator, "PAF")
-  expect_equal(SL_SPSS$settings$estimator, "ULS")
-  expect_equal(SL_psych$settings$estimator, "PAF")
-  expect_equal(SL_flex$settings$estimator, "ML")
-
-  expect_equal(SL_EFAtools$settings$type, "EFAtools")
-  expect_equal(SL_SPSS$settings$type, "SPSS")
-  expect_equal(SL_psych$settings$type, "psych")
-  expect_equal(SL_flex$settings$type, "EFAtools")
+  fitted <- sls[c("EFAtools", "SPSS", "psych", "flex")]
+  expect_identical(vapply(fitted, \(x) x$settings$estimator, ""),
+                   c(EFAtools = "PAF", SPSS = "ULS", psych = "PAF", flex = "ML"))
+  expect_identical(vapply(fitted, \(x) x$settings$type, ""),
+                   c(EFAtools = "EFAtools", SPSS = "SPSS", psych = "psych",
+                     flex = "EFAtools"))
 
   expect_equal(SL_EFAtools$settings$max_iter, 300)
   expect_equal(SL_psych$settings$max_iter, 50)
@@ -594,8 +548,6 @@ test_that("a named Phi is aligned to the loading factors", {
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   expect_snapshot(print(SL_EFAtools), transform = scrub_num)
 })
 
@@ -619,7 +571,7 @@ test_that("the second-order header follows the console width", {
 rm(EFA_mod, SL_EFAtools, SL_SPSS, fa_mod, SL_psych, SL_flex, EFA_mod_unrot,
    EFA_mod_orth, fa_mod_unrot, fa_mod_orth)
 if (requireNamespace("lavaan", quietly = TRUE)) {
-  rm(lav_mod_ho, lav_fit_ho, SL_lav, lav_mod_NA, lav_fit_NA, lav_mod_ho_inv,
+  rm(lav_mod_ho, lav_fit_ho, SL_lav, sls, lav_mod_NA, lav_fit_NA, lav_mod_ho_inv,
      lav_fit_ho_inv, lav_mod_var_hey, lav_fit_var_hey, lav_mod_bifactor,
      lav_fit_bifactor)
 }
@@ -636,11 +588,12 @@ test_that("the input error names the averaged matrix an efa_average object carri
 
   e <- tryCatch(efa_schmid_leiman(avg), efa_sl_bad_input = function(e) e)
   expect_s3_class(e, "efa_sl_bad_input")
-  expect_snapshot(cat(conditionMessage(e)))
 
   # The components the message names are accepted.
   expect_s3_class(
     suppressWarnings(suppressMessages(
       efa_schmid_leiman(avg$loadings$average, Phi = avg$Phi$average))),
     "efa_schmid_leiman")
+
+  expect_snapshot(cat(conditionMessage(e)))
 })

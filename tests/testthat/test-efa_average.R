@@ -18,7 +18,7 @@ efa_uls <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                       estimator = "ULS", show_progress = FALSE)
 
 # Scalar overrides on the six default-vector tuning axes (init_comm,
-# criterion_type, varimax_type, k_promax, P_type, start_method) for the
+# criterion_type, varimax_type, k_promax, p_type, start_method) for the
 # fixtures whose downstream tests don't depend on the multi-value defaults.
 # `efa_def` (above) still pins the vector defaults end-to-end; `efa_all_none`
 # and `efa_all_md` (below) keep their full-grid expansion because they feed
@@ -29,7 +29,7 @@ efa_uls <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
   criterion_type = "sum",
   varimax_type  = "svd",
   k_promax      = 4,
-  P_type        = "norm",
+  p_type        = "norm",
   start_method  = "psych"
 )
 efa_all <- do.call(efa_average, c(
@@ -68,13 +68,17 @@ efa_all_tm <- do.call(efa_average, c(
   .scalar_axes))
 efa_raw <- efa_average(GRiPS_raw, n_factors = 1, rotation = "none", show_progress = FALSE)
 efa_raw_p <- efa_average(GRiPS_raw, n_factors = 2, rotation = "promax", show_progress = FALSE)
+
+efa_fits <- list(efa_def = efa_def, efa_ml = efa_ml, efa_uls = efa_uls, efa_all = efa_all,
+                 efa_all_oblq = efa_all_oblq, efa_all_orth = efa_all_orth,
+                 efa_all_none = efa_all_none, efa_all_md = efa_all_md,
+                 efa_all_tm = efa_all_tm, efa_raw = efa_raw, efa_raw_p = efa_raw_p)
 }  # is_slow_test()
 
 test_that("efa_average runs end to end on a cheap grid (smoke test)", {
   # The rest of this file is gated behind EFATOOLS_TEST_SLOW, so without an
   # always-on test CRAN would never run efa_average() end to end. A two-row grid
   # (PAF and ML at the EFAtools preset, promax) fits in well under a second.
-  local_reproducible_output()
   set.seed(42)
   res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                      estimator = c("PAF", "ML"), type = "EFAtools",
@@ -154,71 +158,29 @@ test_that("the averaged variance table drops 'Prop Comm Var' for a single factor
 
 test_that("output class and dimensions are correct", {
   skip_if_not_slow()
-  expect_s3_class(efa_def, "efa_average")
-  expect_s3_class(efa_ml, "efa_average")
-  expect_s3_class(efa_uls, "efa_average")
-  expect_s3_class(efa_all, "efa_average")
-  expect_s3_class(efa_all_oblq, "efa_average")
-  expect_s3_class(efa_all_orth, "efa_average")
-  expect_s3_class(efa_all_none, "efa_average")
-  expect_s3_class(efa_all_md, "efa_average")
-  expect_s3_class(efa_all_tm, "efa_average")
-  expect_s3_class(efa_raw, "efa_average")
-  expect_s3_class(efa_raw_p, "efa_average")
+  # every fixture averages a grid of several EFAs, so none takes the single-combination
+  # shortcut that returns a plain efa_fit() object
+  all_true <- setNames(rep(TRUE, length(efa_fits)), names(efa_fits))
+  expect_identical(vapply(efa_fits, \(f) inherits(f, "efa_average"), TRUE), all_true)
+  expect_identical(vapply(efa_fits, \(f) inherits(f$loadings$average, "LOADINGS"), TRUE),
+                   all_true)
 
   # the old class string is kept alongside the new one, so `inherits(x, "EFA_AVERAGE")`
   # in existing code still resolves
   expect_identical(class(efa_def), c("efa_average", "EFA_AVERAGE"))
 
-  expect_s3_class(efa_def$loadings$average, "LOADINGS")
-  expect_s3_class(efa_ml$loadings$average, "LOADINGS")
-  expect_s3_class(efa_uls$loadings$average, "LOADINGS")
-  expect_s3_class(efa_all$loadings$average, "LOADINGS")
-  expect_s3_class(efa_all_oblq$loadings$average, "LOADINGS")
-  expect_s3_class(efa_all_orth$loadings$average, "LOADINGS")
-  expect_s3_class(efa_all_none$loadings$average, "LOADINGS")
-  expect_s3_class(efa_all_md$loadings$average, "LOADINGS")
-  expect_s3_class(efa_all_tm$loadings$average, "LOADINGS")
-  expect_s3_class(efa_raw$loadings$average, "LOADINGS")
-  expect_s3_class(efa_raw_p$loadings$average, "LOADINGS")
-
-  expect_named(efa_def, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_ml, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_uls, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_all, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_all_oblq, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_all_orth, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_all_none, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_all_md, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_all_tm, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_raw, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
-  expect_named(efa_raw_p, c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
-                          "vars_accounted", "fit_indices", "implementations_grid",
-                          "efa_list", "settings"))
+  for (nm in names(efa_fits)) {
+    expect_named(efa_fits[[nm]], c("orig_R", "h2", "loadings", "Phi", "ind_fac_corres",
+                                   "vars_accounted", "fit_indices", "implementations_grid",
+                                   "efa_list", "settings"),
+                 info = nm)
+  }
 })
 
 test_that("settings are returned correctly", {
   skip_if_not_slow()
+  # The settings record the arguments as given, so each setting is checked once, on a
+  # fixture that sets it: the defaults on efa_def, the `.scalar_axes` overrides on efa_all.
   expect_named(efa_def$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
                                    "init_comm", "criterion", "criterion_type",
                                    "abs_eigen", "varimax_type", "normalize",
@@ -226,77 +188,6 @@ test_that("settings are returned correctly", {
                                    "precision", "start_method", "use",
                                    "cor_method", "max_iter", "averaging",
                                    "trim", "salience_threshold", "seed"))
-  expect_named(efa_ml$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                  "init_comm", "criterion", "criterion_type",
-                                  "abs_eigen", "varimax_type", "normalize",
-                                  "k_promax", "k_simplimax", "P_type",
-                                  "precision", "start_method", "use",
-                                  "cor_method", "max_iter", "averaging",
-                                  "trim", "salience_threshold", "seed"))
-  expect_named(efa_uls$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen", "varimax_type", "normalize",
-                                   "k_promax", "k_simplimax", "P_type",
-                                   "precision", "start_method", "use",
-                                   "cor_method", "max_iter", "averaging",
-                                   "trim", "salience_threshold", "seed"))
-  expect_named(efa_all$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen", "varimax_type", "normalize",
-                                   "k_promax", "k_simplimax", "P_type",
-                                   "precision", "start_method", "use",
-                                   "cor_method", "max_iter", "averaging",
-                                   "trim", "salience_threshold", "seed"))
-  expect_named(efa_all_oblq$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                        "init_comm", "criterion", "criterion_type",
-                                        "abs_eigen", "varimax_type", "normalize",
-                                        "k_promax", "k_simplimax", "P_type",
-                                        "precision", "start_method", "use",
-                                        "cor_method", "max_iter", "averaging",
-                                        "trim", "salience_threshold", "seed"))
-  expect_named(efa_all_orth$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                        "init_comm", "criterion", "criterion_type",
-                                        "abs_eigen", "varimax_type", "normalize",
-                                        "k_promax", "k_simplimax", "P_type",
-                                        "precision", "start_method", "use",
-                                        "cor_method", "max_iter", "averaging",
-                                        "trim", "salience_threshold", "seed"))
-  expect_named(efa_all_none$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                        "init_comm", "criterion", "criterion_type",
-                                        "abs_eigen", "varimax_type", "normalize",
-                                        "k_promax", "k_simplimax", "P_type",
-                                        "precision", "start_method", "use",
-                                        "cor_method", "max_iter", "averaging",
-                                        "trim", "salience_threshold", "seed"))
-  expect_named(efa_all_md$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                      "init_comm", "criterion", "criterion_type",
-                                      "abs_eigen", "varimax_type", "normalize",
-                                      "k_promax", "k_simplimax", "P_type",
-                                      "precision", "start_method", "use",
-                                      "cor_method", "max_iter", "averaging",
-                                      "trim", "salience_threshold", "seed"))
-  expect_named(efa_all_tm$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                      "init_comm", "criterion", "criterion_type",
-                                      "abs_eigen", "varimax_type", "normalize",
-                                      "k_promax", "k_simplimax", "P_type",
-                                      "precision", "start_method", "use",
-                                      "cor_method", "max_iter", "averaging",
-                                      "trim", "salience_threshold", "seed"))
-  expect_named(efa_raw$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen", "varimax_type", "normalize",
-                                   "k_promax", "k_simplimax", "P_type",
-                                   "precision", "start_method", "use",
-                                   "cor_method", "max_iter", "averaging",
-                                   "trim", "salience_threshold", "seed"))
-  expect_named(efa_raw_p$settings, c("estimator", "method", "rotation", "type", "n_factors", "N",
-                                     "init_comm", "criterion", "criterion_type",
-                                     "abs_eigen", "varimax_type", "normalize",
-                                     "k_promax", "k_simplimax", "P_type",
-                                     "precision", "start_method", "use",
-                                     "cor_method", "max_iter", "averaging",
-                                     "trim", "salience_threshold", "seed"))
-
 
   # the seed is part of the record, so a saved object says how its grid was seeded
   expect_null(efa_def$settings$seed)
@@ -311,267 +202,52 @@ test_that("settings are returned correctly", {
   expect_equal(efa_ml$settings$estimator, "ML")
   expect_equal(efa_uls$settings$estimator, "ULS")
   expect_equal(efa_all$settings$estimator, c("PAF", "ML", "ULS"))
-  expect_equal(efa_all_oblq$settings$estimator, c("PAF", "ML", "ULS"))
-  expect_equal(efa_all_orth$settings$estimator, c("PAF", "ML", "ULS"))
-  expect_equal(efa_all_none$settings$estimator, c("PAF", "ML", "ULS"))
-  expect_equal(efa_all_md$settings$estimator, c("PAF", "ML", "ULS"))
-  expect_equal(efa_all_tm$settings$estimator, c("PAF", "ML", "ULS"))
-  expect_equal(efa_raw$settings$estimator, "PAF")
-  expect_equal(efa_raw_p$settings$estimator, "PAF")
 
   expect_equal(efa_def$settings$rotation, "promax")
-  expect_equal(efa_ml$settings$rotation, "promax")
-  expect_equal(efa_uls$settings$rotation, "promax")
-  expect_equal(efa_all$settings$rotation, "promax")
   expect_equal(efa_all_oblq$settings$rotation, "oblique")
   expect_equal(efa_all_orth$settings$rotation, "orthogonal")
   expect_equal(efa_all_none$settings$rotation, "none")
-  expect_equal(efa_all_md$settings$rotation, "oblique")
-  expect_equal(efa_all_tm$settings$rotation, "oblique")
-  expect_equal(efa_raw$settings$rotation, "none")
-  expect_equal(efa_raw_p$settings$rotation, "promax")
 
   expect_equal(efa_def$settings$type, "none")
-  expect_equal(efa_ml$settings$type, "none")
-  expect_equal(efa_uls$settings$type, "none")
   expect_equal(efa_all$settings$type, c("none", "EFAtools", "psych", "SPSS"))
-  expect_equal(efa_all_oblq$settings$type, c("none", "EFAtools", "psych", "SPSS"))
-  expect_equal(efa_all_orth$settings$type, c("none", "EFAtools", "psych", "SPSS"))
-  expect_equal(efa_all_none$settings$type, c("none", "EFAtools", "psych", "SPSS"))
-  expect_equal(efa_all_md$settings$type, c("none", "EFAtools", "psych", "SPSS"))
-  expect_equal(efa_all_tm$settings$type, c("none", "EFAtools", "psych", "SPSS"))
-  expect_equal(efa_raw$settings$type, "none")
-  expect_equal(efa_raw_p$settings$type, "none")
 
   expect_equal(efa_def$settings$n_factors, 3)
-  expect_equal(efa_ml$settings$n_factors, 3)
-  expect_equal(efa_uls$settings$n_factors, 3)
-  expect_equal(efa_all$settings$n_factors, 3)
-  expect_equal(efa_all_oblq$settings$n_factors, 3)
-  expect_equal(efa_all_orth$settings$n_factors, 3)
-  expect_equal(efa_all_none$settings$n_factors, 3)
-  expect_equal(efa_all_md$settings$n_factors, 3)
-  expect_equal(efa_all_tm$settings$n_factors, 3)
   expect_equal(efa_raw$settings$n_factors, 1)
   expect_equal(efa_raw_p$settings$n_factors, 2)
 
+  # N and k_simplimax come from the data when they are not given
   expect_equal(efa_def$settings$N, 500)
-  expect_equal(efa_ml$settings$N, 500)
-  expect_equal(efa_uls$settings$N, 500)
-  expect_equal(efa_all$settings$N, 500)
-  expect_equal(efa_all_oblq$settings$N, 500)
-  expect_equal(efa_all_orth$settings$N, 500)
-  expect_equal(efa_all_none$settings$N, 500)
-  expect_equal(efa_all_md$settings$N, 500)
-  expect_equal(efa_all_tm$settings$N, 500)
   expect_equal(efa_raw$settings$N, 810)
-  expect_equal(efa_raw_p$settings$N, 810)
+  expect_equal(efa_def$settings$k_simplimax, 18)
+  expect_equal(efa_raw$settings$k_simplimax, 8)
 
   expect_equal(efa_def$settings$init_comm, c("smc", "mac", "unity"))
-  expect_equal(efa_ml$settings$init_comm, c("smc", "mac", "unity"))
-  expect_equal(efa_uls$settings$init_comm, c("smc", "mac", "unity"))
   expect_equal(efa_all$settings$init_comm, "smc")
-  expect_equal(efa_all_oblq$settings$init_comm, "smc")
-  expect_equal(efa_all_orth$settings$init_comm, "smc")
-  expect_equal(efa_all_none$settings$init_comm, c("smc", "mac", "unity"))
-  expect_equal(efa_all_md$settings$init_comm, c("smc", "mac", "unity"))
-  expect_equal(efa_all_tm$settings$init_comm, "smc")
-  expect_equal(efa_raw$settings$init_comm, c("smc", "mac", "unity"))
-  expect_equal(efa_raw_p$settings$init_comm, c("smc", "mac", "unity"))
+  expect_equal(efa_def$settings$criterion_type, c("sum", "max_individual"))
+  expect_equal(efa_all$settings$criterion_type, "sum")
+  expect_equal(efa_def$settings$varimax_type, c("svd", "kaiser"))
+  expect_equal(efa_all$settings$varimax_type, "svd")
+  expect_equal(efa_def$settings$k_promax, 2:4)
+  expect_equal(efa_all$settings$k_promax, 4)
+  expect_equal(efa_def$settings$P_type, c("norm", "unnorm"))
+  expect_equal(efa_all$settings$P_type, "norm")
+  expect_equal(efa_def$settings$start_method, c("psych", "factanal"))
+  expect_equal(efa_all$settings$start_method, "psych")
 
   expect_equal(efa_def$settings$criterion, 0.001)
-  expect_equal(efa_ml$settings$criterion, 0.001)
-  expect_equal(efa_uls$settings$criterion, 0.001)
-  expect_equal(efa_all$settings$criterion, 0.001)
-  expect_equal(efa_all_oblq$settings$criterion, 0.001)
-  expect_equal(efa_all_orth$settings$criterion, 0.001)
-  expect_equal(efa_all_none$settings$criterion, 0.001)
-  expect_equal(efa_all_md$settings$criterion, 0.001)
-  expect_equal(efa_all_tm$settings$criterion, 0.001)
-  expect_equal(efa_raw$settings$criterion, 0.001)
-  expect_equal(efa_raw_p$settings$criterion, 0.001)
-
-  expect_equal(efa_def$settings$criterion_type, c("sum", "max_individual"))
-  expect_equal(efa_ml$settings$criterion_type, c("sum", "max_individual"))
-  expect_equal(efa_uls$settings$criterion_type, c("sum", "max_individual"))
-  expect_equal(efa_all$settings$criterion_type, "sum")
-  expect_equal(efa_all_oblq$settings$criterion_type, "sum")
-  expect_equal(efa_all_orth$settings$criterion_type, "sum")
-  expect_equal(efa_all_none$settings$criterion_type, c("sum", "max_individual"))
-  expect_equal(efa_all_md$settings$criterion_type, c("sum", "max_individual"))
-  expect_equal(efa_all_tm$settings$criterion_type, "sum")
-  expect_equal(efa_raw$settings$criterion_type, c("sum", "max_individual"))
-  expect_equal(efa_raw_p$settings$criterion_type, c("sum", "max_individual"))
-
   expect_equal(efa_def$settings$abs_eigen, TRUE)
-  expect_equal(efa_ml$settings$abs_eigen, TRUE)
-  expect_equal(efa_uls$settings$abs_eigen, TRUE)
-  expect_equal(efa_all$settings$abs_eigen, TRUE)
-  expect_equal(efa_all_oblq$settings$abs_eigen, TRUE)
-  expect_equal(efa_all_orth$settings$abs_eigen, TRUE)
-  expect_equal(efa_all_none$settings$abs_eigen, TRUE)
-  expect_equal(efa_all_md$settings$abs_eigen, TRUE)
-  expect_equal(efa_all_tm$settings$abs_eigen, TRUE)
-  expect_equal(efa_raw$settings$abs_eigen, TRUE)
-  expect_equal(efa_raw_p$settings$abs_eigen, TRUE)
-
-  expect_equal(efa_def$settings$varimax_type, c("svd", "kaiser"))
-  expect_equal(efa_ml$settings$varimax_type, c("svd", "kaiser"))
-  expect_equal(efa_uls$settings$varimax_type, c("svd", "kaiser"))
-  expect_equal(efa_all$settings$varimax_type, "svd")
-  expect_equal(efa_all_oblq$settings$varimax_type, "svd")
-  expect_equal(efa_all_orth$settings$varimax_type, "svd")
-  expect_equal(efa_all_none$settings$varimax_type, c("svd", "kaiser"))
-  expect_equal(efa_all_md$settings$varimax_type, c("svd", "kaiser"))
-  expect_equal(efa_all_tm$settings$varimax_type, "svd")
-  expect_equal(efa_raw$settings$varimax_type, c("svd", "kaiser"))
-  expect_equal(efa_raw_p$settings$varimax_type, c("svd", "kaiser"))
-
   expect_equal(efa_def$settings$normalize, TRUE)
-  expect_equal(efa_ml$settings$normalize, TRUE)
-  expect_equal(efa_uls$settings$normalize, TRUE)
-  expect_equal(efa_all$settings$normalize, TRUE)
-  expect_equal(efa_all_oblq$settings$normalize, TRUE)
-  expect_equal(efa_all_orth$settings$normalize, TRUE)
-  expect_equal(efa_all_none$settings$normalize, TRUE)
-  expect_equal(efa_all_md$settings$normalize, TRUE)
-  expect_equal(efa_all_tm$settings$normalize, TRUE)
-  expect_equal(efa_raw$settings$normalize, TRUE)
-  expect_equal(efa_raw_p$settings$normalize, TRUE)
-
-  expect_equal(efa_def$settings$k_promax, 2:4)
-  expect_equal(efa_ml$settings$k_promax, 2:4)
-  expect_equal(efa_uls$settings$k_promax, 2:4)
-  expect_equal(efa_all$settings$k_promax, 4)
-  expect_equal(efa_all_oblq$settings$k_promax, 4)
-  expect_equal(efa_all_orth$settings$k_promax, 4)
-  expect_equal(efa_all_none$settings$k_promax, 2:4)
-  expect_equal(efa_all_md$settings$k_promax, 2:4)
-  expect_equal(efa_all_tm$settings$k_promax, 4)
-  expect_equal(efa_raw$settings$k_promax, 2:4)
-  expect_equal(efa_raw_p$settings$k_promax, 2:4)
-
-  expect_equal(efa_def$settings$k_simplimax, 18)
-  expect_equal(efa_ml$settings$k_simplimax, 18)
-  expect_equal(efa_uls$settings$k_simplimax, 18)
-  expect_equal(efa_all$settings$k_simplimax, 18)
-  expect_equal(efa_all_oblq$settings$k_simplimax, 18)
-  expect_equal(efa_all_orth$settings$k_simplimax, 18)
-  expect_equal(efa_all_none$settings$k_simplimax, 18)
-  expect_equal(efa_all_md$settings$k_simplimax, 18)
-  expect_equal(efa_all_tm$settings$k_simplimax, 18)
-  expect_equal(efa_raw$settings$k_simplimax, 8)
-  expect_equal(efa_raw_p$settings$k_simplimax, 8)
-
-  expect_equal(efa_def$settings$P_type, c("norm", "unnorm"))
-  expect_equal(efa_ml$settings$P_type, c("norm", "unnorm"))
-  expect_equal(efa_uls$settings$P_type, c("norm", "unnorm"))
-  expect_equal(efa_all$settings$P_type, "norm")
-  expect_equal(efa_all_oblq$settings$P_type, "norm")
-  expect_equal(efa_all_orth$settings$P_type, "norm")
-  expect_equal(efa_all_none$settings$P_type, c("norm", "unnorm"))
-  expect_equal(efa_all_md$settings$P_type, c("norm", "unnorm"))
-  expect_equal(efa_all_tm$settings$P_type, "norm")
-  expect_equal(efa_raw$settings$P_type, c("norm", "unnorm"))
-  expect_equal(efa_raw_p$settings$P_type, c("norm", "unnorm"))
-
   expect_equal(efa_def$settings$precision, 1e-5)
-  expect_equal(efa_ml$settings$precision, 1e-5)
-  expect_equal(efa_uls$settings$precision, 1e-5)
-  expect_equal(efa_all$settings$precision, 1e-5)
-  expect_equal(efa_all_oblq$settings$precision, 1e-5)
-  expect_equal(efa_all_orth$settings$precision, 1e-5)
-  expect_equal(efa_all_none$settings$precision, 1e-5)
-  expect_equal(efa_all_md$settings$precision, 1e-5)
-  expect_equal(efa_all_tm$settings$precision, 1e-5)
-  expect_equal(efa_raw$settings$precision, 1e-5)
-  expect_equal(efa_raw_p$settings$precision, 1e-5)
-
-  expect_equal(efa_def$settings$start_method, c("psych", "factanal"))
-  expect_equal(efa_ml$settings$start_method, c("psych", "factanal"))
-  expect_equal(efa_uls$settings$start_method, c("psych", "factanal"))
-  expect_equal(efa_all$settings$start_method, "psych")
-  expect_equal(efa_all_oblq$settings$start_method, "psych")
-  expect_equal(efa_all_orth$settings$start_method, "psych")
-  expect_equal(efa_all_none$settings$start_method, c("psych", "factanal"))
-  expect_equal(efa_all_md$settings$start_method, c("psych", "factanal"))
-  expect_equal(efa_all_tm$settings$start_method, "psych")
-  expect_equal(efa_raw$settings$start_method, c("psych", "factanal"))
-  expect_equal(efa_raw_p$settings$start_method, c("psych", "factanal"))
-
-  expect_equal(efa_def$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_ml$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_uls$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_all$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_all_oblq$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_all_orth$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_all_none$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_all_md$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_all_tm$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_raw$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_raw_p$settings$use, "pairwise.complete.obs")
-
-  expect_equal(efa_def$settings$cor_method, "pearson")
-  expect_equal(efa_ml$settings$cor_method, "pearson")
-  expect_equal(efa_uls$settings$cor_method, "pearson")
-  expect_equal(efa_all$settings$cor_method, "pearson")
-  expect_equal(efa_all_oblq$settings$cor_method, "pearson")
-  expect_equal(efa_all_orth$settings$cor_method, "pearson")
-  expect_equal(efa_all_none$settings$cor_method, "pearson")
-  expect_equal(efa_all_md$settings$cor_method, "pearson")
-  expect_equal(efa_all_tm$settings$cor_method, "pearson")
-  expect_equal(efa_raw$settings$cor_method, "pearson")
-  expect_equal(efa_raw_p$settings$cor_method, "pearson")
-
   expect_equal(efa_def$settings$max_iter, 10000)
-  expect_equal(efa_ml$settings$max_iter, 10000)
-  expect_equal(efa_uls$settings$max_iter, 10000)
-  expect_equal(efa_all$settings$max_iter, 10000)
-  expect_equal(efa_all_oblq$settings$max_iter, 10000)
-  expect_equal(efa_all_orth$settings$max_iter, 10000)
-  expect_equal(efa_all_none$settings$max_iter, 10000)
-  expect_equal(efa_all_md$settings$max_iter, 10000)
-  expect_equal(efa_all_tm$settings$max_iter, 10000)
-  expect_equal(efa_raw$settings$max_iter, 10000)
-  expect_equal(efa_raw_p$settings$max_iter, 10000)
+  expect_equal(efa_raw$settings$use, "pairwise.complete.obs")
+  expect_equal(efa_raw$settings$cor_method, "pearson")
 
   expect_equal(efa_def$settings$averaging, "mean")
-  expect_equal(efa_ml$settings$averaging, "mean")
-  expect_equal(efa_uls$settings$averaging, "mean")
-  expect_equal(efa_all$settings$averaging, "mean")
-  expect_equal(efa_all_oblq$settings$averaging, "mean")
-  expect_equal(efa_all_orth$settings$averaging, "mean")
-  expect_equal(efa_all_none$settings$averaging, "mean")
   expect_equal(efa_all_md$settings$averaging, "median")
-  expect_equal(efa_all_tm$settings$averaging, "mean")
-  expect_equal(efa_raw$settings$averaging, "mean")
-  expect_equal(efa_raw_p$settings$averaging, "mean")
-
   expect_equal(efa_def$settings$trim, 0)
-  expect_equal(efa_ml$settings$trim, 0)
-  expect_equal(efa_uls$settings$trim, 0)
-  expect_equal(efa_all$settings$trim, 0)
-  expect_equal(efa_all_oblq$settings$trim, 0)
-  expect_equal(efa_all_orth$settings$trim, 0)
-  expect_equal(efa_all_none$settings$trim, 0)
-  expect_equal(efa_all_md$settings$trim, 0)
   expect_equal(efa_all_tm$settings$trim, 0.2)
-  expect_equal(efa_raw$settings$trim, 0)
-  expect_equal(efa_raw_p$settings$trim, 0)
-
   expect_equal(efa_def$settings$salience_threshold, 0.3)
-  expect_equal(efa_ml$settings$salience_threshold, 0.3)
-  expect_equal(efa_uls$settings$salience_threshold, 0.3)
   expect_equal(efa_all$settings$salience_threshold, 0.2)
-  expect_equal(efa_all_oblq$settings$salience_threshold, 0.3)
-  expect_equal(efa_all_orth$settings$salience_threshold, 0.3)
-  expect_equal(efa_all_none$settings$salience_threshold, 0.3)
-  expect_equal(efa_all_md$settings$salience_threshold, 0.3)
-  expect_equal(efa_all_tm$settings$salience_threshold, 0.3)
-  expect_equal(efa_raw$settings$salience_threshold, 0.3)
-  expect_equal(efa_raw_p$settings$salience_threshold, 0.3)
-
-
 })
 
 
@@ -652,16 +328,17 @@ test_that("the single-combination shortcut still records the seed", {
 test_that("the grid progress bar declares exactly the steps it signals", {
   # progressr is inert in a non-interactive session and the other tests use
   # show_progress = FALSE, so the progress bar is only tested here. The bar gets one tick
-  # for each EFA; more ticks than declared steps make with_progress() warn.
+  # for each EFA; more ticks than declared steps make with_progress() warn. The bar
+  # goes to stderr, so it is captured to keep the test log clean.
   withr::local_options(progressr.enable = TRUE)
-  expect_no_warning(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
-                estimator = c("PAF", "ULS", "ML"), type = "EFAtools",
-                start_method = "psych"))
+  expect_no_warning(utils::capture.output(
+    invisible(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                          estimator = c("PAF", "ULS", "ML"), type = "EFAtools",
+                          start_method = "psych")),
+    type = "message"))
 })
 
 test_that("the Model Fit block reports a smaller n for the chi-square-based indices", {
-  local_reproducible_output()
   set.seed(42)
   res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                      estimator = c("PAF", "ML"), type = "EFAtools",
@@ -682,7 +359,6 @@ test_that("the Model Fit block reports a smaller n for the chi-square-based indi
 
 test_that("the Model Fit block names the aggregation it reports", {
   # The sentence introducing the block must agree with the M / Md header below it.
-  local_reproducible_output()
   set.seed(42)
   args <- list(test_models$baseline$cormat, n_factors = 3, N = 500,
                estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
@@ -754,7 +430,6 @@ test_that("an all-Heywood averaging grid returns an empty (NA) result", {
 test_that("print output is stable", {
   skip_if_not_slow()
   skip_on_cran()
-  local_reproducible_output()
 
   # default view (oblique -> Phi section, average + range)
   expect_snapshot(print(efa_def, plot = FALSE), transform = scrub_num_counts)
@@ -770,7 +445,6 @@ test_that("print output is stable", {
 test_that("format.efa_average is the source of truth", {
   skip_on_cran()
   skip_if_not_slow()
-  local_reproducible_output()
 
   # print() is exactly cat(format(x), sep = "\n") (with plot = FALSE, the default, so
   # nothing is drawn), so the two agree line for line.
@@ -959,6 +633,25 @@ test_that("problematic solutions are summarised in a single warning", {
   )
 })
 
+test_that("the psych::smc() message is given once for the grid", {
+  # A matrix that makes psych::smc() change the SMCs is singular, which efa_average()
+  # rejects, so each fit of the grid signals the message here.
+  fit_row <- .avg_fit_row
+  local_mocked_bindings(.avg_fit_row = function(...) {
+    cli::cli_inform("SMCs changed.", class = "efa_smc_adjusted")
+    fit_row(...)
+  })
+  n_msg <- 0L
+  withCallingHandlers(
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+                type = "none", rotation = "none", show_progress = FALSE),
+    efa_smc_adjusted = function(m) {
+      n_msg <<- n_msg + 1L
+      invokeRestart("muffleMessage")
+    })
+  expect_identical(n_msg, 1L)
+})
+
 # The rates summary reads only the implementations_grid, so it can be tested without fits.
 rates_text <- function(grid) {
   paste(cli::ansi_strip(cli::cli_format_method(.efa_emit_average_rates(grid))),
@@ -966,7 +659,6 @@ rates_text <- function(grid) {
 }
 
 test_that("the summary counts the averaged EFAs and gives one reason for each exclusion", {
-  local_reproducible_output()
   # 2 errors, 2 estimations that did not converge, 3 Heywood cases (one of them also with a
   # rotation that did not converge), 1 rotation that did not converge, and 2 averaged EFAs,
   # one of them admissible.
@@ -987,7 +679,6 @@ test_that("the summary counts the averaged EFAs and gives one reason for each ex
 })
 
 test_that("the summary covers grids without exclusions and without averaged EFAs", {
-  local_reproducible_output()
   ok <- data.frame(errors = FALSE, converged = c(0, 0), heywood = FALSE,
                    admissible = c(TRUE, FALSE))
   expect_match(rates_text(ok), "All 2 EFAs were averaged.", fixed = TRUE)
@@ -1002,7 +693,6 @@ test_that("the summary covers grids without exclusions and without averaged EFAs
 
 test_that("printing a run in which no EFA converged reports no NaN rate", {
   skip_if_not_slow()
-  local_reproducible_output()
   # Every run hits max_iter, so the Heywood and admissibility rates have an empty
   # denominator on the way through the public API.
   res <- suppressWarnings(
@@ -1020,7 +710,6 @@ test_that("printing does not plot by default", {
 test_that("admissibility is reported as an outcome, not a varied setting", {
   skip_on_cran()
   skip_if_not_slow()
-  local_reproducible_output()
   obj <- efa_def
   # Force mixed admissibility so the column would surface in the varied-settings
   # list if it were (incorrectly) treated as a setting.
@@ -1032,7 +721,6 @@ test_that("admissibility is reported as an outcome, not a varied setting", {
 })
 
 test_that("settings varied equally across the grid are still listed", {
-  local_reproducible_output()
   # A grid whose settings columns each hold the same number of distinct values must
   # still report every varied setting. Every model is a Heywood case, so the report
   # stops after the summary and no averaged solution is needed.
@@ -1070,7 +758,7 @@ test_that("averaged fit indices match the per-model grid means", {
 
 if (is_slow_test()) {
   rm(efa_def, efa_ml, efa_uls, efa_all, efa_all_oblq, efa_all_orth, efa_all_none,
-     efa_all_md, efa_all_tm, efa_raw, efa_raw_p)
+     efa_all_md, efa_all_tm, efa_raw, efa_raw_p, efa_fits)
 }
 
 

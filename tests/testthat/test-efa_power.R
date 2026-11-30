@@ -197,8 +197,6 @@ test_that("an unreachable target aborts cleanly without warning noise", {
 })
 
 test_that("printed output is stable", {
-  local_reproducible_output()
-
   # Solve for power (test of close fit).
   expect_snapshot(print(efa_power(df = 100, N = 200)))
   # Solve for the required sample size.
@@ -379,7 +377,6 @@ test_that("a criterion that fails on every replicate is reported with a hit-rate
   expect_equal(sim$hits$n_valid, 0, ignore_attr = TRUE)
   expect_equal(sim$hits$hits, 0, ignore_attr = TRUE)
   expect_identical(sim$settings$criteria, "MAP")
-  local_reproducible_output()
   expect_snapshot(print(sim), transform = scrub_num)
 })
 
@@ -494,7 +491,6 @@ test_that("simulation mode: R-only population turns recovery off but keeps the h
   expect_equal(rr$k_true, 3L)
   expect_true(is.finite(rr$hit_rate[["EKC_BvA2017"]]))
   # Neither the exact-population note nor a recovery section applies to R.
-  local_reproducible_output()
   out <- format(rr)
   expect_false(any(grepl("Model error|Structure recovery", out)))
 })
@@ -580,7 +576,6 @@ test_that("simulation mode runs the internally-simulating criteria", {
 })
 
 test_that("simulation-mode printed output is stable", {
-  local_reproducible_output()
   sim <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 200,
                    n_datasets = 10, criteria = c("EKC", "MAP"), seed = 42)
   # The rates move with the BLAS, so every decimal is masked; the snapshot holds the

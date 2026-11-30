@@ -35,7 +35,17 @@
     # compute smcs
     if (type == "psych") {
 
-      h2_init <- psych::smc(R)
+      # psych::smc() uses a base message() when it changes SMCs; give the message a class.
+      h2_init <- withCallingHandlers(
+        psych::smc(R),
+        simpleMessage = function(m) {
+          msg <- gsub("\n", " ", trimws(conditionMessage(m)), fixed = TRUE)
+          msg <- gsub("In smc, ", "", msg, fixed = TRUE)
+          cli::cli_inform(c("i" = "{.fn psych::smc} changed the initial communalities: {msg}"),
+                          class = "efa_smc_adjusted")
+          invokeRestart("muffleMessage")
+        }
+      )
 
     } else {
 

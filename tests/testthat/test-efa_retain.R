@@ -150,10 +150,6 @@ test_that("print and plot work on the aggregate object", {
 })
 
 test_that("the aggregate report carries each criterion's own context line", {
-  # The lines are compared verbatim, so pin the console width: the subtitle is longer
-  # than a narrow console and would otherwise be wrapped across two of them.
-  local_reproducible_output()
-
   # The bullets are keyed by eigenvalue type / fit index, so the group has to repeat
   # the criterion's subtitle -- otherwise the aggregate report shows a bare "PCA: 3"
   # with nothing saying what that key is. Criteria without a subtitle add no line.

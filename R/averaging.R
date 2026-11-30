@@ -21,22 +21,28 @@
             maxit = 5e4))
 }
 
-# Fit row `i` of the averaging grid for future_lapply(). The warnings of the fit are muffled
-# (efa_average() summarises the exclusions once). A rotation that did not converge is
-# recorded, so that its solution is excluded; `rot_converged` is NA without a rotation or
-# when the fit gave an error. A namespace function, so that the workers do not get the
-# environment of efa_average(), which can hold large raw data.
+# Fit row `i` of the averaging grid for future_lapply(). The warnings and the efa_smc_adjusted
+# message of the fit are muffled; efa_average() summarises the exclusions once, and `smc`
+# records the message so that efa_average() gives it once. A rotation that did not converge is recorded, so that its solution is excluded;
+# `rot_converged` is NA without a rotation or when the fit gave an error. A namespace
+# function, so that the workers do not get the environment of efa_average(), which can hold
+# large raw data.
 .avg_run_row <- function(i, grid, R, n_factors, N, tick) {
   rot_converged <- if (grid$rotation[i] == "none") NA else TRUE
+  smc <- FALSE
   fit <- try(withCallingHandlers(
     .avg_fit_row(grid[i, ], R, n_factors, N),
     warning = function(w) {
       if (inherits(w, "efa_rotation_no_convergence")) rot_converged <<- FALSE
       invokeRestart("muffleWarning")
+    },
+    efa_smc_adjusted = function(m) {
+      smc <<- TRUE
+      invokeRestart("muffleMessage")
     }), silent = TRUE)
   if (inherits(fit, "try-error")) rot_converged <- NA
   tick()
-  list(fit = fit, rot_converged = rot_converged)
+  list(fit = fit, rot_converged = rot_converged, smc = smc)
 }
 
 # The message of a fit that gave an error, without ANSI styles.

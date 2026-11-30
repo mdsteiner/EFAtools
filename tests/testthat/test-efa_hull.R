@@ -50,27 +50,17 @@ test_that("output class and dimensions are correct", {
 
 test_that("n_fac_max is correctly specified", {
   skip_if_not_slow()
-  expect_lte(hull_cor_paf$settings$n_fac_max,
-             .det_max_factors(ncol(test_models$baseline$cormat)))
-  expect_lte(hull_cor_ml$settings$n_fac_max,
-             .det_max_factors(ncol(test_models$baseline$cormat)))
-  expect_lte(hull_cor_uls$settings$n_fac_max,
-             .det_max_factors(ncol(test_models$baseline$cormat)))
-  expect_lte(hull_cor_uls_CFI$settings$n_fac_max,
-             .det_max_factors(ncol(test_models$baseline$cormat)))
-  expect_lte(hull_PCA$settings$n_fac_max,
-             .det_max_factors(ncol(test_models$baseline$cormat)))
-  expect_lte(hull_EFA$settings$n_fac_max,
-             .det_max_factors(ncol(test_models$baseline$cormat)))
-
-  expect_lte(hull_raw_paf$settings$n_fac_max,
-             .det_max_factors(ncol(GRiPS_raw)))
-  expect_lte(hull_raw_ml$settings$n_fac_max,
-             .det_max_factors(ncol(GRiPS_raw)))
-  expect_lte(hull_raw_uls$settings$n_fac_max,
-             .det_max_factors(ncol(GRiPS_raw)))
-  expect_lte(hull_raw_uls_CFI$settings$n_fac_max,
-             .det_max_factors(ncol(GRiPS_raw)))
+  # each fixture takes its bound from its own parallel analysis
+  hull_cor <- list(cor_paf = hull_cor_paf, cor_ml = hull_cor_ml, cor_uls = hull_cor_uls,
+                   cor_uls_CFI = hull_cor_uls_CFI, PCA = hull_PCA, EFA = hull_EFA)
+  max_cor <- .det_max_factors(ncol(test_models$baseline$cormat))
+  expect_identical(vapply(hull_cor, \(h) h$settings$n_fac_max <= max_cor, TRUE),
+                   setNames(rep(TRUE, length(hull_cor)), names(hull_cor)))
+  hull_raw <- list(raw_paf = hull_raw_paf, raw_ml = hull_raw_ml, raw_uls = hull_raw_uls,
+                   raw_uls_CFI = hull_raw_uls_CFI)
+  max_raw <- .det_max_factors(ncol(GRiPS_raw))
+  expect_identical(vapply(hull_raw, \(h) h$settings$n_fac_max <= max_raw, TRUE),
+                   setNames(rep(TRUE, length(hull_raw)), names(hull_raw)))
 
   expect_equal(hull_cor_ml_nf$settings$n_fac_max,
              .det_max_factors(ncol(test_models$baseline$cormat)))
@@ -91,7 +81,6 @@ test_that("the factor-search bound stays over-identified with the minimum number
 
 test_that("records are correctly returned", {
   skip_if_not_slow()
-  expect_named(hull_cor_paf$n_factors, "CAF")
   expect_named(hull_cor_paf$results[[1]],
                c("name", "label", "n_factors", "plot_type", "x", "y", "reference",
                  "threshold", "highlight", "point_labels", "on_hull", "st"))
@@ -103,46 +92,27 @@ test_that("records are correctly returned", {
   # the subtitle names the estimator under the name the argument has
   expect_equal(hull_cor_paf$subtitle, "Estimator: PAF")
   expect_equal(hull_cor_ml$subtitle, "Estimator: ML")
-
-  expect_named(hull_cor_uls$n_factors, c("CAF", "CFI", "RMSEA"))
-  expect_named(hull_cor_uls_CFI$n_factors, "CFI")
-
-  expect_named(hull_raw_paf$n_factors, "CAF")
-  expect_named(hull_raw_uls$n_factors, c("CAF", "CFI", "RMSEA"))
-  expect_named(hull_raw_uls_CFI$n_factors, "CFI")
 })
 
 test_that("n_factors are correctly returned", {
   skip_if_not_slow()
-  expect_equal(hull_cor_paf$n_factors[["CAF"]], 3)
-  expect_false("CFI" %in% names(hull_cor_paf$n_factors))
-  expect_false("RMSEA" %in% names(hull_cor_paf$n_factors))
+  # one count for each requested goodness-of-fit index, and none for the others
+  n_fac <- lapply(list(cor_paf = hull_cor_paf, cor_uls = hull_cor_uls,
+                       cor_uls_CFI = hull_cor_uls_CFI, raw_paf = hull_raw_paf,
+                       raw_uls = hull_raw_uls, raw_uls_CFI = hull_raw_uls_CFI),
+                  \(h) h$n_factors)
+  expect_equal(n_fac, list(cor_paf = c(CAF = 3), cor_uls = c(CAF = 3, CFI = 1, RMSEA = 1),
+                           cor_uls_CFI = c(CFI = 1), raw_paf = c(CAF = 1),
+                           raw_uls = c(CAF = 1, CFI = 1, RMSEA = 1),
+                           raw_uls_CFI = c(CFI = 1)))
 
-  expect_equal(hull_cor_uls$n_factors[["CAF"]], 3)
-  expect_equal(hull_cor_uls$n_factors[["CFI"]], 1)
-  expect_equal(hull_cor_uls$n_factors[["RMSEA"]], 1)
   expect_equal(hull_cor_uls$n_fac_CAF, hull_cor_uls$n_factors[["CAF"]])
   expect_equal(hull_cor_uls$n_fac_CFI, hull_cor_uls$n_factors[["CFI"]])
   expect_equal(hull_cor_uls$n_fac_RMSEA, hull_cor_uls$n_factors[["RMSEA"]])
 
-  expect_equal(hull_cor_uls_CFI$n_factors[["CFI"]], 1)
-  expect_false("CAF" %in% names(hull_cor_uls_CFI$n_factors))
-  expect_false("RMSEA" %in% names(hull_cor_uls_CFI$n_factors))
   expect_equal(hull_cor_uls_CFI$n_fac_CAF, NA_real_)
   expect_equal(hull_cor_uls_CFI$n_fac_CFI, hull_cor_uls_CFI$n_factors[["CFI"]])
   expect_equal(hull_cor_uls_CFI$n_fac_RMSEA, NA_real_)
-
-  expect_equal(hull_raw_paf$n_factors[["CAF"]], 1)
-  expect_false("CFI" %in% names(hull_raw_paf$n_factors))
-  expect_false("RMSEA" %in% names(hull_raw_paf$n_factors))
-
-  expect_equal(hull_raw_uls$n_factors[["CAF"]], 1)
-  expect_equal(hull_raw_uls$n_factors[["CFI"]], 1)
-  expect_equal(hull_raw_uls$n_factors[["RMSEA"]], 1)
-
-  expect_equal(hull_raw_uls_CFI$n_factors[["CFI"]], 1)
-  expect_false("CAF" %in% names(hull_raw_uls_CFI$n_factors))
-  expect_false("RMSEA" %in% names(hull_raw_uls_CFI$n_factors))
 })
 
 test_that("every record carries the elbow sharpness of its solutions", {
@@ -231,14 +201,17 @@ test_that("errors etc are thrown correctly", {
   expect_error(efa_hull(test_models$baseline$cormat, estimator = "PAF"), class = "efa_n_required")
   expect_error(efa_hull(test_models$baseline$cormat, estimator = "ULS"), class = "efa_n_required")
 
-  expect_error(efa_hull(sing_raw, estimator = "ML"), class = "efa_cor_singular")
+  expect_error(suppressMessages(efa_hull(sing_raw, estimator = "ML"),
+                                classes = "efa_cor_from_data"),
+               class = "efa_cor_singular")
   expect_error(efa_hull(sing_cor, N = sing_N, estimator = "ML"),
                class = "efa_cor_singular")
 
   expect_error(efa_hull(matrix(rnorm(50), ncol = 5)), class = "efa_hull_min_indicators")
 
-  expect_message(suppressWarnings(efa_hull(GRiPS_raw, estimator = "PAF",
-                                           gof = c("CAF", "CFI", "RMSEA"))),
+  expect_message(suppressMessages(suppressWarnings(efa_hull(GRiPS_raw, estimator = "PAF",
+                                                            gof = c("CAF", "CFI", "RMSEA"))),
+                                  classes = "efa_cor_from_data"),
                  class = "efa_hull_gof_caf")
 
   expect_warning(efa_hull(test_models$baseline$cormat, n_fac_theor = 13, N = 500), class = "efa_hull_max_factors")

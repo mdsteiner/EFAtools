@@ -279,9 +279,10 @@ test_that("KMO() and BARTLETT() honour cor_method = 'poly'", {
   # cor_method = "poly" must produce exactly the result of passing that polychoric
   # matrix in directly: this pins the routing through .prepare_cor_input(). The raw
   # call infers N = nrow(x), the same N supplied with the matrix.
-  expect_equal(KMO(x, cor_method = "poly")$KMO, KMO(Rp)$KMO)
-  expect_equal(BARTLETT(x, cor_method = "poly")$chisq,
-               BARTLETT(Rp, N = N)$chisq)
+  expect_message(kmo <- KMO(x, cor_method = "poly"), class = "efa_cor_from_data")
+  expect_equal(kmo$KMO, KMO(Rp)$KMO)
+  expect_message(bart <- BARTLETT(x, cor_method = "poly"), class = "efa_cor_from_data")
+  expect_equal(bart$chisq, BARTLETT(Rp, N = N)$chisq)
 })
 
 test_that("KMO() and BARTLETT() with cor_method = 'poly' match an external polychoric reference", {
@@ -294,10 +295,10 @@ test_that("KMO() and BARTLETT() with cor_method = 'poly' match an external polyc
 
   # The two polychoric matrices agree to ~1e-4, so the suitability statistics agree
   # to well within 1e-2.
-  expect_equal(KMO(x, cor_method = "poly")$KMO, psych::KMO(Rp)$MSA,
-               tolerance = 1e-2)
-  expect_equal(BARTLETT(x, cor_method = "poly")$chisq,
-               psych::cortest.bartlett(Rp, n = N)$chisq,
+  expect_message(kmo <- KMO(x, cor_method = "poly"), class = "efa_cor_from_data")
+  expect_equal(kmo$KMO, psych::KMO(Rp)$MSA, tolerance = 1e-2)
+  expect_message(bart <- BARTLETT(x, cor_method = "poly"), class = "efa_cor_from_data")
+  expect_equal(bart$chisq, psych::cortest.bartlett(Rp, n = N)$chisq,
                tolerance = 1e-2, ignore_attr = TRUE)
 })
 
@@ -343,16 +344,18 @@ test_that("cor_method = 'poly' honours `use` for missing data", {
 
   # all.obs and everything do not delete missing data, so they error on it,
   # matching the outcome of stats::cor() for the Pearson path.
-  expect_error(KMO(gm, cor_method = "poly", use = "all.obs"),
-               class = "efa_cor_na")
-  expect_error(KMO(gm, cor_method = "poly", use = "everything"),
-               class = "efa_cor_na")
+  for (u in c("all.obs", "everything")) {
+    expect_message(
+      expect_error(KMO(gm, cor_method = "poly", use = u), class = "efa_cor_na", info = u),
+      class = "efa_cor_from_data")
+  }
 
   # complete.obs listwise-deletes first, so the matrix equals the polychoric of
   # the complete-case data.
   R_listwise <- .polychoric(gm[stats::complete.cases(gm), ])$R
-  expect_equal(KMO(gm, cor_method = "poly", use = "complete.obs")$KMO,
-               KMO(R_listwise)$KMO)
+  expect_message(kmo <- KMO(gm, cor_method = "poly", use = "complete.obs"),
+                 class = "efa_cor_from_data")
+  expect_equal(kmo$KMO, KMO(R_listwise)$KMO)
 })
 
 test_that("cor_method = 'poly' uses pairwise-complete thresholds under missing data", {

@@ -5,10 +5,9 @@ ML_test_2 <- .estimate_model(method = "ML",test_models$baseline$cormat, n_factor
 
 test_that("output class and dimensions are correct", {
   expect_s3_class(ML_test$unrot_loadings, "LOADINGS")
-  expect_output(str(ML_test), "List of 13")
+  expect_length(ML_test, 13)
   expect_s3_class(ML_test_2$unrot_loadings, "LOADINGS")
-  expect_output(str(ML_test_2), "List of 13")
-
+  expect_length(ML_test_2, 13)
 })
 
 test_that("outputs are correct", {
@@ -23,22 +22,12 @@ test_that("outputs are correct", {
 })
 
 test_that("fit indices are returned correctly", {
-  expect_output(str(ML_test$fit_indices), "List of 18")
+  expect_length(ML_test$fit_indices, 18)
 
-  expect_type(ML_test$fit_indices$chi, "double")
-  expect_type(ML_test$fit_indices$df, "double")
-  expect_type(ML_test$fit_indices$p_chi, "double")
-  expect_type(ML_test$fit_indices$CAF, "double")
-  expect_type(ML_test$fit_indices$CFI, "double")
-  expect_type(ML_test$fit_indices$RMSEA, "double")
-  expect_type(ML_test$fit_indices$RMSEA_LB, "double")
-  expect_type(ML_test$fit_indices$RMSEA_UB, "double")
-  expect_type(ML_test$fit_indices$AIC, "double")
-  expect_type(ML_test$fit_indices$BIC, "double")
-  expect_type(ML_test$fit_indices$Fm, "double")
-  expect_type(ML_test$fit_indices$chi_null, "double")
-  expect_type(ML_test$fit_indices$df_null, "double")
-  expect_type(ML_test$fit_indices$p_null, "double")
+  nms <- c("chi", "df", "p_chi", "CAF", "CFI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC",
+           "BIC", "Fm", "chi_null", "df_null", "p_null")
+  expect_identical(vapply(ML_test$fit_indices[nms], typeof, ""),
+                   setNames(rep("double", length(nms)), nms))
   # ML_test_2 differs only in where the optimiser is started; both fits are assembled by
   # the same fit-index code on the same model, so the storage types are checked once.
 })

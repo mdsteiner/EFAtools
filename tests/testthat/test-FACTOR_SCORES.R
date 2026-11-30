@@ -15,21 +15,17 @@ fac_scores_unrot <- suppressMessages(FACTOR_SCORES(test_models$baseline$cormat,
 fac_scores_man <- suppressMessages(FACTOR_SCORES(test_models$baseline$cormat,
                                                  f = unclass(EFA_unrot$unrot_loadings)))
 
+fs_fits <- list(raw = fac_scores_raw, cor = fac_scores_cor, unrot = fac_scores_unrot,
+                man = fac_scores_man)
 
 test_that("output is correct", {
-  expect_s3_class(fac_scores_raw, "FACTOR_SCORES")
-  expect_s3_class(fac_scores_cor, "FACTOR_SCORES")
-  expect_s3_class(fac_scores_unrot, "FACTOR_SCORES")
-  expect_s3_class(fac_scores_man, "FACTOR_SCORES")
+  expect_identical(vapply(fs_fits, \(f) inherits(f, "FACTOR_SCORES"), TRUE),
+                   setNames(rep(TRUE, length(fs_fits)), names(fs_fits)))
 
-  expect_named(fac_scores_raw, c("scores", "weights", "r.scores", "missing",
-                                 "R2", "settings"))
-  expect_named(fac_scores_cor, c("scores", "weights", "r.scores",
-                                 "R2", "settings"))
-  expect_named(fac_scores_unrot, c("scores", "weights", "r.scores", "R2",
-                                   "settings"))
-  expect_named(fac_scores_man, c("scores", "weights", "r.scores",
-                                 "R2", "settings"))
+  cor_slots <- c("scores", "weights", "r.scores", "R2", "settings")
+  expect_identical(lapply(fs_fits, names),
+                   list(raw = c("scores", "weights", "r.scores", "missing", "R2", "settings"),
+                        cor = cor_slots, unrot = cor_slots, man = cor_slots))
 })
 
 test_that("factor scores have the expected shape and recover a known factor", {
@@ -51,15 +47,12 @@ test_that("factor scores have the expected shape and recover a known factor", {
 })
 
 test_that("settings are returned correctly", {
-  expect_named(fac_scores_raw$settings, "method")
-  expect_named(fac_scores_cor$settings, "method")
-  expect_named(fac_scores_unrot$settings, "method")
-  expect_named(fac_scores_man$settings, "method")
+  expect_identical(lapply(fs_fits, \(f) names(f$settings)),
+                   setNames(rep(list("method"), length(fs_fits)), names(fs_fits)))
 
   expect_equal(fac_scores_raw$settings$method, "Bartlett")
+  # the default method is echoed by the same code for every input type
   expect_equal(fac_scores_cor$settings$method, "Thurstone")
-  expect_equal(fac_scores_unrot$settings$method, "Thurstone")
-  expect_equal(fac_scores_man$settings$method, "Thurstone")
 })
 
 
@@ -67,8 +60,11 @@ test_that("warnings and errors are thrown correctly", {
   expect_error(FACTOR_SCORES(1:5), class = "efa_input_not_matrix")
   expect_error(FACTOR_SCORES(DOSPERT_raw, f = 1:5), class = "efa_scores_bad_f")
   expect_message(FACTOR_SCORES(test_models$baseline$cormat, f = EFA_cor), class = "efa_scores_needs_raw")
-  expect_message(FACTOR_SCORES(test_models$baseline$cormat,
-                               f = unclass(EFA_unrot$unrot_loadings)), class = "efa_scores_phi_null")
+  expect_message(
+    expect_message(FACTOR_SCORES(test_models$baseline$cormat,
+                                 f = unclass(EFA_unrot$unrot_loadings)),
+                   class = "efa_scores_phi_null"),
+    class = "efa_scores_needs_raw")
 
 })
 
@@ -119,4 +115,4 @@ test_that("components scores work on a raw data.frame and Anderson guards single
 
 
 rm(EFA_raw, fac_scores_raw, EFA_cor, fac_scores_cor, EFA_unrot, fac_scores_unrot,
-   fac_scores_man)
+   fac_scores_man, fs_fits)

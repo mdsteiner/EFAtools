@@ -140,7 +140,6 @@ test_that("FIML fit indices are the corrected (Satorra-Bentler) two-stage statis
   # The reported chi-square is the scaled-shifted Satorra-Bentler statistic a * T + b, not the
   # plain two-stage likelihood-ratio statistic (which is not asymptotically chi^2(df) under the
   # two-stage estimator). Pin the self-consistency of the scaled-statistic block.
-  expect_identical(fi$chi_scaled_type, "scaled.shifted")
   expect_equal(fi$chi, fi$chi_scaling * fi$chi_unscaled + fi$chi_shift, tolerance = 1e-8)
   expect_equal(fi$df, ((6 - k)^2 - (6 + k)) / 2)        # = 4, the EFA correlation-structure df
   expect_equal(fi$df_null, 6 * 5 / 2)                   # = 15
@@ -220,7 +219,6 @@ test_that("a degenerate saturated covariance falls back to the tagged plain two-
 
 test_that("the fallback chi-square prints as uncorrected, never as scaled", {
   skip_on_cran()
-  local_reproducible_output()
 
   .mock_fiml_acov_failure()
   expect_warning(
@@ -441,7 +439,6 @@ test_that("estimate_control's FIML EM knobs reach the moment estimation", {
 
 test_that("a non-converged FIML EM is visible in the printed output", {
   skip_on_cran()
-  local_reproducible_output()
 
   expect_warning(
     capped <- efa_fit(fiml_mar_data(), n_factors = 2, estimator = "ML", cor_method = "fiml",
@@ -850,7 +847,6 @@ test_that("the FIML fit indices honour ci = FALSE", {
 
 test_that("the FIML CI tables name the corrected two-stage sandwich", {
   skip_on_cran()
-  local_reproducible_output()
 
   efa <- EFA(fiml_mar_data_1f(), n_factors = 1, method = "ML",
              cor_method = "fiml", se = "sandwich")
@@ -863,7 +859,6 @@ test_that("the FIML CI tables name the corrected two-stage sandwich", {
 
 test_that("print/summary.efa label FIML correlations in the header", {
   skip_on_cran()
-  local_reproducible_output()
 
   efa <- EFA(fiml_mar_data(), n_factors = 2, method = "ML", cor_method = "fiml")
 

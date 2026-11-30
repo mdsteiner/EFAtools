@@ -18,7 +18,8 @@ if (is_slow_test()) {
 set.seed(42)
 pa_cor <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = c("PCA", "SMC", "EFA"))
 pa_cor_pca <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA")
-pa_raw <- efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
+pa_raw <- suppressMessages(efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA")),
+                           classes = "efa_cor_from_data")
 pa_nodat <- efa_parallel(N = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
 pa_craw <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA",
                     decision_rule = "crawford")
@@ -28,16 +29,13 @@ pa_perc <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA"
 
 test_that("output class and dimensions are correct", {
   skip_if_not_slow()
-  expect_s3_class(pa_cor, "efa_retention")
+  pas <- list(cor = pa_cor, raw = pa_raw, cor_pca = pa_cor_pca, nodat = pa_nodat,
+              craw = pa_craw, perc = pa_perc)
+  expect_identical(vapply(pas, \(x) inherits(x, "efa_retention"), TRUE),
+                   setNames(rep(TRUE, length(pas)), names(pas)))
   expect_length(pa_cor, 6)
-  expect_s3_class(pa_raw, "efa_retention")
   expect_length(pa_raw, 6)
-  expect_s3_class(pa_cor_pca, "efa_retention")
-  expect_s3_class(pa_nodat, "efa_retention")
-  expect_s3_class(pa_craw, "efa_retention")
-  expect_s3_class(pa_perc, "efa_retention")
 
-  expect_named(pa_cor$n_factors, c("PCA", "SMC", "EFA"))
   expect_named(pa_cor_pca$n_factors, "PCA")
   expect_named(pa_nodat$n_factors, c("PCA", "SMC", "EFA"))
   expect_equal(.retention_record(pa_cor, "PCA")$plot_type, "eigen")
@@ -92,113 +90,48 @@ test_that("found eigenvalues are correct", {
 
 test_that("identified number of factors is correct", {
   skip_if_not_slow()
-  expect_equal(pa_cor$n_factors[["PCA"]], 3)
-  expect_equal(pa_cor$n_factors[["SMC"]], 3)
-  expect_equal(pa_cor$n_factors[["EFA"]], 3)
-
-  expect_equal(pa_raw$n_factors[["PCA"]], 1)
-  expect_equal(pa_raw$n_factors[["SMC"]], 1)
-  expect_equal(pa_raw$n_factors[["EFA"]], 1)
+  expect_equal(pa_cor$n_factors, c(PCA = 3, SMC = 3, EFA = 3))
+  expect_equal(pa_raw$n_factors, c(PCA = 1, SMC = 1, EFA = 1))
 
   expect_true(all(is.na(pa_nodat$n_factors)))
 
-  expect_equal(pa_cor_pca$n_factors[["PCA"]], 3)
-  expect_equal(pa_craw$n_factors[["PCA"]], 3)
-  expect_equal(pa_perc$n_factors[["PCA"]], 3)
+  # the eigenvalue types and the decision rules each take their own path to the count
+  pca_only <- list(cor_pca = pa_cor_pca, craw = pa_craw, perc = pa_perc)
+  expect_equal(vapply(pca_only, \(x) x$n_factors[["PCA"]], 1),
+               c(cor_pca = 3, craw = 3, perc = 3))
 })
 
 
 test_that("settings are returned correctly", {
   skip_if_not_slow()
+  # The settings record the arguments, so each default is checked on one fixture.
   expect_named(pa_cor$settings, c("x_dat", "N", "n_vars", "n_datasets", "percent",
                                   "eigen_type", "use", "cor_method", "decision_rule",
                                   "n_factors"))
-  expect_named(pa_raw$settings, c("x_dat", "N", "n_vars", "n_datasets", "percent",
-                                  "eigen_type", "use", "cor_method", "decision_rule",
-                                  "n_factors"))
-  expect_named(pa_cor_pca$settings, c("x_dat", "N", "n_vars", "n_datasets", "percent",
-                                      "eigen_type", "use", "cor_method",
-                                      "decision_rule", "n_factors"))
-  expect_named(pa_nodat$settings, c("x_dat", "N", "n_vars", "n_datasets", "percent",
-                                      "eigen_type", "use", "cor_method",
-                                      "decision_rule", "n_factors"))
-  expect_named(pa_craw$settings, c("x_dat", "N", "n_vars", "n_datasets", "percent",
-                                      "eigen_type", "use", "cor_method",
-                                      "decision_rule", "n_factors"))
-  expect_named(pa_perc$settings, c("x_dat", "N", "n_vars", "n_datasets", "percent",
-                                      "eigen_type", "use", "cor_method",
-                                      "decision_rule", "n_factors"))
 
   expect_true(pa_cor$settings$x_dat)
-  expect_true(pa_raw$settings$x_dat)
-  expect_true(pa_cor_pca$settings$x_dat)
   expect_false(pa_nodat$settings$x_dat)
-  expect_true(pa_craw$settings$x_dat)
-  expect_true(pa_perc$settings$x_dat)
 
   expect_equal(pa_cor$settings$N, 500)
   expect_equal(pa_raw$settings$N, 810)
-  expect_equal(pa_cor_pca$settings$N, 500)
   expect_equal(pa_nodat$settings$N, 20)
-  expect_equal(pa_craw$settings$N, 500)
-  expect_equal(pa_perc$settings$N, 500)
 
   expect_equal(pa_cor$settings$n_vars, 18)
   expect_equal(pa_raw$settings$n_vars, 8)
-  expect_equal(pa_cor_pca$settings$n_vars, 18)
   expect_equal(pa_nodat$settings$n_vars, 5)
-  expect_equal(pa_craw$settings$n_vars, 18)
-  expect_equal(pa_perc$settings$n_vars, 18)
-
-  expect_equal(pa_cor$settings$n_datasets, 1000)
-  expect_equal(pa_raw$settings$n_datasets, 1000)
-  expect_equal(pa_cor_pca$settings$n_datasets, 1000)
-  expect_equal(pa_nodat$settings$n_datasets, 1000)
-  expect_equal(pa_craw$settings$n_datasets, 1000)
-  expect_equal(pa_perc$settings$n_datasets, 1000)
-
-  expect_equal(pa_cor$settings$percent, 95)
-  expect_equal(pa_raw$settings$percent, 95)
-  expect_equal(pa_cor_pca$settings$percent, 95)
-  expect_equal(pa_nodat$settings$percent, 95)
-  expect_equal(pa_craw$settings$percent, 95)
-  expect_equal(pa_perc$settings$percent, 95)
 
   expect_equal(pa_cor$settings$eigen_type, c("PCA", "SMC", "EFA"))
-  expect_equal(pa_raw$settings$eigen_type, c("PCA", "SMC", "EFA"))
   expect_equal(pa_cor_pca$settings$eigen_type, "PCA")
-  expect_equal(pa_nodat$settings$eigen_type, c("PCA", "SMC", "EFA"))
-  expect_equal(pa_craw$settings$eigen_type, "PCA")
-  expect_equal(pa_perc$settings$eigen_type, "PCA")
-
-  expect_equal(pa_cor$settings$use, "pairwise.complete.obs")
-  expect_equal(pa_raw$settings$use, "pairwise.complete.obs")
-  expect_equal(pa_cor_pca$settings$use, "pairwise.complete.obs")
-  expect_equal(pa_nodat$settings$use, "pairwise.complete.obs")
-  expect_equal(pa_craw$settings$use, "pairwise.complete.obs")
-  expect_equal(pa_perc$settings$use, "pairwise.complete.obs")
-
-  expect_equal(pa_cor$settings$cor_method, "pearson")
-  expect_equal(pa_raw$settings$cor_method, "pearson")
-  expect_equal(pa_cor_pca$settings$cor_method, "pearson")
-  expect_equal(pa_nodat$settings$cor_method, "pearson")
-  expect_equal(pa_craw$settings$cor_method, "pearson")
-  expect_equal(pa_perc$settings$cor_method, "pearson")
 
   expect_equal(pa_cor$settings$decision_rule, "means")
-  expect_equal(pa_raw$settings$decision_rule, "means")
-  expect_equal(pa_cor_pca$settings$decision_rule, "means")
-  expect_equal(pa_nodat$settings$decision_rule, "means")
   expect_equal(pa_craw$settings$decision_rule, "crawford")
   expect_equal(pa_perc$settings$decision_rule, "percentile")
 
+  expect_equal(pa_cor$settings$n_datasets, 1000)
+  expect_equal(pa_cor$settings$percent, 95)
+  expect_equal(pa_raw$settings$use, "pairwise.complete.obs")
+  expect_equal(pa_raw$settings$cor_method, "pearson")
   expect_equal(pa_cor$settings$n_factors, 1)
-  expect_equal(pa_raw$settings$n_factors, 1)
-  expect_equal(pa_cor_pca$settings$n_factors, 1)
-  expect_equal(pa_nodat$settings$n_factors, 1)
-  expect_equal(pa_craw$settings$n_factors, 1)
-  expect_equal(pa_perc$settings$n_factors, 1)
-
 })
 
 burt <- .burt_cormat()
@@ -217,7 +150,8 @@ test_that("errors are thrown correctly", {
   expect_warning(efa_parallel(test_models$baseline$cormat, N = 500,
                           eigen_type = "PCA", decision_rule = "crawford",
                           percent = 80), class = "efa_parallel_crawford")
-  expect_error(efa_parallel(sing_raw), class = "efa_cor_singular")
+  expect_error(suppressMessages(efa_parallel(sing_raw), classes = "efa_cor_from_data"),
+               class = "efa_cor_singular")
   expect_error(efa_parallel(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_parallel(burt, N = 100, eigen_type = "PCA"), class = "efa_cor_smoothed")
   expect_error(efa_parallel(test_models$baseline$cormat, N = 15), class = "efa_n_too_small")

@@ -1,6 +1,6 @@
 # Procrustes-aligned analytic-SE pooling in EFA_POOLED().
 #
-# Companion to test-EFA_POOLED-rubin-unrot.R, focused on
+# Companion to test-efa_mi-rubin-unrot.R, focused on
 # align_unrotated = "procrustes". The Procrustes orthogonal transform Q_d
 # mixes loading columns, so the per-imputation full unrotated vcov is
 # propagated through the Kronecker identity

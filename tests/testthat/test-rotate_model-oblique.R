@@ -13,52 +13,24 @@ bentQ <- suppressWarnings(.rotate_model(unrot, rotation = "bentlerQ", type = "no
 geoQ <- suppressWarnings(.rotate_model(unrot, rotation = "geominQ", type = "EFAtools"))
 bifacQ <- suppressWarnings(.rotate_model(unrot, rotation = "bifactorQ", type = "EFAtools"))
 
+oblq_fits <- list(obli = obli, obli_1 = obli_1, quarti = quarti, simpli = simpli,
+                  bentQ = bentQ, geoQ = geoQ, bifacQ = bifacQ)
+# one expected value per fixture, named so that a failure names the fixture
+per_fit <- function(value) setNames(rep(value, length(oblq_fits)), names(oblq_fits))
+
 test_that("output class and dimensions are correct", {
-  expect_s3_class(obli$rot_loadings, "LOADINGS")
-  expect_s3_class(obli_1$rot_loadings, "LOADINGS") # The unrotated loadings here!
-  expect_s3_class(quarti$rot_loadings, "LOADINGS")
-  expect_s3_class(simpli$rot_loadings, "LOADINGS")
-  expect_s3_class(bentQ$rot_loadings, "LOADINGS")
-  expect_s3_class(geoQ$rot_loadings, "LOADINGS")
-  expect_s3_class(bifacQ$rot_loadings, "LOADINGS")
+  # obli_1 carries the unrotated loadings here
+  expect_identical(vapply(oblq_fits, \(f) inherits(f$rot_loadings, "LOADINGS"), TRUE),
+                   per_fit(TRUE))
+  expect_identical(lengths(oblq_fits), per_fit(6L))
 
-  expect_output(str(obli), "List of 6")
-  expect_output(str(obli_1), "List of 6")
-  expect_output(str(quarti), "List of 6")
-  expect_output(str(simpli), "List of 6")
-  expect_output(str(bentQ), "List of 6")
-  expect_output(str(geoQ), "List of 6")
-  expect_output(str(bifacQ), "List of 6")
-
-  checkmate::expect_matrix(obli$Phi)
-  expect_s3_class(obli$Structure, "LOADINGS")
-  checkmate::expect_matrix(obli$rotmat)
-  checkmate::expect_matrix(obli$vars_accounted_rot)
-
-  checkmate::expect_matrix(quarti$Phi)
-  expect_s3_class(quarti$Structure, "LOADINGS")
-  checkmate::expect_matrix(quarti$rotmat)
-  checkmate::expect_matrix(quarti$vars_accounted_rot)
-
-  checkmate::expect_matrix(simpli$Phi)
-  expect_s3_class(simpli$Structure, "LOADINGS")
-  checkmate::expect_matrix(simpli$rotmat)
-  checkmate::expect_matrix(simpli$vars_accounted_rot)
-
-  checkmate::expect_matrix(bentQ$Phi)
-  expect_s3_class(bentQ$Structure, "LOADINGS")
-  checkmate::expect_matrix(bentQ$rotmat)
-  checkmate::expect_matrix(bentQ$vars_accounted_rot)
-
-  checkmate::expect_matrix(geoQ$Phi)
-  expect_s3_class(geoQ$Structure, "LOADINGS")
-  checkmate::expect_matrix(geoQ$rotmat)
-  checkmate::expect_matrix(geoQ$vars_accounted_rot)
-
-  checkmate::expect_matrix(bifacQ$Phi)
-  expect_s3_class(bifacQ$Structure, "LOADINGS")
-  checkmate::expect_matrix(bifacQ$rotmat)
-  checkmate::expect_matrix(bifacQ$vars_accounted_rot)
+  shape <- vapply(oblq_fits[names(oblq_fits) != "obli_1"], \(f) c(
+    Phi = checkmate::test_matrix(f$Phi),
+    Structure = inherits(f$Structure, "LOADINGS"),
+    rotmat = checkmate::test_matrix(f$rotmat),
+    vars_accounted_rot = checkmate::test_matrix(f$vars_accounted_rot)
+  ), logical(4))
+  expect_identical(shape, array(TRUE, dim(shape), dimnames(shape)))
 
   expect_null(obli_1$Phi)
   expect_null(obli_1$Structure)
@@ -121,13 +93,12 @@ test_that("the non-convergence warning names the knobs that move the outcome", {
 })
 
 test_that("settings are returned correctly", {
-  expect_named(obli$settings, c("normalize", "precision", "order_type", "k", "randomStarts", "rotation_diagnostics"))
-  expect_named(obli_1$settings, c("normalize", "precision", "order_type", "k", "randomStarts"))
-  expect_named(quarti$settings, c("normalize", "precision", "order_type", "k", "randomStarts", "rotation_diagnostics"))
-  expect_named(simpli$settings, c("normalize", "precision", "order_type", "k", "randomStarts", "rotation_diagnostics"))
-  expect_named(bentQ$settings, c("normalize", "precision", "order_type", "k", "randomStarts", "rotation_diagnostics"))
-  expect_named(geoQ$settings, c("normalize", "precision", "order_type", "k", "randomStarts", "rotation_diagnostics"))
-  expect_named(bifacQ$settings, c("normalize", "precision", "order_type", "k", "randomStarts", "rotation_diagnostics"))
+  setting <- function(name, type) vapply(oblq_fits, \(f) f$settings[[name]], type)
+
+  settings_names <- per_fit(list(c("normalize", "precision", "order_type", "k",
+                                   "randomStarts", "rotation_diagnostics")))
+  settings_names$obli_1 <- c("normalize", "precision", "order_type", "k", "randomStarts")
+  expect_identical(lapply(oblq_fits, \(f) names(f$settings)), settings_names)
 
   # the diagnostic carries forwarded per-start criterion values for every native oblique
   # rotation (a dropped all_values would leave criterion_best at NA)
@@ -135,37 +106,10 @@ test_that("settings are returned correctly", {
     expect_true(is.finite(obj$settings$rotation_diagnostics$criterion_best))
   }
 
-  expect_equal(obli$settings$normalize, TRUE)
-  expect_equal(obli_1$settings$normalize, TRUE)
-  expect_equal(quarti$settings$normalize, TRUE)
-  expect_equal(simpli$settings$normalize, TRUE)
-  expect_equal(bentQ$settings$normalize, TRUE)
-  expect_equal(geoQ$settings$normalize, TRUE)
-  expect_equal(bifacQ$settings$normalize, TRUE)
-
-  expect_equal(obli$settings$precision, 1e-5)
-  expect_equal(obli_1$settings$precision, 1e-5)
-  expect_equal(quarti$settings$precision, 1e-5)
-  expect_equal(simpli$settings$precision, 1e-5)
-  expect_equal(bentQ$settings$precision, 1e-5)
-  expect_equal(geoQ$settings$precision, 1e-5)
-  expect_equal(bifacQ$settings$precision, 1e-5)
-
-  expect_equal(obli$settings$order_type, "eigen")
-  expect_equal(obli_1$settings$order_type, "eigen")
-  expect_equal(quarti$settings$order_type, "eigen")
-  expect_equal(simpli$settings$order_type, "ss_factors")
-  expect_equal(bentQ$settings$order_type, "eigen")
-  expect_equal(geoQ$settings$order_type, "eigen")
-  expect_equal(bifacQ$settings$order_type, "eigen")
-
-  expect_equal(obli$settings$k, NA)
-  expect_equal(obli_1$settings$k, NA)
-  expect_equal(quarti$settings$k, NA)
-  expect_equal(simpli$settings$k, 18)
-  expect_equal(bentQ$settings$k, NA)
-  expect_equal(geoQ$settings$k, NA)
-  expect_equal(bifacQ$settings$k, NA)
+  expect_equal(setting("normalize", TRUE), per_fit(TRUE))
+  expect_equal(setting("precision", 1), per_fit(1e-5))
+  expect_equal(setting("order_type", ""), replace(per_fit("eigen"), "simpli", "ss_factors"))
+  expect_equal(setting("k", 1), replace(per_fit(NA_real_), "simpli", 18))
 })
 
 test_that("errors etc. are thrown correctly", {
@@ -195,8 +139,8 @@ test_that("errors etc. are thrown correctly", {
 })
 
 test_that("a two-factor bifactorQ request warns that the criterion is degenerate", {
-  # The oblique counterpart of the bifactorT test in test-ROTATE_ORTH.R, which carries the
-  # reasoning: with a single group factor the Jennrich-Bentler criterion is identically
+  # The oblique counterpart of the bifactorT test in test-rotate_model-orthogonal.R, which
+  # carries the reasoning: with a single group factor the Jennrich-Bentler criterion is identically
   # zero, so the identity start wins and no rotation is performed.
   unrot_2 <- EFA(test_models$baseline$cormat, 2, N = 500)
 
@@ -216,9 +160,10 @@ test_that("a two-factor bifactorQ request warns that the criterion is degenerate
 })
 
 test_that("the oblique engines validate their criterion arguments before the compiled entry", {
-  # The oblique counterpart of the argument-validation test in test-ROTATE_ORTH.R, which
-  # carries the reasoning: the compiled entries raise unclassed exceptions, so the contract
-  # is enforced in R where the class and the argument name are both available.
+  # The oblique counterpart of the argument-validation test in
+  # test-rotate_model-orthogonal.R, which carries the reasoning: the compiled entries raise
+  # unclassed exceptions, so the contract is enforced in R where the class and the argument
+  # name are both available.
   cm <- test_models$baseline$cormat
   fit <- function(rotation, ...) {
     efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = rotation,
@@ -476,4 +421,4 @@ test_that("the native oblique solutions satisfy the oblique structure invariants
   }
 })
 
-rm(unrot, obli, unrot_1, obli_1, quarti, simpli, bentQ, geoQ, bifacQ)
+rm(unrot, obli, unrot_1, obli_1, quarti, simpli, bentQ, geoQ, bifacQ, oblq_fits, per_fit)

@@ -119,7 +119,7 @@ test_that("the retention wrappers keep silently ignoring an unknown dot", {
   cm <- test_models$baseline$cormat
 
   # the flat interface always dropped a `...` name its fits could never consume; the
-  # successor functions reject such a name (see test-retention-controls.R), the frozen
+  # successor functions reject such a name (see test-efa_retention-controls.R), the frozen
   # names must not -- and the result is the one the call without the extra returns
   expect_no_condition(kgc_bogus <- KGC(cm, eigen_type = "PCA", bogus = 1))
   expect_equal(kgc_bogus, KGC(cm, eigen_type = "PCA"), tolerance = fp_tol)

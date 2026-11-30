@@ -121,7 +121,8 @@ test_that("sandwich SEs propagate through an oblique rotation", {
   # "continuous sandwich SEs are in the same ballpark as the bootstrap" does on the unrotated
   # continuous path. The rotation Jacobian these SEs pass through is shared verbatim with
   # `se = "information"` (`.se_information_rotated()`), which IS validated against lavaan's delta
-  # method in test-se-information.R, so what stays unvalidated is the covariance handed to it.
+  # method in test-se-analytic-information.R, so what stays unvalidated is the covariance
+  # handed to it.
 })
 
 
@@ -371,7 +372,8 @@ test_that(".prepare_cor_input rejects a full ADF covariance for non-Pearson corr
   # The fourth-moment ADF covariance is Pearson-specific; a rank correlation with acov = "full"
   # would mismatch R and Gamma. EFA() gates this earlier, but the helper guards its own contract.
   expect_error(
-    EFAtools:::.prepare_cor_input(as.matrix(dat), cor_method = "spearman", acov = "full"),
+    EFAtools:::.prepare_cor_input(as.matrix(dat), cor_method = "spearman", acov = "full",
+                                  inform_from_data = FALSE),
     class = "efa_acov_unsupported"
   )
 })

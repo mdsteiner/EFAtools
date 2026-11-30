@@ -56,26 +56,26 @@ om_lav_ho_1 <- suppressMessages(.OMEGA_LAVAAN(lav_fit_ho_1, g_name = "g"))
 
 test_that("output class and dimensions are correct", {
   skip_if_not_installed("lavaan")
-  expect_s3_class(om_lav_bi_add, "OMEGA")
-  expect_s3_class(om_lav_1_add, "OMEGA")
-  expect_s3_class(om_lav_ho_1, "OMEGA")
-  expect_s3_class(om_lav_gr_add, "OMEGA")
-  expect_s3_class(om_lav_1_gr_add, "OMEGA")
-  expect_s3_class(om_lav_bi_noadd, "OMEGA")
-  expect_s3_class(om_lav_1_noadd, "OMEGA")
-  expect_s3_class(om_lav_gr_noadd, "OMEGA")
-  expect_s3_class(om_lav_1_gr_noadd, "OMEGA")
+  oms <- list(bi_add = om_lav_bi_add, one_add = om_lav_1_add, ho = om_lav_ho_1,
+              gr_add = om_lav_gr_add, one_gr_add = om_lav_1_gr_add,
+              bi_noadd = om_lav_bi_noadd, one_noadd = om_lav_1_noadd,
+              gr_noadd = om_lav_gr_noadd, one_gr_noadd = om_lav_1_gr_noadd)
+  expect_identical(vapply(oms, inherits, TRUE, what = "OMEGA"),
+                   vapply(oms, \(x) TRUE, TRUE))
 
-  expect_output(str(om_lav_bi_add), "List of 2")
-  expect_output(str(om_lav_1_add), "OMEGA")
-  expect_output(str(om_lav_ho_1), "List of 2")
-  expect_output(str(om_lav_gr_add), "List of 2")
-  expect_output(str(om_lav_1_gr_add), "List of 2")
-  expect_output(str(om_lav_bi_add), "List of 2")
-  expect_output(str(om_lav_1_add), "OMEGA")
-  expect_output(str(om_lav_ho_1), "List of 2")
-  expect_output(str(om_lav_gr_add), "List of 2")
-  expect_output(str(om_lav_1_gr_add), "List of 2")
+  # A coefficient matrix with a general-factor row and three group-factor rows, a single
+  # factor's named vector, or one of these per group. add_ind = FALSE keeps only the
+  # three omegas.
+  expect_identical(lapply(oms, dim), list(
+    bi_add = c(4L, 6L), one_add = NULL, ho = c(4L, 6L), gr_add = NULL, one_gr_add = NULL,
+    bi_noadd = c(4L, 3L), one_noadd = NULL, gr_noadd = NULL, one_gr_noadd = NULL))
+  expect_identical(lengths(oms),
+                   c(bi_add = 24L, one_add = 2L, ho = 24L, gr_add = 2L, one_gr_add = 2L,
+                     bi_noadd = 12L, one_noadd = 1L, gr_noadd = 2L, one_gr_noadd = 2L))
+  expect_identical(vapply(oms, is.list, TRUE),
+                   c(bi_add = FALSE, one_add = FALSE, ho = FALSE, gr_add = TRUE,
+                     one_gr_add = TRUE, bi_noadd = FALSE, one_noadd = FALSE,
+                     gr_noadd = TRUE, one_gr_noadd = TRUE))
 })
 
 test_that("output is correct (including group names for multiple groups)", {
@@ -236,28 +236,19 @@ om_man_2 <- .OMEGA_FLEX(model = NULL, type = "EFAtools", var_names = rownames(sl
                   factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2,
                   variance = "sums_load")
 
-test_that("output class and dimensions are correct", {
-  expect_s3_class(om_sl_add, "OMEGA")
-  expect_s3_class(om_sl_named_add, "OMEGA")
-  expect_s3_class(om_schmid_1_add, "OMEGA")
-  expect_s3_class(om_schmid_2, "OMEGA")
-  expect_s3_class(om_man_1_add, "OMEGA")
-  expect_s3_class(om_man_2, "OMEGA")
-  expect_s3_class(om_sl_noadd, "OMEGA")
-  expect_s3_class(om_sl_named_noadd, "OMEGA")
-  expect_s3_class(om_schmid_1_noadd, "OMEGA")
-  expect_s3_class(om_man_1_noadd, "OMEGA")
+om_flex <- list(sl = om_sl_add, sl_named = om_sl_named_add, schmid_1 = om_schmid_1_add,
+                schmid_2 = om_schmid_2, man_1 = om_man_1_add, man_2 = om_man_2)
+om_flex_noadd <- list(sl = om_sl_noadd, sl_named = om_sl_named_noadd,
+                      schmid_1 = om_schmid_1_noadd, man_1 = om_man_1_noadd)
 
-  expect_output(str(om_sl_add), "List of 2")
-  expect_output(str(om_sl_named_add), "List of 2")
-  expect_output(str(om_schmid_1_add), "List of 2")
-  expect_output(str(om_schmid_2), "List of 2")
-  expect_output(str(om_man_1_add), "List of 2")
-  expect_output(str(om_man_2), "List of 2")
-  expect_output(str(om_sl_noadd), "List of 2")
-  expect_output(str(om_sl_named_noadd), "List of 2")
-  expect_output(str(om_schmid_1_noadd), "List of 2")
-  expect_output(str(om_man_1_noadd), "List of 2")
+test_that("output class and dimensions are correct", {
+  oms <- c(om_flex, noadd = om_flex_noadd)
+  expect_identical(vapply(oms, inherits, TRUE, what = "OMEGA"),
+                   vapply(oms, \(x) TRUE, TRUE))
+  # a general-factor row and three group-factor rows; add_ind = FALSE keeps only the
+  # three omegas
+  expect_identical(lapply(om_flex, dim), lapply(om_flex, \(x) c(4L, 6L)))
+  expect_identical(lapply(om_flex_noadd, dim), lapply(om_flex_noadd, \(x) c(4L, 3L)))
 })
 
 test_that("output is correct", {
@@ -269,9 +260,16 @@ test_that("output is correct", {
   # `tot >= hier + sub` would pass just as well if the cross terms were dropped again,
   # which makes the gap exactly zero.
   tol <- sqrt(.Machine$double.eps)
-  for (om in list(om_sl_add, om_sl_named_add, om_schmid_1_add, om_schmid_2,
-                  om_man_1_add, om_man_2)) {
-    expect_true(all(om[2:4, 1] - rowSums(om[2:4, 2:3]) > tol))
+  # general-factor H, ECV and PUC
+  g_row <- c(0.842, 0.652, 0.706)
+  g_row_psych <- c(0.845, 0.661, 0.706)
+  expected <- list(sl = g_row, sl_named = g_row, schmid_1 = g_row_psych,
+                   schmid_2 = g_row_psych, man_1 = g_row, man_2 = g_row)
+  for (nm in names(om_flex)) {
+    om <- om_flex[[nm]]
+    expect_true(all(om[2:4, 1] - rowSums(om[2:4, 2:3]) > tol), info = nm)
+    expect_equal(unname(om[1, 4:6]), expected[[nm]], tolerance = 1e-3, info = nm)
+    expect_gte(om[1, 1] + tol, sum(om[1, 2:3]), label = nm)
   }
   # And the gap is exactly the mass the composite draws from the other group factors,
   # 1' L_other L_other' 1 over its observed variance.
@@ -283,31 +281,6 @@ test_that("output is correct", {
                  sum(colSums(s_all[mem, -j, drop = FALSE])^2) /
                    sum(test_models$baseline$cormat[mem, mem]))
   }
-  expect_equal(om_sl_add[1, 4], 0.842, tolerance = 1e-3)
-  expect_equal(om_sl_add[1, 5], 0.652, tolerance = 1e-3)
-  expect_equal(om_sl_add[1, 6], 0.706, tolerance = 1e-3)
-  expect_equal(om_sl_named_add[1, 4], 0.842, tolerance = 1e-3)
-  expect_equal(om_sl_named_add[1, 5], 0.652, tolerance = 1e-3)
-  expect_equal(om_sl_named_add[1, 6], 0.706, tolerance = 1e-3)
-  expect_equal(om_schmid_1_add[1, 4], 0.845, tolerance = 1e-3)
-  expect_equal(om_schmid_1_add[1, 5], 0.661, tolerance = 1e-3)
-  expect_equal(om_schmid_1_add[1, 6], 0.706, tolerance = 1e-3)
-  expect_equal(om_schmid_2[1, 4], 0.845, tolerance = 1e-3)
-  expect_equal(om_schmid_2[1, 5], 0.661, tolerance = 1e-3)
-  expect_equal(om_schmid_2[1, 6], 0.706, tolerance = 1e-3)
-  expect_equal(om_man_1_add[1, 4], 0.842, tolerance = 1e-3)
-  expect_equal(om_man_1_add[1, 5], 0.652, tolerance = 1e-3)
-  expect_equal(om_man_1_add[1, 6], 0.706, tolerance = 1e-3)
-  expect_equal(om_man_2[1, 4], 0.842, tolerance = 1e-3)
-  expect_equal(om_man_2[1, 5], 0.652, tolerance = 1e-3)
-  expect_equal(om_man_2[1, 6], 0.706, tolerance = 1e-3)
-
-  expect_gte(om_sl_add[1, 1] + tol, sum(om_sl_add[1, 2:3]))
-  expect_gte(om_sl_named_add[1, 1] + tol, sum(om_sl_named_add[1, 2:3]))
-  expect_gte(om_schmid_1_add[1, 1] + tol, sum(om_schmid_1_add[1, 2:3]))
-  expect_gte(om_schmid_2[1, 1] + tol, sum(om_schmid_2[1, 2:3]))
-  expect_gte(om_man_1_add[1, 1] + tol, sum(om_man_1_add[1, 2:3]))
-  expect_gte(om_man_2[1, 1] + tol, sum(om_man_2[1, 2:3]))
 
   # With variance = "sums_load", the general-factor omega total equals
   # hierarchical + subscale exactly (shared total-variance denominator).
@@ -694,7 +667,7 @@ test_that(".rel_single_factor_label takes a name where there is one, F1 where th
   expect_identical(.rel_single_factor_label(c("F1", "F2")), "F1")
 })
 
-rm(efa_mod, sl_mod,
+rm(efa_mod, sl_mod, om_flex, om_flex_noadd,
    om_sl_add, om_sl_noadd, om_sl_named_add, om_sl_named_noadd, schmid_mod,
    om_schmid_1_add, om_schmid_1_noadd, om_schmid_2, om_man_1_add, om_man_1_noadd,
    om_man_2)

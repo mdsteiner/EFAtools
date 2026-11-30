@@ -135,7 +135,6 @@ test_that("a too-small N is reported rather than left as a bare NA", {
 })
 
 test_that("a non-significant Bartlett's test cancels the all-clear recommendation", {
-  local_reproducible_output()
   R <- matrix(.3, 6, 6)
   diag(R) <- 1
   scr <- efa_screen(R, N = 12)
@@ -355,7 +354,6 @@ test_that("Mardia's skewness is the same in its tensor and Gram forms", {
 })
 
 test_that("the multivariate normality verdict counts the tests that reject", {
-  local_reproducible_output()
   # GRiPS departs from normality on both tests; the count separates a unanimous rejection
   # from a single marginal one.
   expect_match(flat(scr_raw),
@@ -371,7 +369,6 @@ test_that("the multivariate normality verdict counts the tests that reject", {
 })
 
 test_that("polychoric and tetrachoric screening skips the normality tests and ordinal advice", {
-  local_reproducible_output()
   scr <- efa_screen(GRiPS_raw, cor_method = "poly")
   expect_s3_class(scr$normality, "efa_screen_no_mvn")
   txt <- flat(scr)
@@ -954,8 +951,6 @@ test_that("a near-singular matrix still produces the full report", {
 })
 
 test_that("the multicollinearity verdict follows the condition index, not the determinant", {
-  local_reproducible_output()
-
   # A clean one-factor population with every loading 0.5: every off-diagonal correlation
   # is exactly 0.25 and the smallest eigenvalue exactly 0.75 at every p, so this pool is
   # no worse conditioned at 60 variables than at 10 (index 4.58). The determinant is the
@@ -1003,8 +998,6 @@ test_that("the variance-decomposition proportions name a dependency among three 
 })
 
 test_that("the condition-index verdict is graded on Belsley's progression", {
-  local_reproducible_output()
-
   # An equicorrelated matrix of three variables has eigenvalues 1 + 2r and 1 - r (twice),
   # so its condition index is exactly sqrt((1 + 2r) / (1 - r)). Each r below puts the
   # index far from the band edges (10, 30, 100, 300), so the expected verdict cannot move
@@ -1138,8 +1131,6 @@ test_that("the complete-case denominator is named when rows are incomplete", {
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   # correlation-matrix input: KMO + Bartlett verdicts, multicollinearity, and the
   # per-variable MSA/SMC table, closing with the raw-data note (no raw-only sections)
   expect_snapshot(print(scr_cor), transform = scrub_num)

@@ -1479,7 +1479,6 @@ test_that("the efa_simulated object has the documented shape", {
 
 test_that("print.efa_simulated summarises the object", {
   skip_on_cran()
-  testthat::local_reproducible_output()
   # Scrub decimals: the achieved CFI is a BLAS-sensitive derived value, so pin the
   # wording and layout (and the integer dimensions) but not the computed decimals.
   sim <- efa_simulate(N = 100, Lambda = Lambda_me, Phi = Phi_me, target_rmsea = 0.05, seed = 1)

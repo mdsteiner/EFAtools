@@ -589,8 +589,6 @@ test_that("the bootstrap recompute is silent about a boundary pair", {
 })
 
 test_that("the boundary warning names the offending pairs and caps the list", {
-  testthat::local_reproducible_output()
-
   boundary_msg <- function(x) {
     w <- tryCatch(.polychoric(x, acov = "diag"), efa_cor_boundary = function(w) w)
     expect_s3_class(w, "efa_cor_boundary")
@@ -618,8 +616,6 @@ test_that("the boundary warning names the offending pairs and caps the list", {
 })
 
 test_that("the continuity-correction warning names the offending pairs and caps the list", {
-  testthat::local_reproducible_output()
-
   zero_cell_msg <- function(x) {
     w <- tryCatch(.polychoric(x, acov = "diag"), efa_cor_zero_cell = function(w) w)
     expect_s3_class(w, "efa_cor_zero_cell")
@@ -629,9 +625,17 @@ test_that("the continuity-correction warning names the offending pairs and caps 
   # Seven binary items that are all monotone in one another (an item is answered 1 only if every
   # easier item is), so every one of the 21 tables has a single empty cell. Being 2x2 they take
   # the continuity correction rather than the boundary report, which is what separates this case
-  # from the larger table above. The reported list is capped at five plus a count.
+  # from the larger table above.
   guttman <- vapply(1:7, function(k) as.integer((0:279L) %% 8L >= k), integer(280L))
   colnames(guttman) <- paste0("i", 1:7)
+
+  # The pairs are corrected, not bounded, and none of them carries a variance.
+  res <- suppressWarnings(.polychoric(guttman, acov = "diag"))
+  expect_true(all(res$zero_corrected))
+  expect_false(any(res$at_bound))
+  expect_true(all(is.na(res$acov)))
+
+  # The reported list is capped at five plus a count.
   expect_snapshot(cat(zero_cell_msg(guttman)))
 
   # Two monotone binary items give exactly one corrected pair, which is the singular branch of
@@ -641,12 +645,6 @@ test_that("the continuity-correction warning names the offending pairs and caps 
   one <- cbind(a = as.integer((0:199L) %% 4L >= 1L),
                b = as.integer((0:199L) %% 4L >= 2L))
   expect_snapshot(cat(zero_cell_msg(one)))
-
-  # The pairs are corrected, not bounded, and none of them carries a variance.
-  res <- suppressWarnings(.polychoric(guttman, acov = "diag"))
-  expect_true(all(res$zero_corrected))
-  expect_false(any(res$at_bound))
-  expect_true(all(is.na(res$acov)))
 })
 
 test_that("a likely-continuous (many-category) variable warns", {

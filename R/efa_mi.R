@@ -741,7 +741,7 @@ efa_mi <- function(data_list,
     results$MI <- boot_pooled$MI
     # Single-bracket list assignment preserves a present-but-NULL `replicates`
     # slot on the analytic path, matching the efa_fit() schema contract pinned in
-    # test-EFA-fields.R; `results$replicates <- NULL` would remove the slot.
+    # test-efa_fit-fields.R; `results$replicates <- NULL` would remove the slot.
     results["replicates"] <- list(boot_pooled$replicates)
     if (!is.null(boot_pooled$SE$residuals)) {
       # The residual diagonal is fixed at 0 with SE 0, so 0/0 would yield NaN on

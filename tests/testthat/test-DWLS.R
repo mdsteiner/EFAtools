@@ -1,6 +1,7 @@
 # DWLS estimator: diagonally weighted least squares fit to a polychoric matrix. The
 # matrix and its asymptotic covariance are covered in test-polychoric.R, the routing and
-# bootstrap in test-cor-method-poly.R, and the lavaan parity in test-regression-estimators.R.
+# bootstrap in test-cor-input-poly.R, and the lavaan parity in
+# test-estimate_model-regression.R.
 # These tests cover the fitter's output contract, the analytic gradient, and the
 # fit-index handling.
 
@@ -16,9 +17,9 @@ DWLS_test_1 <- .estimate_model(R_dwls, method = "DWLS", n_factors = 1,
 
 test_that("output class and dimensions are correct", {
   expect_s3_class(DWLS_test$unrot_loadings, "LOADINGS")
-  expect_output(str(DWLS_test), "List of 12")
+  expect_length(DWLS_test, 12)
   expect_s3_class(DWLS_test_1$unrot_loadings, "LOADINGS")
-  expect_output(str(DWLS_test_1), "List of 12")
+  expect_length(DWLS_test_1, 12)
 })
 
 test_that("outputs are correct", {

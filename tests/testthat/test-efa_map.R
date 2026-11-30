@@ -1,5 +1,5 @@
 map_cor <- efa_map(test_models$baseline$cormat)
-map_raw <- efa_map(GRiPS_raw)
+map_raw <- suppressMessages(efa_map(GRiPS_raw), classes = "efa_cor_from_data")
 
 # Three uncorrelated triplets whose within-triplet correlations are near-unit but
 # *different* from each other. The leading eigenvalue (2.99998) is then simple and

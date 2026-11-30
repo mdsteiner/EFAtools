@@ -107,7 +107,6 @@ test_that("summary() reports component Heywood cases behind a clean pooled count
   # Averaging aligned solutions pulls boundary communalities back inside the admissible
   # range, so a pool of improper solutions can have a proper pooled matrix. The pooled
   # count alone then reads as an all-clear for the analysis.
-  local_reproducible_output()
 
   affected <- pooled_obl
   affected$fits[[1]]$heywood <- c(V1 = 1L, V5 = 5L)
@@ -128,7 +127,6 @@ test_that("summary() reports component Heywood cases behind a clean pooled count
 
 test_that("a pool of improper component fits does not report zero Heywood cases", {
   skip_on_cran()
-  local_reproducible_output()
 
   # One small imputation among larger ones: several component fits hit the uniqueness
   # boundary while their average stays well inside the admissible range.
@@ -348,7 +346,7 @@ test_that("pooled fit indices pool the imputation chi-squares", {
 
   # The pooled set reports CFI/TLI as the average of the per-imputation indices
   # (kept in range and consistent with the component fits; verified in
-  # test-EFA_POOLED-cfi-scale.R). The separately pooled (N - 1)-scale model and
+  # test-efa_mi-cfi-scale.R). The separately pooled (N - 1)-scale model and
   # baseline noncentralities remain exposed via mi_diagnostics chi_cfi /
   # chi_null_cfi for reconciliation against lavaan.mi, while ECVI keeps the
   # reported pooled chi-square. No mislabeled Fm.
@@ -611,8 +609,6 @@ test_that("a number of factors given by position is not taken as the deprecated 
 })
 
 test_that("a failing component fit names its imputation and keeps the original condition", {
-  local_reproducible_output()
-
   mk <- function(seed) {
     set.seed(seed)
     f <- stats::rnorm(60)
@@ -693,7 +689,6 @@ test_that("efa_mi warns when N cannot be recovered", {
 
 test_that("bootstrap arrays are pooled into MI SEs and CIs", {
   skip_on_cran()
-  local_reproducible_output()
 
   set.seed(1)
   boot_list <- lapply(1:2, function(i) {
@@ -898,26 +893,18 @@ test_that("the pooled bootstrap sample count reports the usable replicates when 
 })
 
 test_that("print.efa_mi output is stable (PAF, promax)", {
-  local_reproducible_output()
-
   expect_snapshot(print(pooled_obl), transform = scrub_num)
 })
 
 test_that("print.efa_mi output is stable (ML, unrotated)", {
-  local_reproducible_output()
-
   expect_snapshot(print(pooled_none), transform = scrub_num)
 })
 
 test_that("summary.efa_mi output is stable (PAF, promax)", {
-  local_reproducible_output()
-
   expect_snapshot(print(summary(pooled_obl)), transform = scrub_num)
 })
 
 test_that("summary.efa_mi output is stable (ML, unrotated)", {
-  local_reproducible_output()
-
   expect_snapshot(print(summary(pooled_none)), transform = scrub_num)
 })
 
@@ -952,15 +939,11 @@ test_that("the wrapped pooled header keeps its styling when colours are on", {
 })
 
 test_that("format.efa_mi matches the printed output", {
-  local_reproducible_output()
-
   expect_identical(format(pooled_obl),
                    utils::capture.output(print(pooled_obl)))
 })
 
 test_that("the averaged-index flag names only the indices that were reported", {
-  local_reproducible_output()
-
   inc_lines <- function(x) {
     lines <- cli::ansi_strip(format(x))
     lines[grepl("^CFI|^TLI", lines)]

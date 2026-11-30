@@ -3,10 +3,9 @@ ULS_test_1 <- .estimate_model(method = "ULS",test_models$baseline$cormat, n_fact
 
 test_that("output class and dimensions are correct", {
   expect_s3_class(ULS_test$unrot_loadings, "LOADINGS")
-  expect_output(str(ULS_test), "List of 12")
+  expect_length(ULS_test, 12)
   expect_s3_class(ULS_test_1$unrot_loadings, "LOADINGS")
-  expect_output(str(ULS_test_1), "List of 12")
-
+  expect_length(ULS_test_1, 12)
 })
 
 test_that("outputs are correct", {
@@ -40,38 +39,14 @@ test_that("outputs are correct", {
 })
 
 test_that("fit indices are returned correctly", {
-  expect_output(str(ULS_test$fit_indices), "List of 18")
-  expect_output(str(ULS_test_1$fit_indices), "List of 18")
-
-  expect_type(ULS_test$fit_indices$chi, "double")
-  expect_type(ULS_test$fit_indices$df, "double")
-  expect_type(ULS_test$fit_indices$p_chi, "double")
-  expect_type(ULS_test$fit_indices$CAF, "double")
-  expect_type(ULS_test$fit_indices$CFI, "double")
-  expect_type(ULS_test$fit_indices$RMSEA, "double")
-  expect_type(ULS_test$fit_indices$RMSEA_LB, "double")
-  expect_type(ULS_test$fit_indices$RMSEA_UB, "double")
-  expect_type(ULS_test$fit_indices$AIC, "double")
-  expect_type(ULS_test$fit_indices$BIC, "double")
-  expect_type(ULS_test$fit_indices$Fm, "double")
-  expect_type(ULS_test$fit_indices$chi_null, "double")
-  expect_type(ULS_test$fit_indices$df_null, "double")
-  expect_type(ULS_test$fit_indices$p_null, "double")
-
-  expect_type(ULS_test_1$fit_indices$chi, "double")
-  expect_type(ULS_test_1$fit_indices$df, "double")
-  expect_type(ULS_test_1$fit_indices$p_chi, "double")
-  expect_type(ULS_test_1$fit_indices$CAF, "double")
-  expect_type(ULS_test_1$fit_indices$CFI, "double")
-  expect_type(ULS_test_1$fit_indices$RMSEA, "double")
-  expect_type(ULS_test_1$fit_indices$RMSEA_LB, "double")
-  expect_type(ULS_test_1$fit_indices$RMSEA_UB, "double")
-  expect_type(ULS_test_1$fit_indices$AIC, "double")
-  expect_type(ULS_test_1$fit_indices$BIC, "double")
-  expect_type(ULS_test_1$fit_indices$Fm, "double")
-  expect_type(ULS_test_1$fit_indices$chi_null, "double")
-  expect_type(ULS_test_1$fit_indices$df_null, "double")
-  expect_type(ULS_test_1$fit_indices$p_null, "double")
+  nms <- c("chi", "df", "p_chi", "CAF", "CFI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC",
+           "BIC", "Fm", "chi_null", "df_null", "p_null")
+  fits <- list(ULS_test = ULS_test, ULS_test_1 = ULS_test_1)
+  for (nm in names(fits)) {
+    expect_identical(length(fits[[nm]]$fit_indices), 18L, info = nm)
+    expect_identical(vapply(fits[[nm]]$fit_indices[nms], typeof, ""),
+                     setNames(rep("double", length(nms)), nms), info = nm)
+  }
 })
 
 test_that("the ULS objective is half the squared Frobenius norm of the reduced residual", {

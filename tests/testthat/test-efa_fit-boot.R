@@ -28,7 +28,7 @@ test_that("np-boot runs end to end for all methods and rotation families", {
   # family (none / orthogonal / oblique) -- guard the method x np-boot dispatch
   # without redoing the full method x rotation cross product. The rotation-family
   # slot schema is independently pinned across se = information / sandwich / np-boot
-  # by test-EFA-fields.R.
+  # by test-efa_fit-fields.R.
   combos <- data.frame(
     method   = c("PAF", "ML", "ULS"),
     rotation = c("promax", "varimax", "none"),
@@ -302,6 +302,20 @@ test_that("a failed bootstrap replicate is skipped with a warning", {
   expect_true(all(is.finite(res$SE$unrot_loadings)))
   # the effective B is recorded on the object, not only in the warning
   expect_equal(res$SE$valid_replicates, b - 1)
+})
+
+test_that(".boot_fun gives the psych::smc() message once for all replicates", {
+  n_msg <- 0L
+  boot_fit <- withCallingHandlers(
+    .boot_fun(function(i) list(R = sing_cor), 1:3, .estimate_model, method = "PAF",
+              n_factors = 1, N = sing_N, type = "psych"),
+    efa_smc_adjusted = function(m) {
+      n_msg <<- n_msg + 1L
+      invokeRestart("muffleMessage")
+    })
+  expect_identical(n_msg, 1L)
+  # the replicates are the fits, not the wrappers that carry the message flag
+  expect_true(all(vapply(boot_fit, \(f) is.matrix(f$unrot_loadings), logical(1))))
 })
 
 test_that(".boot_fun records a real failed replicate as NULL without dropping it", {

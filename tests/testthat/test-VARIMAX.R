@@ -24,35 +24,16 @@ test_that("output class and dimensions are correct", {
 })
 
 test_that("settings are returned correctly", {
-  expect_named(vari$settings, c("normalize", "precision", "order_type",
-                                "varimax_type"))
-  expect_named(vari_psych$settings, c("normalize", "precision", "order_type",
-                                      "varimax_type"))
-  expect_named(vari_spss$settings, c("normalize", "precision", "order_type",
-                                     "varimax_type"))
-  expect_named(vari_1$settings, c("normalize", "precision", "order_type",
-                                  "varimax_type"))
+  fits <- list(vari = vari, vari_psych = vari_psych, vari_spss = vari_spss, vari_1 = vari_1)
+  setting <- function(name, type) vapply(fits, \(f) f$settings[[name]], type)
+  per_fit <- function(value) setNames(rep(value, length(fits)), names(fits))
 
-  expect_equal(vari$settings$normalize, TRUE)
-  expect_equal(vari_psych$settings$normalize, TRUE)
-  expect_equal(vari_spss$settings$normalize, TRUE)
-  expect_equal(vari_1$settings$normalize, TRUE)
-
-  expect_equal(vari$settings$precision, 1e-05)
-  expect_equal(vari_psych$settings$precision, 1e-05)
-  expect_equal(vari_spss$settings$precision, 1e-5)
-  expect_equal(vari_1$settings$precision, 1e-05)
-
-  expect_equal(vari$settings$order_type, "eigen")
-  expect_equal(vari_psych$settings$order_type, "eigen")
-  expect_equal(vari_spss$settings$order_type, "ss_factors")
-  expect_equal(vari_1$settings$order_type, "eigen")
-
-  expect_equal(vari$settings$varimax_type, "kaiser")
-  expect_equal(vari_psych$settings$varimax_type, "svd")
-  expect_equal(vari_spss$settings$varimax_type, "kaiser")
-  expect_equal(vari_1$settings$varimax_type, "kaiser")
-
+  expect_identical(lapply(fits, \(f) names(f$settings)),
+                   per_fit(list(c("normalize", "precision", "order_type", "varimax_type"))))
+  expect_equal(setting("normalize", TRUE), per_fit(TRUE))
+  expect_equal(setting("precision", 1), per_fit(1e-05))
+  expect_equal(setting("order_type", ""), replace(per_fit("eigen"), "vari_spss", "ss_factors"))
+  expect_equal(setting("varimax_type", ""), replace(per_fit("kaiser"), "vari_psych", "svd"))
 })
 
 test_that("errors etc. are thrown correctly", {

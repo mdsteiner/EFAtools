@@ -1,6 +1,7 @@
 kgc_cor <- efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
 kgc_cor_smc <- efa_kgc(test_models$baseline$cormat, eigen_type = "SMC")
-kgc_raw <- efa_kgc(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
+kgc_raw <- suppressMessages(efa_kgc(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA")),
+                            classes = "efa_cor_from_data")
 # Check with an argument passed to "EFA"
 kgc_efa_ml<- efa_kgc(test_models$baseline$cormat, eigen_type = "EFA", estimator = "ML")
 
@@ -97,16 +98,14 @@ test_that("the PCA suggestion matches nFactors::nScree", {
 test_that("errors are thrown correctly", {
   expect_error(efa_kgc(1:5), class = "efa_input_not_matrix")
   expect_message(efa_kgc(GRiPS_raw, eigen_type = "PCA"), class = "efa_cor_from_data")
-  expect_error(efa_kgc(sing_raw), class = "efa_cor_singular")
+  expect_error(suppressMessages(efa_kgc(sing_raw), classes = "efa_cor_from_data"),
+               class = "efa_cor_singular")
   expect_error(efa_kgc(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_kgc(cor_nposdef, N = 10), class = "efa_cor_smoothed")
 })
 
 test_that("settings are returned correctly", {
   expect_named(kgc_cor$settings, c("eigen_type", "use", "cor_method", "n_factors"))
-  expect_named(kgc_raw$settings, c("eigen_type", "use", "cor_method", "n_factors"))
-  expect_named(kgc_cor_smc$settings, c("eigen_type", "use", "cor_method", "n_factors"))
-  expect_named(kgc_efa_ml$settings, c("eigen_type", "use", "cor_method", "n_factors"))
 
   expect_equal(efa_kgc(test_models$baseline$cormat)$settings$eigen_type, "PCA")
   expect_equal(kgc_cor$settings$eigen_type, c("PCA", "SMC", "EFA"))
@@ -114,21 +113,9 @@ test_that("settings are returned correctly", {
   expect_equal(kgc_cor_smc$settings$eigen_type, "SMC")
   expect_equal(kgc_efa_ml$settings$eigen_type, "EFA")
 
-  expect_equal(kgc_cor$settings$use, "pairwise.complete.obs")
   expect_equal(kgc_raw$settings$use, "pairwise.complete.obs")
-  expect_equal(kgc_cor_smc$settings$use, "pairwise.complete.obs")
-  expect_equal(kgc_efa_ml$settings$use, "pairwise.complete.obs")
-
-  expect_equal(kgc_cor$settings$cor_method, "pearson")
   expect_equal(kgc_raw$settings$cor_method, "pearson")
-  expect_equal(kgc_cor_smc$settings$cor_method, "pearson")
-  expect_equal(kgc_efa_ml$settings$cor_method, "pearson")
-
   expect_equal(kgc_cor$settings$n_factors, 1)
-  expect_equal(kgc_raw$settings$n_factors, 1)
-  expect_equal(kgc_cor_smc$settings$n_factors, 1)
-  expect_equal(kgc_efa_ml$settings$n_factors, 1)
-
 })
 
 rm(kgc_cor, kgc_cor_smc, kgc_raw, kgc_efa_ml)

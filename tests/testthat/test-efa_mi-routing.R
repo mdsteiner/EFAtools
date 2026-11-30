@@ -163,7 +163,6 @@ test_that("mixed component se aborts with efa_pooled_mixed_se", {
 })
 
 test_that("the mixed-se abort names the imputations that broke the shared se", {
-  local_reproducible_output()
   fits_mixed <- list(.route_mock_fit("information"), .route_mock_fit("sandwich"),
                      .route_mock_fit("information"))
   expect_snapshot(error = TRUE,

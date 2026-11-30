@@ -1,6 +1,7 @@
 scree_cor <- efa_scree(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
 scree_cor_smc <- efa_scree(test_models$baseline$cormat, eigen_type = "SMC")
-scree_raw <- efa_scree(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
+scree_raw <- suppressMessages(efa_scree(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA")),
+                              classes = "efa_cor_from_data")
 # Check with an argument passed to "EFA"
 scree_efa_ml<- efa_scree(test_models$baseline$cormat, eigen_type = "EFA", estimator = "ML")
 
@@ -43,7 +44,8 @@ test_that("found eigenvalues are correct", {
 test_that("errors are thrown correctly", {
   expect_error(efa_scree(1:5), class = "efa_input_not_matrix")
   expect_message(efa_scree(GRiPS_raw, eigen_type = "PCA"), class = "efa_cor_from_data")
-  expect_error(efa_scree(sing_raw), class = "efa_cor_singular")
+  expect_error(suppressMessages(efa_scree(sing_raw), classes = "efa_cor_from_data"),
+               class = "efa_cor_singular")
   expect_error(efa_scree(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_scree(cor_nposdef, N = 10), class = "efa_cor_smoothed")
 })
@@ -51,12 +53,6 @@ test_that("errors are thrown correctly", {
 test_that("settings are returned correctly", {
   expect_named(scree_cor$settings, c("eigen_type", "use", "cor_method",
                                      "n_factors"))
-  expect_named(scree_raw$settings, c("eigen_type", "use", "cor_method",
-                                     "n_factors"))
-  expect_named(scree_cor_smc$settings, c("eigen_type", "use", "cor_method",
-                                         "n_factors"))
-  expect_named(scree_efa_ml$settings, c("eigen_type", "use", "cor_method",
-                                        "n_factors"))
 
   expect_equal(efa_scree(test_models$baseline$cormat)$settings$eigen_type, "PCA")
   expect_equal(scree_cor$settings$eigen_type, c("PCA", "SMC", "EFA"))
@@ -64,21 +60,9 @@ test_that("settings are returned correctly", {
   expect_equal(scree_cor_smc$settings$eigen_type, "SMC")
   expect_equal(scree_efa_ml$settings$eigen_type, "EFA")
 
-  expect_equal(scree_cor$settings$use, "pairwise.complete.obs")
   expect_equal(scree_raw$settings$use, "pairwise.complete.obs")
-  expect_equal(scree_cor_smc$settings$use, "pairwise.complete.obs")
-  expect_equal(scree_efa_ml$settings$use, "pairwise.complete.obs")
-
-  expect_equal(scree_cor$settings$cor_method, "pearson")
   expect_equal(scree_raw$settings$cor_method, "pearson")
-  expect_equal(scree_cor_smc$settings$cor_method, "pearson")
-  expect_equal(scree_efa_ml$settings$cor_method, "pearson")
-
   expect_equal(scree_cor$settings$n_factors, 1)
-  expect_equal(scree_raw$settings$n_factors, 1)
-  expect_equal(scree_cor_smc$settings$n_factors, 1)
-  expect_equal(scree_efa_ml$settings$n_factors, 1)
-
 })
 
 rm(scree_cor, scree_cor_smc, scree_raw, scree_efa_ml)

@@ -1,9 +1,8 @@
-# Captured-output baselines for the print methods, recorded with
-# local_reproducible_output() so the text is plain (no ANSI colour) and fixed
-# width. Only methods whose printed output is integer factor counts or fixed
-# text are snapshotted; computed decimals (e.g. KMO, Bartlett's chi-square) are
-# omitted or masked with scrub_num(), since those digits can drift across BLAS
-# and platforms and would make the baselines flaky.
+# Captured-output baselines for the print methods. test_that() makes the text plain
+# (no ANSI colour) and fixes the width. Only methods whose printed output is integer
+# factor counts or fixed text are snapshotted; computed decimals (e.g. KMO, Bartlett's
+# chi-square) are omitted or masked with scrub_num(), since those digits can drift across
+# BLAS and platforms and would make the baselines flaky.
 #
 # Only the criteria that simulate -- PARALLEL, NEST and HULL -- carry
 # skip_if_not_slow(). They cost about an order of magnitude more than all the
@@ -13,8 +12,6 @@
 # simulates or otherwise joins the expensive group.
 
 test_that("print.efa_retention output is stable for SMT", {
-  local_reproducible_output()
-
   smt <- SMT(test_models$baseline$cormat, N = 500)
   expect_snapshot(print(smt))
 
@@ -24,8 +21,6 @@ test_that("print.efa_retention output is stable for SMT", {
 })
 
 test_that("print.efa_retention output is stable for SCREE", {
-  local_reproducible_output()
-
   scree <- SCREE(test_models$baseline$cormat)
   expect_snapshot(print(scree))
 
@@ -34,8 +29,6 @@ test_that("print.efa_retention output is stable for SCREE", {
 })
 
 test_that("print.efa_retention output is stable for CD", {
-  local_reproducible_output()
-
   # CD is stochastic; seed and use a small simulation for a stable, fast snapshot
   set.seed(123)
   cd <- CD(GRiPS_raw, N_pop = 1000, N_samples = 100)
@@ -44,7 +37,6 @@ test_that("print.efa_retention output is stable for CD", {
 
 test_that("print.efa_retention output is stable for PARALLEL", {
   skip_if_not_slow()
-  local_reproducible_output()
 
   # seed the simulated eigenvalues so the printed suggestion cannot drift
   set.seed(123)
@@ -57,8 +49,6 @@ test_that("print.efa_retention output is stable for PARALLEL", {
 })
 
 test_that("print.efa_retention output is stable for KGC", {
-  local_reproducible_output()
-
   kgc <- KGC(test_models$baseline$cormat)
   expect_snapshot(print(kgc))
 
@@ -68,22 +58,18 @@ test_that("print.efa_retention output is stable for KGC", {
 
 test_that("print.efa_retention output is stable for NEST", {
   skip_if_not_slow()
-  local_reproducible_output()
 
   nest <- NEST(test_models$baseline$cormat, N = 500)
   expect_snapshot(print(nest))
 })
 
 test_that("print.efa_retention output is stable for EKC", {
-  local_reproducible_output()
-
   ekc <- EKC(test_models$baseline$cormat, N = 500)
   expect_snapshot(print(ekc))
 })
 
 test_that("print.efa_retention output is stable for HULL", {
   skip_if_not_slow()
-  local_reproducible_output()
 
   hull <- HULL(test_models$baseline$cormat, N = 500, method = "ML")
   expect_snapshot(print(hull))
@@ -93,15 +79,11 @@ test_that("print.efa_retention output is stable for HULL", {
 })
 
 test_that("print.efa_retention output is stable for MAP", {
-  local_reproducible_output()
-
   map <- MAP(test_models$baseline$cormat)
   expect_snapshot(print(map))
 })
 
 test_that("print.efa_retain output is stable", {
-  local_reproducible_output()
-
   # deterministic criteria only (no simulations); suitability = FALSE keeps
   # BLAS-sensitive decimals (chi-square, KMO) out of the snapshot
   nf <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
@@ -111,8 +93,6 @@ test_that("print.efa_retain output is stable", {
 })
 
 test_that("print.efa_retain reports sampling adequacy and sphericity", {
-  local_reproducible_output()
-
   # the same lines as efa_screen(); scrub_num masks the KMO and chi-square decimals,
   # which can drift across BLAS implementations
   nf <- efa_retain(test_models$baseline$cormat, N = 500, criteria = c("EKC", "MAP"))
@@ -129,7 +109,6 @@ test_that("print.efa_retain reports sampling adequacy and sphericity", {
 
 test_that("every print method is exactly cat(format(x), sep = \"\\n\")", {
   skip_on_cran()
-  local_reproducible_output()
 
   cm <- test_models$baseline$cormat
   fit <- efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = "promax")
@@ -178,8 +157,6 @@ test_that("every print method is exactly cat(format(x), sep = \"\\n\")", {
 })
 
 test_that("print.efa_retain summarises the criteria's suggestions", {
-  local_reproducible_output()
-
   # A cheap deterministic set whose criteria disagree, pinning the summary line under
   # the section rule. The modal value is counted one vote per criterion: the empirical
   # Kaiser criterion and the Kaiser-Guttman criterion both suggest 3, while the

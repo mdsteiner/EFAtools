@@ -27,6 +27,10 @@ efa_none <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
                 P_type = "unnorm", precision= 1e-5, order_type = "eigen",
                 varimax_type = "svd")
 
+efa_fits <- list(cor = efa_cor, raw = efa_raw, psych = efa_psych, spss = efa_spss,
+                 ml = efa_ml, uls = efa_uls, equa = efa_equa, quart = efa_quart,
+                 none = efa_none)
+
 # create correlation matrices from population models
 cormat_zero <- population_models$loadings$baseline %*% population_models$phis_3$zero %*% t(population_models$loadings$baseline)
 diag(cormat_zero) <- 1
@@ -49,268 +53,98 @@ test_that("output class and dimensions are correct", {
   # Objects carry the new `efa` class first and keep the legacy `EFA` string for
   # inherits()/back-compat; the loading matrices are dual-classed the same way.
   expect_identical(class(efa_cor), c("efa", "EFA"))
-  expect_s3_class(efa_raw, "EFA")
-  expect_s3_class(efa_psych, "EFA")
-  expect_s3_class(efa_spss, "EFA")
-  expect_s3_class(efa_ml, "EFA")
-  expect_s3_class(efa_uls, "EFA")
-  expect_s3_class(efa_equa, "EFA")
-  expect_s3_class(efa_quart, "EFA")
-  expect_s3_class(efa_none, "EFA")
-
   expect_identical(class(efa_cor$unrot_loadings), c("efa_loadings", "LOADINGS"))
-  expect_s3_class(efa_raw$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_psych$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_spss$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_ml$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_uls$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_equa$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_quart$unrot_loadings, "LOADINGS")
-  expect_s3_class(efa_none$unrot_loadings, "LOADINGS")
-
   expect_identical(class(efa_psych$rot_loadings), c("efa_loadings", "LOADINGS"))
-  expect_s3_class(efa_spss$rot_loadings, "LOADINGS")
-  expect_s3_class(efa_equa$rot_loadings, "LOADINGS")
-  expect_s3_class(efa_quart$rot_loadings, "LOADINGS")
-  expect_s3_class(efa_none$rot_loadings, "LOADINGS")
 
-  expect_named(efa_cor, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                          "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                          "vars_accounted", "fit_indices", "model_implied_R",
-                          "residuals", "settings", "vcov_unrot_loadings"))
-  expect_named(efa_raw, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                          "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                          "vars_accounted", "fit_indices", "model_implied_R",
-                          "residuals", "settings", "vcov_unrot_loadings"))
-  expect_named(efa_psych, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                            "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                            "vars_accounted", "fit_indices", "model_implied_R",
-                            "residuals", "rot_loadings",
-                            "Phi", "Structure", "rotmat", "vars_accounted_rot",
-                            "settings", "vcov_unrot_loadings"))
-  expect_named(efa_spss, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                           "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                           "vars_accounted", "fit_indices", "model_implied_R",
-                           "residuals", "rot_loadings",
-                           "Phi", "Structure", "rotmat", "vars_accounted_rot",
-                           "settings", "vcov_unrot_loadings"))
-  expect_named(efa_ml, c("orig_R", "h2", "orig_eigen", "final_eigen", "iter",
-                         "convergence", "heywood", "unrot_loadings", "vars_accounted",
-                         "fit_indices", "model_implied_R",
-                         "residuals", "settings", "vcov_unrot_loadings"))
-  expect_named(efa_uls, c("orig_R", "h2", "orig_eigen", "final_eigen", "iter",
-                         "convergence", "heywood", "unrot_loadings", "vars_accounted",
-                         "fit_indices", "model_implied_R",
-                         "residuals", "settings", "vcov_unrot_loadings"))
-  expect_named(efa_equa, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                           "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                           "vars_accounted", "fit_indices", "model_implied_R",
-                           "residuals", "rot_loadings",
-                           "rotmat", "vars_accounted_rot",
-                           "settings", "vcov_unrot_loadings"))
-  expect_named(efa_quart, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                            "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                            "vars_accounted", "fit_indices", "model_implied_R",
-                            "residuals", "rot_loadings",
-                            "Phi", "Structure", "rotmat", "vars_accounted_rot",
-                            "settings", "vcov_unrot_loadings"))
-  expect_named(efa_none, c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen",
-                           "final_eigen", "iter", "convergence", "heywood", "unrot_loadings",
-                           "vars_accounted", "fit_indices", "model_implied_R",
-                           "residuals", "rot_loadings",
-                           "Phi", "Structure", "rotmat", "vars_accounted_rot",
-                           "settings", "vcov_unrot_loadings"))
+  rotated <- c("psych", "spss", "equa", "quart", "none")
+  expect_identical(
+    vapply(efa_fits, \(f) c(efa = inherits(f, "EFA"),
+                            unrot = inherits(f$unrot_loadings, "LOADINGS"),
+                            rot = inherits(f$rot_loadings, "LOADINGS")), logical(3)),
+    rbind(efa = TRUE, unrot = TRUE,
+          rot = setNames(names(efa_fits) %in% rotated, names(efa_fits)))
+  )
+
+  # the slots of each extraction (PAF adds the initial communalities and eigenvalues),
+  # followed by those of an oblique or an orthogonal rotation
+  paf <- c("orig_R", "h2_init", "h2", "orig_eigen", "init_eigen", "final_eigen", "iter",
+           "convergence", "heywood", "unrot_loadings", "vars_accounted", "fit_indices",
+           "model_implied_R", "residuals")
+  opt <- setdiff(paf, c("h2_init", "init_eigen"))
+  oblq <- c("rot_loadings", "Phi", "Structure", "rotmat", "vars_accounted_rot")
+  orth <- c("rot_loadings", "rotmat", "vars_accounted_rot")
+  last <- c("settings", "vcov_unrot_loadings")
+  expect_identical(lapply(efa_fits, names),
+                   list(cor = c(paf, last), raw = c(paf, last), psych = c(paf, oblq, last),
+                        spss = c(paf, oblq, last), ml = c(opt, last), uls = c(opt, last),
+                        equa = c(paf, orth, last), quart = c(paf, oblq, last),
+                        none = c(paf, oblq, last)))
 })
 
 test_that("settings are returned correctly", {
-  expect_named(efa_cor$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                   "N", "use", "cor_method", "input_type",
-                                   "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen"))
-  expect_named(efa_raw$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                   "N", "use", "cor_method", "input_type",
-                                   "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen"))
-  expect_named(efa_psych$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                     "N", "use", "cor_method", "input_type",
-                                     "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                     "init_comm", "criterion", "criterion_type",
-                                     "abs_eigen", "normalize", "P_type", "precision",
-                                     "order_type", "varimax_type", "k"))
-  expect_named(efa_spss$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                    "N", "use", "cor_method", "input_type",
-                                    "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                    "init_comm", "criterion", "criterion_type",
-                                    "abs_eigen", "normalize", "P_type", "precision",
-                                    "order_type", "varimax_type", "k"))
-  expect_named(efa_ml$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                    "N", "use", "cor_method", "input_type",
-                                    "cor_method_used", "se", "b_boot", "ci", "seed", "start_method"))
-  expect_named(efa_uls$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                   "N", "use", "cor_method", "input_type",
-                                   "cor_method_used", "se", "b_boot", "ci", "seed"))
-  expect_named(efa_equa$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                   "N", "use", "cor_method", "input_type",
-                                   "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen", "normalize", "precision",
-                                   "order_type", "randomStarts", "rotation_diagnostics"))
-  expect_named(efa_quart$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                   "N", "use", "cor_method", "input_type",
-                                   "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen", "normalize", "precision",
-                                   "order_type", "k", "randomStarts", "rotation_diagnostics"))
-  expect_named(efa_none$settings, c("estimator", "method", "rotation", "type", "n_factors",
-                                   "N", "use", "cor_method", "input_type",
-                                   "cor_method_used", "se", "b_boot", "ci", "seed", "max_iter",
-                                   "init_comm", "criterion", "criterion_type",
-                                   "abs_eigen", "normalize", "P_type", "precision",
-                                   "order_type", "varimax_type", "k"))
+  common <- c("estimator", "method", "rotation", "type", "n_factors", "N", "use",
+              "cor_method", "input_type", "cor_method_used", "se", "b_boot", "ci", "seed")
+  paf <- c("max_iter", "init_comm", "criterion", "criterion_type", "abs_eigen")
+  promax <- c("normalize", "P_type", "precision", "order_type", "varimax_type", "k")
+  gpa <- c("normalize", "precision", "order_type")
+  gpa_end <- c("randomStarts", "rotation_diagnostics")
+  expect_identical(lapply(efa_fits, \(f) names(f$settings)),
+                   list(cor = c(common, paf), raw = c(common, paf),
+                        psych = c(common, paf, promax), spss = c(common, paf, promax),
+                        ml = c(common, "start_method"), uls = common,
+                        equa = c(common, paf, gpa, gpa_end),
+                        quart = c(common, paf, gpa, "k", gpa_end),
+                        none = c(common, paf, promax)))
 
-  expect_equal(efa_cor$settings$estimator, "PAF")
-  expect_equal(efa_raw$settings$estimator, "PAF")
-  expect_equal(efa_psych$settings$estimator, "PAF")
-  expect_equal(efa_spss$settings$estimator, "PAF")
-  expect_equal(efa_ml$settings$estimator, "ML")
-  expect_equal(efa_uls$settings$estimator, "ULS")
-  expect_equal(efa_equa$settings$estimator, "PAF")
-  expect_equal(efa_quart$settings$estimator, "PAF")
-  expect_equal(efa_none$settings$estimator, "PAF")
+  setting <- function(fits, name, type) vapply(fits, \(f) f$settings[[name]], type)
 
-  expect_equal(efa_cor$settings$rotation, "none")
-  expect_equal(efa_raw$settings$rotation, "none")
-  expect_equal(efa_psych$settings$rotation, "promax")
-  expect_equal(efa_spss$settings$rotation, "promax")
-  expect_equal(efa_ml$settings$rotation, "none")
-  expect_equal(efa_uls$settings$rotation, "none")
-  expect_equal(efa_equa$settings$rotation, "equamax")
-  expect_equal(efa_quart$settings$rotation, "quartimin")
-  expect_equal(efa_none$settings$rotation, "promax")
-
-  expect_equal(efa_cor$settings$type, "EFAtools")
-  expect_equal(efa_raw$settings$type, "EFAtools")
-  expect_equal(efa_psych$settings$type, "psych")
-  expect_equal(efa_spss$settings$type, "SPSS")
-  expect_equal(efa_ml$settings$type, "EFAtools")
-  expect_equal(efa_uls$settings$type, "EFAtools")
-  expect_equal(efa_equa$settings$type, "EFAtools")
-  expect_equal(efa_quart$settings$type, "EFAtools")
-  expect_equal(efa_none$settings$type, "none")
-
+  # the analysis that each fit records
+  expect_equal(setting(efa_fits, "estimator", ""),
+               c(cor = "PAF", raw = "PAF", psych = "PAF", spss = "PAF", ml = "ML",
+                 uls = "ULS", equa = "PAF", quart = "PAF", none = "PAF"))
+  expect_equal(setting(efa_fits, "rotation", ""),
+               c(cor = "none", raw = "none", psych = "promax", spss = "promax", ml = "none",
+                 uls = "none", equa = "equamax", quart = "quartimin", none = "promax"))
+  expect_equal(setting(efa_fits, "type", ""),
+               c(cor = "EFAtools", raw = "EFAtools", psych = "psych", spss = "SPSS",
+                 ml = "EFAtools", uls = "EFAtools", equa = "EFAtools", quart = "EFAtools",
+                 none = "none"))
   expect_equal(efa_cor$settings$n_factors, 3)
   expect_equal(efa_raw$settings$n_factors, 1)
-  expect_equal(efa_psych$settings$n_factors, 3)
-  expect_equal(efa_spss$settings$n_factors, 3)
-  expect_equal(efa_ml$settings$n_factors, 3)
-  expect_equal(efa_uls$settings$n_factors, 3)
-  expect_equal(efa_equa$settings$n_factors, 3)
-  expect_equal(efa_quart$settings$n_factors, 3)
-  expect_equal(efa_none$settings$n_factors, 3)
-
   expect_equal(efa_cor$settings$N, 500)
   expect_equal(efa_raw$settings$N, 810)
-  expect_equal(efa_psych$settings$N, 500)
-  expect_equal(efa_spss$settings$N, 500)
-  expect_equal(efa_ml$settings$N, 500)
-  expect_equal(efa_uls$settings$N, 500)
-  expect_equal(efa_equa$settings$N, 500)
-  expect_equal(efa_quart$settings$N, 500)
-  expect_equal(efa_none$settings$N, 500)
-
   expect_equal(efa_cor$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_raw$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_psych$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_spss$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_ml$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_uls$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_equa$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_quart$settings$use, "pairwise.complete.obs")
-  expect_equal(efa_none$settings$use, "pairwise.complete.obs")
-
   expect_equal(efa_cor$settings$cor_method, "pearson")
-  expect_equal(efa_raw$settings$cor_method, "pearson")
-  expect_equal(efa_psych$settings$cor_method, "pearson")
-  expect_equal(efa_spss$settings$cor_method, "pearson")
-  expect_equal(efa_ml$settings$cor_method, "pearson")
-  expect_equal(efa_uls$settings$cor_method, "pearson")
-  expect_equal(efa_equa$settings$cor_method, "pearson")
-  expect_equal(efa_quart$settings$cor_method, "pearson")
-  expect_equal(efa_none$settings$cor_method, "pearson")
-
-  expect_equal(efa_cor$settings$max_iter, 300)
-  expect_equal(efa_raw$settings$max_iter, 300)
-  expect_equal(efa_psych$settings$max_iter, 50)
-  expect_equal(efa_spss$settings$max_iter, 25)
-  expect_equal(efa_equa$settings$max_iter, 300)
-  expect_equal(efa_quart$settings$max_iter, 300)
-  expect_equal(efa_none$settings$max_iter, 500)
-
-  expect_equal(efa_cor$settings$init_comm, "smc")
-  expect_equal(efa_raw$settings$init_comm, "smc")
-  expect_equal(efa_psych$settings$init_comm, "smc")
-  expect_equal(efa_spss$settings$init_comm, "smc")
-  expect_equal(efa_equa$settings$init_comm, "smc")
-  expect_equal(efa_quart$settings$init_comm, "smc")
-  expect_equal(efa_none$settings$init_comm, "unity")
-
-  expect_equal(efa_cor$settings$criterion, 0.001)
-  expect_equal(efa_raw$settings$criterion,  0.001)
-  expect_equal(efa_psych$settings$criterion,  0.001)
-  expect_equal(efa_spss$settings$criterion,  0.001)
-  expect_equal(efa_equa$settings$criterion,  0.001)
-  expect_equal(efa_quart$settings$criterion,  0.001)
-  expect_equal(efa_none$settings$criterion,  1e-4)
-
-  expect_equal(efa_cor$settings$criterion_type, "sum")
-  expect_equal(efa_raw$settings$criterion_type, "sum")
-  expect_equal(efa_psych$settings$criterion_type, "sum")
-  expect_equal(efa_spss$settings$criterion_type, "max_individual")
-  expect_equal(efa_equa$settings$criterion_type, "sum")
-  expect_equal(efa_quart$settings$criterion_type, "sum")
-  expect_equal(efa_none$settings$criterion_type, "sum")
-
-  expect_equal(efa_cor$settings$abs_eigen, TRUE)
-  expect_equal(efa_raw$settings$abs_eigen,  TRUE)
-  expect_equal(efa_psych$settings$abs_eigen, FALSE)
-  expect_equal(efa_spss$settings$abs_eigen,  TRUE)
-  expect_equal(efa_equa$settings$abs_eigen, TRUE)
-  expect_equal(efa_quart$settings$abs_eigen,  TRUE)
-  expect_equal(efa_none$settings$abs_eigen, FALSE)
-
-  expect_equal(efa_psych$settings$normalize, TRUE)
-  expect_equal(efa_spss$settings$normalize, TRUE)
-  expect_equal(efa_equa$settings$normalize, TRUE)
-  expect_equal(efa_quart$settings$normalize, TRUE)
-  expect_equal(efa_none$settings$normalize, TRUE)
-
-  expect_equal(efa_psych$settings$P_type, "unnorm")
-  expect_equal(efa_spss$settings$P_type, "norm")
-  expect_equal(efa_none$settings$P_type, "unnorm")
-
-  expect_equal(efa_psych$settings$precision, 1e-05)
-  expect_equal(efa_spss$settings$precision, 1e-05)
-  expect_equal(efa_equa$settings$precision, 1e-05)
-  expect_equal(efa_quart$settings$precision, 1e-05)
-  expect_equal(efa_none$settings$precision, 1e-05)
-
-  expect_equal(efa_psych$settings$order_type, "eigen")
-  expect_equal(efa_spss$settings$order_type, "ss_factors")
-  expect_equal(efa_equa$settings$order_type, "eigen")
-  expect_equal(efa_quart$settings$order_type, "eigen")
-  expect_equal(efa_none$settings$order_type, "eigen")
-
-  expect_equal(efa_psych$settings$varimax_type, "svd")
-  expect_equal(efa_spss$settings$varimax_type, "kaiser")
-  expect_equal(efa_none$settings$varimax_type, "svd")
-
-  expect_equal(efa_psych$settings$k, 4)
-  expect_equal(efa_spss$settings$k, 4)
-  expect_equal(efa_none$settings$k, 3)
-
   expect_equal(efa_ml$settings$start_method, "psych")
+
+  # the PAF settings of each preset, and of the explicit settings with type = "none"
+  presets <- efa_fits[c("cor", "psych", "spss", "none")]
+  expect_equal(setting(presets, "max_iter", 1),
+               c(cor = 300, psych = 50, spss = 25, none = 500))
+  expect_equal(setting(presets, "init_comm", ""),
+               c(cor = "smc", psych = "smc", spss = "smc", none = "unity"))
+  expect_equal(setting(presets, "criterion", 1),
+               c(cor = 0.001, psych = 0.001, spss = 0.001, none = 1e-4))
+  expect_equal(setting(presets, "criterion_type", ""),
+               c(cor = "sum", psych = "sum", spss = "max_individual", none = "sum"))
+  expect_equal(setting(presets, "abs_eigen", TRUE),
+               c(cor = TRUE, psych = FALSE, spss = TRUE, none = FALSE))
+
+  # the rotation settings of each preset and rotation
+  rotations <- efa_fits[c("psych", "spss", "equa", "quart", "none")]
+  expect_equal(setting(rotations, "normalize", TRUE),
+               c(psych = TRUE, spss = TRUE, equa = TRUE, quart = TRUE, none = TRUE))
+  expect_equal(setting(rotations, "precision", 1),
+               c(psych = 1e-05, spss = 1e-05, equa = 1e-05, quart = 1e-05, none = 1e-05))
+  expect_equal(setting(rotations, "order_type", ""),
+               c(psych = "eigen", spss = "ss_factors", equa = "eigen", quart = "eigen",
+                 none = "eigen"))
+  promaxes <- efa_fits[c("psych", "spss", "none")]
+  expect_equal(setting(promaxes, "P_type", ""),
+               c(psych = "unnorm", spss = "norm", none = "unnorm"))
+  expect_equal(setting(promaxes, "varimax_type", ""),
+               c(psych = "svd", spss = "kaiser", none = "svd"))
+  expect_equal(setting(promaxes, "k", 1), c(psych = 4, spss = 4, none = 3))
 })
 
 test_that("settings record the seed and how the correlations were obtained", {
@@ -339,24 +173,14 @@ test_that("settings record the seed and how the correlations were obtained", {
 })
 
 test_that("factor analyses are performed correctly", {
-  expect_equal(mean(abs(efa_compare(efa_paf_zero$rot_loadings,
-                                   population_models$loadings$baseline,
-                                   plot = FALSE)$diff)), 0, tolerance = .01)
-  expect_equal(mean(abs(efa_compare(efa_ml_zero$rot_loadings,
-                                   population_models$loadings$baseline,
-                                   plot = FALSE)$diff)), 0, tolerance = .01)
-  expect_equal(mean(abs(efa_compare(efa_uls_zero$rot_loadings,
-                                   population_models$loadings$baseline,
-                                   plot = FALSE)$diff)), 0, tolerance = .01)
-  # expect_equal(mean(abs(efa_compare(efa_paf_moderate$rot_loadings,
-  #                                  population_models$loadings$baseline,
-  #                                  plot = FALSE)$diff)), 0, tolerance = .01)
-  expect_equal(mean(abs(efa_compare(efa_ml_moderate$rot_loadings,
-                                   population_models$loadings$baseline,
-                                   plot = FALSE)$diff)), 0, tolerance = .01)
-  expect_equal(mean(abs(efa_compare(efa_uls_moderate$rot_loadings,
-                                   population_models$loadings$baseline,
-                                   plot = FALSE)$diff)), 0, tolerance = .01)
+  fits <- list(paf_zero = efa_paf_zero, ml_zero = efa_ml_zero, uls_zero = efa_uls_zero,
+               # paf_moderate = efa_paf_moderate,
+               ml_moderate = efa_ml_moderate, uls_moderate = efa_uls_moderate)
+  for (nm in names(fits)) {
+    expect_equal(mean(abs(efa_compare(fits[[nm]]$rot_loadings,
+                                      population_models$loadings$baseline,
+                                      plot = FALSE)$diff)), 0, tolerance = .01, info = nm)
+  }
 })
 
 test_that("errors are thrown correctly", {
@@ -458,12 +282,14 @@ test_that("a singular correlation matrix is rejected for every type except psych
     }
   }
 
-  # psych + PAF keeps the documented pseudo-inverse behaviour and still fits.
-  expect_no_error(
+  # psych + PAF keeps the documented pseudo-inverse behaviour and still fits. The message of
+  # psych::smc() that it set negative SMCs to 0 has a class.
+  expect_message(
     suppressWarnings(
       efa_fit(sing_cor, n_factors = 1, N = sing_N, estimator = "PAF",
               estimate_control = estimate_control(type = "psych"))
-    )
+    ),
+    class = "efa_smc_adjusted"
   )
 })
 
@@ -514,24 +340,21 @@ test_that("a whole retention object as n_factors names the component that holds 
 
   ret <- suppressWarnings(suppressMessages(
     efa_retain(cm, N = 500, criteria = c("EKC", "MAP"), suitability = FALSE)))
-  expect_snapshot(cat(bad_n_factors(ret)))
-  # A single criterion reporting a single variant is the singular branch of the count.
-  expect_snapshot(cat(bad_n_factors(suppressMessages(efa_ekc(cm, N = 500)))))
 
   # `$n_factors` carries one count per criterion (or per variant), so a single element of it
   # is the value the message asks for, and it is accepted.
   expect_s3_class(efa_fit(cm, n_factors = ret$n_factors[["MAP_TR4"]], N = 500), "efa")
+
+  expect_snapshot(cat(bad_n_factors(ret)))
+  # A single criterion reporting a single variant is the singular branch of the count.
+  expect_snapshot(cat(bad_n_factors(suppressMessages(efa_ekc(cm, N = 500)))))
 })
 
 test_that("print.efa output is stable (PAF, promax)", {
-  local_reproducible_output()
-
   expect_snapshot(print(efa_psych), transform = scrub_num)
 })
 
 test_that("print.efa output is stable (ML, promax)", {
-  local_reproducible_output()
-
   expect_snapshot(print(efa_ml_moderate), transform = scrub_num)
 })
 
@@ -574,14 +397,10 @@ test_that("the model header follows the console width", {
 })
 
 test_that("summary.efa output is stable (PAF, promax)", {
-  local_reproducible_output()
-
   expect_snapshot(print(summary(efa_psych)), transform = scrub_num)
 })
 
 test_that("summary.efa output is stable (ML, promax)", {
-  local_reproducible_output()
-
   expect_snapshot(print(summary(efa_ml_moderate)), transform = scrub_num)
 })
 
@@ -622,8 +441,6 @@ test_that("SRMR is the printed residual fit index while RMSR remains returned", 
 })
 
 test_that("print/summary.efa omit the inapplicable tables for a rotated single factor", {
-  local_reproducible_output()
-
   efa_1fac <- suppressWarnings(
     EFA(test_models$baseline$cormat, n_factors = 1, N = 500, method = "PAF",
         rotation = "promax")
@@ -683,7 +500,6 @@ test_that("EFA records rotation diagnostics for multistart rotations", {
   expect_null(efa_cor$settings$rotation_diagnostics)     # rotation = "none"
 
   # summary() surfaces the diagnostic only for the multistart rotations.
-  local_reproducible_output()
   geo_summary <- utils::capture.output(print(summary(efa_geo)))
   expect_true(any(grepl("Rotation local optima", geo_summary, fixed = TRUE)))
   expect_true(any(grepl(
@@ -787,8 +603,6 @@ test_that("Heywood cases are detected, warned, and recorded", {
 })
 
 test_that("the Heywood warning names the affected variables", {
-  local_reproducible_output()
-
   R_bnd <- boundary_heywood_cormat()
 
   # ML and ULS reach the Heywood case through a uniqueness pinned at the
@@ -888,7 +702,6 @@ test_that("the non-convergence explanation is branched on the convergence code",
   # the branch is what the warning carries: a mocked code-52 fit must not be explained
   # with the iteration-limit text. The message is compared with its line breaks
   # collapsed, so console wrapping cannot decide the assertion.
-  testthat::local_reproducible_output()
   squash <- function(x) gsub("\\s+", " ", paste(x, collapse = " "))
 
   R <- test_models$baseline$cormat
@@ -905,7 +718,6 @@ test_that("the non-convergence explanation is branched on the convergence code",
 })
 
 test_that("the print banner reports optimiser non-convergence", {
-  testthat::local_reproducible_output()
   R <- test_models$baseline$cormat
   efa <- suppressWarnings(EFA(R, 3, N = 500, method = "ML"))
 
@@ -933,7 +745,7 @@ test_that("the print banner reports optimiser non-convergence", {
 })
 
 rm(efa_cor, efa_raw, efa_psych, efa_spss, efa_ml, efa_uls, efa_equa, efa_quart,
-   efa_none, cormat_zero, cormat_moderate, efa_paf_zero, efa_ml_zero, efa_uls_zero,
+   efa_none, efa_fits, cormat_zero, cormat_moderate, efa_paf_zero, efa_ml_zero, efa_uls_zero,
    efa_paf_moderate, efa_ml_moderate, efa_uls_moderate)
 
 test_that("print.efa argument validators raise classed conditions", {

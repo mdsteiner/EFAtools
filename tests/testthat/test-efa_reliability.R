@@ -1915,8 +1915,6 @@ test_that("an unreported omega subscale gives no out-of-range warning", {
 })
 
 test_that("print output is stable", {
-  local_reproducible_output()
-
   # full menu, single group (reliability and common-variance blocks)
   expect_snapshot(print(efa_reliability(sl_mod, factor_map = fc)),
                   transform = scrub_num)
@@ -1941,7 +1939,6 @@ test_that("the model error names the averaged matrix an efa_average object carri
 
   e <- tryCatch(efa_reliability(avg), efa_reliability_invalid_model = function(e) e)
   expect_s3_class(e, "efa_reliability_invalid_model")
-  expect_snapshot(cat(conditionMessage(e)))
 
   # The component the message names clears this gate: what it meets next is the content
   # check for a correlated-factors pattern, which names `Phi` and `cormat` itself.
@@ -1951,6 +1948,8 @@ test_that("the model error names the averaged matrix an efa_average object carri
     suppressWarnings(efa_reliability(avg$loadings$average, Phi = avg$Phi$average,
                                      cormat = avg$orig_R)),
     "efa_reliability")
+
+  expect_snapshot(cat(conditionMessage(e)))
 })
 
 rm(efa_mod, sl_mod, fc, auto, flip, cormat_flipped, efa_flipped, sl_flipped)

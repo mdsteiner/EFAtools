@@ -247,7 +247,9 @@ test_that("efa_scores matches the factor-score method case-insensitively", {
 test_that("every choice-valued argument rejects an unmatched value with a classed error", {
   for (case in .choice_arg_cases()) {
     expect_error(
-      do.call(case$fn, c(case$args, stats::setNames(list("bogus"), case$arg))),
+      suppressMessages(
+        do.call(case$fn, c(case$args, stats::setNames(list("bogus"), case$arg))),
+        classes = "efa_scores_needs_raw"),
       class = case$class,
       info = paste0(case$fn, "(", case$arg, " = \"bogus\")")
     )
