@@ -71,11 +71,11 @@ EFA(
 
 - N:
 
-  numeric. The number of observations. Needs only be specified if a
-  correlation matrix is used. Without `N`, the chi-square-based fit
-  indices are not available, with a warning; the same applies to a
-  positive `N` that is very small relative to the number of variables.
-  With raw data, `N` is found from the data:
+  numeric. The number of observations. Give `N` only if `x` is a
+  correlation matrix. Without `N`, the chi-square-based fit indices are
+  not available, with a warning; the same applies to a positive `N` that
+  is very small relative to the number of variables. With raw data, `N`
+  is found from the data:
 
   - the number of rows under the default pairwise deletion (`use`), with
     a warning if values are missing, because each correlation then rests

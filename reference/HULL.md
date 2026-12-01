@@ -32,15 +32,12 @@ HULL(
 
 - x:
 
-  matrix or data.frame. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - N:
 
-  numeric. Number of cases in the data. This is passed to
-  [efa_parallel](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md).
-  Only has to be specified if x is a correlation matrix, otherwise it is
-  determined based on the dimensions of x.
+  numeric. The number of observations. Only needed if `x` is a
+  correlation matrix. Must be larger than the number of variables.
 
 - n_fac_theor:
 
@@ -76,16 +73,16 @@ HULL(
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is `"pairwise.complete.obs"`.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). `"poly"` and
-  `"tetra"` are not supported because `HULL` derives its factor-search
-  bound from an internal parallel analysis against continuous reference
-  data. Default is `"pearson"`.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
+  `"pearson"`. `"poly"` and `"tetra"` are not supported because the Hull
+  method takes its factor-search bound from a parallel analysis against
+  continuous reference data.
 
 - n_datasets:
 

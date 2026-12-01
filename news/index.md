@@ -2,6 +2,21 @@
 
 ## EFAtools 1.1.0.9000
 
+- The new function
+  [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
+  computes the reliability of a scale score and the main item statistics
+  from raw item data. It fits a one-factor ML model to each scale and
+  reports omega and alpha of the sum of the raw scores. The scales are
+  given in `scales`, or come from the largest loadings of an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution (`efa_item_analysis(fit, data)`). For each item, it also
+  gives omega and alpha if the item is deleted (omega from the model of
+  the whole scale; Raykov, 2007). Items with a negative loading are
+  marked `opposite`; most often, they are reverse-keyed items that are
+  not recoded. [`summary()`](https://rdrr.io/r/base/summary.html) adds
+  the chi-square test and the largest residual correlation. Missing
+  values are handled with two-stage FIML by default, or listwise.
+
 - [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   changes:
 
@@ -10,10 +25,7 @@
     [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
     and
     [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
-    use the same default; for this oblique default,
-    [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
-    aligns the groups to the first group unless `reference_group` is
-    given.
+    use the same default.
     [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md) and
     [`EFA_POOLED()`](https://mdsteiner.github.io/EFAtools/reference/EFA_POOLED.md)
     keep no rotation as their default.
@@ -57,17 +69,45 @@
   - `se = "np-boot"` with a correlation matrix now gives an error
     (`efa_boot_cormat`), as the other unavailable standard-error methods
     do.
-  - [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-    no longer has `...`. Give the rotation-engine arguments `gam`,
+  - The criterion rotations (all except varimax and promax) now fully
+    optimize every random start and return the solution with the lowest
+    criterion value. Before, only the five random starts (ten for
+    geominQ) with the lowest criterion value at the start point were
+    optimized. Thus, a fit could return a worse local optimum, with very
+    different loadings; this occurred for example with bifactor,
+    oblimin, bentlerQ, and geominQ rotations. These rotations now take
+    longer. For a faster fit, decrease `random_starts` in
+    [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
+    `rotation_diagnostics$n_optimized` now equals `n_starts_total`. All
+    other functions that use these rotations change in the same way.
+  - `...` is deprecated. Give the rotation-engine arguments `gam`,
     `delta`, and `maxit` to
     [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
+  - With `se = "sandwich"` and `use = "all.obs"` or `"everything"`,
+    missing values now give the error `efa_cor_na`, as without `se`.
+    Before, the rows with missing values were dropped without a message.
   - Raw data no longer give the message that correlations are computed
     from the raw data.
+  - With `estimator = "PAF"` and `type = "psych"`, the messages of
+    [`psych::smc()`](https://rdrr.io/pkg/psych/man/smc.html) now have
+    the class `efa_smc_adjusted`, so
+    `suppressMessages(classes = "efa_smc_adjusted")` can remove them. By
+    default, they are still shown. The bootstrap (`se = "np-boot"`) and
+    [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
+    give one summary message with the number of fits, not one message
+    for each fit.
   - The parallel workers of the bootstrap now also compute the
     correlations of the resamples, which take most of the time for
     polychoric and FIML correlations. A parallel plan is thus much
     faster there. This change alone leaves the results for a given seed
     unchanged.
+  - With `se = "np-boot"`, the correlation matrix of each resample now
+    gets the same checks and smoothing as that of the sample. A resample
+    that the sample analysis would refuse is dropped. Before, the
+    resample matrices were not smoothed: with polychoric, tetrachoric,
+    or pairwise-deleted correlations, ML kept only a few replicates or
+    stopped with an error, and ULS and PAF fitted matrices that were not
+    positive definite.
   - A fit with `se = "sandwich"` no longer returns `Gamma`, which needs
     about 11 MB at 50 variables.
   - The printed header shows `N` and a correlation type other than
@@ -78,10 +118,182 @@
   - [`summary()`](https://rdrr.io/r/base/summary.html) no longer repeats
     the simple-structure counts and the largest residual in the model
     diagnostics; it states when no simple-structure problem occurs.
-    `summary(ci = "separate")` was removed, because it did the same as
+    `ci = "separate"` is deprecated, because it does the same as
     `"auto"`.
   - The message about the rows dropped for an asymptotic covariance now
     gives their number.
+  - With `estimator = "ML"`, the scaled chi-square now corrects N times
+    the ML discrepancy of the analysed correlation matrix, as lavaan and
+    Mplus do. This applies to `se = "sandwich"`, to all fits with
+    `cor_method = "fiml"`, and to the pooled
+    [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
+    fit with `se = "sandwich"`. Before, the scaled chi-square corrected
+    a quadratic approximation of this statistic. The approximation is
+    good only for a model that fits well; for the baseline model it was
+    up to about 70% too large in examples. Thus `chi`, `chi_null`, CFI,
+    TLI, and RMSEA of these fits change. Also,
+    `fit_indices$chi_unscaled` was on half the scale, and `chi_scaling`
+    was double the correct value. The standard errors do not change.
+  - With `cor_method = "poly"` and an asymptotic covariance (DWLS or
+    `se = "sandwich"`), the warning about empty response-category
+    combinations (`efa_cor_sparse_cells`) was removed. It compared the
+    empty cells with the counts expected for uncorrelated variables, so
+    it occurred for most data with high correlations, where the
+    asymptotic covariance is accurate. Pairs with no asymptotic
+    covariance continue to give their warnings.
+  - With `cor_method = "fiml"`, the results no longer depend on the
+    units or the means of the variables. Before, variables in very
+    different units (for example, income in dollars and items on a
+    1-to-5 scale) gave standard errors that were all `NA` and an
+    uncorrected chi-square. Variables with a very small spread gave an
+    error. A large constant in a variable (for example, + 1e6) gave
+    wrong correlations or a non-convergence warning. The convergence
+    test of the EM now uses the means minus the available-case means.
+    Thus, the correlations of variables with large means can change
+    slightly (in about the fifth decimal).
+  - For raw data with `cor_method = "fiml"`, or with
+    `cor_method = "pearson"` and no pairwise deletion of missing values,
+    the result has a new element `item_sd`: the standard deviations of
+    the variables over the cases that the correlations use.
+    [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
+    uses them for the reliability of the sum of the raw scores.
+
+- [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
+  changes:
+
+  - With `estimator = "ML"` on Pearson correlations, the model
+    chi-square is now pooled with D4 (Chan & Meng, 2022), the default of
+    lavaan.mi, not with D2. D2 can give much too large p-values when
+    much information is missing: with five imputations, a model that
+    every imputation rejects (p \< .001) could get a pooled p of about
+    .05. RMSEA comes from the same pooled statistic. The other
+    estimators and correlation types keep D2. `fit_indices$pool_method`
+    gives the method.
+  - The rotated solutions are now aligned to the medoid imputation, not
+    to the first imputation, so the result no longer depends on the
+    order of `data_list`. `target_method` and `consensus_args` are
+    deprecated and ignored.
+  - `ci` (passed to
+    [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md))
+    now sets the level of the pooled confidence intervals, as in
+    [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
+    `p` is deprecated. A bad `ci` now gives the error
+    `efa_pooled_bad_ci`, not an error about the first imputation. A
+    number of factors given as the second argument (`p`) gives the same
+    error, with a hint to give `n_factors` by name.
+  - `fit_pool_method` and `rmsea_ci_level` are deprecated and ignored.
+    The RMSEA interval is a 90% interval, as in
+    [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
+  - `seed` now seeds the whole call once. Before, each imputation was
+    seeded again, so all imputations drew the same bootstrap samples.
+  - With `se = "np-boot"`, each imputation now draws 200 bootstrap
+    samples unless `b_boot` is given. The samples only estimate the
+    within-imputation variance, which is averaged over the imputations.
+  - A warning from the component fits is now given once, with the
+    imputations that gave it, not once for each imputation.
+  - `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, …) that
+    do not depend on the pooling method; `D2_chi_asymptotic` was
+    removed, because it is `fit_indices$chi`.
+  - [`summary()`](https://rdrr.io/r/base/summary.html) no longer shows
+    the rotation optima of the first imputation.
+    `mi_admissibility$multiple_optima` gives the imputations with more
+    than one rotation optimum, and
+    [`summary()`](https://rdrr.io/r/base/summary.html) shows them.
+  - [`print()`](https://rdrr.io/r/base/print.html) no longer shows the
+    pooling settings, and no longer repeats that CFI and TLI are
+    averaged. [`summary()`](https://rdrr.io/r/base/summary.html) gives
+    the pooling method and the reference F distribution of the pooled
+    chi-square.
+
+- [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
+  changes:
+
+  - An oblique rotation now also uses the symmetric consensus target
+    (Lorenzo-Seva, Kiers, & ten Berge, 2002).
+    [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
+    applies the oblique criterion to the consensus of the groups. Then
+    it rotates each group to this target by oblique Procrustes rotation,
+    so each group keeps its own factor correlations. Before, the first
+    group was the reference. Thus, the result changed with the order of
+    the groups, and each call gave a message. `reference_group` still
+    selects a reference group.
+  - The bootstrap confidence intervals of the congruences are now basic
+    bootstrap intervals (Davison & Hinkley, 1997), with an upper limit
+    of at most 1. The replicate congruences are lower than the estimate,
+    so the percentile intervals were too low. In a simulation with 150
+    cases per group and a true congruence below 1, the 95% percentile
+    intervals contained the true congruence in 35% of the samples, and
+    the basic intervals in 91%. When the true congruence is exactly 1,
+    the intervals usually do not contain it. A basic interval can lie
+    above the estimate.
+  - The `invariance` verdict now comes from the congruence itself, not
+    from the lower limit of its interval. With the lower limit, factors
+    from the same population were almost never “equal” at 150 cases per
+    group. `$invariance` has a new column `phi_upper`. A congruence
+    below .85 is now “below fair”, not “incongruent”, because
+    Lorenzo-Seva and ten Berge (2006) give no label for this range.
+  - With a bootstrap, a cell is now flagged only when its difference is
+    at least `delta` and its Benjamini-Hochberg adjusted p-value (from
+    the bootstrap standard error) is below `1 - ci`. `$flags` has the
+    new columns `p_value` and `p_adjusted`. Before, about 40% of the
+    cells were flagged at 150 cases per group from the same population.
+  - `groups` can be the name of a column of `x`.
+  - A warning from the group fits is now given once, with the groups
+    that gave it. The warning about a missing `N` for the fit indices is
+    no longer given, because
+    [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
+    does not report fit indices.
+  - A `delta` with a geomin rotation no longer gives a warning.
+  - [`print()`](https://rdrr.io/r/base/print.html) shows the bootstrap
+    confidence intervals of the congruences and lists the largest
+    flagged cells. The minimum and the median of the differences are no
+    longer printed; they stay in `$diffs`.
+  - The bootstrap is faster, because the group fits no longer rotate
+    their replicates.
+  - Without `reference_group`, `$alignment` now holds only `converged`,
+    `iterations`, `loss`, `target`, `aligned_loadings`, `start`, and
+    (for an oblique rotation) `procrustes`. The other elements (for
+    example `history` and `pooled_loadings`) were removed. The consensus
+    target now always continues until it is stable. Before, it could
+    stop earlier when the groups were very different, so for such groups
+    the results can change slightly.
+
+- [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
+  changes:
+
+  - A solution whose rotation did not converge is now excluded from the
+    averaging. Before, it was averaged, and the summary showed it as
+    converged. The new column `rot_converged` of `implementations_grid`
+    shows these solutions.
+  - `rotation = "oblique"` and `rotation = "orthogonal"` no longer
+    include the bifactor rotations. A bifactor rotation looks for a
+    general factor, so its average with simple-structure rotations mixes
+    different factor structures. A rotation vector that mixes a bifactor
+    rotation with other rotations gives a warning
+    (`efa_avg_bifactor_mixed`).
+  - An invalid `k_simplimax` or `k_promax` now gives an error before the
+    EFAs are fitted. If all EFAs give an error,
+    [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
+    now stops with the error message (`efa_avg_all_failed`), and does
+    not return an empty result.
+  - Raw data no longer give a message that the correlations are
+    calculated from the data
+    ([`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+    gives no such message either). With one factor and the default
+    `rotation`, there is no longer a message that no rotation is done.
+    The progress steps after the fits are no longer shown.
+  - [`print()`](https://rdrr.io/r/base/print.html) is shorter: it gives
+    the number of averaged EFAs and the reasons for the exclusions, not
+    percentages. The table of indicator-to-factor correspondences is
+    replaced by one line when all solutions have the same salient
+    loadings.
+  - `P_type` is deprecated; use `p_type`.
+  - `se` now gives the error `efa_se_unsupported`, because
+    [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
+    gives no standard errors. Before, `se` was taken as `seed`.
+
+- Spearman correlations with the default `use = "pairwise.complete.obs"`
+  are now computed much faster for data without missing values.
 
 - A tuning knob set in
   [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
@@ -107,6 +319,25 @@
   `N_FACTORS(criteria = "KGC")` change too, and so does
   [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
   with `eigen_type_other = "SMC"` or `"EFA"`.
+
+- [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md),
+  [`efa_kgc()`](https://mdsteiner.github.io/EFAtools/reference/efa_kgc.md),
+  and
+  [`efa_scree()`](https://mdsteiner.github.io/EFAtools/reference/efa_scree.md)
+  now use only PCA eigenvalues by default (`eigen_type = "PCA"`), as
+  [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
+  and
+  [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
+  do. Before, the default was all three types.
+  [`PARALLEL()`](https://mdsteiner.github.io/EFAtools/reference/PARALLEL.md),
+  [`KGC()`](https://mdsteiner.github.io/EFAtools/reference/KGC.md), and
+  [`SCREE()`](https://mdsteiner.github.io/EFAtools/reference/SCREE.md)
+  keep all three.
+
+- [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
+  now checks the values of `gam`, `delta`, and `maxit` (error
+  `efa_rotation_arg`). Before, a bad value gave an error only when a
+  model was fitted.
 
 - [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
   no longer gives a warning when it increases the largest number of
@@ -274,6 +505,35 @@
 - [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
   changes:
 
+  - The coefficients now describe the sum of the raw scores where the
+    input gives the standard deviations of the variables (new argument
+    `metric`, default `"raw"`): omega uses the loadings multiplied by
+    the standard deviations, and alpha is the raw alpha. This changes
+    the results for an
+    [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+    solution of raw data with FIML correlations or with Pearson
+    correlations without pairwise deletion, for an
+    [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
+    solution of such a fit, and for a `lavaan` fit of continuous
+    variables (which now gives the unstandardized omega, as
+    `semTools::compRelSEM(obs.var = FALSE)` does). For the earlier,
+    standardized values, use `metric = "standardized"`. Correlation
+    matrices, loading matrices, and other inputs without standard
+    deviations give the same results as before. The H index does not
+    depend on the metric, and ECV uses the standardized loadings. The
+    printed title and `attr(x, "settings")$metric` tell which sum the
+    coefficients describe.
+    [`OMEGA()`](https://mdsteiner.github.io/EFAtools/reference/OMEGA.md)
+    does not change.
+  - Raw item data in a data frame are now accepted: each scale is fitted
+    with a one-factor ML model, as in
+    [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md).
+    The new arguments `scales` and `missing` set the scales and the
+    handling of missing values. A scale of two items gives alpha only,
+    because a one-factor model of two items is not identified (message
+    `efa_reliability_two_items`). Raw data in a matrix (more rows than
+    columns, and whole numbers or values beyond 1.5) give the error
+    `efa_reliability_raw_matrix`.
   - An
     [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
     solution with an orthogonal rotation is now scored like an oblique
@@ -330,7 +590,8 @@
   - The result has a new attribute, `factor_map`: the assignment of the
     variables to the group factors that was used.
   - The mixed-keying warning now also tells what to do when the factors
-    measure opposite constructs. `fac_names` given with a `lavaan` fit
+    measure opposite constructs, and that the coefficients must be
+    computed again after recoding. `fac_names` given with a `lavaan` fit
     now gives the `efa_reliability_args_ignored` warning.
   - `g_load`, `s_load`, `var_names`, and `pattern` are deprecated. Give
     the loadings as one matrix in `model` instead.
@@ -352,6 +613,9 @@
 - [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
   changes:
 
+  - The result of an
+    [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+    solution with standard deviations has a new element `item_sd`.
   - For a `lavaan` solution whose general factor also loads directly on
     items, the general-factor loadings now include these direct
     loadings. Before, they were dropped with a warning, so an item that
@@ -393,8 +657,7 @@
     intercorrelation, as in
     [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html). No
     second-order EFA is run for them, and the warning tells this.
-  - [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
-    no longer has `...`. The
+  - An argument in `...` is now an error (`efa_unused_dots`). The
     [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
     arguments that it passed on had no effect on the second-order EFA.
     Give the settings of this EFA in
@@ -441,6 +704,61 @@
   generates its comparison-data populations faster, most of all with
   many variables. The populations have the same distribution as before,
   but the results for a given seed are different.
+
+- [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
+  now checks the data as the other criteria do: a column that is not
+  numeric gives the error `efa_cor_uncomputable`, and a singular
+  correlation matrix gives `efa_cor_singular`. In `rmse_eigenvalues`,
+  the factor counts that were not tested are now `NA`, not 0.
+
+- [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+  no longer stops with an error when a reference model has a Heywood
+  case. It suggests the number of factors that it accepted before the
+  Heywood case, gives the warning `efa_nest_heywood`, and
+  [`print()`](https://rdrr.io/r/base/print.html) shows a note.
+  Achim (2017) found this stop rule more accurate for the sequential
+  maximum likelihood chi-square tests. The rule also applies to ML and
+  ULS reference models with a uniqueness at its lower bound.
+  [`NEST()`](https://mdsteiner.github.io/EFAtools/reference/NEST.md)
+  changes too, and so do the NEST hit rates of
+  [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
+  in simulation mode, where such a sample was a miss before.
+
+- The type and range checks of arguments now give errors with the class
+  `efa_invalid_argument`. Before, some of these errors had no class.
+
+- Messages and printed output now show counts and other numbers in fixed
+  notation, also if `options(scipen)` is negative. Before, a negative
+  `scipen` gave numbers such as `3e+00`, and the printed loadings were
+  not readable. Large counts (for example `N = 100000`) and small
+  tolerances (for example `1e-05`) now also show in fixed notation.
+
+- [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)
+  and
+  [`FACTOR_SCORES()`](https://mdsteiner.github.io/EFAtools/reference/FACTOR_SCORES.md)
+  with `method = "Harman"` now use Harman’s (1976) idealized-variable
+  weights, `W = Lambda (Lambda' Lambda)^-1`. Before, the weights were
+  `Sigma^-1 Lambda` (as in the code of
+  [`psych::factor.scores()`](https://rdrr.io/pkg/psych/man/factor.scores.html)),
+  which can give negative score correlations for correlated factors.
+  Thus, the Harman results now differ from
+  [`psych::factor.scores()`](https://rdrr.io/pkg/psych/man/factor.scores.html).
+  The `guttman` index of
+  [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)
+  is now a property of the model and uses the regression determinacy for
+  each `method`; before, it used the determinacy of the requested method
+  and was too low for each `method` other than `"regression"`.
+
+- [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md)
+  now returns an object of class `efa_procrustes`.
+  [`print()`](https://rdrr.io/r/base/print.html) shows the method, the
+  criterion, and the aligned loadings (for oblique alignment also the
+  convergence and the factor intercorrelations), not the full list. The
+  help page now says that `A` must have uncorrelated factors (unrotated
+  or orthogonally rotated loadings); with an oblique pattern matrix, the
+  results are wrong.
+  [`PROCRUSTES()`](https://mdsteiner.github.io/EFAtools/reference/PROCRUSTES.md)
+  returns the same object.
 
 ## EFAtools 1.1.0
 

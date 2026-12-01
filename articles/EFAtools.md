@@ -266,7 +266,7 @@ efa_ekc(DOSPERT_sub)
 #> • Braeken & van Assen (2017): 8
 ```
 
-The following criteria are currently implemented: comparison data
+The package implements the following criteria: comparison data
 ([`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)),
 the empirical Kaiser criterion
 ([`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md)),
@@ -285,7 +285,7 @@ the scree test
 and sequential model tests
 ([`efa_smt()`](https://mdsteiner.github.io/EFAtools/reference/efa_smt.md)).
 Many of them offer several variants of the underlying method. For
-instance, parallel analysis, can be based on eigenvalues from unity
+instance, parallel analysis can be based on eigenvalues from unity
 (principal components), SMCs, or a full EFA. See the individual help
 pages for the options.
 
@@ -367,13 +367,16 @@ tests, and drops comparison data (slow on larger data sets), the hull
 method, and the next eigenvalue sufficiency test.
 
 This is the situation one would rather avoid, but it does happen: the
-criteria disagree, with suggestions ranging from five to 13 factors.
-When there is no clear convergence, the choice becomes partly a matter
-of judgement. We proceed with six factors, consistent with the minimum
-average partial test and the RMSEA-based sequential model test above
-(this version of the DOSPERT scale is usually modeled with five factors,
-as parallel analysis suggests; the sixth factor here splits the
-financial-risk items into two).
+criteria disagree, with suggestions ranging from five to 13 factors. The
+warning from the sequential model tests shows that the chi-square and
+AIC variants selected a 13-factor solution with a Heywood case. Thus,
+these two suggestions may not be reliable here. When there is no clear
+convergence, the choice becomes partly a matter of judgement. We proceed
+with six factors, consistent with the minimum average partial test and
+the RMSEA-based sequential model test above (this version of the DOSPERT
+scale is usually modeled with five factors, as parallel analysis
+suggests; the sixth factor here splits the financial-risk items into
+two).
 
 All criteria except comparison data (which needs raw data) can also be
 applied to a correlation matrix, in which case the sample size must be
@@ -748,18 +751,15 @@ avg_dospert <- efa_average(DOSPERT_sub, n_factors = 6,
                            type = "EFAtools", start_method = "psych")
 avg_dospert
 #> 
-#> Averaging performed with averaging method mean (trim = 0) across 3 EFAs,
-#> varying the following settings: estimator.
+#> Averaging method: mean. Varied settings: estimator.
 #> 
-#> The error rate is at 0%. Of the solutions that did not result in an error, 100%
-#> converged. Of the solutions that converged, 0% contained Heywood cases and 100%
-#> were admissible.
+#> All 3 EFAs were averaged. Admissible (at least two salient loadings on each
+#> factor): 3.
 #> 
 #> ══ Indicator-to-Factor Correspondences ═════════════════════════════════════════
 #> 
-#> For each cell, the proportion of solutions including the respective
-#> indicator-to-factor correspondence. A salience threshold of 0.3 was used to
-#> determine indicator-to-factor correspondences.
+#> The proportion of solutions in which each loading is salient (absolute value of
+#> at least 0.3).
 #> 
 #>          F1    F2    F3    F4    F5    F6
 #> ethR_1  1.00   .00   .00   .00   .00   .00
@@ -903,12 +903,8 @@ avg_dospert
 #> 
 #> ══ Model Fit ═══════════════════════════════════════════════════════════════════
 #> 
-#> The fit indices are the mean of the per-solution fit indices, not the fit of
-#> the averaged loadings printed above, which are a cell-wise summary rather than
-#> a fitted solution.
-#> 
-#> Chi-square-based indices averaged over 3 of 3 solutions.
-#> CAF, RMSR, and SRMR averaged over 3 of 3 solutions.
+#> Each value is the mean of the fit indices of the solutions, not the fit of the
+#> averaged loadings.
 #> 
 #>        M (SD) [Min; Max]
 #> χ²: 615.12 ( 5.17) [609.15; 618.16]
@@ -1140,16 +1136,16 @@ afterwards:
 
 efa_reliability(sl_dospert)
 #> 
-#> ── Reliability coefficients ────────────────────────────────────────────────────
+#> ── Reliability coefficients: sum of raw scores ─────────────────────────────────
 #> 
 #>      tot  hier   sub  alpha    H
-#> g   .931  .718  .212   .886  .886
-#> F1  .797  .377  .415   .788  .652
-#> F2  .872  .474  .393   .845  .683
-#> F3  .912  .344  .568   .914  .739
-#> F4  .715  .531  .177   .716  .305
-#> F5  .742  .124  .615   .741  .726
-#> F6  .747  .295  .451   .742  .571
+#> g   .927  .721  .206   .887  .886
+#> F1  .786  .375  .402   .774  .652
+#> F2  .872  .472  .396   .846  .683
+#> F3  .913  .345  .568   .913  .739
+#> F4  .710  .530  .174   .710  .305
+#> F5  .721  .150  .565   .724  .726
+#> F6  .744  .292  .450   .741  .571
 #> 
 #> ── Common-variance indices ─────────────────────────────────────────────────────
 #> 
@@ -1171,16 +1167,16 @@ efa_reliability(sl_dospert,
                         rep(0, 7), 1, 0, 1, 0, 1, rep(0, 18)),  # F6: financial (2, 4, 6)
                       ncol = 6, byrow = FALSE))
 #> 
-#> ── Reliability coefficients ────────────────────────────────────────────────────
+#> ── Reliability coefficients: sum of raw scores ─────────────────────────────────
 #> 
 #>      tot  hier   sub  alpha    H
-#> g   .931  .718  .212   .886  .886
-#> F1  .743  .317  .420   .763  .611
-#> F2  .851  .535  .292   .844  .689
-#> F3  .912  .344  .568   .914  .739
-#> F4  .665  .479  .088   .697  .262
-#> F5  .744  .082  .660   .735  .722
-#> F6  .747  .295  .451   .742  .571
+#> g   .927  .721  .206   .887  .886
+#> F1  .743  .315  .424   .754  .611
+#> F2  .849  .528  .299   .843  .689
+#> F3  .913  .345  .568   .913  .739
+#> F4  .651  .461  .075   .688  .262
+#> F5  .727  .094  .631   .726  .722
+#> F6  .744  .292  .450   .741  .571
 #> 
 #> ── Common-variance indices ─────────────────────────────────────────────────────
 #> 

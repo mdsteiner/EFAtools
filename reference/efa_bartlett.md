@@ -26,13 +26,12 @@ approximation in factor analysis. Biometrika, 38, 337-344.
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - N:
 
-  numeric. The number of observations. Needs only be specified if a
-  correlation matrix is used.
+  numeric. The number of observations. Give `N` only if `x` is a
+  correlation matrix.
 
 - use:
 
@@ -41,7 +40,7 @@ approximation in factor analysis. Biometrika, 38, 337-344.
   `"spearman"`, and `"kendall"`; for `"poly"` / `"tetra"` the same
   policies are applied to the raw data before the polychoric estimation,
   where `"all.obs"` and `"everything"` abort on a missing value instead
-  of returning `NA` correlations. Default is "pairwise.complete.obs".
+  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
@@ -49,7 +48,7 @@ approximation in factor analysis. Biometrika, 38, 337-344.
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator). Default is "pearson".
+  binary data (a two-step estimator). Default is `"pearson"`.
 
 ## Value
 

@@ -113,10 +113,9 @@ COMPARE(
 
 - plot:
 
-  **\[superseded\]** Accepted and validated, but without effect;
-  retained for backwards compatibility. The difference plot is drawn by
-  [`plot.efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_compare.md).
-  Default is TRUE.
+  **\[deprecated\]** Has no effect, but must be `TRUE` or `FALSE`. Use
+  [`plot.efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_compare.md)
+  to draw the difference plot. Default is TRUE.
 
 - plot_red:
 

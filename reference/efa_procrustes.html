@@ -81,7 +81,8 @@ averaging or comparing solutions.</p>
 
 
 <dl><dt id="arg-a">A<a class="anchor" aria-label="anchor" href="#arg-a"></a></dt>
-<dd><p>Numeric loading matrix to be aligned.</p></dd>
+<dd><p>Numeric loading matrix to be aligned. Its factors must be uncorrelated:
+give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.</p></dd>
 
 
 <dt id="arg-target">Target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
@@ -93,16 +94,11 @@ averaging or comparing solutions.</p>
 
 
 <dt id="arg-s">S<a class="anchor" aria-label="anchor" href="#arg-s"></a></dt>
-<dd><p>Optional <code>k x k</code> cross-product matrix <code>crossprod(A)</code>, kept for
-compatibility. It enters both the oblique criterion and its gradient, so any
-other matrix would minimize a different criterion: where <code>S</code> is used it is
-checked against <code>crossprod(A)</code> and must agree with it up to a relative
-tolerance of <code>1e-8</code>. That check forms <code>crossprod(A)</code> itself, so passing <code>S</code>
-no longer avoids any work: omitting it gives the same result for slightly
-less. <code>S</code> is used, and therefore checked, only on the oblique path with more
-than one factor and <code>oblique_normalize = FALSE</code>; if Kaiser normalization is
-requested, the cross-product must be recomputed on the normalized matrix and
-<code>S</code> is ignored.</p></dd>
+<dd><p>Optional <code>k x k</code> cross-product matrix <code>crossprod(A)</code>. Omitting it gives
+the same result. It enters both the oblique criterion and its gradient, so it
+must agree with <code>crossprod(A)</code> up to a relative tolerance of <code>1e-8</code>. <code>S</code> is used,
+and checked, only on the oblique path with more than one factor and
+<code>oblique_normalize = FALSE</code>; under Kaiser normalization it is ignored.</p></dd>
 
 
 <dt id="arg-t-init">T_init<a class="anchor" aria-label="anchor" href="#arg-t-init"></a></dt>
@@ -162,7 +158,8 @@ required for a triaged start to be promoted to full optimization.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list. Every path returns the following components:</p>
+    <p>A list of class <code>efa_procrustes</code> (see <code><a href="print.efa_procrustes.html">print.efa_procrustes()</a></code>). Every
+path returns the following components:</p>
 <dl><dt>loadings</dt>
 <dd><p>Aligned loading matrix.</p></dd>
 
@@ -219,12 +216,17 @@ so it is not <code>0.5 * sum((loadings - Target)^2)</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>For <code>rotation = "orthogonal"</code>, the function solves the closed-form orthogonal
+    <p><code>A</code> must have uncorrelated factors: give unrotated loadings (for example the
+<code>unrot_loadings</code> of an <code><a href="efa_fit.html">efa_fit()</a></code> solution) or loadings after an orthogonal
+rotation. Do not give the pattern matrix of an oblique rotation (for example the
+<code>rot_loadings</code> after the default oblimin rotation). The function cannot detect
+such input, and then the results are wrong.</p>
+<p>For <code>rotation = "orthogonal"</code>, the function solves the closed-form orthogonal
 Procrustes problem</p>
 <p>$$\min_T \frac{1}{2}\|A T - B\|_F^2 \quad \textrm{subject to}\quad T'T = I,$$</p>
 <p>where <code>A</code> is the loading matrix and <code>B</code> is <code>Target</code>.</p>
 <p>For <code>rotation = "oblique"</code>, the function calls the compiled
-<code><a href="dot-oblique_procrustes.html">.oblique_procrustes()</a></code> optimizer. The oblique convention is the same as in
+<code>.oblique_procrustes()</code> optimizer. The oblique convention is the same as in
 <code><a href="https://rdrr.io/pkg/GPArotation/man/rotations.html" class="external-link">GPArotation::targetQ()</a></code>:</p>
 <p>$$L = A T^{-T}, \qquad \Phi = T'T, \qquad diag(\Phi) = 1.$$</p>
 <p>By default the oblique solver is warm-started from the closed-form orthogonal
@@ -252,189 +254,71 @@ instead of calling the oblique optimizer.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Orthogonal target rotation (rigid rotation/reflection):</span></span></span>
 <span class="r-in"><span><span class="fu">efa_procrustes</span><span class="op">(</span><span class="va">efa_mod</span><span class="op">$</span><span class="va">unrot_loadings</span>, <span class="va">target</span>, rotation <span class="op">=</span> <span class="st">"orthogonal"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $loadings</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            F1        F2        F3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1  0.5448962 0.2170358 0.1513942</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2  0.4507236 0.2171357 0.1636118</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3  0.4405048 0.2148779 0.2065093</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4  0.5233425 0.1997234 0.2542341</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5  0.4375023 0.1708336 0.2686071</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6  0.5957496 0.1625323 0.1322423</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7  0.2312446 0.5184359 0.1852262</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8  0.1828320 0.5369116 0.1648273</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9  0.1636529 0.5147575 0.1955207</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10 0.1158044 0.5877527 0.1564727</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11 0.3114658 0.4055499 0.1874302</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12 0.1771391 0.5986127 0.2057337</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13 0.1575023 0.2359492 0.5603540</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14 0.2326733 0.1257311 0.5018375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15 0.1493127 0.2578064 0.5233723</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16 0.2423249 0.1444833 0.5137624</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17 0.1742742 0.1498759 0.5806916</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18 0.2205114 0.1813649 0.5177058</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $T</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            F1         F2         F3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  0.5659121  0.5803081  0.5856501</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2 -0.0559094  0.7357153 -0.6749794</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  0.8225677 -0.3492357 -0.4487949</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Procrustes rotation</span> ─────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $Phi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    F1 F2 F3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  1  0  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  0  1  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  0  0  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Method: orthogonal</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Target criterion: 0.782</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7816832</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Aligned loadings</span> ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $convergence</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $valid</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iterations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $kappa_T</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $Table</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      iter         f log10_s step</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]    0 0.7816832      NA   NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "orthogonal_procrustes"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $best_start_index</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_start_indices</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_values</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   start_1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.7816832 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_converged</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> start_1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    TRUE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_iterations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> start_1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       0 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $line_search_failed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="font-weight: bold;">.545</span>  <span style="color: #555555;">.217</span>  <span style="color: #555555;">.151</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="font-weight: bold;">.451</span>  <span style="color: #555555;">.217</span>  <span style="color: #555555;">.164</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="font-weight: bold;">.441</span>  <span style="color: #555555;">.215</span>  <span style="color: #555555;">.207</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="font-weight: bold;">.523</span>  <span style="color: #555555;">.200</span>  <span style="color: #555555;">.254</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="font-weight: bold;">.438</span>  <span style="color: #555555;">.171</span>  <span style="color: #555555;">.269</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="font-weight: bold;">.596</span>  <span style="color: #555555;">.163</span>  <span style="color: #555555;">.132</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="color: #555555;">.231</span>  <span style="font-weight: bold;">.518</span>  <span style="color: #555555;">.185</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="color: #555555;">.183</span>  <span style="font-weight: bold;">.537</span>  <span style="color: #555555;">.165</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="color: #555555;">.164</span>  <span style="font-weight: bold;">.515</span>  <span style="color: #555555;">.196</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="color: #555555;">.116</span>  <span style="font-weight: bold;">.588</span>  <span style="color: #555555;">.156</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="font-weight: bold;">.311</span>  <span style="font-weight: bold;">.406</span>  <span style="color: #555555;">.187</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="color: #555555;">.177</span>  <span style="font-weight: bold;">.599</span>  <span style="color: #555555;">.206</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="color: #555555;">.158</span>  <span style="color: #555555;">.236</span>  <span style="font-weight: bold;">.560</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="color: #555555;">.233</span>  <span style="color: #555555;">.126</span>  <span style="font-weight: bold;">.502</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="color: #555555;">.149</span>  <span style="color: #555555;">.258</span>  <span style="font-weight: bold;">.523</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="color: #555555;">.242</span>  <span style="color: #555555;">.144</span>  <span style="font-weight: bold;">.514</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="color: #555555;">.174</span>  <span style="color: #555555;">.150</span>  <span style="font-weight: bold;">.581</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="color: #555555;">.221</span>  <span style="color: #555555;">.181</span>  <span style="font-weight: bold;">.518</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Oblique target rotation (lets the aligned factors correlate):</span></span></span>
 <span class="r-in"><span><span class="fu">efa_procrustes</span><span class="op">(</span><span class="va">efa_mod</span><span class="op">$</span><span class="va">unrot_loadings</span>, <span class="va">target</span>, rotation <span class="op">=</span> <span class="st">"oblique"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $loadings</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              F1           F2           F3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   0.61910495  0.051825776 -0.073905972</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   0.48598086  0.080089984 -0.021446271</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   0.45721811  0.066707991  0.041017771</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   0.55804160  0.003034360  0.078530704</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   0.44494565 -0.010503571  0.140003527</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   0.71323921 -0.031245260 -0.101702122</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   0.08033421  0.545581338 -0.004957233</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   0.01556974  0.593065667 -0.019863392</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9  -0.01454789  0.560424060  0.035954147</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10 -0.08951131  0.685715730 -0.021788946</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  0.22583866  0.368529478  0.003522170</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12 -0.02708029  0.663209734  0.017679319</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13 -0.06443691  0.076426030  0.619539738</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  0.09528966 -0.075731827  0.547236063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15 -0.06933901  0.120036105  0.565808245</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  0.09806205 -0.058127457  0.553608593</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17 -0.02090578 -0.049484472  0.668138357</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  0.05484079 -0.003288976  0.555443773</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $T</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             F1         F2         F3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  0.87686430  0.8689951  0.8785807</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2 -0.04217862  0.4487928 -0.4042665</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  0.47888408 -0.2084050 -0.2542923</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Procrustes rotation</span> ─────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $Phi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           F1        F2        F3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1 1.0000000 0.6432594 0.6656709</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2 0.6432594 1.0000000 0.6350462</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3 0.6656709 0.6350462 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Method: oblique</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Target criterion: 0.173</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Converged after 10 iterations.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.1727218</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Aligned loadings</span> ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $convergence</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="font-weight: bold;"> .619</span>  <span style="color: #555555;"> .052</span>  <span style="color: #555555;">-.074</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="font-weight: bold;"> .486</span>  <span style="color: #555555;"> .080</span>  <span style="color: #555555;">-.021</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="font-weight: bold;"> .457</span>  <span style="color: #555555;"> .067</span>  <span style="color: #555555;"> .041</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="font-weight: bold;"> .558</span>  <span style="color: #555555;"> .003</span>  <span style="color: #555555;"> .079</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="font-weight: bold;"> .445</span>  <span style="color: #555555;">-.011</span>  <span style="color: #555555;"> .140</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="font-weight: bold;"> .713</span>  <span style="color: #555555;">-.031</span>  <span style="color: #555555;">-.102</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="color: #555555;"> .080</span>  <span style="font-weight: bold;"> .546</span>  <span style="color: #555555;">-.005</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="color: #555555;"> .016</span>  <span style="font-weight: bold;"> .593</span>  <span style="color: #555555;">-.020</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="color: #555555;">-.015</span>  <span style="font-weight: bold;"> .560</span>  <span style="color: #555555;"> .036</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="color: #555555;">-.090</span>  <span style="font-weight: bold;"> .686</span>  <span style="color: #555555;">-.022</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="color: #555555;"> .226</span>  <span style="font-weight: bold;"> .369</span>  <span style="color: #555555;"> .004</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="color: #555555;">-.027</span>  <span style="font-weight: bold;"> .663</span>  <span style="color: #555555;"> .018</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="color: #555555;">-.064</span>  <span style="color: #555555;"> .076</span>  <span style="font-weight: bold;"> .620</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="color: #555555;"> .095</span>  <span style="color: #555555;">-.076</span>  <span style="font-weight: bold;"> .547</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="color: #555555;">-.069</span>  <span style="color: #555555;"> .120</span>  <span style="font-weight: bold;"> .566</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="color: #555555;"> .098</span>  <span style="color: #555555;">-.058</span>  <span style="font-weight: bold;"> .554</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="color: #555555;">-.021</span>  <span style="color: #555555;">-.049</span>  <span style="font-weight: bold;"> .668</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="color: #555555;"> .055</span>  <span style="color: #555555;">-.003</span>  <span style="font-weight: bold;"> .555</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $valid</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor Intercorrelations</span> ────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iterations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $kappa_T</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.623131</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $Table</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       iter         f    log10_s      step</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]    0 0.7816832  0.2411910 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]    1 0.3275075 -0.1609113 0.2500000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]    2 0.1846550 -0.5678217 0.4074261</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]    3 0.1987034 -0.1883165 0.6394707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]    4 0.1755404 -0.8040980 0.1900866</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]    5 0.1729979 -1.3026785 0.1575771</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]    6 0.1727250 -2.2207728 0.2204627</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]    7 0.1727220 -2.7769860 0.2160014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]    8 0.1727218 -3.9808669 0.1736397</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]    9 0.1727218 -4.9404047 0.1653971</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [11,]   10 0.1727218 -5.5246516 0.1702069</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $line_search_failed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "oblique_procrustes"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $best_start_index</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_start_indices</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_values</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   start_1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.1727218 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_converged</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> start_1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $all_iterations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> start_1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      10 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $screen_start_indices</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> integer(0)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $screen_values</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> numeric(0)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $n_random_starts</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $n_screened</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $n_triaged</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $n_fully_optimized</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F1  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .643  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .666   .635  1.000</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

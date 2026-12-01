@@ -59,29 +59,23 @@ PARALLEL(
 
 - eigen_type:
 
-  character. On what the eigenvalues should be found. Can be either
-  "SMC", "PCA", or "EFA". If using "SMC", the diagonal of the
-  correlation matrix is replaced by the squared multiple correlations
-  (SMCs) of the indicators. If using "PCA", the diagonal values of the
-  correlation matrices are left to be 1. If using "EFA", eigenvalues are
-  found on the correlation matrices with the final communalities of an
-  EFA solution as diagonal. Default is `c("PCA", "SMC", "EFA")`, i.e.
-  all three. `"EFA"` fits an EFA to every simulated correlation matrix
-  and takes most of the run time. Leave out `"EFA"` if the run is
-  time-critical.
+  character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
+  [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)).
+  Default is all three.
 
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). `"poly"` and
-  `"tetra"` are not supported because `PARALLEL` compares the data
-  against simulated continuous reference data. Default is "pearson".
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
+  `"pearson"`. `"poly"` and `"tetra"` are not supported because parallel
+  analysis compares the data against simulated continuous reference
+  data.
 
 - decision_rule:
 

@@ -64,7 +64,7 @@ be selected. To do so, register a plan with <code><a href="https://future.future
 <span>  n_vars <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_datasets <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  percent <span class="op">=</span> <span class="fl">95</span>,</span>
-<span>  eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span>,</span>
+<span>  eigen_type <span class="op">=</span> <span class="st">"PCA"</span>,</span>
 <span>  use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise.complete.obs"</span>, <span class="st">"all.obs"</span>, <span class="st">"complete.obs"</span>, <span class="st">"everything"</span>,</span>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
@@ -125,27 +125,25 @@ Default is 95.</p></dd>
 
 
 <dt id="arg-eigen-type">eigen_type<a class="anchor" aria-label="anchor" href="#arg-eigen-type"></a></dt>
-<dd><p>character. On what the eigenvalues should be found. Can be
-either "SMC", "PCA", or "EFA". If using "SMC", the diagonal of the correlation
+<dd><p>character. On what the eigenvalues should be found: "SMC",
+"PCA", or "EFA". If using "SMC", the diagonal of the correlation
 matrix is replaced by the squared multiple correlations (SMCs) of the
 indicators. If using "PCA", the diagonal values of the correlation matrices
 are left to be 1. If using "EFA", eigenvalues are found on the correlation
-matrices with the final communalities of an EFA solution as diagonal. Default
-is <code>c("PCA", "SMC", "EFA")</code>, i.e. all three. <code>"EFA"</code> fits an EFA to every
-simulated correlation matrix and takes most of the run time. Leave out <code>"EFA"</code> if the run
-is time-critical.</p></dd>
+matrices with the final communalities of an EFA solution as diagonal. One or more of
+them; default is <code>"PCA"</code>. <code>"EFA"</code> fits an EFA to every simulated correlation matrix.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw data
-is given as input. Default is "pairwise.complete.obs".</p></dd>
+<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for raw data. Default is
+<code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
-passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. <code>"poly"</code> and <code>"tetra"</code> are not supported because
-<code>PARALLEL</code> compares the data against simulated continuous reference data.
-Default is "pearson".</p></dd>
+passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
+supported because parallel analysis compares the data against simulated continuous
+reference data.</p></dd>
 
 
 <dt id="arg-decision-rule">decision_rule<a class="anchor" aria-label="anchor" href="#arg-decision-rule"></a></dt>
@@ -224,7 +222,7 @@ Braeken &amp; van Assen, 2017).</p>
 exact sampling distribution of the correlation matrix of <code>N</code> cases of uncorrelated
 normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
 Sec. 7.2).
-No raw data are simulated, so the time for the simulation does not increase with <code>N</code>.
+No raw data are simulated.
 Rank correlations (<code>"spearman"</code>, <code>"kendall"</code>) need raw data, so for them the data
 are simulated and then correlated.</p>
 <p>The reference eigenvalues are obtained by simulation, so the suggested number
@@ -270,23 +268,23 @@ retention criteria.</p>
 <span class="r-in"><span><span class="va">pa_unreal</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, n_vars <span class="op">=</span> <span class="fl">10</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># example with correlation matrix with all eigen_types and PAF estimation</span></span></span>
-<span class="r-in"><span><span class="va">pa_paf</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pa_paf</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
+<span class="r-in"><span>                       eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># example with correlation matrix with all eigen_types and ML estimation</span></span></span>
-<span class="r-in"><span><span class="co"># this will be faster than the above with PAF)</span></span></span>
 <span class="r-in"><span><span class="va">pa_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>,</span></span>
-<span class="r-in"><span>                      n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span>                      n_datasets <span class="op">=</span> <span class="fl">100</span>, eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># for parallel computation. future::plan() returns the plan it replaces, so</span></span></span>
 <span class="r-in"><span><span class="co"># on.exit() puts the session back as it was -- also if the call fails.</span></span></span>
 <span class="r-in"><span><span class="va">pa_faster</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">old_plan</span> <span class="op">&lt;-</span> <span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="va"><a href="https://future.futureverse.org/reference/multisession.html" class="external-link">multisession</a></span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit</a></span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="va">old_plan</span><span class="op">)</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

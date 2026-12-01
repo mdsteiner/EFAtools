@@ -79,7 +79,9 @@ have <strong>not</strong> been removed — they still work — but the
 <code>efa_*</code> functions are now the recommended interface. This
 vignette explains the change, gives the full old-to-new mapping, and
 walks through the migration with the largest change to the argument
-list: <code><a href="../reference/EFA.html">EFA()</a></code> to <code><a href="../reference/efa_fit.html">efa_fit()</a></code>.</p>
+list: <code><a href="../reference/EFA.html">EFA()</a></code> to <code><a href="../reference/efa_fit.html">efa_fit()</a></code>. If you compare
+results with psych, lavaan, or Mplus, see <a href="#comparing-results-with-other-software">Comparing Results with
+Other Software</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/mdsteiner/EFAtools" class="external-link">EFAtools</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -375,8 +377,11 @@ flat call and the new control-based call give identical results:</p>
 passed directly is an error, not silently ignored:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Error in efa_fit(cor_mat, n_factors = 3, N = 500, max_iter = 500) :</span></span>
-<span><span class="co">#&gt;   unused argument (max_iter = 500)</span></span></code></pre></div>
+<span><span class="co">#&gt; Error:</span></span>
+<span><span class="co">#&gt; ! `max_iter` cannot be passed to `efa_fit()` directly.</span></span>
+<span><span class="co">#&gt; ℹ The estimation and rotation tuning knobs live in `estimate_control()` and</span></span>
+<span><span class="co">#&gt;   `rotate_control()`.</span></span>
+<span><span class="co">#&gt; ℹ For example: `efa_fit(x, ..., estimate_control = estimate_control(max_iter = 500))`.</span></span></code></pre></div>
 <p>The same move — collecting flat estimation knobs into
 <code><a href="../reference/estimate_control.html">estimate_control()</a></code> — applies to the other functions that
 fit a model internally: <code><a href="../reference/efa_retain.html">efa_retain()</a></code>,
@@ -403,6 +408,53 @@ because every preset keeps EFAtools’ Kaiser normalization,
 reproduce <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>’s promax — and even then a small
 residual difference remains, from ordinary convergence slack between the
 two implementations.</p>
+</div>
+<div class="section level2">
+<h2 id="comparing-results-with-other-software">Comparing Results with Other Software<a class="anchor" aria-label="anchor" href="#comparing-results-with-other-software"></a>
+</h2>
+<p><code><a href="../reference/efa_fit.html">efa_fit()</a></code> reports some statistics on a different scale,
+or with a different formula, than other programs. Check these points
+before you compare numbers:</p>
+<ul>
+<li>
+<strong>Model chi-square.</strong> It is the Bartlett-corrected
+maximum-likelihood discrepancy, as in <code><a href="https://rdrr.io/r/stats/factanal.html" class="external-link">stats::factanal()</a></code> for
+ML and <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> for ULS and PAF. It is not the
+least-squares statistic that lavaan reports as its standard ULS test, so
+the two are not comparable.</li>
+<li>
+<strong>CFI, TLI, and RMSEA.</strong> On the unscaled paths they use
+the uncorrected (N - 1) scale, not the Bartlett-corrected chi-square, so
+you cannot recompute them by hand from the reported <code>chi</code>. On
+the scaled (sandwich) and FIML paths, <code>chi</code> and
+<code>chi_null</code> are exactly the pair that the indices use.</li>
+<li>
+<strong>ECVI, AIC, and BIC.</strong> ECVI is built on the
+Bartlett-corrected chi-square plus a non-negative penalty, so it cannot
+be negative, and it differs slightly from the uncorrected Browne-Cudeck
+form in lavaan and Mplus. The AIC and BIC of lavaan and Mplus come from
+the log-likelihood with a different formula, so they are not comparable
+with those of <code><a href="../reference/efa_fit.html">efa_fit()</a></code>, which come from the
+chi-square.</li>
+<li>
+<strong>RMSR and SRMR.</strong> RMSR is the root mean square of the
+off-diagonal residuals; SRMR rescales it by a factor that depends only
+on the number of variables. The <code>rms</code> of psych uses a
+different divisor and equals RMSR / sqrt(2).</li>
+<li>
+<strong>DWLS scaled chi-square.</strong> With
+<code>se = "sandwich"</code>, it is a two-stage correction applied to
+the polychoric correlation residuals (<a href="https://doi.org/10.1111/j.2044-8317.1984.tb00789.x" class="external-link">Browne,
+1984</a>). It is not identical to the WLSMV test of lavaan or Mplus,
+which also corrects for the response thresholds.</li>
+<li>
+<strong>Unrotated loading standard errors.</strong> They depend on
+the orientation of the unrotated solution, so a program with a different
+orientation reports different values for the same fit. The rotated
+loadings, <code>Phi</code>, the structure coefficients, the
+uniquenesses, and the communalities do not depend on it, so their
+standard errors are comparable across programs.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="returned-objects-keep-their-legacy-classes">Returned Objects Keep Their Legacy Classes<a class="anchor" aria-label="anchor" href="#returned-objects-keep-their-legacy-classes"></a>

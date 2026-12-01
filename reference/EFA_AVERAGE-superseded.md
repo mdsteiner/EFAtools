@@ -43,19 +43,16 @@ EFA_AVERAGE(
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations. If raw data is entered, the correlation matrix is found
-  from the data.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - n_factors:
 
-  numeric. Number of factors to extract.
+  numeric. The number of factors to extract.
 
 - N:
 
-  numeric. The number of observations. Needs only be specified if a
-  correlation matrix is used. If input is a correlation matrix and `N` =
-  NA (default), not all fit indices can be computed.
+  numeric. The number of observations. Needed only for a correlation
+  matrix. Without `N`, the chi-square-based fit indices are `NA`.
 
 - method:
 
@@ -66,137 +63,91 @@ EFA_AVERAGE(
 
 - rotation:
 
-  character vector. Either perform no rotation ("none"), any combination
-  of orthogonal rotations ("varimax", "equamax", "quartimax", "geominT",
-  "bentlerT", and "bifactorT"; using "orthogonal" runs all of these), or
-  of oblique rotations ("promax", "oblimin", "quartimin", "simplimax",
-  "bentlerQ", "geominQ", and "bifactorQ"; using "oblique" runs all of
-  these). Rotation types (no rotation, orthogonal rotations, and oblique
-  rotations) cannot be mixed. Default is "promax".
+  character vector. "none"; one or more orthogonal rotations ("varimax",
+  "equamax", "quartimax", "geominT", "bentlerT", and "bifactorT"); or
+  one or more oblique rotations ("promax", "oblimin", "quartimin",
+  "simplimax", "bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and
+  "oblique" select all rotations of that kind except the bifactor
+  rotation, which looks for a different factor structure. Do not mix
+  orthogonal and oblique rotations. Default is "promax".
 
 - type:
 
   character vector. Any combination of "none" (default), "EFAtools",
-  "psych", and "SPSS" can be entered. "none" allows the specification of
-  various combinations of the arguments controlling both factor
-  extraction methods and the rotations. The others ("EFAtools", "psych",
-  and "SPSS") take the extraction and rotation tuning of the respective
-  implementation: this package's default procedure, the psych package's,
-  and SPSS's. A specific psych implementation exists for PAF, ML,
-  varimax, and promax. The SPSS implementation exists for PAF, varimax,
-  and promax. For details, see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
-  The factor ordering is the one setting a named `type` does not bring
-  here: every solution in the grid is fitted with the eigenvalue-based
-  ordering, so that the solutions can be realigned to a common target
-  before averaging.
+  "psych", and "SPSS". "none" uses the settings from the arguments
+  below. The other types use the settings of that implementation (see
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
+  These differ for PAF, varimax, and promax only.
 
 - averaging:
 
-  character. One of "mean" (default), and "median". Controls whether the
-  different results should be averaged using the (trimmed) mean, or the
-  median.
+  character. "mean" (default) or "median".
 
 - trim:
 
-  numeric. If averaging is set to "mean", this argument controls the
-  trimming of extremes (for details see
-  [`base::mean()`](https://rdrr.io/r/base/mean.html)). By default no
-  trimming is done (i.e., trim = 0).
+  numeric. The fraction of solutions to remove from each end before the
+  mean is calculated (see
+  [`base::mean()`](https://rdrr.io/r/base/mean.html)). Used only for
+  `averaging = "mean"`. Default is 0.
 
 - salience_threshold:
 
-  numeric. The threshold to use to classify a pattern coefficient or
-  loading as salient (i.e., substantial enough to assign it to a
-  factor). Default is 0.3. Indicator-to-factor correspondences will be
-  inferred based on this threshold. Note that this may not be meaningful
-  if rotation = "none" and n_factors \> 1 are used, as no simple
-  structure is present there.
+  numeric. A loading with an absolute value of at least this threshold
+  is salient. Default is 0.3. Unrotated loadings of more than one factor
+  seldom have a simple structure, so for `rotation = "none"`, salience
+  and admissibility are of little use.
 
 - max_iter:
 
-  numeric. The maximum number of iterations to perform after which the
-  iterative PAF procedure is halted with a warning. Default is 10,000.
-  It is only evaluated for the "PAF" solutions run under `type` "none":
-  a named `type` brings the iteration cap that defines it ("SPSS" 25,
-  "psych" 50, and "EFAtools" 300), and "ML" and "ULS" do not iterate
-  this way. Note that non-converged procedures are excluded from the
-  averaging procedure.
+  numeric. The maximum number of PAF iterations. Default is 10,000. A
+  named `type` uses its own maximum (SPSS 25, psych 50, and EFAtools
+  300).
 
 - init_comm:
 
-  character vector. Any combination of "smc", "mac", and "unity".
-  Controls the methods to estimate the initial communalities in `PAF` if
-  "none" is among the specified types. "smc" will use squared multiple
-  correlations, "mac" will use maximum absolute correlations, "unity"
-  will use 1s (for details see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  Default is `c("smc", "mac", "unity")`.
+  character vector. Any combination of "smc", "mac", and "unity": the
+  initial PAF communalities are the squared multiple correlations, the
+  maximum absolute correlations, or 1. Default is all three.
 
 - criterion:
 
-  numeric vector. The convergence criterion used for PAF if "none" is
-  among the specified types. If the change in communalities from one
-  iteration to the next is smaller than this criterion the solution is
-  accepted and the procedure ends. Default is `0.001`.
+  numeric vector. The PAF convergence criterion. Default is `0.001`.
 
 - criterion_type:
 
-  character vector. Any combination of "max_individual" and "sum". Type
-  of convergence criterion used for PAF if "none" is among the specified
-  types. "max_individual" selects the maximum change in any of the
-  communalities from one iteration to the next and tests it against the
-  specified criterion. "sum" takes the difference of the sum of all
-  communalities in one iteration and the sum of all communalities in the
-  next iteration and tests this against the criterion (for details see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  Default is `c("sum", "max_individual")`.
+  character vector. Any combination of "sum" and "max_individual": PAF
+  converges when the change in the sum of the communalities, or the
+  largest change in one communality, is less than `criterion`. Default
+  is both.
 
 - abs_eigen:
 
-  logical vector. Any combination of TRUE and FALSE. Which algorithm to
-  use in the PAF iterations if "none" is among the specified types. If
-  FALSE, the loadings are computed from the eigenvalues. This is also
-  used by the [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html)
-  function. If TRUE the loadings are computed with the absolute
-  eigenvalues as done by SPSS (for details see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  Default is `TRUE`.
+  logical vector. Any combination of TRUE and FALSE. If TRUE, PAF uses
+  the absolute eigenvalues (as SPSS does); if FALSE, the eigenvalues (as
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) does). Default
+  is TRUE.
 
 - varimax_type:
 
-  character vector. Any combination of "svd" and "kaiser". The type of
-  the varimax rotation performed if "none" is among the specified types
-  and "varimax", "promax", "orthogonal", or "oblique" is among the
-  specified rotations. "svd" uses singular value decomposition, as
-  [`stats::varimax()`](https://rdrr.io/r/stats/varimax.html) does, and
-  "kaiser" uses the varimax procedure performed in SPSS. This is the
-  original procedure from Kaiser (1958), but with slight alterations in
-  the varimax criterion (for details, see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  and Grieder & Steiner, 2022). Default is `c("svd", "kaiser")`.
+  character vector. Any combination of "svd" (as
+  [`stats::varimax()`](https://rdrr.io/r/stats/varimax.html)) and
+  "kaiser" (as SPSS; Kaiser, 1958; Grieder & Steiner, 2022). Used for
+  varimax and promax. Default is both.
 
 - normalize:
 
-  logical vector. Any combination of TRUE and FALSE. `TRUE` performs a
-  kaiser normalization before the specified rotation(s). Default is
-  `TRUE`.
+  logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
+  normalization is done before the rotation. Default is TRUE.
 
 - k_promax:
 
-  numeric vector. The power used for computing the target matrix P in
-  the promax rotation if "none" is among the specified types and
-  "promax" or "oblique" is among the specified rotations. Default is
+  numeric vector. The power for the promax target matrix. Default is
   `2:4`.
 
 - k_simplimax:
 
-  numeric. The number of 'close to zero loadings' for the simplimax
-  rotation if "simplimax" or "oblique" is among the specified rotations.
-  Default is `ncol(x)`, where x is the entered data. It counts loadings,
-  so each value must be a whole number no larger than the number of
-  loadings in the solution; a simplimax fit given anything else fails
-  and is reported as an errored solution in the grid.
+  numeric vector. The number of near-zero loadings for simplimax: whole
+  numbers from 1 to the number of loadings. Default is `ncol(x)`.
 
 - P_type:
 
@@ -211,50 +162,34 @@ EFA_AVERAGE(
 
 - precision:
 
-  numeric vector. The tolerance for stopping in the rotation
-  procedure(s). Default is 10^-5.
+  numeric vector. The convergence tolerance of the rotation. Default is
+  `1e-5`.
 
 - start_method:
 
-  character vector. Any combination of "psych" and "factanal". How to
-  specify the starting values for the optimization procedure for ML.
-  "psych" takes the starting values specified in
-  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html). "factanal"
-  takes the starting values specified in the
-  [`stats::factanal()`](https://rdrr.io/r/stats/factanal.html) function.
-  Default is `c("psych", "factanal")`.
+  character vector. Any combination of "psych" and "factanal": the ML
+  starting values of
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) or
+  [`stats::factanal()`](https://rdrr.io/r/stats/factanal.html). Default
+  is both.
 
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs". It is ignored when
-  `cor_method = "fiml"`, which handles the missingness itself, so every
-  case contributes.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is "pairwise.complete.obs". Not used for
+  `cor_method = "fiml"`.
 
 - cor_method:
 
-  character. Correlation computed from raw data: `"pearson"`,
-  `"spearman"`, or `"kendall"` (passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), `"poly"` /
-  `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator), or `"fiml"` for a two-stage
-  full-information maximum-likelihood correlation from raw data with
-  missing values. With `"fiml"` the saturated multivariate-normal mean
-  and covariance are estimated by an EM algorithm assuming the data are
-  missing at random and the standardized covariance is analysed,
-  reproducing
-  [`psych::corFiml()`](https://rdrr.io/pkg/psych/man/corFiml.html)
-  followed by [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) and
-  `lavaan(missing = "two.stage")`, *not* `lavaan::efa(missing = "ml")`
-  (see
+  character. The correlation for raw data: "pearson" (default),
+  "spearman", "kendall", "poly", "tetra", or "fiml" (see
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  and the details). Default is "pearson".
+  and Details).
 
 - show_progress:
 
-  logical. Whether a progress bar should be shown in the console.
-  Default is TRUE.
+  logical. If TRUE (default), a progress bar is shown.
 
 ## Value
 

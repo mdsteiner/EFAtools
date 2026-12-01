@@ -111,10 +111,9 @@ efa_compare(
 
 - plot:
 
-  **\[superseded\]** Accepted and validated, but without effect;
-  retained for backwards compatibility. The difference plot is drawn by
-  [`plot.efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_compare.md).
-  Default is TRUE.
+  **\[deprecated\]** Has no effect, but must be `TRUE` or `FALSE`. Use
+  [`plot.efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_compare.md)
+  to draw the difference plot. Default is TRUE.
 
 - plot_red:
 
@@ -165,16 +164,17 @@ A list of class `efa_compare` with the following components:
 - diff_corres:
 
   The number of differing variable-to-factor correspondences between x
-  and y, when only the highest loading is considered. `NA` whenever the
-  correspondences were not compared: for vector input, for a matrix with
-  a single column, with `corres = FALSE`, and when a loading is missing
-  under `na.rm = FALSE`.
+  and y, when only the highest absolute loading is considered. A
+  variable with no absolute loading `>= thresh` is assigned to no
+  factor. `NA` whenever the correspondences were not compared: for
+  vector input, for a matrix with a single column, with
+  `corres = FALSE`, and when a loading is missing under `na.rm = FALSE`.
 
 - diff_corres_cross:
 
   The number of differing variable-to-factor correspondences between x
-  and y when all loadings `>= thresh` are considered. `NA` under the
-  same conditions as `diff_corres`.
+  and y when all absolute loadings `>= thresh` are considered. `NA`
+  under the same conditions as `diff_corres`.
 
 - g:
 
@@ -200,39 +200,33 @@ and `plot_red` in a call to
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
 for the solutions being compared, and
 [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md)
-to rotate one solution onto another before comparing.
+to rotate the unrotated loadings (`unrot_loadings`) of one solution onto
+another before comparing.
 
 ## Examples
 
 ``` r
-# A type SPSS EFA to mimick the SPSS implementation
-EFA_SPSS_6 <- efa_fit(test_models$case_11b$cormat, n_factors = 6,
-                      estimate_control = estimate_control(type = "SPSS"),
-                      rotate_control = rotate_control(type = "SPSS"))
-#> Warning: `N` is "NA"; not all fit indices could be computed.
-#> ℹ Provide `N` or raw data to compute all fit indices.
-#> Warning: Reached the maximum number of iterations without convergence; results may not
-#> be interpretable.
-#> Warning: Only the "promax" and "varimax" rotations are validated against the SPSS
-#> implementation.
-#> ℹ "oblimin" results may differ from those returned by SPSS.
+# A type SPSS EFA to mimic the SPSS implementation
+EFA_SPSS <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+                    rotation = "promax",
+                    estimate_control = estimate_control(type = "SPSS"),
+                    rotate_control = rotate_control(type = "SPSS"))
 
-# A type psych EFA to mimick the psych::fa() implementation
-EFA_psych_6 <- efa_fit(test_models$case_11b$cormat, n_factors = 6,
-                       estimate_control = estimate_control(type = "psych"),
-                       rotate_control = rotate_control(type = "psych"))
-#> Warning: `N` is "NA"; not all fit indices could be computed.
-#> ℹ Provide `N` or raw data to compute all fit indices.
+# A type psych EFA to mimic the psych::fa() implementation
+EFA_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+                     rotation = "promax",
+                     estimate_control = estimate_control(type = "psych"),
+                     rotate_control = rotate_control(type = "psych"))
 
 # compare the two
-efa_compare(EFA_SPSS_6$unrot_loadings, EFA_psych_6$unrot_loadings,
+efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
             x_labels = c("SPSS", "psych"))
 #> 
 #> ── Summary statistics ──────────────────────────────────────────────────────────
 #> 
-#> Mean [min, max] absolute difference:  .0025 [ .0000,  .0215]
-#> Median absolute difference:  .0008
-#> Root mean squared distance (RMSE):  .0048
+#> Mean [min, max] absolute difference:  .0090 [ .0001,  .0245]
+#> Median absolute difference:  .0095
+#> Root mean squared distance (RMSE):  .0105
 #> Max decimals where all numbers agree in absolute value: 0
 #> Differing indicator-to-factor correspondences: 0 (highest loading),
 #>   0 (all |loadings| >= 0.3)
@@ -241,23 +235,23 @@ efa_compare(EFA_SPSS_6$unrot_loadings, EFA_psych_6$unrot_loadings,
 #> 
 #> Differences: SPSS - psych.
 #> 
-#>        F1      F2      F3      F4      F5      F6
-#> V1    .0000  -.0001  -.0003  -.0053  -.0015  -.0012
-#> V2    .0001   .0005   .0008  -.0080  -.0048  -.0019
-#> V3   -.0005  -.0002  -.0015  -.0097  -.0131   .0000
-#> V4    .0001  -.0001  -.0011   .0049   .0128   .0020
-#> V5    .0001  -.0001  -.0007   .0027   .0131   .0007
-#> V6   -.0008  -.0030  -.0053  -.0178   .0215   .0008
-#> V7    .0000  -.0005  -.0009  -.0047   .0041  -.0001
-#> V8    .0000   .0002   .0000  -.0085  -.0027  -.0018
-#> V9    .0002   .0005   .0006  -.0067  -.0063  -.0002
-#> V10   .0000  -.0002  -.0007   .0005   .0008   .0006
-#> V11   .0003   .0007  -.0012   .0025  -.0024  -.0006
-#> V12  -.0004  -.0018   .0020  -.0014  -.0021  -.0001
-#> V13   .0001   .0018   .0018   .0137  -.0031   .0002
-#> V14   .0000   .0006   .0004   .0093   .0035   .0001
-#> V15  -.0001   .0011   .0006   .0171   .0025   .0004
-#> V16   .0001   .0002   .0011   .0042  -.0027   .0001
-#> V17   .0001   .0000   .0008   .0021   .0008   .0006
-#> V18   .0001   .0001   .0007   .0003   .0016   .0006
+#>        F1      F2      F3
+#> V1    .0150   .0142  -.0195
+#> V2    .0109   .0109  -.0138
+#> V3    .0095   .0103  -.0119
+#> V4    .0118   .0131  -.0153
+#> V5    .0084   .0105  -.0109
+#> V6    .0182   .0169  -.0245
+#> V7   -.0026  -.0017   .0076
+#> V8   -.0043  -.0035   .0102
+#> V9   -.0055  -.0040   .0117
+#> V10  -.0075  -.0066   .0151
+#> V11   .0021   .0029   .0001
+#> V12  -.0064  -.0050   .0136
+#> V13  -.0109  -.0019   .0163
+#> V14  -.0049   .0028   .0071
+#> V15  -.0106  -.0023   .0161
+#> V16  -.0051   .0028   .0074
+#> V17  -.0096  -.0001   .0136
+#> V18  -.0066   .0014   .0098
 ```

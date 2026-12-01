@@ -25,27 +25,22 @@ KGC(
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - eigen_type:
 
-  character. On what the eigenvalues should be found. Can be either
-  "PCA", "SMC", or "EFA", or some combination of them. If using "PCA",
-  the diagonal values of the correlation matrices are left to be 1. If
-  using "SMC", the diagonal of the correlation matrices is replaced by
-  the squared multiple correlations (SMCs) of the indicators. If using
-  "EFA", eigenvalues are found on the correlation matrices with the
-  final communalities of an exploratory factor analysis solution
-  (default is principal axis factoring extracting 1 factor) as diagonal.
-  Default is `c("PCA", "SMC", "EFA")`, i.e. all three; `"EFA"` is the
-  only one that fits a model.
+  character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
+  [`efa_kgc()`](https://mdsteiner.github.io/EFAtools/reference/efa_kgc.md)).
+  Default is all three.
 
 - use:
 
-  character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  character. The missing-data policy for raw data. Passed to
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for `"pearson"`,
+  `"spearman"`, and `"kendall"`; for `"poly"` / `"tetra"` the same
+  policies are applied to the raw data before the polychoric estimation,
+  where `"all.obs"` and `"everything"` abort on a missing value instead
+  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
@@ -53,7 +48,7 @@ KGC(
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator). Default is "pearson".
+  binary data (a two-step estimator). Default is `"pearson"`.
 
 - n_factors:
 

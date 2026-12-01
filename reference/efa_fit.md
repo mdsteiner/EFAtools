@@ -28,7 +28,8 @@ efa_fit(
   rotate_control = NULL,
   b_boot = 1000,
   ci = 0.95,
-  seed = NULL
+  seed = NULL,
+  ...
 )
 ```
 
@@ -160,11 +161,11 @@ Modeling, 23, 392–408. doi: 10.1080/10705511.2015.1118692
 
 - N:
 
-  numeric. The number of observations. Needs only be specified if a
-  correlation matrix is used. Without `N`, the chi-square-based fit
-  indices are not available, with a warning; the same applies to a
-  positive `N` that is very small relative to the number of variables.
-  With raw data, `N` is found from the data:
+  numeric. The number of observations. Give `N` only if `x` is a
+  correlation matrix. Without `N`, the chi-square-based fit indices are
+  not available, with a warning; the same applies to a positive `N` that
+  is very small relative to the number of variables. With raw data, `N`
+  is found from the data:
 
   - the number of rows under the default pairwise deletion (`use`), with
     a warning if values are missing, because each correlation then rests
@@ -278,6 +279,14 @@ Modeling, 23, 392–408. doi: 10.1080/10705511.2015.1118692
 
   numeric. An optional seed for the random-number generator.
 
+- ...:
+
+  **\[deprecated\]** The rotation-engine arguments that the selected
+  rotation reads (`gam` for oblimin, `delta` for geomin, `maxit` for the
+  criterion rotations). Give them to
+  [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
+  instead. Any other argument is an error.
+
 ## Value
 
 A list of class `c("efa", "EFA")` containing (a subset of) the
@@ -286,6 +295,16 @@ following:
 - orig_R:
 
   Original correlation matrix.
+
+- item_sd:
+
+  The standard deviations of the variables, over the cases that the
+  correlations use (with `cor_method = "fiml"`, from the EM covariance
+  matrix). Only for raw data with `cor_method = "fiml"`, or with
+  `cor_method = "pearson"` and no pairwise deletion of missing values
+  (pairwise correlations do not have one set of cases).
+  [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
+  uses them for the reliability of the sum of the raw scores.
 
 - h2_init:
 
@@ -354,10 +373,16 @@ following:
   (`RMSEA_LB`, `RMSEA_UB`), `AIC`, `BIC`, `ECVI`, `RMSR`, `SRMR`, `CAF`,
   and the independence-model baseline `chi_null`, `df_null`, and
   `p_null` that CFI and TLI are computed from. Whenever the Chi Square
-  is scaled, a few extra scaled-statistic fields are appended for
-  advanced diagnostics. The list also carries `Fm`, the estimator's own
-  objective value at the solution – on its own scale, not the
-  discrepancy the Chi Square is built from.
+  is scaled, `chi` is `chi_scaling * chi_unscaled + chi_shift`.
+  `chi_unscaled` is the statistic before the correction: for ML, \\N\\
+  times the maximum-likelihood discrepancy (without the Bartlett
+  correction); for the other estimators, \\N\\ times the weighted sum of
+  the squared residual correlations. lavaan gives `1 / chi_scaling` as
+  its scaling factor. The list then also has `chi_scaled_type`, the
+  mean-adjusted `chi_mean_adjusted`, and the mean-and-variance-adjusted
+  `chi_mean_var` with its df `df_mean_var`. The list also carries `Fm`,
+  the estimator's own objective value at the solution – on its own
+  scale, not the discrepancy the Chi Square is built from.
 
 - model_implied_R:
 
@@ -423,9 +448,8 @@ following:
   - `n_starts_total`: the `random_starts` random starts plus the
     rational start.
 
-  - `n_optimized`: how many of those starts were actually optimized –
-    fewer than `n_starts_total` whenever the solver screens the random
-    starts and optimizes only the most promising ones.
+  - `n_optimized`: how many of those starts were optimized; equal to
+    `n_starts_total`.
 
   - `n_converged`: how many optimized starts reached the convergence
     tolerance.
@@ -508,370 +532,216 @@ following:
 
 ### Estimators
 
-The estimator is chosen with `estimator`.
+- **PAF** (principal axis factoring) iterates the communalities and
+  makes no distributional assumption. This makes it robust and a good
+  general-purpose default. A converged PAF solution is a stationary
+  point of the ULS criterion (Jöreskog & van Thillo, 1971), so PAF and
+  ULS give practically the same solution and the same fit indices.
 
-- **PAF** (principal axis factoring) iteratively estimates the
-  communalities and makes no distributional assumptions, which makes it
-  robust and a good general-purpose default. A converged PAF solution is
-  a stationary point of the ULS criterion (Jöreskog & van Thillo, 1971),
-  so PAF and ULS give practically the same solution and the same fit
-  indices (see *Fit indices*).
+- **ML** (maximum likelihood) assumes multivariate normality. Except
+  under `cor_method = "fiml"`, it is the only estimator with
+  `se = "information"`. It is the most prone to Heywood (improper)
+  cases. `start_method` sets its starting values.
 
-- **ML** (maximum likelihood) maximises the normal-theory likelihood. It
-  is the only estimator with analytic expected-information standard
-  errors (`se = "information"`), but it assumes multivariate normality
-  and is the most prone to Heywood (improper) cases. Its starting values
-  are set by `start_method`.
-
-- **ULS** (unweighted least squares) minimises the sum of squared
-  correlation residuals. "MINRES" (minimum residual) is the same
-  estimator under a different name and returns identical results. It
-  makes no normality assumption and is robust to mild non-normality.
+- **ULS** (unweighted least squares; "MINRES" is an alias) minimizes the
+  sum of squared correlation residuals. It makes no normality
+  assumption.
 
 - **DWLS** (diagonally weighted least squares) is the recommended
-  estimator for ordinal data. It weights each off-diagonal correlation
-  residual by the inverse asymptotic variance of the corresponding
-  polychoric correlation (Muthén, du Toit, & Spisic, 1997), reproducing
-  the loadings of a diagonally weighted least squares fit. It therefore
-  requires raw ordinal data with `cor_method = "poly"` or `"tetra"`.
-  Because the weighting follows the polychoric asymptotic covariance,
-  the matrix and the weights are estimated on the listwise-complete
-  cases. Its fit-index behaviour is described under *Fit indices*.
+  estimator for ordinal data. It weights each correlation residual by
+  the inverse asymptotic variance of the polychoric correlation (Muthén,
+  du Toit, & Spisic, 1997). It needs raw data with `cor_method = "poly"`
+  or `"tetra"`, and it uses the listwise-complete cases.
 
 ### Correlation methods
 
-When raw data are supplied, `cor_method` selects how the correlation
-matrix is computed (it is ignored when a correlation matrix is entered
-directly).
+`cor_method` applies to raw data only.
 
-- **"pearson"** (default), **"spearman"**, and **"kendall"** are passed
-  to [`stats::cor()`](https://rdrr.io/r/stats/cor.html). The factor
-  model assumes a Pearson correlation, but a rank correlation is
-  analysed on its own scale, not converted to a Pearson-equivalent
-  value; Kendall's tau in particular gives the most attenuated loadings
-  of the three. For ordinal items prefer `"poly"` / `"tetra"` below,
-  which estimate the correlation of the underlying continuous variables.
+- **"pearson"** (default), **"spearman"**, and **"kendall"** go to
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). A rank correlation
+  is analyzed on its own scale, not converted to the Pearson scale;
+  Kendall's tau gives the most attenuated loadings. For ordinal items,
+  use `"poly"` / `"tetra"`.
 
-- **"poly"** / **"tetra"** compute polychoric / tetrachoric correlations
-  for ordinal / binary data, assuming an underlying bivariate-normal
-  latent variable. They use a two-step estimator. The polychoric
-  asymptotic covariance that underlies both the DWLS weights and the
-  scaled (sandwich) statistic relies on large-sample theory that
-  degrades for empty or near-empty response-category combinations; with
-  very sparse cells the resulting weights and standard errors can be
-  unreliable (a warning is issued when empty cells are present), so
-  interpret them with caution and consider collapsing rare categories.
-  Each of the `p(p - 1)/2` variable pairs is a separate numerical
-  optimisation, so a polychoric matrix takes much longer to compute than
-  a Pearson one, and the difference grows quadratically in the number of
-  variables; with `se = "np-boot"` the whole matrix is re-estimated for
-  every bootstrap replicate.
+- **"poly"** / **"tetra"** estimate polychoric / tetrachoric
+  correlations of ordinal / binary data with a two-step estimator,
+  assuming bivariate-normal latent variables. Their asymptotic
+  covariance, which the DWLS weights and the sandwich statistic use,
+  relies on large samples: with small samples and rare categories,
+  interpret the weights and standard errors with caution or collapse
+  rare categories. Each variable pair is a separate optimization, so the
+  time grows quadratically with the number of variables;
+  `se = "np-boot"` repeats it for each replicate.
 
-- **"fiml"** estimates a two-stage full-information maximum-likelihood
-  correlation. The saturated multivariate-normal mean and covariance are
-  estimated from raw data with missing values by an EM algorithm
-  assuming the data are missing at random (Yuan, Marshall, & Bentler,
-  2002; Little & Rubin, 2002), and the standardized covariance is then
-  analysed. The model fit indices are corrected two-stage statistics
-  wherever the correction can be formed (see *Fit indices*). `"fiml"`
-  uses every case and handles the missingness itself, so `use` is
-  ignored; it supplies a continuous (Pearson-type) correlation only and
-  is therefore not compatible with `estimator = "DWLS"`. Standard errors
-  are available analytically for `estimator = "ML"` or `"ULS"` and, for
-  any estimator, by the non-parametric bootstrap (see *Standard
-  errors*). For multiply imputed data,
-  [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
-  is the alternative route to handling missingness. Both routes assume
-  the values are missing at random (MAR), and which one to prefer is
-  largely practical: FIML is a single, efficient fit and is the simpler
-  default when the analysis model is the whole story, whereas multiple
-  imputation is more flexible when the imputation model should draw on
-  auxiliary variables not in the factor model, or when the same
-  imputations feed several downstream analyses.
+- **"fiml"** is a two-stage full-information maximum-likelihood
+  correlation for raw data with missing values. An EM algorithm
+  estimates the saturated mean and covariance, assuming the data are
+  missing at random (Yuan, Marshall, & Bentler, 2002; Little & Rubin,
+  2002), and the standardized covariance is analyzed. `use` is ignored,
+  and DWLS is not available. For a comparison with multiple imputation
+  ([`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)),
+  see
+  [`vignette("Ordinal_and_missing_data", package = "EFAtools")`](https://mdsteiner.github.io/EFAtools/articles/Ordinal_and_missing_data.md).
 
 ### Rotations
 
-A rotation transforms the unrotated loadings toward a simpler, more
-interpretable pattern; all rotations are performed by rotation engines
-built into the package. Orthogonal rotations keep the factors
-uncorrelated, whereas oblique rotations let them correlate (returning a
-pattern matrix, a structure matrix, and the factor intercorrelations
-`Phi`) and are usually more realistic for psychological constructs. The
-default, oblimin, is therefore oblique: if `Phi` comes back near zero
-the oblique solution is essentially the orthogonal one anyway, whereas
-imposing orthogonality on genuinely correlated factors distorts the
-pattern.
+Orthogonal rotations keep the factors uncorrelated. Oblique rotations
+let them correlate and return the pattern matrix `rot_loadings` (the
+unique contribution of each factor, which is what you interpret), the
+structure matrix `Structure = rot_loadings %*% Phi` (the variable-factor
+correlations), and the factor intercorrelations `Phi`. Oblique rotations
+are usually more realistic for psychological constructs, so the default,
+oblimin, is oblique: if `Phi` is near zero, the solution is practically
+the orthogonal one, but an orthogonal rotation of correlated factors
+distorts the pattern.
 
-For an oblique solution the **pattern** matrix (`rot_loadings`) holds
-each variable's unique contribution from each factor, with the other
-factors partialled out; it is what is normally interpreted and reported.
-The **structure** matrix (`Structure = rot_loadings %*% Phi`) holds the
-plain variable-factor correlations, which are inflated by the factor
-intercorrelations. The two coincide only when `Phi` is the identity,
-which is why an orthogonal rotation returns `rot_loadings` alone.
+- Orthogonal: **varimax** (column simplicity; the most widely used),
+  **quartimax** (row simplicity; tends to a general factor), **equamax**
+  (a Crawford-Ferguson compromise of the two), **geominT** (a
+  geometric-mean criterion that tolerates cross-loadings; a smaller
+  `delta` gives a sparser solution but sharper local minima),
+  **bentlerT** (Bentler's invariant pattern simplicity), and
+  **bifactorT** (Jennrich-Bentler bifactor: a general factor plus group
+  factors).
 
-Orthogonal rotations:
+- Oblique: **oblimin** (quartimin at the default `gam = 0`; a larger
+  `gam` allows more strongly correlated factors and can cause factor
+  collapse, so inspect `Phi`), **promax** (a varimax solution raised to
+  a power, set by `k` and `p_type`, is the target of an oblique fit),
+  **quartimin** (row simplicity), **simplimax** (drives the `k` smallest
+  loadings toward zero), **bentlerQ**, **geominQ**, and **bifactorQ**.
 
-- **varimax** maximises the variance of the squared loadings within each
-  factor (column simplicity). It is the most widely used orthogonal
-  rotation and spreads variance across factors rather than concentrating
-  it in a general factor.
+- bifactorT and bifactorQ need `n_factors >= 3`. With two factors the
+  criterion is identically zero, so the unrotated loadings are returned
+  with a warning.
 
-- **quartimax** simplifies the variables (rows) so that each loads
-  mainly on one factor; it tends to produce a strong general factor.
-
-- **equamax** is a Crawford-Ferguson compromise between varimax (column)
-  and quartimax (row) simplicity.
-
-- **geominT** uses a geometric-mean criterion that rewards a sparse
-  pattern and tolerates variables with cross-loadings; a smaller offset
-  `delta` gives a sparser solution but sharper local minima.
-
-- **bentlerT** uses Bentler's invariant pattern simplicity criterion.
-
-- **bifactorT** is the Jennrich-Bentler orthogonal bifactor criterion: a
-  general factor plus group factors (bifactor simple structure). It
-  needs at least two group factors (`n_factors >= 3`): with two factors
-  the criterion is identically zero, so no rotation is performed and the
-  unrotated loadings are returned with a warning.
-
-Oblique rotations:
-
-- **oblimin** (the default) is quartimin with a tunable argument, `gam`
-  (default 0, i.e. quartimin itself); turning it up trades some row
-  simplicity for more strongly correlated factors, and can drive the
-  solution toward factor collapse, so inspect `Phi` before interpreting
-  a fit with `gam > 0`.
-
-- **promax** is a fast two-step rotation: a varimax solution is raised
-  to a power (controlled by `k` and `p_type`) to form a target that is
-  then fitted obliquely.
-
-- **quartimin** simplifies the variables (rows), like quartimax, so each
-  loads mainly on one factor, but factors are allowed to correlate.
-
-- **simplimax** drives the `k` smallest loadings toward zero. Its
-  criterion is only piecewise smooth and strongly multimodal, which
-  makes it by far the most start-dependent rotation offered here:
-  different random seeds can reach noticeably different solutions.
-  Because every start is fully optimised (there is no screening stage),
-  raising `random_starts` to several hundred costs proportionally more
-  time but buys a better optimum.
-
-- **bentlerQ** is the oblique Bentler invariant pattern simplicity
-  criterion.
-
-- **geominQ** is the oblique geomin criterion; it handles complex
-  (cross-loading) structure well but is multimodal, so it benefits from
-  more `random_starts` (and uses a more thorough multi-start search
-  internally).
-
-- **bifactorQ** is the oblique (correlated) Jennrich-Bentler bifactor
-  criterion, with the same two-group-factor requirement as
-  **bifactorT**.
-
-The criterion-based rotations (all except varimax and promax) are fitted
-by gradient projection with `random_starts` random starts to guard
-against local minima; the complexity criteria (simplimax and geominQ in
-particular) are the most multimodal. The starts are drawn from the
-random-number generator, so different starts can reach genuinely
-different optima and such a fit is reproducible only when the generator
-is controlled: pass `seed`, or call
-[`base::set.seed()`](https://rdrr.io/r/base/Random.html) beforehand.
+All rotations except varimax and promax use gradient projection. Each of
+the `random_starts` random starts is fully optimized, and the solution
+with the lowest criterion value is returned, so the run time increases
+with `random_starts`. simplimax and geominQ are the most multimodal:
+give them more starts (several hundred for simplimax). The starts come
+from the random-number generator, so pass `seed` (or call
+[`base::set.seed()`](https://rdrr.io/r/base/Random.html)) for a
+reproducible fit.
 
 ### Standard errors
 
-`se` selects whether and how standard errors (and matching confidence
-intervals) are computed. The analytic methods (`"information"` and
-`"sandwich"`) cover the unrotated loadings, the uniquenesses and the
-communalities and, when a rotation is applied, the rotated loadings and
-– for oblique rotations – the factor correlations and the structure
-coefficients. The bootstrap (`"np-boot"`) covers the unrotated loadings,
-the residuals, where available RMSEA, CFI, and TLI, and, when a rotation
-is applied, the rotated loadings and – for oblique rotations – the
-factor correlations and the structure coefficients; it reports no
-uniqueness or communality standard errors.
+Standard errors and confidence intervals cover the unrotated and rotated
+loadings and, for oblique rotations, `Phi` and the structure
+coefficients. The analytic methods also cover the uniquenesses and
+communalities; the bootstrap also covers the residuals and RMSEA, CFI,
+and TLI.
 
-- **"none"** (default) computes no standard errors.
+- **"none"** (default): no standard errors.
 
-- **"information"** returns analytic standard errors from the expected
-  (Fisher) information matrix of the maximum-likelihood solution, and
-  therefore requires `estimator = "ML"` and `cor_method = "pearson"` (or
-  `"fiml"`, see below). The rotated standard errors are obtained by
-  propagating the unrotated-loading covariance through the rotation
-  (Jennrich, 1973). Unlike the bootstrap it also works from a
-  correlation matrix as long as `N` is supplied. These standard errors
-  assume multivariate normality and a correctly specified model; under
-  heavy-tailed data or model misfit they can understate the sampling
-  variability, where `"sandwich"` or `"np-boot"` are more robust.
+- **"information"**: analytic standard errors from the expected (Fisher)
+  information of the ML solution. It needs `cor_method = "pearson"` with
+  `estimator = "ML"`, where a correlation matrix with `N` is sufficient,
+  or `cor_method = "fiml"` (see below). The rotated standard errors
+  propagate the unrotated covariance through the rotation (Jennrich,
+  1973). They assume multivariate normality and a correct model; under
+  heavy tails or misfit they can be too small.
 
-  The rotated loadings, `Phi`, the structure coefficients, the
-  uniquenesses, and the communalities do not depend on how the unrotated
-  solution happens to be oriented, and so are comparable across
-  programs. The **unrotated** loading standard errors are not: a program
-  using a different orientation will report different unrotated loading
-  standard errors for the same fit. That orientation can also fail to be
-  well defined – for example when two factors are of near-equal strength
-  – in which case the unrotated loadings have no well-defined sampling
-  distribution and their standard errors diverge. `efa_fit()` detects
-  this and returns `NA` for the unrotated loading standard errors with a
-  warning; the other quantities are unaffected. Use those, or
-  `se = "np-boot"`, when the unrotated loadings themselves are the
-  quantity of interest. This detection applies to every analytic route.
-  A Heywood case (a uniqueness at its lower boundary) is more severe:
-  there the whole `SE`/`CI` block comes back `NA` with a warning,
-  because the standard-error approximation fails for every parameter.
-  The scaled chi-square (from `"sandwich"`, or from
-  `cor_method = "fiml"`) does not rely on that approximation and is
-  still reported.
+- **"sandwich"**: robust standard errors from raw data, valid under
+  non-normality and a misspecified estimator weight (Browne, 1984;
+  Satorra & Bentler, 1994). It needs `cor_method = "poly"` or `"tetra"`
+  with ML, ULS, or DWLS, `cor_method = "pearson"` with ML or ULS, or
+  `cor_method = "fiml"` (see below). It also gives a scaled chi-square:
+  `chi` is the scaled-and-shifted statistic (see `chi_scaled_type`),
+  `chi_mean_adjusted` the mean-adjusted one. Except under `"fiml"`, it
+  uses the listwise-complete cases, so `N`, the correlation matrix, and
+  the estimate come from the complete cases whatever `use` is.
 
-- **"sandwich"** returns robust ("sandwich") standard errors estimated
-  from raw data, combining the estimator weight with a distribution-free
-  covariance of the correlations, so it stays valid under non-normality
-  and weight misspecification (Browne, 1984; Satorra & Bentler, 1994).
-  It is available either for ordinal data with `cor_method = "poly"` or
-  `"tetra"` and `estimator` one of `"ML"`, `"ULS"`, or `"DWLS"`, or for
-  continuous data with `cor_method = "pearson"` and `estimator = "ML"`
-  or `"ULS"`. It reports the same coverage as `"information"` and
-  additionally fills the model fit's chi-square block with a scaled
-  chi-square (see *Fit indices*); the statistic reported as `chi` is
-  always the scaled-and-shifted one (flagged by `chi_scaled_type`), and
-  a mean-adjusted alternative is returned alongside it as
-  `chi_mean_adjusted`. Because the covariance must describe the same
-  cases as the correlation matrix, the sandwich (like
-  `estimator = "DWLS"`) is computed on the listwise-complete cases; on
-  data with missing values the reported `N`, the correlation matrix, and
-  the point estimate therefore reflect the complete cases regardless of
-  `use`.
-
-- **"np-boot"** draws a non-parametric (case-resampling) bootstrap and
-  needs raw data. It is the most general method – available for any
-  `estimator`, `rotation`, and `cor_method` – and the most robust to
-  non-normality and misfit, at the cost of speed; its intervals are
-  bootstrap percentile intervals. The replicates run with the `future`
-  framework; by default they run sequentially, but registering a plan
-  with
+- **"np-boot"**: a non-parametric case bootstrap with percentile
+  intervals. It needs raw data and works with every estimator, rotation,
+  and `cor_method`, but it is the slowest method. The replicates run in
+  the `future` framework; register a plan with
   [`future::plan()`](https://future.futureverse.org/reference/plan.html)
-  runs them in parallel instead, as the examples show. With a fixed
-  `seed` the bootstrap is reproducible and yields the same result
-  regardless of the number of workers. Under `cor_method = "fiml"` each
-  resample also re-runs the EM moment estimation and is therefore slow,
-  so a smaller `b_boot` may be advisable.
+  to run them in parallel. With `seed`, the result is the same for any
+  number of workers. Each resample gets the checks and smoothing of the
+  sample, and a resample whose matrix the sample analysis would refuse
+  (singular, or not positive definite under `type = "SPSS"`) is dropped;
+  `SE$valid_replicates` gives the number used. Under `type = "SPSS"`
+  with poly/tetra or pairwise deletion, many resamples can be dropped
+  and the standard errors can be too small. Under `"fiml"` each resample
+  re-runs the EM, so a smaller `b_boot` may be advisable.
 
-  The intervals of RMSEA, CFI, and TLI come from a second set of fits. A
-  resample of the raw cases adds sampling misfit to the misfit of the
-  sample, which moves these intervals toward worse fit. Thus,
-  `efa_fit()` first transforms the cases so that their misfit is equal
-  to the estimated population misfit. Then it resamples the same rows
-  (Yuan, Hayashi, & Yanagihara, 2007). If the RMSEA is 0, the
-  transformed cases fit the model exactly. In simulations with normal
-  data, the intervals of RMSEA and CFI had good coverage. Use them with
-  caution if the CFI is below approximately .76 or the RMSEA is above
-  approximately .10 (Zhang & Savalei, 2016). TLI is CFI rescaled by a
-  constant, so its interval behaves in the same way. The transformation
-  needs complete cases and Pearson correlations. Thus, these intervals
-  need `cor_method = "pearson"`, no missing values in the analysed cases
-  (complete data, or listwise deletion), and a chi-square with df \> 0.
-  Otherwise, CFI and TLI are printed without an interval. The other fit
-  indices get no bootstrap interval: SRMR had poor coverage with either
-  bootstrap, and Zhang and Savalei (2016) did not study the others. The
-  second set of fits is not rotated, so it usually takes less time than
-  the first.
+  The intervals of RMSEA, CFI, and TLI come from a second, unrotated set
+  of fits on cases transformed so that their misfit equals the estimated
+  population misfit (Yuan, Hayashi, & Yanagihara, 2007). In simulations
+  with normal data (Zhang & Savalei, 2016), they had good coverage; use
+  them with caution if CFI is below about .76 or RMSEA is above about
+  .10. They need `cor_method = "pearson"`, no missing values in the
+  analysed cases, and df \> 0; otherwise CFI and TLI print without an
+  interval. The print method shows the analytic RMSEA interval; the
+  bootstrap one is in `CI$fit_indices`. The other fit indices get no
+  interval (SRMR had poor coverage).
 
-The analytic methods (`"information"` and `"sandwich"`) are not
-available with the `"promax"` or `"simplimax"` rotations, which have no
-supported analytic route for the rotated standard errors; use
-`"np-boot"` there. They are not available for PAF either; use ULS, which
-gives the same solution at convergence, or `"np-boot"`. Under
-`cor_method = "fiml"`, `"information"` and `"sandwich"` both return, for
-`estimator = "ML"` or `"ULS"`, corrected two-stage sandwich standard
-errors (Yuan & Bentler, 2000; Savalei & Bentler, 2009).
+The analytic methods are not available for PAF (use ULS, which converges
+to the same solution) or with promax or simplimax (use `"np-boot"`).
+Under `cor_method = "fiml"`, `"information"` and `"sandwich"` both need
+ML or ULS, and both return corrected two-stage sandwich standard errors
+on all cases with an observed value (Yuan & Bentler, 2000; Savalei &
+Bentler, 2009).
+
+If the orientation of the unrotated solution is not well defined (e.g.,
+two factors of near-equal strength), the analytic unrotated loading
+standard errors are `NA` with a warning. All other quantities do not
+depend on that orientation. For standard errors of the unrotated
+loadings, use `"np-boot"`. At a Heywood case the whole analytic
+`SE`/`CI` block is `NA` with a warning; a scaled chi-square is still
+reported. To compare standard errors with other programs, see
+[`vignette("Migrating_to_efa", package = "EFAtools")`](https://mdsteiner.github.io/EFAtools/articles/Migrating_to_efa.md).
 
 ### Fit indices
 
-For ML, ULS, and PAF, `efa_fit()` returns the model chi-square (with its
-p-value and degrees of freedom), the Comparative Fit Index (CFI;
-Bentler, 1990), the Tucker-Lewis Index (TLI, also called the non-normed
-fit index; Tucker & Lewis, 1973), the Root Mean Square Error of
-Approximation (RMSEA) with its 90% confidence interval (Browne & Cudeck,
-1992), the Akaike and Bayesian Information Criteria (AIC, BIC), the
-Expected Cross-Validation Index (ECVI; Browne & Cudeck, 1989), the Root
-Mean Squared Residual (RMSR), the Standardized Root Mean Squared
-Residual (SRMR; Bentler, 1995), and the common-part-accounted-for (CAF)
-index (Lorenzo-Seva, Timmerman, & Kiers, 2011). They come with the
-independence-baseline statistics `chi_null`, `df_null`, and `p_null`. On
-the unscaled paths `chi_null` is Bartlett's test of sphericity; a scaled
-chi-square, and the two-stage statistic of a `cor_method = "fiml"` fit,
-each carry their own baseline instead. The baseline degrees of freedom
-`df_null` are \\p(p - 1)/2\\ for \\p\\ variables.
+For ML, ULS, and PAF, `efa_fit()` returns the model chi-square with df
+and p-value, CFI (Bentler, 1990), TLI (also NNFI; Tucker & Lewis, 1973),
+RMSEA with its 90% interval (Browne & Cudeck, 1992), AIC, BIC, ECVI
+(Browne & Cudeck, 1989), RMSR, SRMR (Bentler, 1995), and CAF
+(Lorenzo-Seva, Timmerman, & Kiers, 2011), plus the baseline `chi_null`,
+`df_null` (\\p(p - 1)/2\\ for \\p\\ variables), and `p_null`. On the
+unscaled paths `chi_null` is Bartlett's test of sphericity; a scaled or
+FIML chi-square has its own baseline.
 
-The print method shows the chi-square, CFI, TLI, RMSEA, and SRMR;
+The model chi-square is the Bartlett-corrected ML discrepancy (as in
+[`stats::factanal()`](https://rdrr.io/r/stats/factanal.html)); for ULS
+and PAF it is evaluated at the fitted solution, and its chi-square
+distribution is an approximation. AIC and BIC can be negative. On the
+unscaled paths CFI, TLI, and RMSEA use the uncorrected \\(N - 1)\\
+scale. The print method shows the chi-square, CFI, TLI, RMSEA, and SRMR;
 [`summary()`](https://rdrr.io/r/base/summary.html) adds AIC, BIC, and
-ECVI, which are only useful to compare models. With `se = "np-boot"`,
-CFI and TLI also show their bootstrap interval (see *Standard errors*).
-RMSEA always shows its analytic 90% interval; its bootstrap interval is
-in `CI$fit_indices`. RMSR is the root mean square of the off-diagonal
-residuals; SRMR rescales it by a fixed factor that depends only on the
-number of variables, and both are `NA` if a residual is unavailable.
-(psych's `rms` uses a different divisor and equals RMSR\\/\sqrt{2}\\.)
-CAF is returned for
+ECVI, which are only useful to compare models. CAF is returned for
 [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
-but not printed: although Lorenzo-Seva et al. describe it as ranging
-from 0 to 1, a correctly specified model gives a CAF near 0.5, because
-the KMO of residuals that hold only sampling noise is near 0.5. Read it
-as a relative measure. It is `NA` where that KMO is undefined.
+but not printed: a correct model gives a CAF near 0.5 (the KMO of
+residuals that hold only sampling noise), so read it as a relative
+measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
+`NA` where that KMO is undefined.
 
-The model chi-square is the Bartlett-corrected discrepancy (matching
-[`stats::factanal()`](https://rdrr.io/r/stats/factanal.html) for ML).
-For ULS and PAF it is the same maximum-likelihood discrepancy, evaluated
-at the fitted solution, as in
-[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html); its chi-square
-distribution is then an approximation. It is not the least-squares
-criterion lavaan reports as its standard ULS test statistic, so the two
-are not comparable. AIC and BIC are built on this chi-square and can
-therefore be negative; ECVI (built on the same chi-square plus a
-non-negative penalty) cannot. Because of the Bartlett correction, ECVI
-differs slightly from the uncorrected Browne-Cudeck form reported by
-lavaan and Mplus (their AIC/BIC use an unrelated log-likelihood-based
-formula, so they are not comparable). On the unscaled paths, CFI, TLI,
-and RMSEA are computed on the uncorrected \\(N - 1)\\ scale rather than
-on the Bartlett-corrected chi-square, so you cannot recompute one from
-the other by hand there; on the scaled (sandwich) and FIML paths, the
-reported chi and chi_null are exactly the pair the indices use.
+- **DWLS** returns only RMSR, SRMR, CAF, and df, because the ML
+  discrepancy is not its fit function. With `se = "sandwich"` it also
+  returns a scaled chi-square (Browne, 1984) and the CFI, TLI, and RMSEA
+  from it.
 
-Two cases differ from the full set:
+- **`cor_method = "fiml"`** returns two-stage corrected statistics
+  (Yuan, Marshall, & Bentler, 2002). If the correction is degenerate
+  (typically a small sample, many missing values, or near-collinear
+  variables), an uncorrected statistic replaces it with a warning and
+  prints as `uncorrected`; read its p-value and the indices from it as
+  indicative only.
 
-- **DWLS** by default returns only RMSR, SRMR, CAF, and df, because the
-  ordinary maximum-likelihood discrepancy is not its fit function. When
-  `se = "sandwich"`, a scaled chi-square and the CFI, TLI, and RMSEA
-  derived from it are reported; that statistic is a two-stage correction
-  applied to the polychoric correlation residuals (Browne, 1984), not
-  identical to the full WLSMV test of lavaan or Mplus, which also
-  corrects for the response thresholds.
+With a scaled chi-square (`se = "sandwich"`, or `cor_method = "fiml"`),
+AIC, BIC, and ECVI are `NA` (see `fit_indices` in Value). The chi-square
+and the indices from it are `NA`, each with a warning, when `N` is not
+given, when df \< 0, or when `N` is too small for the small-sample
+correction. RMSR, SRMR, CAF, and df are still returned, but below zero
+df a near-zero residual comes from over-parameterization, not close fit.
+A model with df = 0 has no test of fit, so the print method shows only
+SRMR and df.
 
-- **`cor_method = "fiml"`** reports two-stage-corrected statistics
-  (Yuan, Marshall, & Bentler, 2002). The correction itself can be
-  degenerate – typically with a small sample, a high proportion of
-  missing values, or near-collinear variables – in which case an
-  uncorrected likelihood-ratio statistic is reported in its place with a
-  warning, and the print methods label that line `uncorrected` rather
-  than `scaled`; read its p-value and the CFI, TLI, and RMSEA derived
-  from it as indicative only.
-
-Whenever the chi-square is a scaled one (`se = "sandwich"`, or a
-`cor_method = "fiml"` fit), AIC, BIC, and ECVI are `NA`; see the
-`fit_indices` entry in Value for the additional components then
-returned. Beyond that, the chi-square and everything derived from it are
-`NA` whenever the statistic itself is undefined: when `N` is not
-supplied, when the model is underidentified (a negative df), and when a
-positive `N` is too small relative to the number of variables and
-factors for the small-sample correction to remain valid. Each case
-raises its own warning. The residual summaries (RMSR, SRMR, CAF) and the
-degrees of freedom are still returned there, but residual size does not
-establish that a model is identified: below zero degrees of freedom a
-near-zero residual is an artefact of over-parameterisation, not close
-fit. A just-identified model (df = 0) has no test of fit, so the print
-method shows only SRMR and df.
+For how these statistics compare with those of psych, lavaan, and Mplus,
+see
+[`vignette("Migrating_to_efa", package = "EFAtools")`](https://mdsteiner.github.io/EFAtools/articles/Migrating_to_efa.md).
 
 ## See also
 
@@ -962,7 +832,7 @@ summary(mod_paf)
 #> ── Model Diagnostics ───────────────────────────────────────────────────────────
 #> 
 #> N: 500
-#> Rotation local optima: 1 distinct from 6 of 101 starts
+#> Rotation local optima: 1 distinct from 101 starts
 #> Heywood cases: 0
 #> Factor intercorrelations > .85: none
 #> 
@@ -1241,7 +1111,7 @@ summary(ML_info)
 #> ── Model Diagnostics ───────────────────────────────────────────────────────────
 #> 
 #> N: 500
-#> Rotation local optima: 1 distinct from 6 of 101 starts
+#> Rotation local optima: 1 distinct from 101 starts
 #> Heywood cases: 0
 #> Factor intercorrelations > .85: none
 #> 
@@ -1371,14 +1241,6 @@ summary(ML_info)
 # These need a polychoric/tetrachoric correlation method and estimator ML, ULS, or DWLS.
 DWLS_rob <- efa_fit(DOSPERT_raw, n_factors = 6, cor_method = "poly",
                     estimator = "DWLS", se = "sandwich")
-#> Warning: 18 variable pairs have an empty response-category combination despite a
-#> non-negligible expected count.
-#> ✖ Affected pairs: "ethR_3-recR_3", "ethR_5-heaR_2", "finR_3-finR_6",
-#>   "finR_3-heaR_1", "finR_3-socR_3", and 13 more.
-#> ℹ The polychoric asymptotic covariance (and any DWLS weights or robust standard
-#>   errors derived from it) can be unreliable for such structurally sparse cells;
-#>   interpret them with caution and consider collapsing rare response categories
-#>   in these variables.
 #> Warning: Analytic standard errors could not be computed for all parameters.
 #> ℹ The factor solution's rotational orientation is only weakly determined (two
 #>   canonical variances nearly coincide), so the unrotated loadings have no
@@ -1462,7 +1324,7 @@ summary(DWLS_rob)
 #> ── Model Diagnostics ───────────────────────────────────────────────────────────
 #> 
 #> N: 3123
-#> Rotation local optima: 1 distinct from 6 of 101 starts
+#> Rotation local optima: 1 distinct from 101 starts
 #> Heywood cases: 0
 #> Factor intercorrelations > .85: none
 #> 
@@ -1535,7 +1397,7 @@ summary(DWLS_rob)
 #> heaR_4    F5       .705   .658   .752
 #> heaR_5    F5       .463   .414   .513
 #> heaR_6    F5       .397   .347   .448
-#> recR_1    F5       .308   .254   .362
+#> recR_1    F5       .308   .253   .362
 #> recR_2    F5       .354   .306   .402
 #> recR_3    F5       .328   .278   .378
 #> finR_2    F6       .699   .671   .727
@@ -1685,7 +1547,7 @@ ML_rob
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> scaled χ²(20) = 33.64, p = .029
+#> scaled χ²(20) = 33.52, p = .030
 #> CFI: 1.00
 #> TLI: 1.00
 #> RMSEA [90% CI]: .03 [.01; .05]
@@ -1742,7 +1604,7 @@ summary(ML_rob)
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> scaled χ²(20) = 33.64, p = .029
+#> scaled χ²(20) = 33.52, p = .030
 #> CFI: 1.00
 #> TLI: 1.00
 #> RMSEA [90% CI]: .03 [.01; .05]
@@ -1796,14 +1658,14 @@ efa_fiml
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> scaled χ²(20) = 56.85, p < .001
-#> CFI: 1.00
-#> TLI: 1.00
+#> scaled χ²(20) = 56.49, p < .001
+#> CFI: .99
+#> TLI: .99
 #> RMSEA [90% CI]: .05 [.03; .06]
 #> SRMR: .01
 # }
 
-if (FALSE) { # \dontrun{
+# \donttest{
 # Bootstrap standard errors from raw data, reproducible via a fixed seed and run
 # in parallel across replicates. future::plan() returns the plan it replaces, so
 # on.exit() puts the session back as it was -- also if the fit fails.
@@ -1811,7 +1673,7 @@ efa_boot <- local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
   efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
-          se = "np-boot", b_boot = 1000, seed = 42)
+          se = "np-boot", b_boot = 200, seed = 42)
 })
-} # }
+# }
 ```

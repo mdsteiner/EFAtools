@@ -5,7 +5,7 @@
 `PROCRUSTES()` has been superseded by
 [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md),
 which is the recommended interface going forward. It remains available
-and unchanged so existing code keeps working.
+so existing code keeps working.
 
 ## Usage
 
@@ -32,7 +32,9 @@ PROCRUSTES(
 
 - A:
 
-  Numeric loading matrix to be aligned.
+  Numeric loading matrix to be aligned. Its factors must be
+  uncorrelated: give unrotated or orthogonally rotated loadings, not an
+  oblique pattern matrix.
 
 - Target:
 
@@ -44,17 +46,12 @@ PROCRUSTES(
 
 - S:
 
-  Optional `k x k` cross-product matrix `crossprod(A)`, kept for
-  compatibility. It enters both the oblique criterion and its gradient,
-  so any other matrix would minimize a different criterion: where `S` is
-  used it is checked against `crossprod(A)` and must agree with it up to
-  a relative tolerance of `1e-8`. That check forms `crossprod(A)`
-  itself, so passing `S` no longer avoids any work: omitting it gives
-  the same result for slightly less. `S` is used, and therefore checked,
-  only on the oblique path with more than one factor and
-  `oblique_normalize = FALSE`; if Kaiser normalization is requested, the
-  cross-product must be recomputed on the normalized matrix and `S` is
-  ignored.
+  Optional `k x k` cross-product matrix `crossprod(A)`. Omitting it
+  gives the same result. It enters both the oblique criterion and its
+  gradient, so it must agree with `crossprod(A)` up to a relative
+  tolerance of `1e-8`. `S` is used, and checked, only on the oblique
+  path with more than one factor and `oblique_normalize = FALSE`; under
+  Kaiser normalization it is ignored.
 
 - T_init:
 

@@ -47,13 +47,12 @@ publication. https://doi.org/10.1177/00131644241308528
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - N:
 
-  numeric. The number of observations. Only needed if x is a correlation
-  matrix. Must be larger than the number of variables.
+  numeric. The number of observations. Only needed if `x` is a
+  correlation matrix. Must be larger than the number of variables.
 
 - alpha:
 
@@ -63,15 +62,15 @@ publication. https://doi.org/10.1177/00131644241308528
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). `"poly"` and
-  `"tetra"` are not supported because `NEST` compares the data against
-  simulated continuous reference data. Default is `"pearson"`.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
+  `"pearson"`. `"poly"` and `"tetra"` are not supported because NEST
+  compares the data against simulated continuous reference data.
 
 - n_datasets:
 
@@ -126,9 +125,11 @@ for the print and plot methods). Its main fields are:
 
 ## Details
 
-NEST compares the first empirical eigenvalue against the first
-eigenvalues of `n_dataset` synthetic datasets based on a null model
-(i.e., with uncorrelated variables; same as in parallel analysis, see
+NEST uses the eigenvalues of the full correlation matrix (with ones on
+the diagonal), as in Achim (2017). It compares the first empirical
+eigenvalue against the first eigenvalues of `n_datasets` reference
+correlation matrices based on a null model (i.e., with uncorrelated
+variables; same as in parallel analysis, see
 [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)).
 The following eigenvalues are compared against synthetic datasets based
 on an EFA-model with one fewer factors than the position of the
@@ -157,13 +158,18 @@ At each candidate factor count, NEST draws `n_datasets` new reference
 correlation matrices. Each matrix comes directly from the exact sampling
 distribution of the Pearson correlation matrix of `N` normal cases from
 the reference model. It is a Wishart matrix scaled to correlations
-(Anderson, 2003, Sec. 7.2). No raw data are simulated, so the time for
-the simulation does not increase with `N`.
+(Anderson, 2003, Sec. 7.2). No raw data are simulated.
 
-The reference models are fitted without inequality constraints. A
-Heywood case in one of them leaves no unique variance to simulate the
-reference data from, so NEST aborts rather than continuing from an
-inadmissible reference.
+If the \\(k - 1)\\-factor reference model has a Heywood case (see
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)),
+NEST stops and suggests \\k - 1\\ factors. It gives the warning
+`efa_nest_heywood`, and [`print()`](https://rdrr.io/r/base/print.html)
+shows a note. The \\(k - 2)\\-factor model was already rejected at this
+point. NEST uses this stop rule by analogy: for the sequential maximum
+likelihood chi-square tests (see
+[`efa_smt()`](https://mdsteiner.github.io/EFAtools/reference/efa_smt.md)),
+Achim (2017) found it more accurate than the removal of the variable
+with the Heywood case, which is then counted as one factor.
 
 The reference eigenvalues are obtained by simulation, so the suggested
 number of factors varies slightly from run to run. Call

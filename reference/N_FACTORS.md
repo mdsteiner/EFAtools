@@ -205,12 +205,8 @@ N_FACTORS(
 
 - ekc_type:
 
-  **\[deprecated\]** Accepted and ignored. It used to select between two
-  ways to compute the
-  [`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md)
-  reference values. The `"AM2019"` reference values do not depend on the
-  observed eigenvalues. They therefore skip the empirical correction
-  that defines the criterion, so they are no longer computed.
+  **\[deprecated\]** Accepted and ignored (see the `type` argument of
+  [`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md)).
 
 - n_datasets_nest:
 

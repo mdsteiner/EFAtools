@@ -1,23 +1,14 @@
 # Print and format an efa_average object
 
-[`print()`](https://rdrr.io/r/base/print.html) shows a summarised output
-of the
+[`print()`](https://rdrr.io/r/base/print.html) shows a summary of an
 [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
-function: the averaging settings, the
-error/convergence/Heywood/admissibility rates, the indicator-to-factor
-correspondences, the averaged loadings (and, for oblique solutions, the
-factor intercorrelations), the variances accounted for, and the model
-fit. [`format()`](https://rdrr.io/r/base/format.html) assembles the same
-report and returns it as a character vector; by default (`plot = FALSE`)
-[`print()`](https://rdrr.io/r/base/print.html) is
-`cat(format(x), sep = "\n")`. With `plot = TRUE` it additionally draws
-the loading plot, which is the one thing
-[`format()`](https://rdrr.io/r/base/format.html) cannot return: the
-printed lines are the same, but the call has a side effect beyond them.
-The lines follow the active console theme, so they are plain when
-colours are disabled (for example when captured into a file or stripped
-with
-[`cli::ansi_strip()`](https://cli.r-lib.org/reference/ansi_strip.html)).
+result: the averaging method, the varied settings, the number of
+averaged and excluded EFAs, the indicator-to-factor correspondences, the
+loadings (and, for oblique solutions, the factor intercorrelations), the
+variances accounted for, and the model fit.
+[`format()`](https://rdrr.io/r/base/format.html) returns the same lines
+as a character vector. The lines follow the active console theme, so
+they are plain when colours are disabled.
 
 ## Usage
 
@@ -38,19 +29,15 @@ format(x, stat = c("average", "range"), ...)
 
 - stat:
 
-  character. A vector with the statistics to print. Possible inputs are
-  "average", "sd", "range", "min", and "max". Default is "average" and
-  "range".
+  character. The statistics to print: any combination of "average",
+  "sd", "range", "min", and "max". Default is "average" and "range".
 
 - plot:
 
-  logical. Whether a plot of the average and min- max loadings should be
-  created. Default is FALSE. If more than 10 factors are extracted, no
-  plot is created. Only used by
-  [`print()`](https://rdrr.io/r/base/print.html);
-  [`plot.efa_average()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_average.md)
-  draws the same plot and returns it, so it is the route to take when
-  the plot object itself is wanted.
+  logical. If TRUE, [`print()`](https://rdrr.io/r/base/print.html) also
+  draws the plot of the average, minimum, and maximum loadings (for at
+  most 10 factors). Default is FALSE. To get the plot object, use
+  [`plot.efa_average()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_average.md).
 
 - ...:
 
@@ -67,50 +54,18 @@ character vector with the report lines.
 ``` r
 # \donttest{
 EFA_aver <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
-#> ℹ Extracting data
-#> ✔ Extracting data [19ms]
-#> 
-#> ℹ Reordering factors
-#> ✔ Reordering factors [14ms]
-#> 
-#> ℹ Averaging data
-#> ✔ Averaging data [11ms]
-#> 
 EFA_aver
 #> 
-#> Averaging performed with averaging method mean (trim = 0) across 72 EFAs,
-#> varying the following settings: init_comm, criterion_type, k_promax, p_type,
-#> and varimax_type.
+#> Averaging method: mean. Varied settings: init_comm, criterion_type, k_promax,
+#> p_type, and varimax_type.
 #> 
-#> The error rate is at 0%. Of the solutions that did not result in an error, 100%
-#> converged. Of the solutions that converged, 0% contained Heywood cases and 100%
-#> were admissible.
+#> All 72 EFAs were averaged. Admissible (at least two salient loadings on each
+#> factor): 72.
 #> 
 #> ══ Indicator-to-Factor Correspondences ═════════════════════════════════════════
 #> 
-#> For each cell, the proportion of solutions including the respective
-#> indicator-to-factor correspondence. A salience threshold of 0.3 was used to
-#> determine indicator-to-factor correspondences.
-#> 
-#>       F1    F2    F3
-#> V1    .00   .00  1.00
-#> V2    .00   .00  1.00
-#> V3    .00   .00  1.00
-#> V4    .00   .00  1.00
-#> V5    .00   .00  1.00
-#> V6    .00   .00  1.00
-#> V7    .00  1.00   .00
-#> V8    .00  1.00   .00
-#> V9    .00  1.00   .00
-#> V10   .00  1.00   .00
-#> V11   .00  1.00   .00
-#> V12   .00  1.00   .00
-#> V13  1.00   .00   .00
-#> V14  1.00   .00   .00
-#> V15  1.00   .00   .00
-#> V16  1.00   .00   .00
-#> V17  1.00   .00   .00
-#> V18  1.00   .00   .00
+#> All averaged solutions have the same salient loadings (absolute value of at
+#> least 0.3).
 #> 
 #> ══ Loadings ════════════════════════════════════════════════════════════════════
 #> 
@@ -192,12 +147,8 @@ EFA_aver
 #> 
 #> ══ Model Fit ═══════════════════════════════════════════════════════════════════
 #> 
-#> The fit indices are the mean of the per-solution fit indices, not the fit of
-#> the averaged loadings printed above, which are a cell-wise summary rather than
-#> a fitted solution.
-#> 
-#> Chi-square-based indices averaged over 72 of 72 solutions.
-#> CAF, RMSR, and SRMR averaged over 72 of 72 solutions.
+#> Each value is the mean of the fit indices of the solutions, not the fit of the
+#> averaged loadings.
 #> 
 #>        M (SD) [Min; Max]
 #> χ²: 123.92 ( 0.01) [123.92; 123.93]
@@ -216,39 +167,16 @@ EFA_aver
 # format() returns the same lines as a character vector:
 writeLines(format(EFA_aver))
 #> 
-#> Averaging performed with averaging method mean (trim = 0) across 72 EFAs,
-#> varying the following settings: init_comm, criterion_type, k_promax, p_type,
-#> and varimax_type.
+#> Averaging method: mean. Varied settings: init_comm, criterion_type, k_promax,
+#> p_type, and varimax_type.
 #> 
-#> The error rate is at 0%. Of the solutions that did not result in an error, 100%
-#> converged. Of the solutions that converged, 0% contained Heywood cases and 100%
-#> were admissible.
+#> All 72 EFAs were averaged. Admissible (at least two salient loadings on each
+#> factor): 72.
 #> 
 #> ══ Indicator-to-Factor Correspondences ═════════════════════════════════════════
 #> 
-#> For each cell, the proportion of solutions including the respective
-#> indicator-to-factor correspondence. A salience threshold of 0.3 was used to
-#> determine indicator-to-factor correspondences.
-#> 
-#>       F1    F2    F3
-#> V1    .00   .00  1.00
-#> V2    .00   .00  1.00
-#> V3    .00   .00  1.00
-#> V4    .00   .00  1.00
-#> V5    .00   .00  1.00
-#> V6    .00   .00  1.00
-#> V7    .00  1.00   .00
-#> V8    .00  1.00   .00
-#> V9    .00  1.00   .00
-#> V10   .00  1.00   .00
-#> V11   .00  1.00   .00
-#> V12   .00  1.00   .00
-#> V13  1.00   .00   .00
-#> V14  1.00   .00   .00
-#> V15  1.00   .00   .00
-#> V16  1.00   .00   .00
-#> V17  1.00   .00   .00
-#> V18  1.00   .00   .00
+#> All averaged solutions have the same salient loadings (absolute value of at
+#> least 0.3).
 #> 
 #> ══ Loadings ════════════════════════════════════════════════════════════════════
 #> 
@@ -330,12 +258,8 @@ writeLines(format(EFA_aver))
 #> 
 #> ══ Model Fit ═══════════════════════════════════════════════════════════════════
 #> 
-#> The fit indices are the mean of the per-solution fit indices, not the fit of
-#> the averaged loadings printed above, which are a cell-wise summary rather than
-#> a fitted solution.
-#> 
-#> Chi-square-based indices averaged over 72 of 72 solutions.
-#> CAF, RMSR, and SRMR averaged over 72 of 72 solutions.
+#> Each value is the mean of the fit indices of the solutions, not the fit of the
+#> averaged loadings.
 #> 
 #>        M (SD) [Min; Max]
 #> χ²: 123.92 ( 0.01) [123.92; 123.93]

@@ -17,7 +17,7 @@ efa_parallel(
   n_vars = NA,
   n_datasets = 1000,
   percent = 95,
-  eigen_type = c("PCA", "SMC", "EFA"),
+  eigen_type = "PCA",
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
@@ -82,29 +82,28 @@ https://doi.org/10.1007/BF02289447
 
 - eigen_type:
 
-  character. On what the eigenvalues should be found. Can be either
-  "SMC", "PCA", or "EFA". If using "SMC", the diagonal of the
-  correlation matrix is replaced by the squared multiple correlations
-  (SMCs) of the indicators. If using "PCA", the diagonal values of the
-  correlation matrices are left to be 1. If using "EFA", eigenvalues are
-  found on the correlation matrices with the final communalities of an
-  EFA solution as diagonal. Default is `c("PCA", "SMC", "EFA")`, i.e.
-  all three. `"EFA"` fits an EFA to every simulated correlation matrix
-  and takes most of the run time. Leave out `"EFA"` if the run is
-  time-critical.
+  character. On what the eigenvalues should be found: "SMC", "PCA", or
+  "EFA". If using "SMC", the diagonal of the correlation matrix is
+  replaced by the squared multiple correlations (SMCs) of the
+  indicators. If using "PCA", the diagonal values of the correlation
+  matrices are left to be 1. If using "EFA", eigenvalues are found on
+  the correlation matrices with the final communalities of an EFA
+  solution as diagonal. One or more of them; default is `"PCA"`. `"EFA"`
+  fits an EFA to every simulated correlation matrix.
 
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). `"poly"` and
-  `"tetra"` are not supported because `PARALLEL` compares the data
-  against simulated continuous reference data. Default is "pearson".
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
+  `"pearson"`. `"poly"` and `"tetra"` are not supported because parallel
+  analysis compares the data against simulated continuous reference
+  data.
 
 - decision_rule:
 
@@ -199,9 +198,8 @@ For Pearson correlations, each simulated correlation matrix comes
 directly from the exact sampling distribution of the correlation matrix
 of `N` cases of uncorrelated normal variables. It is a Wishart matrix
 scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
-simulated, so the time for the simulation does not increase with `N`.
-Rank correlations (`"spearman"`, `"kendall"`) need raw data, so for them
-the data are simulated and then correlated.
+simulated. Rank correlations (`"spearman"`, `"kendall"`) need raw data,
+so for them the data are simulated and then correlated.
 
 The reference eigenvalues are obtained by simulation, so the suggested
 number of factors varies slightly from run to run. Call
@@ -257,21 +255,21 @@ Other factor retention criteria:
 pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
 
 # example with correlation matrix with all eigen_types and PAF estimation
-pa_paf <- efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
+pa_paf <- efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100,
+                       eigen_type = c("PCA", "SMC", "EFA"))
 
 # example with correlation matrix with all eigen_types and ML estimation
-# this will be faster than the above with PAF)
 pa_ml <- efa_parallel(test_models$case_11b$cormat, N = 500, estimator = "ML",
-                      n_datasets = 100)
+                      n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
 # }
 
-if (FALSE) { # \dontrun{
+# \donttest{
 # for parallel computation. future::plan() returns the plan it replaces, so
 # on.exit() puts the session back as it was -- also if the call fails.
 pa_faster <- local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
-  efa_parallel(test_models$case_11b$cormat, N = 500)
+  efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
 })
-} # }
+# }
 ```

@@ -138,7 +138,8 @@ format(x, ...)
 
   character. Whether [`summary()`](https://rdrr.io/r/base/summary.html)
   shows the confidence-interval tables: `"auto"` (default) shows them
-  when CIs were computed; `"none"` suppresses them.
+  when CIs were computed; `"none"` suppresses them. The deprecated
+  `"separate"` gives the same output as `"auto"`.
 
 - ci_filter:
 
@@ -207,8 +208,9 @@ class `summary.efa`.
 
 The methods are shared by single-imputation `efa` objects and pooled
 `efa_mi` objects. For `efa_mi` objects the header reports the number of
-imputations and the alignment/pooling settings; confidence intervals and
-a multiple-imputation uncertainty summary are shown by
+imputations, and [`summary()`](https://rdrr.io/r/base/summary.html)
+reports the pooling settings; confidence intervals and a
+multiple-imputation uncertainty summary are shown by
 [`summary()`](https://rdrr.io/r/base/summary.html) when the pooled
 object carries bootstrap/MI quantities.
 

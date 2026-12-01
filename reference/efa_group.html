@@ -88,9 +88,10 @@ matrices (all of one kind).</p></dd>
 
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
-<dd><p>A vector with one value per row of <code>x</code>, giving each row's group.
-Only used when <code>x</code> is a single raw data set; leave <code>NULL</code> when <code>x</code> is a list.
-Rows with a missing group value are dropped with a warning.</p></dd>
+<dd><p>A vector with one value per row of <code>x</code>, or the name of the column of <code>x</code>
+that holds the groups (this column is then not analysed). Only used when <code>x</code> is a
+single raw data set; leave <code>NULL</code> when <code>x</code> is a list. Rows with a missing group value
+are dropped with a warning.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
@@ -107,67 +108,56 @@ data. Default is <code>NA</code>.</p></dd>
 
 <dt id="arg-reference-group">reference_group<a class="anchor" aria-label="anchor" href="#arg-reference-group"></a></dt>
 <dd><p>The group to align the others to (a group name or an
-integer index). If <code>NULL</code> (default), orthogonal and unrotated solutions use
-the symmetric consensus target; oblique solutions with more than one factor
-fall back to the first group as reference. Supplying a value forces the
-reference alignment.</p></dd>
+integer index). If <code>NULL</code> (default), the groups are aligned to the symmetric
+consensus target.</p></dd>
 
 
 <dt id="arg-b-boot">b_boot<a class="anchor" aria-label="anchor" href="#arg-b-boot"></a></dt>
-<dd><p>numeric. The number of non-parametric bootstrap replicates used to
-form percentile confidence intervals for the between-group Tucker congruences.
-<code>0</code> (the default) skips the bootstrap and returns the congruence point estimates
-only. Bootstrapping requires raw data; it is skipped with a warning for
-correlation-matrix input.</p></dd>
+<dd><p>numeric. The number of non-parametric bootstrap replicates used for the
+confidence intervals of the congruences and the loading differences, and for the
+p-values of the loading differences. <code>0</code> (the default) skips the bootstrap.
+Bootstrapping requires raw data; it is skipped with a warning for correlation-matrix
+input.</p></dd>
 
 
 <dt id="arg-ci">ci<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
-<dd><p>numeric. The confidence level for the bootstrap congruence intervals, a
-single value in <code>(0, 1)</code>. Default is <code>0.95</code>.</p></dd>
+<dd><p>numeric. The confidence level of the bootstrap intervals, a single value in
+<code>(0, 1)</code>. <code>1 - ci</code> is also the significance level of the adjusted p-values that
+flag a loading difference. Default is <code>0.95</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>numeric or <code>NULL</code>. An optional seed making the analysis reproducible. It
-covers the per-group fits, some of whose rotations draw random starts, whether or not a
-bootstrap is run. With a bootstrap, it also makes the result independent of how many
-parallel workers are used (bootstrap replicates run with
-<a href="https://future.apply.futureverse.org/reference/future_lapply.html" class="external-link">future_lapply()</a>, configurable via <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>). The
-caller's random-number stream is restored afterwards, leaving no side effect. Default is
-<code>NULL</code>.</p></dd>
+<dd><p>numeric or <code>NULL</code>. An optional seed that makes the analysis reproducible,
+also for rotations with random starts. With a seed, the result does not depend on the
+number of parallel bootstrap workers (<a href="https://future.apply.futureverse.org/reference/future_lapply.html" class="external-link">future_lapply()</a>,
+set with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>). The random-number stream of the caller is restored
+afterwards. Default is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-delta">delta<a class="anchor" aria-label="anchor" href="#arg-delta"></a></dt>
-<dd><p>numeric. The salience threshold for the per-item loading-difference flag
-table: an item's loading on a factor is flagged for a group pair when the groups'
-aligned loadings differ by at least <code>delta</code> in absolute value. This is a descriptive
-salience heuristic, not a significance test; common alternatives are <code>0.15</code> and <code>0.20</code>.
-The threshold applies to whatever loading metric the chosen rotation produces (pattern
-coefficients for an oblique rotation). <code>0</code> flags every cell. Default is <code>0.1</code>.</p>
-<p>The geomin rotations take a criterion parameter of the same name. A <code>delta</code> given
-directly is always this salience threshold and never reaches the rotation; give the
-geomin parameter as <code>rotate_control(delta = ...)</code>. With <code>rotation = "geominT"</code> or
-<code>"geominQ"</code>, a supplied <code>delta</code> gives a warning that says which of the two applies.</p></dd>
+<dd><p>numeric. The salience threshold of the loading-difference flags: a cell is
+flagged for a group pair only when the absolute difference of the aligned loadings is
+at least <code>delta</code> (pattern coefficients for an oblique rotation). <code>0</code> removes this
+condition. Default is <code>0.1</code>. To set the geomin criterion parameter, which has the same
+name, use <code>rotate_control(delta = ...)</code>.</p></dd>
 
 
 <dt id="arg-invariance">invariance<a class="anchor" aria-label="anchor" href="#arg-invariance"></a></dt>
-<dd><p>logical. Whether to add an approximate-invariance verdict per factor and
-group pair from the Lorenzo-Seva and ten Berge (2006) congruence bands (see <em>Value</em>).
+<dd><p>logical. Whether to add a similarity verdict per factor and group
+pair from the Lorenzo-Seva and ten Berge (2006) congruence bands (see <em>Value</em>).
 Default is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
-<dd><p>Not used. <code>efa_group()</code> itself sets the standard-error method of the
-per-group <code><a href="efa_fit.html">efa_fit()</a></code> calls, so a supplied value is dropped with a warning. Ask for
-bootstrap confidence intervals of the between-group congruences with <code>b_boot</code>.
-Default is <code>NULL</code>.</p></dd>
+<dd><p>Not used. <code>efa_group()</code> sets the standard-error method of the per-group
+<code><a href="efa_fit.html">efa_fit()</a></code> calls itself, so a supplied value is dropped with a warning. Use <code>b_boot</code>
+for bootstrap intervals. Default is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments passed to <code><a href="efa_fit.html">efa_fit()</a></code> for every group (for
-example <code>estimator</code>, <code>rotation</code>, or <code>cor_method</code>). The <code><a href="estimate_control.html">estimate_control()</a></code> and
-<code><a href="estimate_control.html">rotate_control()</a></code> objects are accepted through <code>...</code> as well, although they are not
-declared formals: pass them as <code>estimate_control =</code> / <code>rotate_control =</code> exactly
-as you would to <code><a href="efa_fit.html">efa_fit()</a></code>. A name that is not an <code><a href="efa_fit.html">efa_fit()</a></code> argument is rejected.</p></dd>
+example <code>estimator</code>, <code>rotation</code>, <code>cor_method</code>, <code>estimate_control</code>, or
+<code>rotate_control</code>). A name that is not an <code><a href="efa_fit.html">efa_fit()</a></code> argument is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -188,66 +178,66 @@ an oblique rotation; <code>NULL</code> otherwise.</p></dd>
 <dt>congruence</dt>
 <dd><p>Tucker congruence between the aligned group loadings, a list
 with: <code>matrices</code>, a nested list whose <code>[[g]][[h]]</code> element is the
-factor-by-factor congruence matrix between the aligned loadings of groups
-<code>g</code> and <code>h</code>; <code>matched</code>, a groups-by-groups-by-factors array of the
-matched-factor congruences (the diagonal of each pairwise matrix); and
-<code>degenerate</code>, a groups-by-groups logical matrix flagging pairs whose
-congruence is undefined (for example, a near-zero factor), for which the
-corresponding entries are <code>NA</code>. When <code>b_boot &gt; 0</code> (raw data), three further
-elements are added: <code>matched_se</code>, the bootstrap standard error of each
-matched congruence; <code>matched_ci</code>, a list of <code>lower</code> and <code>upper</code> percentile
-confidence limits (each a groups-by-groups-by-factors array); and <code>n_boot</code>,
-the number of bootstrap replicates that aligned in every group and so
-contributed to the intervals (a replicate whose fit did not converge is
-retained, as in <code><a href="efa_fit.html">efa_fit()</a></code>).</p></dd>
+factor-by-factor congruence matrix between groups <code>g</code> and <code>h</code>; <code>matched</code>, a
+groups-by-groups-by-factors array of the matched-factor congruences (the diagonal of
+each pairwise matrix); and <code>degenerate</code>, a groups-by-groups logical matrix flagging
+pairs whose congruence is undefined (for example, a near-zero factor), for which the
+entries are <code>NA</code>. With a bootstrap (<code>b_boot &gt; 0</code>, raw data), also: <code>matched_se</code>, the
+bootstrap standard error of each matched congruence; <code>matched_ci</code>, a list of <code>lower</code>
+and <code>upper</code> basic bootstrap confidence limits (Davison &amp; Hinkley, 1997), each a
+groups-by-groups-by-factors array; and <code>n_boot</code>, the number of bootstrap replicates
+that aligned in every group. The replicate congruences are lower than the estimate,
+and the basic interval corrects for this. Thus, the interval can lie above the
+estimate, and its upper limit is often 1.</p></dd>
 
 <dt>diffs</dt>
 <dd><p>A data frame with one row per group pair summarising the differences
 between their aligned loadings: the mean, median, minimum, and maximum absolute
 difference, the root-mean-square difference (<code>rmse</code>), and <code>n_flagged</code>, the number of
-loading cells whose absolute difference reaches <code>delta</code>.</p></dd>
+flagged cells.</p></dd>
 
 <dt>flags</dt>
 <dd><p>A data frame with one row per group pair, item, and factor giving the signed
-loading difference (<code>diff</code>), its absolute value (<code>abs_diff</code>), and <code>flagged</code>, whether it
-reaches <code>delta</code>. When a bootstrap was run (<code>b_boot &gt; 0</code>, raw data), <code>ci_lower</code>,
-<code>ci_upper</code>, and <code>ci_excludes_0</code> add the percentile confidence interval for the
-difference and whether it excludes zero; otherwise these are <code>NA</code>.</p></dd>
+loading difference (<code>diff</code>), its absolute value (<code>abs_diff</code>), and whether it is
+<code>flagged</code>. With a bootstrap, <code>ci_lower</code> and <code>ci_upper</code> give the percentile confidence
+interval of the difference, <code>ci_excludes_0</code> whether it excludes zero, <code>p_value</code> the
+two-sided p-value of the difference from its bootstrap standard error (normal
+approximation; Efron &amp; Tibshirani, 1993), and <code>p_adjusted</code> the Benjamini-Hochberg adjusted p-value over all
+rows; otherwise these are <code>NA</code>. The interval and the p-value use different
+approximations, so near the limit they can disagree.</p></dd>
 
 <dt>invariance</dt>
 <dd><p>When <code>invariance = TRUE</code>, a data frame with one row per group pair and
-factor giving the matched Tucker congruence (<code>phi</code>), its bootstrap CI lower bound
-(<code>phi_lower</code>, <code>NA</code> without a bootstrap), and an approximate-invariance <code>verdict</code> based on
-the Lorenzo-Seva and ten Berge (2006) similarity bands: <code>phi &gt;= 0.95</code> is "equal" and
-<code>[0.85, 0.95)</code> is "fair"; congruences <code>&lt; 0.85</code>, below their bands, are labelled
-"incongruent". The verdict is read from <code>phi_lower</code> when a bootstrap is available
-(conservative) and from <code>phi</code> otherwise. A wide interval therefore lowers the verdict:
-<code>phi</code> = 0.989 with <code>phi_lower</code> = 0.726 is labelled "incongruent", because the band is
-applied to the lower bound. Tucker's congruence is invariant to a
-proportional rescaling of a factor's loadings, so a factor can be graded "equal"
-even when one group's loadings on it are uniformly stronger; read the verdict
-alongside <code>diffs</code>. <code>NULL</code> when <code>invariance = FALSE</code>.</p></dd>
+factor giving the matched Tucker congruence (<code>phi</code>), its bootstrap confidence limits
+(<code>phi_lower</code>, <code>phi_upper</code>; <code>NA</code> without a bootstrap), and a <code>verdict</code> from the
+Lorenzo-Seva and ten Berge (2006) bands of <code>phi</code>: "equal" for <code>phi &gt;= 0.95</code>, "fair"
+for <code>[0.85, 0.95)</code>, and "below fair" for <code>phi &lt; 0.85</code>. The bands describe the size of
+the congruence; they are not a test. Tucker's congruence does not change when a
+factor's loadings are multiplied by a constant, so a factor can be "equal" even when
+one group's loadings on it are uniformly stronger; read the verdict together with
+<code>diffs</code>. <code>NULL</code> when <code>invariance = FALSE</code>.</p></dd>
 
 <dt>efa</dt>
-<dd><p>The named list of per-group <code><a href="efa_fit.html">efa_fit()</a></code> objects (each retains its own
+<dd><p>The named list of per-group <code><a href="efa_fit.html">efa_fit()</a></code> objects (each keeps its own
 diagnostics, e.g. <code>heywood</code>).</p></dd>
 
 <dt>alignment</dt>
-<dd><p>The alignment result: the consensus object (see
-<code><a href="efa_procrustes.html">efa_procrustes()</a></code>), or a list with the reference group, the target, and the
-per-group Procrustes results. On the consensus path, this is the raw Procrustes
-iteration output: its <code>target</code>/<code>aligned_loadings</code> are in a different (pre-gauge)
-orientation than the gauged <code>target</code>/<code>loadings</code> returned above. Use <code>target</code>/<code>loadings</code>
-above for comparisons.</p></dd>
+<dd><p>The alignment result. On the consensus path, a list with <code>converged</code>,
+<code>iterations</code>, <code>loss</code> (the mean over the groups of the sum of squared differences from
+the consensus target), <code>target</code>, <code>aligned_loadings</code>, and <code>start</code> (the index of the group
+that started the iteration). Its <code>target</code> and <code>aligned_loadings</code> have the orientation
+before the rotation criterion. For an oblique rotation, its <code>procrustes</code> element holds
+the oblique Procrustes result of each group. On the reference path, this is a list with
+the reference group, the target, and the Procrustes result of each group. Use <code>target</code>
+and <code>loadings</code> above for comparisons.</p></dd>
 
 <dt>settings</dt>
 <dd><p>A list of the settings used, including the per-group <code>N</code>, the
-alignment method, the group that seeded the consensus frame (<code>alignment_start</code>,
-<code>NULL</code> on the reference path), the orientation the shared frame was put in
-(<code>gauge</code>: the rotation's own name, <code>"principal_axes"</code>, or <code>"identity"</code> for a
+alignment method, the group that started the consensus iteration
+(<code>alignment_start</code>, <code>NULL</code> on the reference path), the orientation of the consensus
+target (<code>gauge</code>: the rotation's own name, <code>"principal_axes"</code>, or <code>"identity"</code> for a
 single factor; <code>NULL</code> on the reference path), the rotation, the estimator, the
-input type, whether a bootstrap is available (<code>can_bootstrap</code>, <code>FALSE</code> for
-correlation-matrix input), and <code>seed</code> (<code>NULL</code> when none was supplied).</p></dd>
+input type, whether a bootstrap is available (<code>can_bootstrap</code>), and <code>seed</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -257,21 +247,17 @@ correlation-matrix input), and <code>seed</code> (<code>NULL</code> when none wa
 <h3 id="input">Input<a class="anchor" aria-label="anchor" href="#input"></a></h3>
 
 
-<p>Groups can be supplied in two ways: raw data together with a grouping vector
-(<code>x</code> a data frame or matrix, <code>groups</code> one value per row), or a named list of
-per-group data sets in <code>x</code> (with <code>groups</code> left <code>NULL</code>). The list may hold raw
-data frames or correlation matrices (supply <code>N</code>), but not a mix of the two.
-All groups must contain the same items in the same order; a different item set
-or order is an error rather than being silently reordered.</p>
+<p>Groups can be supplied in two ways: raw data together with a grouping vector or
+column name (<code>x</code> a data frame or matrix, <code>groups</code> one value per row or the name of a
+column of <code>x</code>), or a named list of per-group data sets in <code>x</code> (with <code>groups</code> left
+<code>NULL</code>). The list may hold raw data frames or correlation matrices (supply <code>N</code>), but
+not a mix of the two. All groups must contain the same items in the same order; a
+different item set or order is an error.</p>
 <p>Every group is fitted at the same <code>n_factors</code>. Extra arguments in <code>...</code> (for example
-<code>estimator</code>, <code>rotation</code>, <code>cor_method</code>, or an <code><a href="estimate_control.html">estimate_control()</a></code> / <code><a href="estimate_control.html">rotate_control()</a></code>
-carrying the tuning knobs) are forwarded unchanged to each <code><a href="efa_fit.html">efa_fit()</a></code> call, so the
-estimator and rotation are common to all groups.</p>
-<p>The requested number of factors must be small enough, relative to the number of items,
-for the <code>n_factors</code>-factor model to be identified for the shared item set. Unlike a single
-<code><a href="efa_fit.html">efa_fit()</a></code> fit – which only warns on an under-identified model – a multigroup fit aborts
-when this fails, because a shared alignment target across an under-identified group is not
-interpretable.</p>
+<code>estimator</code>, <code>rotation</code>, <code>cor_method</code>, or an <code><a href="estimate_control.html">estimate_control()</a></code> / <code><a href="estimate_control.html">rotate_control()</a></code>)
+are given unchanged to each <code><a href="efa_fit.html">efa_fit()</a></code> call, so the estimator and rotation are common to
+all groups. The <code>n_factors</code>-factor model must be identified (non-negative degrees of
+freedom) for the shared items; otherwise <code>efa_group()</code> gives an error.</p>
 </div>
 
 <div class="section">
@@ -280,27 +266,16 @@ interpretable.</p>
 
 <p>A factor solution is identified only up to a rotation of its factors, so the
 per-group solutions must be brought into a common orientation before their
-loadings can be compared. Two strategies are available and are chosen
-automatically:</p><ul><li><p><strong>Consensus</strong> (the default for orthogonal rotations and for unrotated
-solutions): a symmetric target is built across all groups using Generalized Procrustes
-Analysis (Gower, 1975), and every group's loadings are rotated to it. Because this
-target's own orientation is arbitrary, it is then rotated once more into a fixed
-convention (called the gauge), and the same transform is applied to every group. The
-gauge uses the same simple-structure criterion as the requested rotation, applied to the
-target itself, so the shared loadings are in the same kind of frame as the per-group
-solutions they summarise. Where no rotation criterion identifies a unique frame (an
-unrotated solution, or a two-factor <code>bifactorT</code> request), the target's principal-axes
-orientation is used instead. Either way the columns are ordered by decreasing sum of
-squares and signed by their column sums, and the shared orientation – and hence every
-reported congruence, difference, and flag – does not depend on the order the groups are
-supplied, to well beyond the precision loadings are reported at.</p></li>
-<li><p><strong>Reference</strong>: every group's loadings are aligned by Procrustes rotation to
-one reference group's loadings, which are kept fixed. This path is used when
-<code>reference_group</code> is given, and is used automatically for oblique rotations
-because the consensus iteration is not defined for oblique transforms with
-more than one factor. When an oblique rotation triggers the reference path
-without an explicit <code>reference_group</code>, the first group is used and a message
-reports this; the requested rotation is never silently changed.</p></li>
+loadings can be compared. Two strategies are available:</p><ul><li><p><strong>Consensus</strong> (the default): <code>efa_group()</code> builds a symmetric target from all groups
+by Generalized Procrustes Analysis of their unrotated loadings (Gower, 1975). Then it
+applies the requested rotation criterion to this target (Lorenzo-Seva et al., 2002).
+For an orthogonal rotation, every group gets the same orthogonal transform. For an
+oblique rotation, every group gets an oblique Procrustes rotation to the target
+(Browne, 1972), so each group keeps its own factor intercorrelations. An unrotated
+solution, and a two-factor bifactor rotation, use the principal axes of the target.
+The result does not depend on the order of the groups.</p></li>
+<li><p><strong>Reference</strong>: when <code>reference_group</code> is given, every group's loadings are aligned
+by Procrustes rotation to the loadings of that group, which are kept fixed.</p></li>
 </ul><p>In both cases the returned per-group loadings share the column order and sign
 of the returned <code>target</code>.</p>
 </div>
@@ -309,22 +284,35 @@ of the returned <code>target</code>.</p>
 <h3 id="comparing-the-aligned-loadings">Comparing the aligned loadings<a class="anchor" aria-label="anchor" href="#comparing-the-aligned-loadings"></a></h3>
 
 
-<p>Because the per-group loadings share one orientation, they can be compared cell by cell.
-<code>efa_group()</code> reports a per-pair summary of their differences (<code>diffs</code>) and a per-item,
-per-factor flag table (<code>flags</code>) marking cells whose absolute difference reaches <code>delta</code>; a
-bootstrap (<code>b_boot &gt; 0</code>) additionally reports, for every cell, whether its difference's
-confidence interval excludes zero. With <code>invariance = TRUE</code>, each factor and group pair also gets an
-approximate-invariance verdict based on the matched Tucker congruence (see <em>Value</em> for the
-similarity bands and how a bootstrap is used).</p>
+<p>Because the per-group loadings share one orientation, they can be compared cell by
+cell. <code>diffs</code> summarises the differences per group pair and <code>flags</code> gives them per item
+and factor. A cell is flagged when its absolute difference is at least <code>delta</code>. With a
+bootstrap (<code>b_boot &gt; 0</code>), a flagged cell must also have a significant difference. Its
+p-value comes from the bootstrap standard error. After the Benjamini-Hochberg (1995)
+adjustment over all cells, it must be below <code>1 - ci</code>. The adjustment is necessary because
+many cells are tested at the same time. With <code>invariance = TRUE</code>, each factor and group
+pair also gets a similarity verdict from the matched Tucker congruence (see <em>Value</em>).</p>
 </div>
 
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Efron, B., &amp; Tibshirani, R. J. (1993). <em>An Introduction to the Bootstrap</em>.
+    <p>Benjamini, Y., &amp; Hochberg, Y. (1995). Controlling the false discovery rate: A practical
+and powerful approach to multiple testing. <em>Journal of the Royal Statistical Society:
+Series B</em>, 57, 289-300. doi: 10.1111/j.2517-6161.1995.tb02031.x</p>
+<p>Browne, M. W. (1972). Oblique rotation to a partially specified target. <em>British
+Journal of Mathematical and Statistical Psychology</em>, 25, 207-212.
+doi: 10.1111/j.2044-8317.1972.tb00492.x</p>
+<p>Davison, A. C., &amp; Hinkley, D. V. (1997). <em>Bootstrap Methods and Their Application</em>.
+Cambridge University Press.</p>
+<p>Efron, B., &amp; Tibshirani, R. J. (1993). <em>An Introduction to the Bootstrap</em>.
 Chapman &amp; Hall.</p>
 <p>Gower, J. C. (1975). Generalized Procrustes analysis. <em>Psychometrika</em>, 40,
 33-51. doi: 10.1007/BF02291478</p>
+<p>Lorenzo-Seva, U., Kiers, H. A. L., &amp; ten Berge, J. M. F. (2002). Techniques for
+oblique factor rotation of two or more loading matrices to a mixture of simple
+structure and optimal agreement. <em>British Journal of Mathematical and Statistical
+Psychology</em>, 55, 337-360. doi: 10.1348/000711002760554624</p>
 <p>Lorenzo-Seva, U., and ten Berge, J. M. F. (2006). Tucker's congruence coefficient as a
 meaningful index of factor similarity. <em>Methodology</em>, 2, 57-64.
 doi: 10.1027/1614-2241.2.2.57</p>
@@ -341,40 +329,39 @@ doi: 10.1027/1614-2241.2.2.57</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Raw data split by a grouping vector (unrotated, consensus alignment)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Raw data split by a grouping vector</span></span></span>
 <span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"g1"</span>, <span class="st">"g2"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">GRiPS_raw</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mg</span> <span class="op">&lt;-</span> <span class="fu">efa_group</span><span class="op">(</span><span class="va">GRiPS_raw</span>, groups <span class="op">=</span> <span class="va">g</span>, n_factors <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">mg</span><span class="op">$</span><span class="va">loadings</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $g1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  F1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fun       0.7742597</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> friends   0.8561209</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy     0.8635188</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hurt      0.7286359</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> part      0.8183418</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> commonly  0.8379167</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> chances   0.7772425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attracted 0.8410818</span>
+<span class="r-in"><span><span class="va">mg</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multigroup exploratory factor analysis</span> ──────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $g2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  F1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fun       0.8156701</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> friends   0.8437139</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy     0.8842662</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hurt      0.8035149</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> part      0.8161558</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> commonly  0.8247201</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> chances   0.8003353</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attracted 0.8531488</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 groups (g1, g2) · 1 factor · PAF extraction · unrotated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aligned to a symmetric consensus target.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N: g1 = 405, g2 = 405</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor congruence</span> ───────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tucker's congruence between the aligned group loadings (matched factors):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            <span style="font-weight: bold;">F1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g1 vs g2  .999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Loading differences</span> ─────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Absolute loading differences by group pair:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">max</span>  <span style="font-weight: bold;">rmse</span>  <span style="font-weight: bold;">flagged</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g1 vs g2  .025  .075  .033      0/8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> No cell is flagged (|Δ| ≥ .1).</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Per-pair difference summary and the per-item salience-flag table</span></span></span>
+<span class="r-in"><span><span class="co"># Per-pair difference summary and the per-item flag table</span></span></span>
 <span class="r-in"><span><span class="va">mg</span><span class="op">$</span><span class="va">diffs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group_1 group_2 mean_abs_diff median_abs_diff min_abs_diff max_abs_diff</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1      g1      g2    0.02499828      0.01697205  0.002185992   0.07487899</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         rmse n_flagged</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.03309813         0</span>
-<span class="r-in"><span><span class="va">mg</span><span class="op">$</span><span class="va">flags</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">mg</span><span class="op">$</span><span class="va">flags</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group_1 group_2 indicator factor         diff    abs_diff flagged ci_lower</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1      g1      g2       fun     F1 -0.041410308 0.041410308   FALSE       NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2      g1      g2   friends     F1  0.012407057 0.012407057   FALSE       NA</span>
@@ -382,52 +369,58 @@ doi: 10.1027/1614-2241.2.2.57</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4      g1      g2      hurt     F1 -0.074878986 0.074878986   FALSE       NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5      g1      g2      part     F1  0.002185992 0.002185992   FALSE       NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6      g1      g2  commonly     F1  0.013196661 0.013196661   FALSE       NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7      g1      g2   chances     F1 -0.023092808 0.023092808   FALSE       NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8      g1      g2 attracted     F1 -0.012067010 0.012067010   FALSE       NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ci_upper ci_excludes_0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7       NA            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8       NA            NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ci_upper ci_excludes_0 p_value p_adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       NA            NA      NA         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       NA            NA      NA         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       NA            NA      NA         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       NA            NA      NA         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       NA            NA      NA         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       NA            NA      NA         NA</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># Percentile bootstrap confidence intervals for the between-group congruences, with an</span></span></span>
-<span class="r-in"><span><span class="co"># approximate-invariance verdict read conservatively off the congruence CI lower bound</span></span></span>
+<span class="r-in"><span><span class="co"># Bootstrap confidence intervals and adjusted p-values, with a similarity verdict</span></span></span>
 <span class="r-in"><span><span class="va">mg_ci</span> <span class="op">&lt;-</span> <span class="fu">efa_group</span><span class="op">(</span><span class="va">GRiPS_raw</span>, groups <span class="op">=</span> <span class="va">g</span>, n_factors <span class="op">=</span> <span class="fl">1</span>, b_boot <span class="op">=</span> <span class="fl">100</span>, seed <span class="op">=</span> <span class="fl">42</span>,</span></span>
 <span class="r-in"><span>                   invariance <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">mg_ci</span><span class="op">$</span><span class="va">congruence</span><span class="op">$</span><span class="va">matched_ci</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> , , F1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           g1        g2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g1 1.0000000 0.9973991</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g2 0.9973991 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> , , F1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           g1        g2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g1 1.0000000 0.9996716</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g2 0.9996716 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-in"><span><span class="va">mg_ci</span><span class="op">$</span><span class="va">invariance</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   group_1 group_2 factor       phi phi_lower verdict</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      g1      g2     F1 0.9994099 0.9973991   equal</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># A named list of correlation matrices sharing the same items, common</span></span></span>
-<span class="r-in"><span><span class="co"># three-factor model, orthogonal rotation -&gt; symmetric consensus target</span></span></span>
-<span class="r-in"><span><span class="va">bands</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>age_6_8 <span class="op">=</span> <span class="va">WJIV_ages_6_8</span><span class="op">$</span><span class="va">cormat</span>, age_14_19 <span class="op">=</span> <span class="va">WJIV_ages_14_19</span><span class="op">$</span><span class="va">cormat</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">Ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">WJIV_ages_6_8</span><span class="op">$</span><span class="va">N</span>, <span class="va">WJIV_ages_14_19</span><span class="op">$</span><span class="va">N</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">efa_group</span><span class="op">(</span><span class="va">bands</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="va">Ns</span>, rotation <span class="op">=</span> <span class="st">"varimax"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">mg_ci</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multigroup exploratory factor analysis</span> ──────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 groups (age_6_8, age_14_19) · 3 factors · PAF extraction · varimax rotation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 groups (g1, g2) · 1 factor · PAF extraction · unrotated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aligned to a symmetric consensus target.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N: g1 = 405, g2 = 405</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor congruence</span> ───────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tucker's congruence between the aligned group loadings (matched factors), with</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% bootstrap confidence intervals (100 replicates):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   <span style="font-weight: bold;">F1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g1 vs g2  .999 [.999, 1.000]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Loading differences</span> ─────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Absolute loading differences by group pair:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">max</span>  <span style="font-weight: bold;">rmse</span>  <span style="font-weight: bold;">flagged</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g1 vs g2  .025  .075  .033      0/8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> No cell is flagged (|Δ| ≥ .1 and Benjamini-Hochberg adjusted bootstrap p &lt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> .05).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor similarity</span> ───────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Congruence bands (Lorenzo-Seva &amp; ten Berge, 2006: ≥ .95 equal, ≥ .85 fair):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             <span style="font-weight: bold;">F1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g1 vs g2  <span style="color: #00BB00;">equal</span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A named list of correlation matrices sharing the same items, with the default</span></span></span>
+<span class="r-in"><span><span class="co"># oblique rotation</span></span></span>
+<span class="r-in"><span><span class="va">bands</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>age_6_8 <span class="op">=</span> <span class="va">WJIV_ages_6_8</span><span class="op">$</span><span class="va">cormat</span>, age_14_19 <span class="op">=</span> <span class="va">WJIV_ages_14_19</span><span class="op">$</span><span class="va">cormat</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">Ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">WJIV_ages_6_8</span><span class="op">$</span><span class="va">N</span>, <span class="va">WJIV_ages_14_19</span><span class="op">$</span><span class="va">N</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_group</span><span class="op">(</span><span class="va">bands</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="va">Ns</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multigroup exploratory factor analysis</span> ──────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 groups (age_6_8, age_14_19) · 3 factors · PAF extraction · oblimin rotation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Aligned to a symmetric consensus target.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N: age_6_8 = 825, age_14_19 = 1685</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -436,26 +429,34 @@ doi: 10.1027/1614-2241.2.2.57</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Tucker's congruence between the aligned group loadings (matched factors):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                        <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .981  .989  .995</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .979  .990  .971</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Loading differences</span> ─────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Absolute loading differences by group pair (salience threshold |Δ| ≥ .1):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Absolute loading differences by group pair:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       <span style="font-weight: bold;">mean</span>  <span style="font-weight: bold;">median</span>   <span style="font-weight: bold;">min</span>   <span style="font-weight: bold;">max</span>  <span style="font-weight: bold;">rmse</span>  <span style="font-weight: bold;">flagged</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .048    .033  .001  .206  .065   20/141</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">max</span>  <span style="font-weight: bold;">rmse</span>  <span style="font-weight: bold;">flagged</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .058  .188  .073   26/141</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Flagged cells (|Δ| ≥ .1), the 10 largest of 26 (all in `$flags`):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                        <span style="font-weight: bold;">item</span>   <span style="font-weight: bold;">factor</span>   <span style="font-weight: bold;">diff</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PICREC      F1   .188</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PAIRCN      F1  -.179</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  GENINF      F1  -.173</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  WRDATK      F1   .168</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SEGMNT      F1   .159</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19     HUM      F1  -.159</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  WRTSMP      F1   .151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PSGCMP      F1   .144</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PICVOC      F1  -.144</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SNDAWR      F1   .140</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># An oblique rotation aligns to a reference group (reported via a message)</span></span></span>
-<span class="r-in"><span><span class="fu">efa_group</span><span class="op">(</span><span class="va">bands</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="va">Ns</span>, rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Oblique rotations are aligned to a reference group, not a symmetric consensus</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> target.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The consensus target is undefined for oblique rotations with more than one</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   factor.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Group <span style="color: #0000BB;">"age_6_8"</span> is used as the reference; set `reference_group` to choose</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   another.</span>
+<span class="r-in"><span><span class="co"># Align to a reference group instead</span></span></span>
+<span class="r-in"><span><span class="fu">efa_group</span><span class="op">(</span><span class="va">bands</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="va">Ns</span>, reference_group <span class="op">=</span> <span class="st">"age_6_8"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multigroup exploratory factor analysis</span> ──────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 groups (age_6_8, age_14_19) · 3 factors · PAF extraction · promax rotation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 groups (age_6_8, age_14_19) · 3 factors · PAF extraction · oblimin rotation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Aligned to reference group age_6_8.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N: age_6_8 = 825, age_14_19 = 1685</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -464,14 +465,28 @@ doi: 10.1027/1614-2241.2.2.57</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Tucker's congruence between the aligned group loadings (matched factors):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                        <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .976  .978  .981</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .979  .989  .971</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Loading differences</span> ─────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Absolute loading differences by group pair (salience threshold |Δ| ≥ .1):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Absolute loading differences by group pair:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       <span style="font-weight: bold;">mean</span>  <span style="font-weight: bold;">median</span>   <span style="font-weight: bold;">min</span>   <span style="font-weight: bold;">max</span>  <span style="font-weight: bold;">rmse</span>  <span style="font-weight: bold;">flagged</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .066    .058  .000  .197  .082   32/141</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">max</span>  <span style="font-weight: bold;">rmse</span>  <span style="font-weight: bold;">flagged</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  .060  .199  .075   26/141</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Flagged cells (|Δ| ≥ .1), the 10 largest of 26 (all in `$flags`):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                        <span style="font-weight: bold;">item</span>   <span style="font-weight: bold;">factor</span>   <span style="font-weight: bold;">diff</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PICREC      F1   .199</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PAIRCN      F1  -.193</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  WRDATK      F1   .179</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  GENINF      F1  -.178</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19     HUM      F1  -.166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  WRTSMP      F1   .161</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  RDGREC      F1   .153</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PSGCMP      F1   .152</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SEGMNT      F1   .149</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SNDAWR      F1   .136</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

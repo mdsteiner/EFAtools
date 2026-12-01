@@ -85,20 +85,22 @@ determining the number of components to retain. <em>Psychological Bulletin, 99</
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A numeric <code>matrix</code> or <code>data.frame</code>. Can be either (a) a correlation matrix, or
-(b) raw data (rows = observations, columns = variables) from which correlations are computed.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>Character string specifying the treatment of missing values when computing correlations.
-Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Defaults to <code>"pairwise.complete.obs"</code>.</p></dd>
+<dd><p>character. The missing-data policy for raw data. Passed to
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for <code>"pearson"</code>, <code>"spearman"</code>, and <code>"kendall"</code>; for <code>"poly"</code> /
+<code>"tetra"</code> the same policies are applied to the raw data before the polychoric
+estimation, where <code>"all.obs"</code> and <code>"everything"</code> abort on a missing value instead
+of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
-<dd><p>Character string specifying the correlation coefficient to be computed if raw
-data are supplied. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code> (passed to
-<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> / <code>"tetra"</code> for polychoric / tetrachoric correlations
-of ordinal / binary data (a two-step estimator). Defaults to <code>"pearson"</code>.</p></dd>
+<dd><p>character. Correlation computed from raw data: <code>"pearson"</code>,
+<code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> /
+<code>"tetra"</code> for polychoric / tetrachoric correlations of ordinal / binary data
+(a two-step estimator). Default is <code>"pearson"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -130,8 +132,8 @@ $$\mathrm{TR4}_m = \frac{\mathrm{tr}(M^4) - p}{p(p-1)}.$$
 Moving from the squared to the fourth power downweights the small partial
 correlations relative to the large ones, which can sharpen the minimum.
 Unlike TR2, \(\mathrm{tr}(M^4)\) is <em>not</em> the sum of the fourth powers of the
-individual partial correlations; the matrix power is intended and is what
-Velicer, Eaton, and Fava (2000) describe.</p></li>
+individual partial correlations. TR4 uses the matrix power, as described by
+Velicer, Eaton, and Fava (2000).</p></li>
 </ul><p>Both criteria are returned for every call and they can suggest different numbers
 of factors on the same correlation matrix. Both are in use in the literature and
 neither is treated as the default here, so be sure to state which of the two you

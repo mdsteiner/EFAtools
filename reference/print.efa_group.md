@@ -1,21 +1,17 @@
 # Print and format a multigroup factor analysis
 
-[`print()`](https://rdrr.io/r/base/print.html) turns an
+[`print()`](https://rdrr.io/r/base/print.html) shows an
 [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
-result into a sectioned report: a header recapping the groups, the
-common number of factors, the estimator, the rotation, and the
-alignment; a group-pair table of the matched Tucker congruences between
-the aligned loadings; a per-pair summary of the cross-group loading
-differences (with the salient and, when a bootstrap was run, the
-confidence-interval flags); and, when `invariance = TRUE`, a group-pair
-by factor grid of the approximate-invariance verdicts.
-[`format()`](https://rdrr.io/r/base/format.html) assembles the same
-report and returns it as a character vector;
-[`print()`](https://rdrr.io/r/base/print.html) is
+result as a report in sections: a header with the groups, the common
+number of factors, the estimator, the rotation, and the alignment; the
+matched Tucker congruences per group pair (with bootstrap confidence
+intervals when a bootstrap was run); a per-pair summary of the loading
+differences and the largest flagged cells; and, when
+`invariance = TRUE`, the similarity verdicts.
+[`format()`](https://rdrr.io/r/base/format.html) returns the same report
+as a character vector; [`print()`](https://rdrr.io/r/base/print.html) is
 `cat(format(x), sep = "\n")`. The lines follow the active console theme,
-so they are plain when colours are disabled (for example when captured
-into a file or stripped with
-[`cli::ansi_strip()`](https://cli.r-lib.org/reference/ansi_strip.html)).
+so they are plain when colours are disabled.
 [`print()`](https://rdrr.io/r/base/print.html) does not draw a plot; use
 [`plot.efa_group()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_group.md).
 
@@ -81,10 +77,12 @@ mg
 #> 
 #> ── Loading differences ─────────────────────────────────────────────────────────
 #> 
-#> Absolute loading differences by group pair (salience threshold |Δ| ≥ .1):
+#> Absolute loading differences by group pair:
 #> 
-#>           mean  median   min   max  rmse  flagged
-#> g1 vs g2  .025    .017  .002  .075  .033      0/8
+#>           mean   max  rmse  flagged
+#> g1 vs g2  .025  .075  .033      0/8
+#> 
+#> No cell is flagged (|Δ| ≥ .1).
 
 # format() returns the same lines as a character vector:
 writeLines(format(mg))
@@ -103,8 +101,10 @@ writeLines(format(mg))
 #> 
 #> ── Loading differences ─────────────────────────────────────────────────────────
 #> 
-#> Absolute loading differences by group pair (salience threshold |Δ| ≥ .1):
+#> Absolute loading differences by group pair:
 #> 
-#>           mean  median   min   max  rmse  flagged
-#> g1 vs g2  .025    .017  .002  .075  .033      0/8
+#>           mean   max  rmse  flagged
+#> g1 vs g2  .025  .075  .033      0/8
+#> 
+#> No cell is flagged (|Δ| ≥ .1).
 ```

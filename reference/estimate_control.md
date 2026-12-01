@@ -104,10 +104,11 @@ rotate_control(
 - fiml_tol:
 
   numeric. The convergence tolerance of that EM: iteration stops once
-  the largest change in the standardized moments (the standardized
-  means, log-variances, and correlations) falls below it, so it does not
-  depend on the variables' measurement scale. A single number greater
-  than 0 and smaller than 1 (at or above 1 the criterion is met
+  the largest change in the standardized moments (the means minus the
+  available-case means, divided by the standard deviations; the
+  log-variances; and the correlations) falls below it, so it does not
+  depend on the units or the location of the variables. A single number
+  greater than 0 and smaller than 1 (at or above 1 the criterion is met
   immediately and the starting moments would be returned as converged);
   default `1e-5`. Not governed by `type`.
 
@@ -173,9 +174,9 @@ rotate_control(
   numeric. The number of random starts used by the criterion-based
   rotations to guard against local minima. A single whole number of at
   least 0, where `0` runs the rotation from its warm start only; default
-  `100`. The default suffices for the smooth criteria; `simplimax`
-  remains materially start-dependent at it, so raise it there (see the
-  *Rotations* section of
+  `100`. Each start is fully optimized, so the run time grows with this
+  number. `simplimax` stays start-dependent at the default, so raise it
+  there (see the *Rotations* section of
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
 
 - ...:
@@ -248,7 +249,7 @@ estimate_control(type = "SPSS")
 #> abs_eigen: <from type preset>
 #> start_method: psych
 #> fiml_max_iter: 500
-#> fiml_tol: 1e-05
+#> fiml_tol: 0.00001
 
 # A preset with one knob pinned to a non-preset value:
 estimate_control(type = "EFAtools", max_iter = 500)
@@ -261,7 +262,7 @@ estimate_control(type = "EFAtools", max_iter = 500)
 #> abs_eigen: <from type preset>
 #> start_method: psych
 #> fiml_max_iter: 500
-#> fiml_tol: 1e-05
+#> fiml_tol: 0.00001
 
 # Every knob supplied explicitly (type = "none"):
 estimate_control(type = "none", init_comm = "smc", criterion = 1e-3,
@@ -275,7 +276,7 @@ estimate_control(type = "none", init_comm = "smc", criterion = 1e-3,
 #> abs_eigen: TRUE
 #> start_method: psych
 #> fiml_max_iter: 500
-#> fiml_tol: 1e-05
+#> fiml_tol: 0.00001
 
 
 # Rotation knobs taken from a preset:
@@ -283,7 +284,7 @@ rotate_control(type = "psych")
 #> Rotation control (type: "psych")
 #> 
 #> normalize: TRUE
-#> precision: 1e-05
+#> precision: 0.00001
 #> order_type: <from type preset>
 #> varimax_type: <from type preset>
 #> p_type: <from type preset>
@@ -295,7 +296,7 @@ rotate_control(type = "EFAtools", k = 3, gam = 0.5)
 #> Rotation control (type: "EFAtools")
 #> 
 #> normalize: TRUE
-#> precision: 1e-05
+#> precision: 0.00001
 #> order_type: <from type preset>
 #> varimax_type: <from type preset>
 #> p_type: <from type preset>

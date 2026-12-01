@@ -45,15 +45,12 @@ https://doi.org/10.1080/00273171.2011.564527
 
 - x:
 
-  matrix or data.frame. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - N:
 
-  numeric. Number of cases in the data. This is passed to
-  [efa_parallel](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md).
-  Only has to be specified if x is a correlation matrix, otherwise it is
-  determined based on the dimensions of x.
+  numeric. The number of observations. Only needed if `x` is a
+  correlation matrix. Must be larger than the number of variables.
 
 - n_fac_theor:
 
@@ -91,16 +88,16 @@ https://doi.org/10.1080/00273171.2011.564527
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is `"pairwise.complete.obs"`.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). `"poly"` and
-  `"tetra"` are not supported because `HULL` derives its factor-search
-  bound from an internal parallel analysis against continuous reference
-  data. Default is `"pearson"`.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
+  `"pearson"`. `"poly"` and `"tetra"` are not supported because the Hull
+  method takes its factor-search bound from a parallel analysis against
+  continuous reference data.
 
 - n_datasets:
 
@@ -318,14 +315,18 @@ efa_hull(test_models$baseline$cormat, N = 500, estimator = "ULS", gof = "RMSEA",
 #> • RMSEA: 1
 # }
 
-if (FALSE) { # \dontrun{
+# \donttest{
 # using parallel processing (Note: plans can be adapted, see the future
 # package for details). future::plan() returns the plan it replaces, so
 # on.exit() puts the session back as it was -- also if the call fails.
 local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
-  efa_hull(test_models$baseline$cormat, N = 500)
+  efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 100)
 })
-} # }
+#> ── Hull method ─────────────────────────────────────────────────────────────────
+#> Estimator: ML
+#> 
+#> • CAF: 3
+# }
 ```

@@ -13,7 +13,7 @@ of the "elbow" (where the curve starts to level off) in the scree plot.
 ``` r
 efa_scree(
   x,
-  eigen_type = c("PCA", "SMC", "EFA"),
+  eigen_type = "PCA",
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
@@ -37,8 +37,7 @@ determining the number of components to retain. Psychological Bulletin,
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - eigen_type:
 
@@ -50,14 +49,16 @@ determining the number of components to retain. Psychological Bulletin,
   "EFA", eigenvalues are found on the correlation matrices with the
   final communalities of an exploratory factor analysis solution
   (default is principal axis factoring extracting 1 factor) as diagonal.
-  Default is `c("PCA", "SMC", "EFA")`, i.e. all three; `"EFA"` is the
-  only one that fits a model.
+  Default is `"PCA"`; `"EFA"` is the only one that fits a model.
 
 - use:
 
-  character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  character. The missing-data policy for raw data. Passed to
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for `"pearson"`,
+  `"spearman"`, and `"kendall"`; for `"poly"` / `"tetra"` the same
+  policies are applied to the raw data before the polychoric estimation,
+  where `"all.obs"` and `"everything"` abort on a missing value instead
+  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
@@ -65,7 +66,7 @@ determining the number of components to retain. Psychological Bulletin,
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator). Default is "pearson".
+  binary data (a two-step estimator). Default is `"pearson"`.
 
 - n_factors:
 

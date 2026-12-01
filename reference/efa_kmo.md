@@ -32,8 +32,7 @@ approach. Hillsdale, N.J.: Lawrence Erlbaum Associates, Inc.
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - use:
 
@@ -42,7 +41,7 @@ approach. Hillsdale, N.J.: Lawrence Erlbaum Associates, Inc.
   `"spearman"`, and `"kendall"`; for `"poly"` / `"tetra"` the same
   policies are applied to the raw data before the polychoric estimation,
   where `"all.obs"` and `"everything"` abort on a missing value instead
-  of returning `NA` correlations. Default is "pairwise.complete.obs".
+  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
@@ -50,7 +49,7 @@ approach. Hillsdale, N.J.: Lawrence Erlbaum Associates, Inc.
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator). Default is "pearson".
+  binary data (a two-step estimator). Default is `"pearson"`.
 
 ## Value
 

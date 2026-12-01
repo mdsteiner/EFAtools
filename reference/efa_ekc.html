@@ -85,18 +85,20 @@ determining the number of components to retain. Psychological Bulletin, 99,
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Only needed if x is a correlation
+<dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
 matrix. Must be larger than the number of variables.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw
-data is given as input. Default is "pairwise.complete.obs".</p></dd>
+<dd><p>character. The missing-data policy for raw data. Passed to
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for <code>"pearson"</code>, <code>"spearman"</code>, and <code>"kendall"</code>; for <code>"poly"</code> /
+<code>"tetra"</code> the same policies are applied to the raw data before the polychoric
+estimation, where <code>"all.obs"</code> and <code>"everything"</code> abort on a missing value instead
+of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
@@ -112,10 +114,10 @@ approximation.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Accepted and ignored. It selected
-between two ways to compute the reference values. The <code>"AM2019"</code> reference values
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Accepted and ignored. The reference
+values always follow Braeken and van Assen (2017). The <code>"AM2019"</code> reference values
 do not depend on the observed eigenvalues, so they do not apply the empirical
-correction that defines the criterion, and they are no longer computed.</p></dd>
+correction that defines the criterion.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -141,7 +143,7 @@ eigenvalues, and the retained solution used for printing and plotting.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The Kaiser-Guttman criterion was defined with the intend that a factor
+    <p>The Kaiser-Guttman criterion was defined with the intention that a factor
 should only be extracted if it explains at least as much variance as a single
 factor (see <code><a href="efa_kgc.html">efa_kgc()</a></code>). However, this only applies to population-level
 correlation matrices. Due to sampling variation, the KGC strongly overestimates

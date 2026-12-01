@@ -38,6 +38,14 @@ Guttman, L. (1955). The determinacy of factor score matrices with
 implications for five other basic problems of common-factor theory.
 *British Journal of Statistical Psychology, 8*, 65-81.
 
+Harman, H. H. (1976). *Modern factor analysis* (3rd ed.). University of
+Chicago Press.
+
+Beauducel, A., & Spohn, F. (2014). Retained-components factor
+transformation: Factor loadings and factor score predictors in the
+column space of retained components. *Journal of Modern Applied
+Statistical Methods, 13*(2), 106-130.
+
 ten Berge, J. M. F., Krijnen, W. P., Wansbeek, T., & Shapiro, A. (1999).
 Some new results on correlation-preserving factor scores prediction
 methods. *Linear Algebra and its Applications, 289*, 311-318.
@@ -128,8 +136,9 @@ An object of class `efa_scores`, a list containing:
 
 - determinacy:
 
-  A data frame with, per factor, the determinacy `rho`, the squared
-  determinacy `rho2`, and Guttman's indeterminacy index `guttman`.
+  A data frame with, per factor, the determinacy `rho` of the returned
+  scores, the squared determinacy `rho2`, and Guttman's indeterminacy
+  index `guttman` of the model.
 
 - settings:
 
@@ -161,8 +170,14 @@ different way:
 
 - `"Harman"`:
 
-  Harman's (1976) scores, based on an idealized variable (a hypothetical
-  variable that would correlate perfectly with the factor).
+  Harman's (1976) idealized-variable scores: the scores that reproduce
+  the standardized data from the pattern loadings `Lambda` with the
+  smallest squared error, `W = Lambda (Lambda' Lambda)^-1` (Beauducel &
+  Spohn, 2014). Like Bartlett scores, they are conditionally unbiased.
+  When all uniquenesses are equal, they are the Bartlett scores. The
+  weights are different from those that the code of
+  [`psych::factor.scores()`](https://rdrr.io/pkg/psych/man/factor.scores.html)
+  calculates.
 
 - `"components"`:
 
@@ -178,21 +193,23 @@ it estimates, computed from the returned weights; for regression scores
 it is the multiple correlation between the factor and the observed
 variables (Guttman, 1955; Grice, 2001). The off-diagonal score-factor
 correlations give the univocality (the correlation of a score with the
-*other* factors). Guttman's (1955) indeterminacy index, `2 rho^2 - 1`,
-is the minimum correlation between two equally valid sets of scores. For
-a `method` other than `"regression"` both quantities are specific to
-those scores: the determinacy is the method's own score-factor
-correlation (never larger than the regression value), and the reported
-`guttman` follows from it.
+*other* factors). For a `method` other than `"regression"`, the
+determinacy is the method's own score-factor correlation, which is never
+larger than the regression value. Guttman's (1955) indeterminacy index,
+`2 rho^2 - 1`, is the minimum correlation between two equally valid sets
+of factor values. It is a property of the model, so it uses the
+regression determinacy and is the same for each `method`. Thus,
+`guttman` equals `2 rho^2 - 1` of the reported `rho` only for
+`method = "regression"`.
 
 Determinacies close to 1 mean the scores stand in for the factor with
 little loss; Grice (2001) regards values of about .90 and above as the
 level required before scores are interpreted for individual cases, and
 treats lower values as usable only for group-level research. The Guttman
 index makes the same point more sharply, because a factor score is never
-the factor: at `rho = .90` two equally valid sets of scores can still
-correlate as low as .62, and at `rho = .80` as low as .28, so the rank
-order of cases is not unique.
+the factor: at a regression determinacy of .90, two equally valid sets
+of factor values can still correlate as low as .62, and at .80 as low as
+.28, so the rank order of cases is not unique.
 
 Which `method` to prefer follows from what the scores are for.
 Regression scores correlate most highly with the factor, but they are

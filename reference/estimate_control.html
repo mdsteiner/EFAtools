@@ -151,10 +151,11 @@ a fit reports that the moments did not converge.</p></dd>
 
 <dt id="arg-fiml-tol">fiml_tol<a class="anchor" aria-label="anchor" href="#arg-fiml-tol"></a></dt>
 <dd><p>numeric. The convergence tolerance of that EM: iteration stops once the
-largest change in the standardized moments (the standardized means, log-variances, and
-correlations) falls below it, so it does not depend on the variables' measurement
-scale. A single number greater than 0 and smaller than 1 (at or above 1 the criterion is
-met immediately and the starting moments would be returned as converged); default <code>1e-5</code>.
+largest change in the standardized moments (the means minus the available-case means,
+divided by the standard deviations; the log-variances; and the correlations) falls below
+it, so it does not depend on the units or the location of the variables. A single number
+greater than 0 and smaller than 1 (at or above 1 the criterion is met immediately and the
+starting moments would be returned as converged); default <code>1e-5</code>.
 Not governed by <code>type</code>.</p></dd>
 
 
@@ -212,9 +213,9 @@ the solution; promax's power has no such restriction.</p></dd>
 <dd><p>numeric. The number of random starts used by the
 criterion-based rotations to guard against local minima. A single whole number
 of at least 0, where <code>0</code> runs the rotation from its warm start only; default
-<code>100</code>. The default suffices for the smooth criteria; <code>simplimax</code> remains
-materially start-dependent at it, so raise it there (see the <em>Rotations</em> section
-of <code><a href="efa_fit.html">efa_fit()</a></code>).</p></dd>
+<code>100</code>. Each start is fully optimized, so the run time grows with this number.
+<code>simplimax</code> stays start-dependent at the default, so raise it there (see the
+<em>Rotations</em> section of <code><a href="efa_fit.html">efa_fit()</a></code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -279,7 +280,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">abs_eigen</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">start_method</span>: psych</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_max_iter</span>: 500</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 1e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 0.00001</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A preset with one knob pinned to a non-preset value:</span></span></span>
 <span class="r-in"><span><span class="fu">estimate_control</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"EFAtools"</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
@@ -292,7 +293,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">abs_eigen</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">start_method</span>: psych</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_max_iter</span>: 500</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 1e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 0.00001</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Every knob supplied explicitly (type = "none"):</span></span></span>
 <span class="r-in"><span><span class="fu">estimate_control</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"none"</span>, init_comm <span class="op">=</span> <span class="st">"smc"</span>, criterion <span class="op">=</span> <span class="fl">1e-3</span>,</span></span>
@@ -306,7 +307,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">abs_eigen</span>: TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">start_method</span>: psych</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_max_iter</span>: 500</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 1e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 0.00001</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Rotation knobs taken from a preset:</span></span></span>
@@ -314,7 +315,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Rotation control</span> (<span style="color: #00BB00;">type</span>: <span style="color: #0000BB;">"psych"</span>)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">normalize</span>: TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">precision</span>: 1e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">precision</span>: 0.00001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">order_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">varimax_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">p_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
@@ -326,7 +327,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Rotation control</span> (<span style="color: #00BB00;">type</span>: <span style="color: #0000BB;">"EFAtools"</span>)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">normalize</span>: TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">precision</span>: 1e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">precision</span>: 0.00001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">order_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">varimax_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">p_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>

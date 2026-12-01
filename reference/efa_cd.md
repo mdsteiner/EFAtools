@@ -90,7 +90,7 @@ for the print and plot methods). Its main fields are:
   eigenvalues of the generated and the entered data per number of
   factors (used for the plot) and, in `rmse_eigenvalues`, the per-sample
   RMSE matrix (rows are samples, columns are factor counts; columns
-  beyond the last tested factor count are left as zero).
+  beyond the last tested factor count are `NA`).
 
 - settings:
 

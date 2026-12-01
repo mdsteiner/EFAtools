@@ -77,69 +77,32 @@ keeps working.</p>
 
 
 <dl><dt id="arg-data-list">data_list<a class="anchor" aria-label="anchor" href="#arg-data-list"></a></dt>
-<dd><p>A list of length \(m\), where \(m\) is the number of
-imputations. Each list element is a data frame or matrix of raw data, or a
-correlation matrix. See argument <code>x</code> in <code><a href="efa_fit.html">efa_fit()</a></code>. A <code>mids</code> object from
-<span class="pkg">mice</span> must be converted first, with <code>mice::complete(x, "all")</code>.</p></dd>
+<dd><p>A list of two or more imputed datasets: data frames or matrices of
+raw data, or correlation matrices (see argument <code>x</code> of <code><a href="efa_fit.html">efa_fit()</a></code>). Convert a
+<code>mids</code> object from <span class="pkg">mice</span> with <code>mice::complete(x, "all")</code>.</p></dd>
 
 
 <dt id="arg-p">p<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>Numeric in \((0, 1)\). One minus the confidence level for the
-pooled confidence intervals, whichever <code>se</code> method produced them
-(<code>"information"</code>, <code>"np-boot"</code>, or <code>"sandwich"</code>). For example, <code>p = .05</code>
-gives 95% intervals.</p></dd>
+<dd><p>Numeric in (0, 1). One minus the confidence level of the pooled intervals.</p></dd>
 
 
-<dt id="arg-target-method">target_method<a class="anchor" aria-label="anchor" href="#arg-target-method"></a></dt>
-<dd><p>Character. How rotated solutions are aligned across imputations
-before pooling: <code>"first_target"</code> (the default) aligns every imputation to the first
-imputation's rotated solution, while <code>"consensus"</code> refines a centroid target by
-Generalized Procrustes Analysis, started from the medoid imputation so that the
-pooled rotated solution does not depend on the order of <code>data_list</code> (orthogonal
-rotations only). See <em>Aligning solutions across imputations</em> in Details.</p></dd>
+<dt id="arg-target-method-consensus-args-fit-pool-method-rmsea-ci-level-rmsr-upper">target_method, consensus_args, fit_pool_method, rmsea_ci_level, rmsr_upper<a class="anchor" aria-label="anchor" href="#arg-target-method-consensus-args-fit-pool-method-rmsea-ci-level-rmsr-upper"></a></dt>
+<dd><p>Kept
+for compatibility and ignored; see <code><a href="efa_mi.html">efa_mi()</a></code>.</p></dd>
 
 
 <dt id="arg-align-unrotated">align_unrotated<a class="anchor" aria-label="anchor" href="#arg-align-unrotated"></a></dt>
-<dd><p>Character. How unrotated loadings are aligned before pooling:
-<code>"signed_tucker_congruence"</code> (the default; sign/permutation via Tucker congruence,
-anchored on the medoid imputation and returned in the extraction's canonical
-gauge), <code>"procrustes"</code> (orthogonal Procrustes to the first imputation), or
-<code>"none"</code>. See <em>Aligning solutions across imputations</em> in Details.</p></dd>
-
-
-<dt id="arg-fit-pool-method">fit_pool_method<a class="anchor" aria-label="anchor" href="#arg-fit-pool-method"></a></dt>
-<dd><p>Character. Only <code>"D2"</code> is implemented for pooling
-chi-square-type fit. If no chi-square is available, only residual-based
-fit and descriptive quantities are returned. See <em>Pooling the model chi-square and
-fit indices</em> in Details.</p></dd>
-
-
-<dt id="arg-consensus-args">consensus_args<a class="anchor" aria-label="anchor" href="#arg-consensus-args"></a></dt>
-<dd><p>List of additional arguments controlling the
-GPA-consensus iteration when <code>target_method = "consensus"</code>. Recognised tuning
-parameters include the convergence tolerances <code>tol</code> and <code>loss_tol</code>, the
-iteration bounds <code>min_iter</code> and <code>max_iter</code>, the target-update damping <code>alpha</code>,
-the multi-start controls <code>multi_start</code> and <code>starts</code>, and <code>start</code>, which
-overrides the medoid imputation the iteration is otherwise started from.</p></dd>
+<dd><p>How the unrotated solutions are aligned:
+<code>"signed_tucker_congruence"</code> (the default) matches them to the medoid imputation by
+factor order and sign, <code>"procrustes"</code> rotates them to the first imputation, and
+<code>"none"</code> does not align them. <code>"procrustes"</code> can be more accurate when the unrotated
+factors explain almost the same variance; <code>"none"</code> is correct only when all
+imputations give the same factor order and signs.</p></dd>
 
 
 <dt id="arg-procrustes-args">procrustes_args<a class="anchor" aria-label="anchor" href="#arg-procrustes-args"></a></dt>
-<dd><p>List of <code><a href="efa_procrustes.html">efa_procrustes()</a></code> algorithm controls for
-fixed-target alignment, for example <code>oblique_maxit</code> or <code>oblique_random_starts</code>.
-The loadings <code>A</code>, the alignment <code>Target</code>, the <code>rotation</code> family, and the
-cross-product <code>S</code> are derived from the imputations and cannot be set here.</p></dd>
-
-
-<dt id="arg-rmsea-ci-level">rmsea_ci_level<a class="anchor" aria-label="anchor" href="#arg-rmsea-ci-level"></a></dt>
-<dd><p>Numeric. Confidence level for the RMSEA CI.</p></dd>
-
-
-<dt id="arg-rmsr-upper">rmsr_upper<a class="anchor" aria-label="anchor" href="#arg-rmsr-upper"></a></dt>
-<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Deprecated and ignored.
-<code><a href="efa_mi.html">efa_mi()</a></code> now always computes RMSR the same way, from the unique
-off-diagonal residuals; SRMR is reported alongside it. Supplying it to
-<code><a href="efa_mi.html">efa_mi()</a></code> signals a deprecation warning; the superseded <code>EFA_POOLED()</code>
-accepts it silently.</p></dd>
+<dd><p>A list of <code><a href="efa_procrustes.html">efa_procrustes()</a></code> controls for the alignment of the
+rotated solutions, for example <code>oblique_maxit</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

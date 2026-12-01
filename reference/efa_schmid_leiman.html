@@ -63,7 +63,8 @@ the SPSS syntax of Wolff and Preising (2005).</p>
 <span>  Phi <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAF"</span>, <span class="st">"ML"</span>, <span class="st">"ULS"</span>, <span class="st">"MINRES"</span><span class="op">)</span>,</span>
 <span>  g_name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,12 +110,20 @@ intercorrelations. Not used for a <code>lavaan</code> solution.</p></dd>
 second-order <code><a href="efa_fit.html">efa_fit()</a></code>. <code>NULL</code> (default) uses the <code><a href="efa_fit.html">efa_fit()</a></code> defaults. Not used for
 a <code>lavaan</code> solution and for two first-order factors.</p></dd>
 
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Not used. Any argument given here is an error.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of class <code>c("efa_schmid_leiman", "SL")</code>:</p>
 <dl><dt>orig_R</dt>
 <dd><p>The correlation matrix of the input solution. <code>NA</code> for a pattern matrix.</p></dd>
+
+<dt>item_sd</dt>
+<dd><p>The standard deviations of the variables, from an <code><a href="efa_fit.html">efa_fit()</a></code> solution
+that has them; else absent.</p></dd>
 
 <dt>sl</dt>
 <dd><p>The Schmid-Leiman loadings: the general factor (<code>g</code>), the group factors, the
@@ -171,7 +180,9 @@ factors are labelled <code>"F1"</code> to <code>"Fk"</code>.</p>
     <div class="dont-index"><p>Other factor rotation:
 <code><a href="efa_procrustes.html">efa_procrustes()</a></code></p>
 <p>Other reliability coefficients:
+<code><a href="efa_item_analysis.html">efa_item_analysis()</a></code>,
 <code><a href="efa_reliability.html">efa_reliability()</a></code>,
+<code><a href="print.efa_item_analysis.html">print.efa_item_analysis()</a></code>,
 <code><a href="print.efa_reliability.html">print.efa_reliability()</a></code></p></div>
     </div>
 

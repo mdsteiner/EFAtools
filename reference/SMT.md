@@ -23,28 +23,26 @@ SMT(
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - N:
 
-  numeric. The number of observations. Needs only be specified if a
-  correlation matrix is used. Must be larger than the number of
-  variables.
+  numeric. The number of observations. Only needed if `x` is a
+  correlation matrix. Must be larger than the number of variables.
 
 - use:
 
   character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for raw data.
+  Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). `"poly"` and
-  `"tetra"` are not supported because `SMT` rests on a normal-theory
-  chi-square test that is not valid for polychoric / tetrachoric
-  correlations. Default is `"pearson"`.
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
+  `"pearson"`. `"poly"` and `"tetra"` are not supported because the
+  sequential model test rests on a normal-theory chi-square test that is
+  not valid for polychoric / tetrachoric correlations.
 
 ## Value
 

@@ -36,16 +36,17 @@ object.
 ## Details
 
 - `"congruence"` (the default) plots the matched Tucker congruence of
-  each factor between every group pair, with a percentile bootstrap
-  confidence interval when one was computed (`b_boot > 0`). The
-  Lorenzo-Seva and ten Berge (2006) reference bands (`.95` "equal",
-  `.85` "fair") are drawn so a factor's cross-group similarity can be
-  read against them at a glance.
+  each factor between every group pair, with a bootstrap confidence
+  interval when one was computed (`b_boot > 0`). The Lorenzo-Seva and
+  ten Berge (2006) reference bands (`.95` "equal", `.85` "fair") are
+  drawn so a factor's cross-group similarity can be read against them at
+  a glance.
 
 - `"differences"` draws a heatmap of the signed cross-group loading
-  differences (item by factor, one panel per group pair). Cells whose
-  absolute difference reaches the salience threshold `delta` are
-  outlined.
+  differences (item by factor, one panel per group pair). The flagged
+  cells (see
+  [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md))
+  are outlined.
 
 ## References
 

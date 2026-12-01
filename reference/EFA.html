@@ -119,8 +119,8 @@ otherwise). Use <code><a href="efa_retain.html">efa_retain()</a></code> to decid
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Needs only be specified if a
-correlation matrix is used. Without <code>N</code>, the chi-square-based fit indices are not
+<dd><p>numeric. The number of observations. Give <code>N</code> only if <code>x</code> is a
+correlation matrix. Without <code>N</code>, the chi-square-based fit indices are not
 available, with a warning; the same applies to a positive <code>N</code> that is very small
 relative to the number of variables. With raw data, <code>N</code> is found from the data:</p><ul><li><p>the number of rows under the default pairwise deletion (<code>use</code>), with a warning
 if values are missing, because each correlation then rests on fewer cases, so the

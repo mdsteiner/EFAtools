@@ -16,6 +16,8 @@ walks through the migration with the largest change to the argument
 list: [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md)
 to
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
+If you compare results with psych, lavaan, or Mplus, see [Comparing
+Results with Other Software](#comparing-results-with-other-software).
 
 ``` r
 
@@ -232,8 +234,11 @@ error, not silently ignored:
 ``` r
 
 efa_fit(cor_mat, n_factors = 3, N = 500, max_iter = 500)
-#> Error in efa_fit(cor_mat, n_factors = 3, N = 500, max_iter = 500) :
-#>   unused argument (max_iter = 500)
+#> Error:
+#> ! `max_iter` cannot be passed to `efa_fit()` directly.
+#> ℹ The estimation and rotation tuning knobs live in `estimate_control()` and
+#>   `rotate_control()`.
+#> ℹ For example: `efa_fit(x, ..., estimate_control = estimate_control(max_iter = 500))`.
 ```
 
 The same move — collecting flat estimation knobs into
@@ -268,6 +273,48 @@ normalization, `"psych"` also needs `normalize = FALSE` to reproduce
 [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html)’s promax — and
 even then a small residual difference remains, from ordinary convergence
 slack between the two implementations.
+
+## Comparing Results with Other Software
+
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+reports some statistics on a different scale, or with a different
+formula, than other programs. Check these points before you compare
+numbers:
+
+- **Model chi-square.** It is the Bartlett-corrected maximum-likelihood
+  discrepancy, as in
+  [`stats::factanal()`](https://rdrr.io/r/stats/factanal.html) for ML
+  and [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) for ULS and
+  PAF. It is not the least-squares statistic that lavaan reports as its
+  standard ULS test, so the two are not comparable.
+- **CFI, TLI, and RMSEA.** On the unscaled paths they use the
+  uncorrected (N - 1) scale, not the Bartlett-corrected chi-square, so
+  you cannot recompute them by hand from the reported `chi`. On the
+  scaled (sandwich) and FIML paths, `chi` and `chi_null` are exactly the
+  pair that the indices use.
+- **ECVI, AIC, and BIC.** ECVI is built on the Bartlett-corrected
+  chi-square plus a non-negative penalty, so it cannot be negative, and
+  it differs slightly from the uncorrected Browne-Cudeck form in lavaan
+  and Mplus. The AIC and BIC of lavaan and Mplus come from the
+  log-likelihood with a different formula, so they are not comparable
+  with those of
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
+  which come from the chi-square.
+- **RMSR and SRMR.** RMSR is the root mean square of the off-diagonal
+  residuals; SRMR rescales it by a factor that depends only on the
+  number of variables. The `rms` of psych uses a different divisor and
+  equals RMSR / sqrt(2).
+- **DWLS scaled chi-square.** With `se = "sandwich"`, it is a two-stage
+  correction applied to the polychoric correlation residuals ([Browne,
+  1984](https://doi.org/10.1111/j.2044-8317.1984.tb00789.x)). It is not
+  identical to the WLSMV test of lavaan or Mplus, which also corrects
+  for the response thresholds.
+- **Unrotated loading standard errors.** They depend on the orientation
+  of the unrotated solution, so a program with a different orientation
+  reports different values for the same fit. The rotated loadings,
+  `Phi`, the structure coefficients, the uniquenesses, and the
+  communalities do not depend on it, so their standard errors are
+  comparable across programs.
 
 ## Returned Objects Keep Their Legacy Classes
 

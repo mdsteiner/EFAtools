@@ -31,7 +31,9 @@ efa_procrustes(
 
 - A:
 
-  Numeric loading matrix to be aligned.
+  Numeric loading matrix to be aligned. Its factors must be
+  uncorrelated: give unrotated or orthogonally rotated loadings, not an
+  oblique pattern matrix.
 
 - Target:
 
@@ -43,17 +45,12 @@ efa_procrustes(
 
 - S:
 
-  Optional `k x k` cross-product matrix `crossprod(A)`, kept for
-  compatibility. It enters both the oblique criterion and its gradient,
-  so any other matrix would minimize a different criterion: where `S` is
-  used it is checked against `crossprod(A)` and must agree with it up to
-  a relative tolerance of `1e-8`. That check forms `crossprod(A)`
-  itself, so passing `S` no longer avoids any work: omitting it gives
-  the same result for slightly less. `S` is used, and therefore checked,
-  only on the oblique path with more than one factor and
-  `oblique_normalize = FALSE`; if Kaiser normalization is requested, the
-  cross-product must be recomputed on the normalized matrix and `S` is
-  ignored.
+  Optional `k x k` cross-product matrix `crossprod(A)`. Omitting it
+  gives the same result. It enters both the oblique criterion and its
+  gradient, so it must agree with `crossprod(A)` up to a relative
+  tolerance of `1e-8`. `S` is used, and checked, only on the oblique
+  path with more than one factor and `oblique_normalize = FALSE`; under
+  Kaiser normalization it is ignored.
 
 - T_init:
 
@@ -113,7 +110,9 @@ efa_procrustes(
 
 ## Value
 
-A list. Every path returns the following components:
+A list of class `efa_procrustes` (see
+[`print.efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_procrustes.md)).
+Every path returns the following components:
 
 - loadings:
 
@@ -184,6 +183,14 @@ Kaiser-normalized loadings, so it is not
 
 ## Details
 
+`A` must have uncorrelated factors: give unrotated loadings (for example
+the `unrot_loadings` of an
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+solution) or loadings after an orthogonal rotation. Do not give the
+pattern matrix of an oblique rotation (for example the `rot_loadings`
+after the default oblimin rotation). The function cannot detect such
+input, and then the results are wrong.
+
 For `rotation = "orthogonal"`, the function solves the closed-form
 orthogonal Procrustes problem
 
@@ -193,8 +200,8 @@ T'T = I,\$\$
 where `A` is the loading matrix and `B` is `Target`.
 
 For `rotation = "oblique"`, the function calls the compiled
-[`.oblique_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/dot-oblique_procrustes.md)
-optimizer. The oblique convention is the same as in
+`.oblique_procrustes()` optimizer. The oblique convention is the same as
+in
 [`GPArotation::targetQ()`](https://rdrr.io/pkg/GPArotation/man/rotations.html):
 
 \$\$L = A T^{-T}, \qquad \Phi = T'T, \qquad diag(\Phi) = 1.\$\$
@@ -225,187 +232,69 @@ target <- population_models$loadings$baseline
 
 ## Orthogonal target rotation (rigid rotation/reflection):
 efa_procrustes(efa_mod$unrot_loadings, target, rotation = "orthogonal")
-#> $loadings
-#>            F1        F2        F3
-#> V1  0.5448962 0.2170358 0.1513942
-#> V2  0.4507236 0.2171357 0.1636118
-#> V3  0.4405048 0.2148779 0.2065093
-#> V4  0.5233425 0.1997234 0.2542341
-#> V5  0.4375023 0.1708336 0.2686071
-#> V6  0.5957496 0.1625323 0.1322423
-#> V7  0.2312446 0.5184359 0.1852262
-#> V8  0.1828320 0.5369116 0.1648273
-#> V9  0.1636529 0.5147575 0.1955207
-#> V10 0.1158044 0.5877527 0.1564727
-#> V11 0.3114658 0.4055499 0.1874302
-#> V12 0.1771391 0.5986127 0.2057337
-#> V13 0.1575023 0.2359492 0.5603540
-#> V14 0.2326733 0.1257311 0.5018375
-#> V15 0.1493127 0.2578064 0.5233723
-#> V16 0.2423249 0.1444833 0.5137624
-#> V17 0.1742742 0.1498759 0.5806916
-#> V18 0.2205114 0.1813649 0.5177058
 #> 
-#> $T
-#>            F1         F2         F3
-#> F1  0.5659121  0.5803081  0.5856501
-#> F2 -0.0559094  0.7357153 -0.6749794
-#> F3  0.8225677 -0.3492357 -0.4487949
+#> ── Procrustes rotation ─────────────────────────────────────────────────────────
 #> 
-#> $Phi
-#>    F1 F2 F3
-#> F1  1  0  0
-#> F2  0  1  0
-#> F3  0  0  1
+#> Method: orthogonal
+#> Target criterion: 0.782
 #> 
-#> $value
-#> [1] 0.7816832
+#> ── Aligned loadings ────────────────────────────────────────────────────────────
 #> 
-#> $convergence
-#> [1] TRUE
-#> 
-#> $valid
-#> [1] TRUE
-#> 
-#> $iterations
-#> [1] 0
-#> 
-#> $kappa_T
-#> [1] 1
-#> 
-#> $Table
-#>      iter         f log10_s step
-#> [1,]    0 0.7816832      NA   NA
-#> 
-#> $method
-#> [1] "orthogonal_procrustes"
-#> 
-#> $best_start_index
-#> [1] 1
-#> 
-#> $all_start_indices
-#> [1] 1
-#> 
-#> $all_values
-#>   start_1 
-#> 0.7816832 
-#> 
-#> $all_converged
-#> start_1 
-#>    TRUE 
-#> 
-#> $all_iterations
-#> start_1 
-#>       0 
-#> 
-#> $line_search_failed
-#> [1] FALSE
-#> 
+#>       F1    F2    F3
+#> V1   .545  .217  .151
+#> V2   .451  .217  .164
+#> V3   .441  .215  .207
+#> V4   .523  .200  .254
+#> V5   .438  .171  .269
+#> V6   .596  .163  .132
+#> V7   .231  .518  .185
+#> V8   .183  .537  .165
+#> V9   .164  .515  .196
+#> V10  .116  .588  .156
+#> V11  .311  .406  .187
+#> V12  .177  .599  .206
+#> V13  .158  .236  .560
+#> V14  .233  .126  .502
+#> V15  .149  .258  .523
+#> V16  .242  .144  .514
+#> V17  .174  .150  .581
+#> V18  .221  .181  .518
 
 ## Oblique target rotation (lets the aligned factors correlate):
 efa_procrustes(efa_mod$unrot_loadings, target, rotation = "oblique")
-#> $loadings
-#>              F1           F2           F3
-#> V1   0.61910495  0.051825776 -0.073905972
-#> V2   0.48598086  0.080089984 -0.021446271
-#> V3   0.45721811  0.066707991  0.041017771
-#> V4   0.55804160  0.003034360  0.078530704
-#> V5   0.44494565 -0.010503571  0.140003527
-#> V6   0.71323921 -0.031245260 -0.101702122
-#> V7   0.08033421  0.545581338 -0.004957233
-#> V8   0.01556974  0.593065667 -0.019863392
-#> V9  -0.01454789  0.560424060  0.035954147
-#> V10 -0.08951131  0.685715730 -0.021788946
-#> V11  0.22583866  0.368529478  0.003522170
-#> V12 -0.02708029  0.663209734  0.017679319
-#> V13 -0.06443691  0.076426030  0.619539738
-#> V14  0.09528966 -0.075731827  0.547236063
-#> V15 -0.06933901  0.120036105  0.565808245
-#> V16  0.09806205 -0.058127457  0.553608593
-#> V17 -0.02090578 -0.049484472  0.668138357
-#> V18  0.05484079 -0.003288976  0.555443773
 #> 
-#> $T
-#>             F1         F2         F3
-#> F1  0.87686430  0.8689951  0.8785807
-#> F2 -0.04217862  0.4487928 -0.4042665
-#> F3  0.47888408 -0.2084050 -0.2542923
+#> ── Procrustes rotation ─────────────────────────────────────────────────────────
 #> 
-#> $Phi
-#>           F1        F2        F3
-#> F1 1.0000000 0.6432594 0.6656709
-#> F2 0.6432594 1.0000000 0.6350462
-#> F3 0.6656709 0.6350462 1.0000000
+#> Method: oblique
+#> Target criterion: 0.173
+#> ✔ Converged after 10 iterations.
 #> 
-#> $value
-#> [1] 0.1727218
+#> ── Aligned loadings ────────────────────────────────────────────────────────────
 #> 
-#> $convergence
-#> [1] TRUE
+#>        F1     F2     F3
+#> V1    .619   .052  -.074
+#> V2    .486   .080  -.021
+#> V3    .457   .067   .041
+#> V4    .558   .003   .079
+#> V5    .445  -.011   .140
+#> V6    .713  -.031  -.102
+#> V7    .080   .546  -.005
+#> V8    .016   .593  -.020
+#> V9   -.015   .560   .036
+#> V10  -.090   .686  -.022
+#> V11   .226   .369   .004
+#> V12  -.027   .663   .018
+#> V13  -.064   .076   .620
+#> V14   .095  -.076   .547
+#> V15  -.069   .120   .566
+#> V16   .098  -.058   .554
+#> V17  -.021  -.049   .668
+#> V18   .055  -.003   .555
 #> 
-#> $valid
-#> [1] TRUE
+#> ── Factor Intercorrelations ────────────────────────────────────────────────────
 #> 
-#> $iterations
-#> [1] 10
-#> 
-#> $kappa_T
-#> [1] 2.623131
-#> 
-#> $Table
-#>       iter         f    log10_s      step
-#>  [1,]    0 0.7816832  0.2411910 1.0000000
-#>  [2,]    1 0.3275075 -0.1609113 0.2500000
-#>  [3,]    2 0.1846550 -0.5678217 0.4074261
-#>  [4,]    3 0.1987034 -0.1883165 0.6394707
-#>  [5,]    4 0.1755404 -0.8040980 0.1900866
-#>  [6,]    5 0.1729979 -1.3026785 0.1575771
-#>  [7,]    6 0.1727250 -2.2207728 0.2204627
-#>  [8,]    7 0.1727220 -2.7769860 0.2160014
-#>  [9,]    8 0.1727218 -3.9808669 0.1736397
-#> [10,]    9 0.1727218 -4.9404047 0.1653971
-#> [11,]   10 0.1727218 -5.5246516 0.1702069
-#> 
-#> $line_search_failed
-#> [1] FALSE
-#> 
-#> $method
-#> [1] "oblique_procrustes"
-#> 
-#> $best_start_index
-#> [1] 1
-#> 
-#> $all_start_indices
-#> [1] 1
-#> 
-#> $all_values
-#>   start_1 
-#> 0.1727218 
-#> 
-#> $all_converged
-#> start_1 
-#>       1 
-#> 
-#> $all_iterations
-#> start_1 
-#>      10 
-#> 
-#> $screen_start_indices
-#> integer(0)
-#> 
-#> $screen_values
-#> numeric(0)
-#> 
-#> $n_random_starts
-#> [1] 0
-#> 
-#> $n_screened
-#> [1] 0
-#> 
-#> $n_triaged
-#> [1] 0
-#> 
-#> $n_fully_optimized
-#> [1] 1
-#> 
+#>       F1     F2     F3
+#> F1  1.000
+#> F2   .643  1.000
+#> F3   .666   .635  1.000
 ```

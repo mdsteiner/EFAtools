@@ -5,17 +5,20 @@
 `FACTOR_SCORES()` has been superseded by
 [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md),
 which is the recommended interface going forward. It remains available
-so existing code keeps working. Note that `R2` is now the squared
-factor-score determinacy of the *requested* `method`: the squared
-correlation between a factor and the scores that method produces. For
-`method = "Thurstone"` this is each factor's squared multiple
-correlation with the observed variables (the value
+so existing code keeps working. `R2` is the squared factor-score
+determinacy of the *requested* `method`: the squared correlation between
+a factor and the scores that method produces. For `method = "Thurstone"`
+this is each factor's squared multiple correlation with the observed
+variables (the value
 [`psych::factor.scores()`](https://rdrr.io/pkg/psych/man/factor.scores.html)
-returns with `Grice = TRUE`); for every other method it is smaller,
-because no estimator correlates more highly with the factor than the
-regression estimator does. Earlier versions returned psych's default
-`Grice = FALSE` validity coefficient, so the slot is not comparable
-across versions.
+returns with `Grice = TRUE`, not its default `Grice = FALSE` validity
+coefficient); for every other method it is smaller, because no estimator
+correlates more highly with the factor than the regression estimator
+does. `method = "Harman"` gives Harman's (1976) idealized-variable
+weights (see
+[`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)),
+which differ from those of
+[`psych::factor.scores()`](https://rdrr.io/pkg/psych/man/factor.scores.html).
 
 A convenience wrapper around
 [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)

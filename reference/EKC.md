@@ -24,19 +24,21 @@ EKC(
 
 - x:
 
-  data.frame or matrix. Dataframe or matrix of raw data or matrix with
-  correlations.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - N:
 
-  numeric. The number of observations. Only needed if x is a correlation
-  matrix. Must be larger than the number of variables.
+  numeric. The number of observations. Only needed if `x` is a
+  correlation matrix. Must be larger than the number of variables.
 
 - use:
 
-  character. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is "pairwise.complete.obs".
+  character. The missing-data policy for raw data. Passed to
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for `"pearson"`,
+  `"spearman"`, and `"kendall"`; for `"poly"` / `"tetra"` the same
+  policies are applied to the raw data before the polychoric estimation,
+  where `"all.obs"` and `"everything"` abort on a missing value instead
+  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
@@ -53,11 +55,10 @@ EKC(
 
 - type:
 
-  **\[deprecated\]** Accepted and ignored. It selected between two ways
-  to compute the reference values. The `"AM2019"` reference values do
-  not depend on the observed eigenvalues, so they do not apply the
-  empirical correction that defines the criterion, and they are no
-  longer computed.
+  **\[deprecated\]** Accepted and ignored. The reference values always
+  follow Braeken and van Assen (2017). The `"AM2019"` reference values
+  do not depend on the observed eigenvalues, so they do not apply the
+  empirical correction that defines the criterion.
 
 ## Value
 

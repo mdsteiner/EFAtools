@@ -295,7 +295,7 @@ instance:</p>
 <span><span class="co">#&gt; ── Empirical Kaiser Criterion ──────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; • Braeken &amp; van Assen (2017): 8</span></span></code></pre></div>
-<p>The following criteria are currently implemented: comparison data
+<p>The package implements the following criteria: comparison data
 (<code><a href="../reference/efa_cd.html">efa_cd()</a></code>), the empirical Kaiser criterion
 (<code><a href="../reference/efa_ekc.html">efa_ekc()</a></code>), the hull method (<code><a href="../reference/efa_hull.html">efa_hull()</a></code>), the
 Kaiser-Guttman criterion (<code><a href="../reference/efa_kgc.html">efa_kgc()</a></code>), the minimum average
@@ -304,7 +304,7 @@ test (<code><a href="../reference/efa_nest.html">efa_nest()</a></code>), paralle
 (<code><a href="../reference/efa_parallel.html">efa_parallel()</a></code>), the scree test
 (<code><a href="../reference/efa_scree.html">efa_scree()</a></code>), and sequential model tests
 (<code><a href="../reference/efa_smt.html">efa_smt()</a></code>). Many of them offer several variants of the
-underlying method. For instance, parallel analysis, can be based on
+underlying method. For instance, parallel analysis can be based on
 eigenvalues from unity (principal components), SMCs, or a full EFA. See
 the individual help pages for the options.</p>
 </div>
@@ -372,13 +372,16 @@ instead adds the Kaiser-Guttman criterion and the sequential model
 tests, and drops comparison data (slow on larger data sets), the hull
 method, and the next eigenvalue sufficiency test.</p>
 <p>This is the situation one would rather avoid, but it does happen: the
-criteria disagree, with suggestions ranging from five to 13 factors.
-When there is no clear convergence, the choice becomes partly a matter
-of judgement. We proceed with six factors, consistent with the minimum
-average partial test and the RMSEA-based sequential model test above
-(this version of the DOSPERT scale is usually modeled with five factors,
-as parallel analysis suggests; the sixth factor here splits the
-financial-risk items into two).</p>
+criteria disagree, with suggestions ranging from five to 13 factors. The
+warning from the sequential model tests shows that the chi-square and
+AIC variants selected a 13-factor solution with a Heywood case. Thus,
+these two suggestions may not be reliable here. When there is no clear
+convergence, the choice becomes partly a matter of judgement. We proceed
+with six factors, consistent with the minimum average partial test and
+the RMSEA-based sequential model test above (this version of the DOSPERT
+scale is usually modeled with five factors, as parallel analysis
+suggests; the sixth factor here splits the financial-risk items into
+two).</p>
 <p>All criteria except comparison data (which needs raw data) can also
 be applied to a correlation matrix, in which case the sample size must
 be supplied. On a cleaner data set the criteria often agree:</p>
@@ -736,18 +739,15 @@ ULS, and ML with a promax rotation:</p>
 <span>                           type <span class="op">=</span> <span class="st">"EFAtools"</span>, start_method <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span>
 <span><span class="va">avg_dospert</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Averaging performed with averaging method <span style="font-weight: bold;">mean (trim = 0)</span> across <span style="font-weight: bold;">3</span> EFAs,</span></span>
-<span><span class="co">#&gt; varying the following settings: <span style="font-weight: bold;">estimator</span>.</span></span>
+<span><span class="co">#&gt; Averaging method: <span style="font-weight: bold;">mean</span>. Varied settings: <span style="font-weight: bold;">estimator</span>.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; The error rate is at <span style="font-weight: bold;">0%</span>. Of the solutions that did not result in an error, <span style="font-weight: bold;">100%</span></span></span>
-<span><span class="co">#&gt; converged. Of the solutions that converged, <span style="font-weight: bold;">0%</span> contained Heywood cases and <span style="font-weight: bold;">100%</span></span></span>
-<span><span class="co">#&gt; were admissible.</span></span>
+<span><span class="co">#&gt; All <span style="font-weight: bold;">3</span> EFAs were averaged. Admissible (at least two salient loadings on each</span></span>
+<span><span class="co">#&gt; factor): <span style="font-weight: bold;">3</span>.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ══ <span style="font-weight: bold;">Indicator-to-Factor Correspondences</span> ═════════════════════════════════════════</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; For each cell, the proportion of solutions including the respective</span></span>
-<span><span class="co">#&gt; indicator-to-factor correspondence. A salience threshold of <span style="font-weight: bold;">0.3</span> was used to</span></span>
-<span><span class="co">#&gt; determine indicator-to-factor correspondences.</span></span>
+<span><span class="co">#&gt; The proportion of solutions in which each loading is salient (absolute value of</span></span>
+<span><span class="co">#&gt; at least <span style="font-weight: bold;">0.3</span>).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">F4</span>    <span style="font-weight: bold;">F5</span>    <span style="font-weight: bold;">F6</span></span></span>
 <span><span class="co">#&gt; ethR_1  <span style="font-weight: bold;">1.00</span>  <span style="color: #555555;"> .00</span>  <span style="color: #555555;"> .00</span>  <span style="color: #555555;"> .00</span>  <span style="color: #555555;"> .00</span>  <span style="color: #555555;"> .00</span></span></span>
@@ -891,12 +891,8 @@ ULS, and ML with a promax rotation:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ══ <span style="font-weight: bold;">Model Fit</span> ═══════════════════════════════════════════════════════════════════</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; The fit indices are the mean of the per-solution fit indices, not the fit of</span></span>
-<span><span class="co">#&gt; the averaged loadings printed above, which are a cell-wise summary rather than</span></span>
-<span><span class="co">#&gt; a fitted solution.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Chi-square-based indices averaged over 3 of 3 solutions.</span></span>
-<span><span class="co">#&gt; CAF, RMSR, and SRMR averaged over 3 of 3 solutions.</span></span>
+<span><span class="co">#&gt; Each value is the mean of the fit indices of the solutions, not the fit of the</span></span>
+<span><span class="co">#&gt; averaged loadings.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;        M (SD) [Min; Max]</span></span>
 <span><span class="co">#&gt; χ²: 615.12 ( 5.17) [609.15; 618.16]</span></span>
@@ -1114,16 +1110,16 @@ explicit map shown afterwards:</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_reliability.html">efa_reliability</a></span><span class="op">(</span><span class="va">sl_dospert</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability coefficients</span> ────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability coefficients: sum of raw scores</span> ─────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      <span style="font-weight: bold;">tot</span>  <span style="font-weight: bold;">hier</span>   <span style="font-weight: bold;">sub</span>  <span style="font-weight: bold;">alpha</span>    <span style="font-weight: bold;">H</span></span></span>
-<span><span class="co">#&gt; g   .931  .718  .212   .886  .886</span></span>
-<span><span class="co">#&gt; F1  .797  .377  .415   .788  .652</span></span>
-<span><span class="co">#&gt; F2  .872  .474  .393   .845  .683</span></span>
-<span><span class="co">#&gt; F3  .912  .344  .568   .914  .739</span></span>
-<span><span class="co">#&gt; F4  .715  .531  .177   .716  .305</span></span>
-<span><span class="co">#&gt; F5  .742  .124  .615   .741  .726</span></span>
-<span><span class="co">#&gt; F6  .747  .295  .451   .742  .571</span></span>
+<span><span class="co">#&gt; g   .927  .721  .206   .887  .886</span></span>
+<span><span class="co">#&gt; F1  .786  .375  .402   .774  .652</span></span>
+<span><span class="co">#&gt; F2  .872  .472  .396   .846  .683</span></span>
+<span><span class="co">#&gt; F3  .913  .345  .568   .913  .739</span></span>
+<span><span class="co">#&gt; F4  .710  .530  .174   .710  .305</span></span>
+<span><span class="co">#&gt; F5  .721  .150  .565   .724  .726</span></span>
+<span><span class="co">#&gt; F6  .744  .292  .450   .741  .571</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Common-variance indices</span> ─────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -1141,16 +1137,16 @@ a theoretical assignment — pass a <code>factor_map</code> matrix:</p>
 <span>                        <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">7</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">18</span><span class="op">)</span><span class="op">)</span>,  <span class="co"># F6: financial (2, 4, 6)</span></span>
 <span>                      ncol <span class="op">=</span> <span class="fl">6</span>, byrow <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability coefficients</span> ────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability coefficients: sum of raw scores</span> ─────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      <span style="font-weight: bold;">tot</span>  <span style="font-weight: bold;">hier</span>   <span style="font-weight: bold;">sub</span>  <span style="font-weight: bold;">alpha</span>    <span style="font-weight: bold;">H</span></span></span>
-<span><span class="co">#&gt; g   .931  .718  .212   .886  .886</span></span>
-<span><span class="co">#&gt; F1  .743  .317  .420   .763  .611</span></span>
-<span><span class="co">#&gt; F2  .851  .535  .292   .844  .689</span></span>
-<span><span class="co">#&gt; F3  .912  .344  .568   .914  .739</span></span>
-<span><span class="co">#&gt; F4  .665  .479  .088   .697  .262</span></span>
-<span><span class="co">#&gt; F5  .744  .082  .660   .735  .722</span></span>
-<span><span class="co">#&gt; F6  .747  .295  .451   .742  .571</span></span>
+<span><span class="co">#&gt; g   .927  .721  .206   .887  .886</span></span>
+<span><span class="co">#&gt; F1  .743  .315  .424   .754  .611</span></span>
+<span><span class="co">#&gt; F2  .849  .528  .299   .843  .689</span></span>
+<span><span class="co">#&gt; F3  .913  .345  .568   .913  .739</span></span>
+<span><span class="co">#&gt; F4  .651  .461  .075   .688  .262</span></span>
+<span><span class="co">#&gt; F5  .727  .094  .631   .726  .722</span></span>
+<span><span class="co">#&gt; F6  .744  .292  .450   .741  .571</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Common-variance indices</span> ─────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>

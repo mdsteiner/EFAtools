@@ -78,13 +78,13 @@ confidence intervals) or <code>"differences"</code> (a per-item loading-differen
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
 <ul><li><p><code>"congruence"</code> (the default) plots the matched Tucker congruence of each factor
-between every group pair, with a percentile bootstrap confidence interval when one
+between every group pair, with a bootstrap confidence interval when one
 was computed (<code>b_boot &gt; 0</code>). The Lorenzo-Seva and ten Berge (2006) reference bands
 (<code>.95</code> "equal", <code>.85</code> "fair") are drawn so a factor's cross-group similarity can be
 read against them at a glance.</p></li>
 <li><p><code>"differences"</code> draws a heatmap of the signed cross-group loading differences (item
-by factor, one panel per group pair). Cells whose absolute difference reaches the
-salience threshold <code>delta</code> are outlined.</p></li>
+by factor, one panel per group pair). The flagged cells (see <code><a href="efa_group.html">efa_group()</a></code>) are
+outlined.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

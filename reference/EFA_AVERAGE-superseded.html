@@ -92,19 +92,16 @@ keeps working.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations. If raw data is entered, the correlation matrix is found from the
-data.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
-<dd><p>numeric. Number of factors to extract.</p></dd>
+<dd><p>numeric. The number of factors to extract.</p></dd>
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Needs only be specified if a
-correlation matrix is used. If input is a correlation matrix and <code>N</code> = NA
-(default), not all fit indices can be computed.</p></dd>
+<dd><p>numeric. The number of observations. Needed only for a correlation
+matrix. Without <code>N</code>, the chi-square-based fit indices are <code>NA</code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -114,124 +111,86 @@ argument. Default is <code>"PAF"</code>.</p></dd>
 
 
 <dt id="arg-rotation">rotation<a class="anchor" aria-label="anchor" href="#arg-rotation"></a></dt>
-<dd><p>character vector. Either perform no rotation ("none"),
-any combination of orthogonal rotations ("varimax", "equamax", "quartimax", "geominT",
-"bentlerT", and "bifactorT"; using "orthogonal" runs all of these), or of
-oblique rotations ("promax", "oblimin", "quartimin", "simplimax", "bentlerQ",
-"geominQ", and "bifactorQ"; using "oblique" runs all of these). Rotation types
-(no rotation, orthogonal rotations, and oblique rotations) cannot be mixed.
-Default is "promax".</p></dd>
+<dd><p>character vector. "none"; one or more orthogonal rotations
+("varimax", "equamax", "quartimax", "geominT", "bentlerT", and "bifactorT"); or
+one or more oblique rotations ("promax", "oblimin", "quartimin", "simplimax",
+"bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and "oblique" select all
+rotations of that kind except the bifactor rotation, which looks for a different
+factor structure. Do not mix orthogonal and oblique rotations. Default is
+"promax".</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>character vector. Any combination of "none" (default), "EFAtools",
-"psych", and "SPSS" can be entered. "none" allows the specification of various
-combinations of the arguments controlling both factor extraction methods and
-the rotations. The others ("EFAtools", "psych", and "SPSS") take the extraction
-and rotation tuning of the respective implementation: this package's default
-procedure, the psych package's, and SPSS's. A specific psych implementation
-exists for PAF, ML, varimax, and promax. The SPSS implementation exists for
-PAF, varimax, and promax. For details, see <code><a href="efa_fit.html">efa_fit()</a></code>. The factor ordering is
-the one setting a named <code>type</code> does not bring here: every solution in the grid
-is fitted with the eigenvalue-based ordering, so that the solutions can be
-realigned to a common target before averaging.</p></dd>
+"psych", and "SPSS". "none" uses the settings from the arguments below. The other
+types use the settings of that implementation (see <code><a href="efa_fit.html">efa_fit()</a></code>). These differ for
+PAF, varimax, and promax only.</p></dd>
 
 
 <dt id="arg-averaging">averaging<a class="anchor" aria-label="anchor" href="#arg-averaging"></a></dt>
-<dd><p>character. One of "mean" (default), and "median". Controls
-whether the different results should be averaged using the (trimmed) mean,
-or the median.</p></dd>
+<dd><p>character. "mean" (default) or "median".</p></dd>
 
 
 <dt id="arg-trim">trim<a class="anchor" aria-label="anchor" href="#arg-trim"></a></dt>
-<dd><p>numeric. If averaging is set to "mean", this argument controls
-the trimming of extremes (for details see <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">base::mean()</a></code>).
-By default no trimming is done (i.e., trim = 0).</p></dd>
+<dd><p>numeric. The fraction of solutions to remove from each end before the
+mean is calculated (see <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">base::mean()</a></code>). Used only for <code>averaging = "mean"</code>.
+Default is 0.</p></dd>
 
 
 <dt id="arg-salience-threshold">salience_threshold<a class="anchor" aria-label="anchor" href="#arg-salience-threshold"></a></dt>
-<dd><p>numeric. The threshold to use to classify a pattern
-coefficient or loading as salient (i.e., substantial enough to assign it to
-a factor). Default is 0.3. Indicator-to-factor correspondences will be inferred
-based on this threshold. Note that this may not be meaningful if rotation = "none"
-and n_factors &gt; 1 are used, as no simple structure is present there.</p></dd>
+<dd><p>numeric. A loading with an absolute value of at least this
+threshold is salient. Default is 0.3. Unrotated loadings of more than one factor
+seldom have a simple structure, so for <code>rotation = "none"</code>, salience and
+admissibility are of little use.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>numeric. The maximum number of iterations to perform after which
-the iterative PAF procedure is halted with a warning. Default is 10,000. It is
-only evaluated for the "PAF" solutions run under <code>type</code> "none": a named <code>type</code>
-brings the iteration cap that defines it ("SPSS" 25, "psych" 50, and
-"EFAtools" 300), and "ML" and "ULS" do not iterate this way. Note
-that non-converged procedures are excluded from the averaging procedure.</p></dd>
+<dd><p>numeric. The maximum number of PAF iterations. Default is 10,000.
+A named <code>type</code> uses its own maximum (SPSS 25, psych 50, and EFAtools 300).</p></dd>
 
 
 <dt id="arg-init-comm">init_comm<a class="anchor" aria-label="anchor" href="#arg-init-comm"></a></dt>
-<dd><p>character vector. Any combination of "smc", "mac", and "unity".
-Controls the methods to estimate the initial communalities in <code>PAF</code> if
-"none" is among the specified types. "smc" will use squared multiple
-correlations, "mac" will use maximum absolute correlations, "unity" will use
-1s (for details see <code><a href="efa_fit.html">efa_fit()</a></code>). Default is <code>c("smc", "mac", "unity")</code>.</p></dd>
+<dd><p>character vector. Any combination of "smc", "mac", and "unity":
+the initial PAF communalities are the squared multiple correlations, the maximum
+absolute correlations, or 1. Default is all three.</p></dd>
 
 
 <dt id="arg-criterion">criterion<a class="anchor" aria-label="anchor" href="#arg-criterion"></a></dt>
-<dd><p>numeric vector. The convergence criterion used for PAF if
-"none" is among the specified types.
-If the change in communalities from one iteration to the next is smaller than
-this criterion the solution is accepted and the procedure ends.
-Default is <code>0.001</code>.</p></dd>
+<dd><p>numeric vector. The PAF convergence criterion. Default is <code>0.001</code>.</p></dd>
 
 
 <dt id="arg-criterion-type">criterion_type<a class="anchor" aria-label="anchor" href="#arg-criterion-type"></a></dt>
-<dd><p>character vector. Any combination of "max_individual" and
-"sum". Type of convergence criterion used for PAF if "none" is among the
-specified types. "max_individual" selects the maximum change in any of the
-communalities from one iteration to the next and tests it against the
-specified criterion. "sum" takes the difference of
-the sum of all communalities in one iteration and the sum of all communalities
-in the next iteration and tests this against the criterion
-(for details see <code><a href="efa_fit.html">efa_fit()</a></code>). Default is <code>c("sum", "max_individual")</code>.</p></dd>
+<dd><p>character vector. Any combination of "sum" and
+"max_individual": PAF converges when the change in the sum of the communalities,
+or the largest change in one communality, is less than <code>criterion</code>. Default is
+both.</p></dd>
 
 
 <dt id="arg-abs-eigen">abs_eigen<a class="anchor" aria-label="anchor" href="#arg-abs-eigen"></a></dt>
-<dd><p>logical vector. Any combination of TRUE and FALSE.
-Which algorithm to use in the PAF iterations if "none" is among the specified
-types. If FALSE, the loadings are computed from the eigenvalues. This is also
-used by the <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> function. If TRUE the
-loadings are computed with the absolute eigenvalues as done by SPSS
-(for details see <code><a href="efa_fit.html">efa_fit()</a></code>). Default is <code>TRUE</code>.</p></dd>
+<dd><p>logical vector. Any combination of TRUE and FALSE. If TRUE, PAF uses
+the absolute eigenvalues (as SPSS does); if FALSE, the eigenvalues (as
+<code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> does). Default is TRUE.</p></dd>
 
 
 <dt id="arg-varimax-type">varimax_type<a class="anchor" aria-label="anchor" href="#arg-varimax-type"></a></dt>
-<dd><p>character vector. Any combination of "svd" and "kaiser".
-The type of the varimax rotation performed if "none" is among the specified
-types and "varimax", "promax", "orthogonal", or "oblique" is among the specified
-rotations. "svd" uses singular value decomposition, as
-<code><a href="https://rdrr.io/r/stats/varimax.html" class="external-link">stats::varimax()</a></code> does, and "kaiser" uses the varimax
-procedure performed in SPSS. This is the original procedure from Kaiser (1958),
-but with slight alterations in the varimax criterion (for details, see
-<code><a href="efa_fit.html">efa_fit()</a></code> and Grieder &amp; Steiner, 2022).
-Default is <code>c("svd", "kaiser")</code>.</p></dd>
+<dd><p>character vector. Any combination of "svd" (as
+<code><a href="https://rdrr.io/r/stats/varimax.html" class="external-link">stats::varimax()</a></code>) and "kaiser" (as SPSS; Kaiser, 1958; Grieder &amp; Steiner, 2022).
+Used for varimax and promax. Default is both.</p></dd>
 
 
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
-<dd><p>logical vector. Any combination of TRUE and FALSE.
-<code>TRUE</code> performs a kaiser normalization before the specified rotation(s).
-Default is <code>TRUE</code>.</p></dd>
+<dd><p>logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
+normalization is done before the rotation. Default is TRUE.</p></dd>
 
 
 <dt id="arg-k-promax">k_promax<a class="anchor" aria-label="anchor" href="#arg-k-promax"></a></dt>
-<dd><p>numeric vector. The power used for computing the target matrix
-P in the promax rotation if "none" is among the specified types and "promax"
-or "oblique" is among the specified rotations. Default is <code>2:4</code>.</p></dd>
+<dd><p>numeric vector. The power for the promax target matrix. Default is
+<code>2:4</code>.</p></dd>
 
 
 <dt id="arg-k-simplimax">k_simplimax<a class="anchor" aria-label="anchor" href="#arg-k-simplimax"></a></dt>
-<dd><p>numeric. The number of 'close to zero loadings' for the
-simplimax rotation if "simplimax" or "oblique" is among the specified rotations. Default
-is <code>ncol(x)</code>, where x is the entered data. It counts loadings, so each value must be a
-whole number no larger than the number of loadings in the solution; a simplimax fit
-given anything else fails and is reported as an errored solution in the grid.</p></dd>
+<dd><p>numeric vector. The number of near-zero loadings for simplimax:
+whole numbers from 1 to the number of loadings. Default is <code>ncol(x)</code>.</p></dd>
 
 
 <dt id="arg-p-type">P_type<a class="anchor" aria-label="anchor" href="#arg-p-type"></a></dt>
@@ -245,43 +204,27 @@ name; <code><a href="efa_average.html">efa_average()</a></code> takes the same s
 
 
 <dt id="arg-precision">precision<a class="anchor" aria-label="anchor" href="#arg-precision"></a></dt>
-<dd><p>numeric vector. The tolerance for stopping in the rotation
-procedure(s). Default is 10^-5.</p></dd>
+<dd><p>numeric vector. The convergence tolerance of the rotation. Default
+is <code>1e-5</code>.</p></dd>
 
 
 <dt id="arg-start-method">start_method<a class="anchor" aria-label="anchor" href="#arg-start-method"></a></dt>
-<dd><p>character vector. Any combination of "psych" and "factanal".
-How to specify the starting values for the optimization procedure for ML.
-"psych" takes the starting values specified in <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>.
-"factanal" takes the starting values specified in the
-<code><a href="https://rdrr.io/r/stats/factanal.html" class="external-link">stats::factanal()</a></code> function. Default is
-<code>c("psych", "factanal")</code>.</p></dd>
+<dd><p>character vector. Any combination of "psych" and "factanal":
+the ML starting values of <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> or <code><a href="https://rdrr.io/r/stats/factanal.html" class="external-link">stats::factanal()</a></code>. Default is both.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw data
-is given as input. Default is "pairwise.complete.obs". It is ignored when
-<code>cor_method = "fiml"</code>, which handles the missingness itself, so every case
-contributes.</p></dd>
+<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for raw data. Default is
+"pairwise.complete.obs". Not used for <code>cor_method = "fiml"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
-<dd><p>character. Correlation computed from raw data: <code>"pearson"</code>,
-<code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), <code>"poly"</code> /
-<code>"tetra"</code> for polychoric / tetrachoric correlations of ordinal / binary data
-(a two-step estimator), or <code>"fiml"</code>
-for a two-stage full-information maximum-likelihood correlation from raw data
-with missing values. With <code>"fiml"</code> the saturated multivariate-normal mean and
-covariance are estimated by an EM algorithm assuming the data are missing at
-random and the standardized covariance is analysed, reproducing
-<code><a href="https://rdrr.io/pkg/psych/man/corFiml.html" class="external-link">psych::corFiml()</a></code> followed by <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> and
-<code>lavaan(missing = "two.stage")</code>, <em>not</em> <code>lavaan::efa(missing = "ml")</code> (see
-<code><a href="efa_fit.html">efa_fit()</a></code> and the details). Default is "pearson".</p></dd>
+<dd><p>character. The correlation for raw data: "pearson" (default),
+"spearman", "kendall", "poly", "tetra", or "fiml" (see <code><a href="efa_fit.html">efa_fit()</a></code> and Details).</p></dd>
 
 
 <dt id="arg-show-progress">show_progress<a class="anchor" aria-label="anchor" href="#arg-show-progress"></a></dt>
-<dd><p>logical. Whether a progress bar should be shown in the
-console. Default is TRUE.</p></dd>
+<dd><p>logical. If TRUE (default), a progress bar is shown.</p></dd>
 
 </dl></div>
     <div class="section level2">

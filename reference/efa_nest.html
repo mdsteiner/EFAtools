@@ -90,12 +90,11 @@ Educational and Psychological Measurement, Online-first publication. https://doi
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Only needed if x is a correlation
+<dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
 matrix. Must be larger than the number of variables.</p></dd>
 
 
@@ -104,15 +103,15 @@ matrix. Must be larger than the number of variables.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw
-data is given as input. Default is "pairwise.complete.obs".</p></dd>
+<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for raw data. Default is
+<code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
-passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. <code>"poly"</code> and <code>"tetra"</code> are not supported because
-<code>NEST</code> compares the data against simulated continuous reference data.
-Default is  <code>"pearson"</code>.</p></dd>
+passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
+supported because NEST compares the data against simulated continuous reference
+data.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>
@@ -155,8 +154,10 @@ carry a reference value; beyond the position at which it stopped the series is
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>NEST compares the first empirical eigenvalue against the first eigenvalues
-of <code>n_dataset</code> synthetic datasets based on a null model  (i.e.,
+    <p>NEST uses the eigenvalues of the full correlation matrix (with ones on the
+diagonal), as in Achim (2017).
+It compares the first empirical eigenvalue against the first eigenvalues
+of <code>n_datasets</code> reference correlation matrices based on a null model (i.e.,
 with uncorrelated variables; same as in parallel analysis, see <code><a href="efa_parallel.html">efa_parallel()</a></code>).
 The following eigenvalues are compared against synthetic datasets based on an EFA-model with one fewer factors
 than the position of the respective empirical eigenvalue. E.g, the second
@@ -180,10 +181,14 @@ the simulation studies of Brandenburg and Papenberg (2024) and Caron (2025).</p>
 matrices. Each matrix comes directly from the exact sampling distribution of the
 Pearson correlation matrix of <code>N</code> normal cases from the reference model. It is a
 Wishart matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
-simulated, so the time for the simulation does not increase with <code>N</code>.</p>
-<p>The reference models are fitted without inequality constraints. A Heywood case in
-one of them leaves no unique variance to simulate the reference data from, so
-NEST aborts rather than continuing from an inadmissible reference.</p>
+simulated.</p>
+<p>If the \((k - 1)\)-factor reference model has a Heywood case (see <code><a href="efa_fit.html">efa_fit()</a></code>),
+NEST stops and suggests \(k - 1\) factors. It gives the warning <code>efa_nest_heywood</code>,
+and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows a note.
+The \((k - 2)\)-factor model was already rejected at this point. NEST uses this
+stop rule by analogy: for the sequential maximum likelihood chi-square tests
+(see <code><a href="efa_smt.html">efa_smt()</a></code>), Achim (2017) found it more accurate than the removal of the
+variable with the Heywood case, which is then counted as one factor.</p>
 <p>The reference eigenvalues are obtained by simulation, so the suggested number
 of factors varies slightly from run to run. Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">base::set.seed()</a></code> beforehand to make a
 run reproducible.</p>

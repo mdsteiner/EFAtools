@@ -320,9 +320,9 @@ random (MAR): a single-analysis route via full-information maximum
 likelihood, and a multiple-imputation route via
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md).
 
-We simulate 250 continuous cases with about 15% of values missing at
-random, where each item’s missingness depends on another item’s value.
-By default,
+We simulate 250 continuous cases. On each of nine items, about 15% of
+the values are missing at random (about 8% overall). Each item’s
+missingness depends on another item’s value. By default,
 [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
 would make each item’s missingness depend on another item that is itself
 partly missing — a kind of missingness the two routes below are not
@@ -343,7 +343,7 @@ d_miss <- efa_simulate(N = 250, Lambda = Lambda, Phi = Phi,
                        seed = 2024)$data
 round(mean(is.na(d_miss)), 3)          # overall proportion missing
 #> [1] 0.078
-round(colMeans(is.na(d_miss)), 3)      # holed items only
+round(colMeans(is.na(d_miss)), 3)      # per item: V1-V9 holed, V10-V18 complete
 #>    V1    V2    V3    V4    V5    V6    V7    V8    V9   V10   V11   V12   V13 
 #> 0.172 0.132 0.184 0.160 0.140 0.152 0.156 0.156 0.144 0.000 0.000 0.000 0.000 
 #>   V14   V15   V16   V17   V18 
@@ -414,10 +414,10 @@ efa_fiml
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> scaled χ²(102) = 111.53, p = .244
-#> CFI: .99
-#> TLI: .99
-#> RMSEA [90% CI]: .02 [.00; .04]
+#> scaled χ²(102) = 119.84, p = .110
+#> CFI: .97
+#> TLI: .95
+#> RMSEA [90% CI]: .03 [.00; .04]
 #> SRMR: .04
 ```
 
@@ -480,9 +480,9 @@ fits the same
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
 model to each imputed dataset — the extraction, rotation, and
 standard-error options are passed through `...` — aligns the solutions
-to a common factor space (rotation is only identified up to reflection
-and permutation, so the imputations must be matched before averaging),
-and pools them.
+to the medoid imputation (a factor solution is unique only up to
+rotation, so the imputations must be matched before averaging), and
+pools them.
 
 ``` r
 
@@ -491,30 +491,28 @@ efa_pooled
 #> 
 #> Pooled EFA across 5 imputations performed with estimator = 'ML' and
 #>   rotation = 'oblimin' (N = 250).
-#> Pooling settings: target_method = 'first_target',
-#>   align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'.
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
 #>        F1     F2     F3    h2    u2
-#> V1   -.018   .573  -.013  .320  .680
-#> V2    .058   .605  -.082  .385  .615
-#> V3    .019   .604  -.019  .370  .630
-#> V4    .209   .494  -.005  .359  .641
-#> V5   -.076   .610   .002  .346  .654
-#> V6   -.044   .640   .095  .415  .585
-#> V7   -.011  -.003   .550  .299  .701
-#> V8   -.013   .022   .654  .428  .572
-#> V9    .162   .045   .512  .340  .660
-#> V10   .027  -.002   .553  .313  .687
-#> V11   .018  -.011   .577  .336  .664
-#> V12  -.054  -.042   .581  .323  .677
-#> V13   .587  -.054   .116  .368  .632
-#> V14   .471   .181   .097  .349  .651
-#> V15   .692  -.071  -.086  .431  .569
-#> V16   .630  -.051   .007  .379  .621
-#> V17   .668   .079  -.031  .480  .520
-#> V18   .545   .082   .040  .347  .653
+#> V1   -.016   .572  -.007  .320  .680
+#> V2    .060   .603  -.077  .385  .615
+#> V3    .020   .602  -.014  .370  .630
+#> V4    .210   .493  -.002  .359  .641
+#> V5   -.075   .610   .008  .346  .654
+#> V6   -.044   .639   .101  .415  .585
+#> V7   -.016   .000   .551  .299  .701
+#> V8   -.019   .026   .655  .428  .572
+#> V9    .158   .048   .512  .340  .660
+#> V10   .021   .001   .554  .313  .687
+#> V11   .013  -.008   .577  .336  .664
+#> V12  -.060  -.039   .582  .323  .677
+#> V13   .587  -.055   .111  .368  .632
+#> V14   .472   .180   .095  .349  .651
+#> V15   .694  -.073  -.091  .431  .569
+#> V16   .631  -.052   .002  .379  .621
+#> V17   .670   .077  -.035  .480  .520
+#> V18   .546   .081   .037  .347  .653
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -525,45 +523,40 @@ efa_pooled
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .349  1.000
-#> F3   .227   .136  1.000
+#> F2   .347  1.000
+#> F3   .241   .124  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.347  2.197  2.044
-#> Prop Tot Var        .130   .122   .114
-#> Cum Prop Tot Var    .130   .252   .366
-#> Prop Comm Var       .356   .333   .310
-#> Cum Prop Comm Var   .356   .690  1.000
+#> SS loadings        2.350  2.192  2.047
+#> Prop Tot Var        .131   .122   .114
+#> Cum Prop Tot Var    .131   .252   .366
+#> Prop Comm Var       .357   .333   .311
+#> Cum Prop Comm Var   .357   .689  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> D2-pooled χ²(102) = 111.01, p = .488
+#> D4-pooled χ²(102) = 108.18, p = .320
 #> CFI (avg. over imputations): .93
 #> TLI (avg. over imputations): .90
 #> RMSEA [90% CI]: .02 [.00; .04]
 #> SRMR: .04
-#> Note: the pooled χ² is the D2 statistic; its p uses the D2 reference F(102,
-#> 9.0), not the χ²(102) tail.
-#> Note: CFI and TLI are averaged over the imputations, not formed from the
-#> separately pooled model and baseline statistics in `mi_diagnostics`.
 ```
 
 The pooled loadings recover the three factors. Point estimates are
-averaged across the imputations after alignment. The model chi-square,
-and the AIC/BIC derived from it, are pooled with the same rule as RMSEA,
-but applied to a different discrepancy scale — which is why the printout
-labels the pooled chi-square **D2-pooled**, and why you should not
-expect it to reconcile by hand with the pooled RMSEA. The incremental
-CFI and TLI are instead averaged across the per-imputation fits.
-Requesting standard errors in the call (for example `se = "information"`
-or `se = "np-boot"`) additionally pools them with Rubin’s rules, so the
-between-imputation variability inflates the pooled standard errors.
-Because multiple imputation propagates the extra uncertainty from the
-missing data, its pooled fit statistics are not directly comparable with
-the single FIML fit above; read them together with the per-imputation
-fits stored in the returned object.
+averaged across the imputations after alignment. For maximum likelihood,
+the model chi-square is pooled with the D4 rule (Chan & Meng, 2022),
+which the printout shows as **D4-pooled**; RMSEA comes from the same
+pooled statistic. The incremental CFI and TLI are instead averaged
+across the per-imputation fits. Requesting standard errors in the call
+(for example `se = "information"` or `se = "np-boot"`) additionally
+pools them with Rubin’s rules, so the between-imputation variability
+inflates the pooled standard errors. Because multiple imputation
+propagates the extra uncertainty from the missing data, its pooled fit
+statistics are not directly comparable with the single FIML fit above;
+read them together with the per-imputation fits stored in the returned
+object.
 
 Which route to prefer is largely practical. FIML is a single, efficient
 fit and is the simpler default when the analysis model is the whole
@@ -677,30 +670,28 @@ efa_ord_pooled
 #> 
 #> Pooled EFA across 5 imputations performed with estimator = 'DWLS' and
 #>   rotation = 'oblimin' (polychoric correlations, N = 300).
-#> Pooling settings: target_method = 'first_target',
-#>   align_unrotated = 'signed_tucker_congruence', fit_pool_method = 'D2'.
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
 #>        F1     F2     F3    h2    u2
-#> V1   -.060   .538   .092  .317  .683
-#> V2   -.059   .544  -.021  .285  .715
-#> V3    .033   .581   .020  .352  .648
-#> V4    .049   .583   .091  .392  .608
-#> V5    .088   .700  -.111  .474  .526
-#> V6   -.014   .573  -.005  .325  .675
-#> V7    .049   .082   .533  .339  .661
-#> V8    .010  -.016   .618  .381  .619
-#> V9    .135   .038   .473  .304  .696
-#> V10   .012  -.042   .726  .517  .483
-#> V11  -.035   .019   .577  .325  .675
-#> V12  -.024  -.004   .585  .331  .669
-#> V13   .647  -.017   .019  .425  .575
-#> V14   .717   .052  -.088  .484  .516
-#> V15   .614   .056   .081  .437  .563
-#> V16   .520  -.118  -.012  .264  .736
-#> V17   .544   .022   .050  .323  .677
-#> V18   .570   .057   .020  .347  .653
+#> V1   -.033   .078   .524  .298  .702
+#> V2   -.074  -.028   .551  .291  .709
+#> V3    .030   .019   .600  .374  .626
+#> V4    .063   .087   .582  .394  .606
+#> V5    .067  -.098   .707  .483  .517
+#> V6   -.010  -.009   .572  .323  .677
+#> V7    .056   .520   .095  .334  .666
+#> V8    .003   .616  -.027  .372  .628
+#> V9    .143   .486   .033  .322  .678
+#> V10   .008   .733  -.050  .523  .477
+#> V11  -.044   .583   .015  .328  .672
+#> V12  -.015   .561   .002  .309  .691
+#> V13   .665  -.004  -.012  .438  .562
+#> V14   .738  -.087   .061  .515  .485
+#> V15   .596   .108   .033  .426  .574
+#> V16   .534  -.012  -.087  .275  .725
+#> V17   .563   .020   .026  .331  .669
+#> V18   .576   .048   .021  .360  .640
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -711,17 +702,17 @@ efa_ord_pooled
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .137  1.000
-#> F3   .381   .289  1.000
+#> F2   .389  1.000
+#> F3   .144   .283  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.288  2.144  2.191
-#> Prop Tot Var        .127   .119   .122
-#> Cum Prop Tot Var    .127   .246   .368
-#> Prop Comm Var       .346   .324   .331
-#> Cum Prop Comm Var   .346   .669  1.000
+#> SS loadings        2.368  2.174  2.154
+#> Prop Tot Var        .132   .121   .120
+#> Cum Prop Tot Var    .132   .252   .372
+#> Prop Comm Var       .354   .325   .322
+#> Cum Prop Comm Var   .354   .678  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 

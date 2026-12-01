@@ -1000,7 +1000,8 @@ rotation engines.
 - [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   : Exploratory factor analysis (EFA)
 - [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
-  : Model averaging across different EFA estimators and types
+  : Average EFA solutions across estimators, implementations, and
+  rotations
 - [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md)
   : Multigroup exploratory factor analysis
 - [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
@@ -1085,6 +1086,9 @@ hierarchical one.
   : Rotate a loading matrix to a target using Procrustes alignment
 - [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
   : Schmid-Leiman transformation
+- [`print(`*`<efa_procrustes>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_procrustes.md)
+  [`format(`*`<efa_procrustes>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_procrustes.md)
+  : Print and format an efa_procrustes object
 - [`print(`*`<efa_schmid_leiman>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_schmid_leiman.md)
   [`format(`*`<efa_schmid_leiman>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_schmid_leiman.md)
   : Print and format an efa_schmid_leiman object
@@ -1096,10 +1100,18 @@ hierarchical one.
 
 Reliability coefficients for a fitted or user-specified factor solution.
 
+- [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
+  : Item analysis of a questionnaire scale
 - [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
   : Reliability coefficients for a factor solution
 - [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
   : Schmid-Leiman transformation
+- [`print(`*`<efa_item_analysis>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_item_analysis.md)
+  [`format(`*`<efa_item_analysis>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_item_analysis.md)
+  [`summary(`*`<efa_item_analysis>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_item_analysis.md)
+  [`print(`*`<summary.efa_item_analysis>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_item_analysis.md)
+  [`format(`*`<summary.efa_item_analysis>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_item_analysis.md)
+  : Print, format, and summarize an item analysis
 - [`print(`*`<efa_reliability>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_reliability.md)
   [`format(`*`<efa_reliability>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_reliability.md)
   : Print and format a reliability object

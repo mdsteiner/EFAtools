@@ -37,15 +37,6 @@ names the four marks.
 ``` r
 # \donttest{
 EFA_aver <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
-#> ℹ Extracting data
-#> ✔ Extracting data [9ms]
-#> 
-#> ℹ Reordering factors
-#> ✔ Reordering factors [14ms]
-#> 
-#> ℹ Averaging data
-#> ✔ Averaging data [12ms]
-#> 
 plot(EFA_aver)
 
 # }

@@ -15,7 +15,8 @@ efa_schmid_leiman(
   Phi = NULL,
   estimator = c("PAF", "ML", "ULS", "MINRES"),
   g_name = NULL,
-  estimate_control = NULL
+  estimate_control = NULL,
+  ...
 )
 ```
 
@@ -77,6 +78,10 @@ doi:10.1080/00273171.2016.1215898
   defaults. Not used for a `lavaan` solution and for two first-order
   factors.
 
+- ...:
+
+  Not used. Any argument given here is an error.
+
 ## Value
 
 A list of class `c("efa_schmid_leiman", "SL")`:
@@ -85,6 +90,12 @@ A list of class `c("efa_schmid_leiman", "SL")`:
 
   The correlation matrix of the input solution. `NA` for a pattern
   matrix.
+
+- item_sd:
+
+  The standard deviations of the variables, from an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution that has them; else absent.
 
 - sl:
 
@@ -158,7 +169,9 @@ Other factor rotation:
 [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md)
 
 Other reliability coefficients:
+[`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md),
 [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md),
+[`print.efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_item_analysis.md),
 [`print.efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_reliability.md)
 
 ## Examples

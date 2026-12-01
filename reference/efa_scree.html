@@ -69,7 +69,7 @@ level off) in the scree plot.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_scree</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span>,</span>
+<span>  eigen_type <span class="op">=</span> <span class="st">"PCA"</span>,</span>
 <span>  use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise.complete.obs"</span>, <span class="st">"all.obs"</span>, <span class="st">"complete.obs"</span>, <span class="st">"everything"</span>,</span>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
@@ -93,8 +93,7 @@ determining the number of components to retain. Psychological Bulletin, 99,
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-eigen-type">eigen_type<a class="anchor" aria-label="anchor" href="#arg-eigen-type"></a></dt>
@@ -106,21 +105,22 @@ correlation matrices is replaced by the squared multiple correlations (SMCs)
 of the indicators. If using "EFA", eigenvalues are found on the correlation
 matrices with the final communalities of an exploratory factor analysis
 solution (default is principal axis factoring extracting 1 factor) as
-diagonal. Default is <code>c("PCA", "SMC", "EFA")</code>, i.e. all three; <code>"EFA"</code> is the
-only one that fits a model.</p></dd>
+diagonal. Default is <code>"PCA"</code>; <code>"EFA"</code> is the only one that fits a model.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw
-data is given as input. Default is "pairwise.complete.obs".</p></dd>
+<dd><p>character. The missing-data policy for raw data. Passed to
+<code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for <code>"pearson"</code>, <code>"spearman"</code>, and <code>"kendall"</code>; for <code>"poly"</code> /
+<code>"tetra"</code> the same policies are applied to the raw data before the polychoric
+estimation, where <code>"all.obs"</code> and <code>"everything"</code> abort on a missing value instead
+of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
 <dd><p>character. Correlation computed from raw data: <code>"pearson"</code>,
 <code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> /
 <code>"tetra"</code> for polychoric / tetrachoric correlations of ordinal / binary data
-(a two-step estimator).
-Default is "pearson".</p></dd>
+(a two-step estimator). Default is <code>"pearson"</code>.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>

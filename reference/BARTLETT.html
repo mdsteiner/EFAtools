@@ -72,13 +72,12 @@ keeps working.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Needs only be specified if a
-correlation matrix is used.</p></dd>
+<dd><p>numeric. The number of observations. Give <code>N</code> only if <code>x</code> is a
+correlation matrix.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
@@ -86,15 +85,14 @@ correlation matrix is used.</p></dd>
 <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for <code>"pearson"</code>, <code>"spearman"</code>, and <code>"kendall"</code>; for <code>"poly"</code> /
 <code>"tetra"</code> the same policies are applied to the raw data before the polychoric
 estimation, where <code>"all.obs"</code> and <code>"everything"</code> abort on a missing value instead
-of returning <code>NA</code> correlations. Default is "pairwise.complete.obs".</p></dd>
+of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
 <dd><p>character. Correlation computed from raw data: <code>"pearson"</code>,
 <code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> /
 <code>"tetra"</code> for polychoric / tetrachoric correlations of ordinal / binary data
-(a two-step estimator).
-Default is "pearson".</p></dd>
+(a two-step estimator). Default is <code>"pearson"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

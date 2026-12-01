@@ -69,26 +69,24 @@ going forward. It remains available and unchanged so existing code keeps working
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>data.frame or matrix. Dataframe or matrix of raw data or matrix with
-correlations.</p></dd>
+<dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Needs only be specified if a
-correlation matrix is used. Must be larger than the number of variables.</p></dd>
+<dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
+matrix. Must be larger than the number of variables.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
-<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw
-data is given as input. Default is "pairwise.complete.obs".</p></dd>
+<dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> for raw data. Default is
+<code>"pairwise.complete.obs"</code>.</p></dd>
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
-passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. <code>"poly"</code> and <code>"tetra"</code> are not supported because
-<code>SMT</code> rests on a normal-theory chi-square test that is not valid for
-polychoric / tetrachoric correlations.
-Default is <code>"pearson"</code>.</p></dd>
+passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
+supported because the sequential model test rests on a normal-theory chi-square
+test that is not valid for polychoric / tetrachoric correlations.</p></dd>
 
 </dl></div>
     <div class="section level2">

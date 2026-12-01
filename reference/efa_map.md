@@ -42,25 +42,24 @@ determining the number of components to retain. *Psychological Bulletin,
 
 - x:
 
-  A numeric `matrix` or `data.frame`. Can be either (a) a correlation
-  matrix, or (b) raw data (rows = observations, columns = variables)
-  from which correlations are computed.
+  data.frame or matrix. Raw data or a correlation matrix.
 
 - use:
 
-  Character string specifying the treatment of missing values when
-  computing correlations. Passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Defaults to
-  `"pairwise.complete.obs"`.
+  character. The missing-data policy for raw data. Passed to
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html) for `"pearson"`,
+  `"spearman"`, and `"kendall"`; for `"poly"` / `"tetra"` the same
+  policies are applied to the raw data before the polychoric estimation,
+  where `"all.obs"` and `"everything"` abort on a missing value instead
+  of returning `NA` correlations. Default is `"pairwise.complete.obs"`.
 
 - cor_method:
 
-  Character string specifying the correlation coefficient to be computed
-  if raw data are supplied. One of `"pearson"`, `"spearman"`, or
-  `"kendall"` (passed to
+  character. Correlation computed from raw data: `"pearson"`,
+  `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator). Defaults to `"pearson"`.
+  binary data (a two-step estimator). Default is `"pearson"`.
 
 ## Value
 
@@ -102,8 +101,8 @@ criteria are returned, each rescaling the trace of a matrix power of
   Moving from the squared to the fourth power downweights the small
   partial correlations relative to the large ones, which can sharpen the
   minimum. Unlike TR2, \\\mathrm{tr}(M^4)\\ is *not* the sum of the
-  fourth powers of the individual partial correlations; the matrix power
-  is intended and is what Velicer, Eaton, and Fava (2000) describe.
+  fourth powers of the individual partial correlations. TR4 uses the
+  matrix power, as described by Velicer, Eaton, and Fava (2000).
 
 Both criteria are returned for every call and they can suggest different
 numbers of factors on the same correlation matrix. Both are in use in
