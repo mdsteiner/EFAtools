@@ -75,7 +75,7 @@ test_that("output class and dimensions are correct", {
   orth <- c("rot_loadings", "rotmat", "vars_accounted_rot")
   last <- c("settings", "vcov_unrot_loadings")
   expect_identical(lapply(efa_fits, names),
-                   list(cor = c(paf, last), raw = c(paf, last), psych = c(paf, oblq, last),
+                   list(cor = c(paf, last), raw = c(paf, last, "item_sd"), psych = c(paf, oblq, last),
                         spss = c(paf, oblq, last), ml = c(opt, last), uls = c(opt, last),
                         equa = c(paf, orth, last), quart = c(paf, oblq, last),
                         none = c(paf, oblq, last)))

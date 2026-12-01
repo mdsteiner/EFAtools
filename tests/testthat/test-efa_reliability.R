@@ -72,7 +72,8 @@ test_that("efa_reliability wires the SL adapter, core, and result builder togeth
   spec <- .rel_adapt_SL(sl_mod, factor_corres = fc)
   core <- .reliability_core(spec, "correlation", add_ind = TRUE, add_rel = TRUE)
   expected <- .reliability_result(core, settings = list(variance = "correlation",
-                                                        no_general = FALSE))
+                                                        no_general = FALSE,
+                                                        metric = "standardized"))
 
   res <- efa_reliability(sl_mod, factor_map = fc)
   expect_s3_class(res, "efa_reliability")
@@ -205,7 +206,7 @@ test_that("only correlation mode needs a correlation matrix, general factor or n
   tot <- res$value[res$coefficient == "omega_total" & res$factor == "total"]
   expect_equal(tot, sum(tcrossprod(s)) / (sum(tcrossprod(s)) + sum(u2)))
   expect_identical(attr(res, "settings"),
-                   list(variance = "sums_load", no_general = TRUE))
+                   list(variance = "sums_load", no_general = TRUE, metric = "standardized"))
 })
 
 test_that("Phi without pattern makes manual components a correlated-factors solution", {
@@ -625,7 +626,7 @@ test_that("sums_load on an oblique EFA is scored, and accounts for the factor co
   expect_no_warning(efa_reliability(efa_mod))
   res <- efa_reliability(efa_mod, variance = "sums_load")
   expect_identical(attr(res, "settings"), list(variance = "sums_load",
-                                               no_general = TRUE))
+                                               no_general = TRUE, metric = "standardized"))
 
   spec <- .rel_adapt_efa(efa_mod)
   common <- spec$s_load %*% spec$Phi %*% t(spec$s_load)
@@ -838,7 +839,7 @@ test_that("an ordinary loading matrix with its Phi is scored as a correlated-fac
   # without a general factor does not define are omitted rather than returned as zeros.
   expect_setequal(res$coefficient, c("omega_total", "alpha", "H"))
   expect_identical(attr(res, "settings"), list(variance = "correlation",
-                                               no_general = TRUE))
+                                               no_general = TRUE, metric = "standardized"))
   # Labels come from the matrix itself.
   expect_setequal(unique(res$factor), c("total", "F1", "F2", "F3"))
 
@@ -1001,7 +1002,7 @@ test_that("a lavaan bifactor fit matches OMEGA and yields one block", {
 
   expect_true(all(is.na(res$group)))       # single ungrouped fit
   expect_identical(attr(res, "settings"), list(variance = "sums_load",
-                                               no_general = FALSE))
+                                               no_general = FALSE, metric = "standardized"))
   get <- function(coef, fac) res$value[res$coefficient == coef & res$factor == fac]
   expect_equal(get("omega_total", "g"), unname(om["g", "tot"]))
   expect_equal(get("H", "F1"), unname(om["F1", "H"]))
@@ -1172,7 +1173,7 @@ test_that("a lavaan correlated-factors fit is scored as the oblique solution it 
   expect_false(any(res$coefficient == "H" & res$factor == "total"))
   expect_true(all(is.na(res$group)))
   expect_identical(attr(res, "settings"), list(variance = "sums_load",
-                                               no_general = TRUE))
+                                               no_general = TRUE, metric = "standardized"))
 
   # The values are the model-implied ones, as for every lavaan input: the composite's
   # common variance Lambda Psi Lambda' over that variance plus the residual variances.
@@ -1875,7 +1876,7 @@ test_that("the keying warning changes no coefficient", {
   core <- .reliability_result(
     suppressWarnings(.reliability_core(spec, "correlation", add_ind = TRUE,
                                        add_rel = TRUE, arg = "factor_map")),
-    settings = list(variance = "correlation", no_general = FALSE))
+    settings = list(variance = "correlation", no_general = FALSE, metric = "standardized"))
   expect_equal(res, core, ignore_attr = "factor_map")
 })
 

@@ -49,6 +49,8 @@ a \code{lavaan} solution and for two first-order factors.}
 \value{
 A list of class \code{c("efa_schmid_leiman", "SL")}:
 \item{orig_R}{The correlation matrix of the input solution. \code{NA} for a pattern matrix.}
+\item{item_sd}{The standard deviations of the variables, from an \code{\link[=efa_fit]{efa_fit()}} solution
+that has them; else absent.}
 \item{sl}{The Schmid-Leiman loadings: the general factor (\code{g}), the group factors, the
 communalities (\code{h2}), and the uniquenesses (\code{u2}).}
 \item{L2}{The second-order loadings, with one row for each first-order factor.}
@@ -128,7 +130,9 @@ Other factor rotation:
 \code{\link[=efa_procrustes]{efa_procrustes()}}
 
 Other reliability coefficients:
+\code{\link[=efa_item_analysis]{efa_item_analysis()}},
 \code{\link[=efa_reliability]{efa_reliability()}},
+\code{\link[=print.efa_item_analysis]{print.efa_item_analysis()}},
 \code{\link[=print.efa_reliability]{print.efa_reliability()}}
 }
 \concept{factor rotation}

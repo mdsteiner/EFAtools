@@ -327,6 +327,8 @@ test_that(".rel_adapt_lavaan reproduces the bifactor OMEGA path", {
   expect_false(adapt$groups[[1]]$single)
   expect_identical(adapt$variance, "sums_load")
 
+  # A fit to a correlation matrix carries no standard deviations.
+  expect_null(adapt$groups[[1]]$sd)
   expect_equal(.reliability_core(adapt$groups[[1]], "sums_load"),
                .OMEGA_LAVAAN(fit, g_name = "g"))
 })

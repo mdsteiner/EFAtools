@@ -50,6 +50,8 @@
 #'
 #' @returns A list of class `c("efa_schmid_leiman", "SL")`:
 #' \item{orig_R}{The correlation matrix of the input solution. `NA` for a pattern matrix.}
+#' \item{item_sd}{The standard deviations of the variables, from an [efa_fit()] solution
+#'   that has them; else absent.}
 #' \item{sl}{The Schmid-Leiman loadings: the general factor (`g`), the group factors, the
 #'   communalities (`h2`), and the uniquenesses (`u2`).}
 #' \item{L2}{The second-order loadings, with one row for each first-order factor.}
@@ -144,6 +146,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
   }
 
   orig_R <- NA
+  item_sd <- NULL
   iter <- NA
   convergence <- NA
   settings <- NA
@@ -247,6 +250,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
       if (inherits(x, "EFA")) {
         L1 <- x$rot_loadings
         orig_R <- x$orig_R
+        item_sd <- x$item_sd
       } else {
         L1 <- x$loadings
         orig_R <- unclass(x$r)
@@ -351,6 +355,8 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     convergence = convergence,
     settings = settings
   )
+
+  output$item_sd <- item_sd
 
   class(output) <- c("efa_schmid_leiman", "SL")
 

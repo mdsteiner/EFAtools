@@ -1,8 +1,8 @@
 #' Reliability coefficients for a factor solution
 #'
-#' Computes model-based reliability coefficients for a factor solution: McDonald's omega
-#' (total, hierarchical, and subscale), standardized Cronbach's alpha, and the H index. For a
-#' solution with a general factor, it also computes the common-variance indices ECV and PUC.
+#' Computes model-based reliability coefficients for a factor solution or for raw item data:
+#' McDonald's omega (total, hierarchical, and subscale), Cronbach's alpha, and the H index. For
+#' a solution with a general factor, it also computes the common-variance indices ECV and PUC.
 #' The result is a long-format table with one row per coefficient.
 #'
 #' @details ## Coefficients
@@ -27,8 +27,9 @@
 #'
 #' The other coefficients are:
 #'
-#' - **Alpha** (`alpha`): standardized Cronbach's alpha (Cronbach, 1951). It assumes
-#'   essentially tau-equivalent variables and is a lower bound otherwise. For a
+#' - **Alpha** (`alpha`): Cronbach's alpha (Cronbach, 1951). It assumes essentially
+#'   tau-equivalent variables (the same loading in the metric of the sum) and in the population
+#'   is a lower bound otherwise. For a
 #'   multidimensional scale, it is rarely the coefficient to report (Gignac, 2014).
 #' - **H index** (`H`): the reliability of an optimally weighted composite (Hancock & Mueller,
 #'   2001). A low value shows that the variables do not define the factor well.
@@ -45,6 +46,23 @@
 #' `semTools::compRelSEM()` for composite reliability and `semTools::AVE()` for the average
 #' variance extracted of a `lavaan` fit.
 #'
+#' ## Raw or standardized scores
+#'
+#' A scale score is usually the sum of the raw item scores. Its reliability depends on the
+#' standard deviations of the items. Thus, by default (`metric = "raw"`), the coefficients
+#' describe this sum. Omega uses the loadings multiplied by the standard deviations of the
+#' items, and alpha uses the covariance matrix (Raykov, 2007). The standard
+#' deviations are known for raw data, for an [efa_fit()] solution of raw data (with FIML
+#' correlations, or Pearson correlations without pairwise deletion), for an
+#' [efa_schmid_leiman()] solution of such a fit, and for a `lavaan` fit of continuous variables
+#' (from its model-implied covariance matrix; a fit to a correlation matrix stays
+#' standardized). For other inputs,
+#' and with `metric = "standardized"`, the coefficients describe the sum of the standardized
+#' scores, and alpha is the standardized alpha. The two differ when the standard deviations
+#' of the items differ. The H index does not depend on the metric, and ECV uses the
+#' standardized loadings. The printed
+#' title and `attr(x, "settings")$metric` tell which sum the coefficients describe.
+#'
 #' ## Total variance
 #'
 #' With `variance = "correlation"`, the variance of a composite is the sum of its block of the
@@ -57,9 +75,10 @@
 #'
 #' ## Reverse-keyed and ordinal variables
 #'
-#' The coefficients describe the raw sum of the variables as fitted. Variables keyed in the
-#' opposite direction decrease the true-score variance of that sum, and the function warns
-#' when it finds such variables. Reverse-code them before you fit the solution (Flora, 2020).
+#' The coefficients describe the unit-weighted sum of the variables as fitted. Variables keyed
+#' in the opposite direction decrease the true-score variance of that sum, and the function
+#' warns when it finds such variables. Reverse-code them before you fit the solution (Flora,
+#' 2020).
 #'
 #' With polychoric or tetrachoric correlations, or a `lavaan` fit with `ordered` variables, the
 #' coefficients describe the sum of the latent continuous responses, not the sum of the ordinal
@@ -68,6 +87,11 @@
 #'
 #' ## Input
 #'
+#' - **Raw item data in a data frame.** The function fits a one-factor model to each scale
+#'   with maximum likelihood, as [efa_item_analysis()] does. [efa_item_analysis()] also gives
+#'   the item statistics. `scales` names the items of each scale. `missing` sets the handling
+#'   of missing values. With two items, the one-factor model is not identified, so the
+#'   function gives only alpha.
 #' - **An [efa_fit()] solution.** An oblique solution is a correlated-factors solution. An
 #'   orthogonal solution is scored in the same way, with factor correlations of 0. A
 #'   `"bifactorT"` solution is a bifactor solution, whose general factor is the factor that
@@ -94,7 +118,7 @@
 #' largest loading.
 #'
 #' @param model An [efa_fit()], [efa_schmid_leiman()], [psych::schmid()], or `lavaan`
-#'   solution, or a loading matrix (see Input).
+#'   solution, a loading matrix, or raw item data in a data frame (see Input).
 #' @param coefficients character. A subset of the coefficients to return: any of
 #'   `"omega_total"`, `"omega_hierarchical"`, `"omega_subscale"`, `"alpha"`, `"H"`, `"ECV"`,
 #'   and `"PUC"`. The default `NULL` returns all that the solution defines.
@@ -121,6 +145,15 @@
 #'   a fitted solution, and refused for the loading table of an [efa_schmid_leiman()] solution.
 #' @param var_names,g_load,s_load,pattern `r lifecycle::badge("deprecated")` Give the loadings
 #'   as one matrix in `model` instead.
+#' @param metric character. Which sum the coefficients describe: `"raw"` (default), the sum of
+#'   the raw scores, where the input gives the standard deviations of the variables (see
+#'   Details); or `"standardized"`, the sum of the standardized scores.
+#' @param scales list. For raw data only: the items of each scale, a named list of character
+#'   vectors of column names. If `NULL` (default), all columns are one scale. See
+#'   [efa_item_analysis()].
+#' @param missing character. For raw data only: `"fiml"` (default) for full-information
+#'   maximum likelihood, or `"listwise"` to use only the complete cases. See
+#'   [efa_item_analysis()].
 #'
 #' @returns An object of class `efa_reliability`: a data frame with one row per coefficient
 #'   and the columns
@@ -133,7 +166,8 @@
 #'   \item{group}{the group of a `lavaan` multiple-group fit, else `NA`.}
 #'   \item{value}{the coefficient value.}
 #'   Coefficients that the solution does not define are omitted. The attributes are
-#'   `settings` (the variance used, and whether the solution has no general factor), `kind`
+#'   `settings` (the variance used, whether the solution has no general factor, and the
+#'   `metric`: `"raw"` or `"standardized"`), `kind`
 #'   (reliability coefficient or common-variance index), and `factor_map` (the assignment of
 #'   the variables to the group factors that was used: a logical matrix, a list of them for a
 #'   multiple-group fit, or `NULL` for a single factor).
@@ -166,6 +200,9 @@
 #'   Estimating generalizability to a latent variable common to all of a scale's
 #'   indicators: A comparison of estimators for omega H. Applied Psychological
 #'   Measurement, 30, 121-144.
+#' @source Raykov, T. (2007). Reliability if deleted, not 'alpha if deleted': Evaluation of
+#'   scale reliability following component deletion. British Journal of Mathematical and
+#'   Statistical Psychology, 60, 201-216.
 #' @source Hancock, G. R., & Mueller, R. O. (2001). Rethinking construct
 #'   reliability within latent variable systems. In R. Cudeck, S. du Toit, & D.
 #'   Sörbom (Eds.), Structural equation modeling: Present and future - A
@@ -187,12 +224,16 @@
 #'   Psychological Methods, 21, 137-150.
 #'
 #' @family reliability coefficients
-#' @seealso [efa_fit()] for the solution these are computed from, and [OMEGA()], the
-#'   superseded function that returns these same coefficients in a wide, per-factor layout.
+#' @seealso [efa_fit()] for the solution these are computed from, [efa_item_analysis()] for
+#'   item statistics of a scale, and [OMEGA()], the superseded function that returns the
+#'   standardized coefficients in a wide, per-factor layout.
 #'
 #' @export
 #'
 #' @examples
+#' ## From raw item data: one line for each scale score.
+#' efa_reliability(GRiPS_raw)
+#'
 #' ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 #' ## factor with its largest loading.
 #' efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
@@ -246,10 +287,19 @@ efa_reliability <- function(model = NULL,
                             u2 = NULL,
                             cormat = NULL,
                             pattern = lifecycle::deprecated(),
-                            Phi = NULL) {
+                            Phi = NULL,
+                            metric = c("raw", "standardized"),
+                            scales = NULL,
+                            missing = c("fiml", "listwise")) {
   .local_fixed_notation()
 
+  # The argument `missing` does not hide base::missing(): R skips objects that are not
+  # functions when it looks up a function.
+  metric_given <- !missing(metric)
+  missing_given <- !missing(missing)
   variance <- .match_arg_ci(variance)
+  metric <- .match_arg_ci(metric)
+  missing <- .match_arg_ci(missing)
   .assert_args({
     checkmate::assert_string(g_name)
     checkmate::assert_character(group_names, null.ok = TRUE)
@@ -300,18 +350,24 @@ efa_reliability <- function(model = NULL,
 
   lavaan_fit <- inherits(model, "lavaan")
   if (lavaan_fit) .require_lavaan()
+  raw_data <- is.data.frame(model)
 
   # Report arguments that the input does not read, so that they are not dropped silently.
   if (!is.null(model)) {
     unused <- c("g_load", "s_load", "var_names", "pattern")
     if (!is.matrix(model)) unused <- c(unused, "Phi", "u2")
-    if (lavaan_fit) unused <- c(unused, "cormat", "factor_map", "fac_names")
+    if (lavaan_fit || raw_data) unused <- c(unused, "cormat", "factor_map", "fac_names")
+    if (!raw_data) unused <- c(unused, "scales", if (missing_given) "missing")
     given <- unused[!vapply(mget(unused), is.null, logical(1))]
     if (length(given) > 0) {
       cli::cli_warn(
         c("{.arg {given}} {?is/are} not used for this input.",
           "i" = if (lavaan_fit) {
             "A {.cls lavaan} fit is scored from its own estimates, and its factor labels come from the model syntax."
+          } else if (raw_data) {
+            "Raw data are scored with a one-factor model for each scale; {.arg scales} names the scales."
+          } else if (identical(given, "scales")) {
+            "{.arg scales} is used only for raw data in a data frame."
           } else {
             "{.arg model} carries its own loadings, uniquenesses, and factor correlations."
           }),
@@ -329,6 +385,19 @@ efa_reliability <- function(model = NULL,
         class = "efa_reliability_arg_not_applicable"
       )
     }
+  }
+
+  if (raw_data) {
+    raw <- .rel_raw_scales(model, scales = scales, missing = missing, arg = "model")
+    res <- .rel_raw_result(raw, variance = variance, metric = metric)
+    if (!is.null(coefficients)) {
+      # Each scale is a solution of its own, so a coefficient can be undefined for some.
+      for (lab in unique(res$factor)) {
+        .rel_select_defined(res[res$factor == lab, , drop = FALSE], coefficients)
+      }
+      res <- .reliability_select(res, coefficients)
+    }
+    return(res)
   }
 
   if (lavaan_fit) {
@@ -389,6 +458,19 @@ efa_reliability <- function(model = NULL,
 
   }
 
+  # The raw-score metric needs the standard deviations of the variables, which only some
+  # inputs carry.
+  has_sd <- all(vapply(specs, function(s) !is.null(s$sd), logical(1)))
+  used_metric <- if (metric == "raw" && has_sd) "raw" else "standardized"
+  if (metric_given && metric == "raw" && !has_sd) {
+    cli::cli_inform(
+      c("i" = "The standard deviations of the variables are not known for this input, so the coefficients describe the sum of the standardized scores.",
+        " " = "Raw data, an {.fn efa_fit} solution of raw data (FIML correlations, or Pearson correlations without pairwise deletion), or a {.cls lavaan} fit of continuous variables give the sum of the raw scores."),
+      class = "efa_reliability_metric_unavailable"
+    )
+  }
+  specs <- lapply(specs, function(s) { if (used_metric == "standardized") s$sd <- NULL; s })
+
   mats <- lapply(specs, function(s) {
     x <- .reliability_core(s, used_variance, add_ind = TRUE, add_rel = TRUE,
                            arg = "factor_map")
@@ -418,22 +500,27 @@ efa_reliability <- function(model = NULL,
   }
 
   res <- .reliability_result(mats, settings = list(variance = used_variance,
-                                                   no_general = no_general))
+                                                   no_general = no_general,
+                                                   metric = used_metric))
 
-  if (!is.null(coefficients)) {
-    undefined <- setdiff(coefficients, unique(res$coefficient))
-    if (length(undefined) > 0) {
-      cli::cli_inform(
-        c("i" = "{cli::qty(undefined)}The coefficient{?s} {.val {undefined}} {?is/are} not defined for this solution and {?is/are} omitted."),
-        class = "efa_reliability_coef_undefined"
-      )
-    }
-    res <- .reliability_select(res, coefficients)
-  }
+  if (!is.null(coefficients)) res <- .rel_select_defined(res, coefficients)
 
   if (has_map) attr(res, "factor_map") <- maps
   res
 
+}
+
+
+# Keep the requested coefficients, and say which of them the solution does not define.
+.rel_select_defined <- function(res, coefficients) {
+  undefined <- setdiff(coefficients, unique(res$coefficient))
+  if (length(undefined) > 0) {
+    cli::cli_inform(
+      c("i" = "{cli::qty(undefined)}The coefficient{?s} {.val {undefined}} {?is/are} not defined for this solution and {?is/are} omitted."),
+      class = "efa_reliability_coef_undefined"
+    )
+  }
+  .reliability_select(res, coefficients)
 }
 
 
@@ -480,6 +567,19 @@ efa_reliability <- function(model = NULL,
     .rel_adapt_efa(model, factor_corres = factor_map,
                    cormat = cormat, fac_names = fac_names)
   } else if (is.matrix(model)) {
+    # Raw data in a matrix: more rows than columns, and values far outside [-1, 1] or whole
+    # numbers only. Loadings with uniquenesses or factor correlations can be unstandardized,
+    # so they pass.
+    vals <- if (is.numeric(model)) model[is.finite(model)]
+    if (is.numeric(model) && is.null(u2) && is.null(Phi) && is.null(attr(model, "class")) &&
+        nrow(model) > ncol(model) && length(vals) > 0L &&
+        (any(abs(vals) > 1.5) || all(vals == round(vals)))) {
+      cli::cli_abort(
+        c("{.arg model} looks like raw data in a matrix, not a loading matrix.",
+          "i" = "Pass raw data as a data frame: {.code efa_reliability(as.data.frame(x))}."),
+        class = "efa_reliability_raw_matrix"
+      )
+    }
     if (!is.numeric(model)) {
       cli::cli_abort(
         c("A matrix {.arg model} must be a numeric bifactor loading matrix (general factor in the first column).",

@@ -23,9 +23,11 @@ character vector with the report lines.
 }
 \description{
 \code{print()} shows the reliability coefficients (omega total, hierarchical, and subscale,
-standardized alpha, and the H index) of each factor and the common-variance indices (ECV
-and PUC) of the general factor, for one solution or for each group. \code{format()} returns the same lines as a character
-vector. The lines follow the active console theme, and are plain when colours are disabled.
+alpha, and the H index) of each factor and the common-variance indices (ECV and PUC) of the
+general factor, for one solution or for each group. The title tells whether the
+coefficients describe the sum of the raw scores or of the standardized scores. \code{format()}
+returns the same lines as a character vector. The lines follow the active console theme,
+and are plain when colours are disabled.
 }
 \examples{
 efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
@@ -39,7 +41,9 @@ writeLines(format(rel))
 }
 \seealso{
 Other reliability coefficients:
+\code{\link[=efa_item_analysis]{efa_item_analysis()}},
 \code{\link[=efa_reliability]{efa_reliability()}},
-\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}}
+\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}},
+\code{\link[=print.efa_item_analysis]{print.efa_item_analysis()}}
 }
 \concept{reliability coefficients}

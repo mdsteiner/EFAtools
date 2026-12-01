@@ -4,7 +4,7 @@
       print(efa_reliability(sl_mod, factor_map = fc))
     Output
       
-      -- Reliability coefficients ----------------------------------------------------
+      -- Reliability coefficients: sum of standardized scores ------------------------
       
            tot  hier   sub  alpha    H
       g <num> <num> <num> <num> <num>
@@ -24,7 +24,7 @@
         "alpha")))
     Output
       
-      -- Reliability coefficients ----------------------------------------------------
+      -- Reliability coefficients: sum of standardized scores ------------------------
       
            tot  alpha
       g <num> <num>
@@ -38,7 +38,7 @@
       print(efa_reliability(efa_mod))
     Output
       
-      -- Reliability coefficients ----------------------------------------------------
+      -- Reliability coefficients: sum of standardized scores ------------------------
       
               tot  alpha    H
       total <num> <num>

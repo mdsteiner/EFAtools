@@ -249,6 +249,11 @@
 #' @return A list of class `c("efa", "EFA")` containing (a subset of) the following:
 #'
 #' \item{orig_R}{Original correlation matrix.}
+#' \item{item_sd}{The standard deviations of the variables, over the cases that the
+#'   correlations use (with `cor_method = "fiml"`, from the EM covariance matrix). Only for raw
+#'   data with `cor_method = "fiml"`, or with `cor_method = "pearson"` and no pairwise deletion
+#'   of missing values (pairwise correlations do not have one set of cases).
+#'   [efa_reliability()] uses them for the reliability of the sum of the raw scores.}
 #' \item{h2_init}{Initial communality estimates from PAF.}
 #' \item{h2}{Final communality estimates from the unrotated solution.}
 #' \item{orig_eigen}{Eigen values of the original correlation matrix.}
@@ -797,6 +802,23 @@ efa_fit <- function(x, n_factors, N = NA,
     after = match("cor_method", names(out$settings)))
   out$settings <- append(out$settings, list(seed = seed),
                          after = match("ci", names(out$settings)))
+
+  # The standard deviations of the variables, over the cases behind the Pearson or FIML
+  # correlations, so that efa_reliability() can describe the sum of the raw scores. An
+  # asymptotic covariance (se = "sandwich") restricts the correlations to the complete cases.
+  # Pairwise correlations have no common set of cases, so D R D would not be a covariance
+  # matrix of one sample; they get no standard deviations.
+  if (cor_method == "fiml") {
+    out$item_sd <- sqrt(diag(prep$fiml$sigma))
+  } else if (!is_cormat && cor_method == "pearson") {
+    xm <- data.matrix(x)
+    listwise <- .is_listwise_use(use) || se == "sandwich"
+    if (listwise || !anyNA(xm)) {
+      if (listwise) xm <- xm[stats::complete.cases(xm), , drop = FALSE]
+      out$item_sd <- apply(xm, 2L, stats::sd)
+    }
+  }
+  if (!is.null(out$item_sd)) names(out$item_sd) <- colnames(out$orig_R)
   # The asymptotic covariance of the correlations is large (about 11 MB at p = 50) and only
   # efa_mi() reads it, so it is kept only on request (see .efa_state).
   if (!isTRUE(.efa_state$keep_gamma)) out$Gamma <- NULL

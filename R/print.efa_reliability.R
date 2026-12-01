@@ -1,9 +1,11 @@
 #' Print and format a reliability object
 #'
 #' `print()` shows the reliability coefficients (omega total, hierarchical, and subscale,
-#' standardized alpha, and the H index) of each factor and the common-variance indices (ECV
-#' and PUC) of the general factor, for one solution or for each group. `format()` returns the same lines as a character
-#' vector. The lines follow the active console theme, and are plain when colours are disabled.
+#' alpha, and the H index) of each factor and the common-variance indices (ECV and PUC) of the
+#' general factor, for one solution or for each group. The title tells whether the
+#' coefficients describe the sum of the raw scores or of the standardized scores. `format()`
+#' returns the same lines as a character vector. The lines follow the active console theme,
+#' and are plain when colours are disabled.
 #'
 #' @param x An object of class `efa_reliability`.
 #' @param digits Integer. The number of decimal places the coefficients are
@@ -40,6 +42,10 @@ format.efa_reliability <- function(x, digits = 3, ...) {
 
   reg <- .reliability_registry()
   groups <- unique(x$group)
+  rel_title <- switch(attr(x, "settings")$metric %||% "",
+                      raw = "Reliability coefficients: sum of raw scores",
+                      standardized = "Reliability coefficients: sum of standardized scores",
+                      "Reliability coefficients")
   # A single ungrouped solution (group NA) prints without a group header.
   show_group <- !(length(groups) == 1L && is.na(groups))
 
@@ -75,7 +81,7 @@ format.efa_reliability <- function(x, digits = 3, ...) {
       # An undefined coefficient prints as a blank cell.
       rel <- build_mat(sub, "reliability")
       if (!is.null(rel)) {
-        .print_efa_rule("Reliability coefficients")
+        .print_efa_rule(rel_title)
         .efa_emit_lines(.efa_corr_lines(rel, digits = digits, na = ""))
       }
 

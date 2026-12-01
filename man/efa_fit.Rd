@@ -218,6 +218,11 @@ error.}
 A list of class \code{c("efa", "EFA")} containing (a subset of) the following:
 
 \item{orig_R}{Original correlation matrix.}
+\item{item_sd}{The standard deviations of the variables, over the cases that the
+correlations use (with \code{cor_method = "fiml"}, from the EM covariance matrix). Only for raw
+data with \code{cor_method = "fiml"}, or with \code{cor_method = "pearson"} and no pairwise deletion
+of missing values (pairwise correlations do not have one set of cases).
+\code{\link[=efa_reliability]{efa_reliability()}} uses them for the reliability of the sum of the raw scores.}
 \item{h2_init}{Initial communality estimates from PAF.}
 \item{h2}{Final communality estimates from the unrotated solution.}
 \item{orig_eigen}{Eigen values of the original correlation matrix.}

@@ -41,6 +41,10 @@ Estimating generalizability to a latent variable common to all of a scale's
 indicators: A comparison of estimators for omega H. Applied Psychological
 Measurement, 30, 121-144.
 
+Raykov, T. (2007). Reliability if deleted, not 'alpha if deleted': Evaluation of
+scale reliability following component deletion. British Journal of Mathematical and
+Statistical Psychology, 60, 201-216.
+
 Hancock, G. R., & Mueller, R. O. (2001). Rethinking construct
 reliability within latent variable systems. In R. Cudeck, S. du Toit, & D.
 Sörbom (Eds.), Structural equation modeling: Present and future - A
@@ -80,12 +84,15 @@ efa_reliability(
   u2 = NULL,
   cormat = NULL,
   pattern = lifecycle::deprecated(),
-  Phi = NULL
+  Phi = NULL,
+  metric = c("raw", "standardized"),
+  scales = NULL,
+  missing = c("fiml", "listwise")
 )
 }
 \arguments{
 \item{model}{An \code{\link[=efa_fit]{efa_fit()}}, \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}}, \code{\link[psych:schmid]{psych::schmid()}}, or \code{lavaan}
-solution, or a loading matrix (see Input).}
+solution, a loading matrix, or raw item data in a data frame (see Input).}
 
 \item{coefficients}{character. A subset of the coefficients to return: any of
 \code{"omega_total"}, \code{"omega_hierarchical"}, \code{"omega_subscale"}, \code{"alpha"}, \code{"H"}, \code{"ECV"},
@@ -122,6 +129,18 @@ by position. If \code{NULL}, it is taken from the solution where available.}
 
 \item{Phi}{matrix. The factor intercorrelations of a pattern matrix in \code{model}. Not used for
 a fitted solution, and refused for the loading table of an \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution.}
+
+\item{metric}{character. Which sum the coefficients describe: \code{"raw"} (default), the sum of
+the raw scores, where the input gives the standard deviations of the variables (see
+Details); or \code{"standardized"}, the sum of the standardized scores.}
+
+\item{scales}{list. For raw data only: the items of each scale, a named list of character
+vectors of column names. If \code{NULL} (default), all columns are one scale. See
+\code{\link[=efa_item_analysis]{efa_item_analysis()}}.}
+
+\item{missing}{character. For raw data only: \code{"fiml"} (default) for full-information
+maximum likelihood, or \code{"listwise"} to use only the complete cases. See
+\code{\link[=efa_item_analysis]{efa_item_analysis()}}.}
 }
 \value{
 An object of class \code{efa_reliability}: a data frame with one row per coefficient
@@ -135,15 +154,16 @@ scale of a correlated-factors solution.}
 \item{group}{the group of a \code{lavaan} multiple-group fit, else \code{NA}.}
 \item{value}{the coefficient value.}
 Coefficients that the solution does not define are omitted. The attributes are
-\code{settings} (the variance used, and whether the solution has no general factor), \code{kind}
+\code{settings} (the variance used, whether the solution has no general factor, and the
+\code{metric}: \code{"raw"} or \code{"standardized"}), \code{kind}
 (reliability coefficient or common-variance index), and \code{factor_map} (the assignment of
 the variables to the group factors that was used: a logical matrix, a list of them for a
 multiple-group fit, or \code{NULL} for a single factor).
 }
 \description{
-Computes model-based reliability coefficients for a factor solution: McDonald's omega
-(total, hierarchical, and subscale), standardized Cronbach's alpha, and the H index. For a
-solution with a general factor, it also computes the common-variance indices ECV and PUC.
+Computes model-based reliability coefficients for a factor solution or for raw item data:
+McDonald's omega (total, hierarchical, and subscale), Cronbach's alpha, and the H index. For
+a solution with a general factor, it also computes the common-variance indices ECV and PUC.
 The result is a long-format table with one row per coefficient.
 }
 \details{
@@ -170,8 +190,9 @@ add true-score variance.
 
 The other coefficients are:
 \itemize{
-\item \strong{Alpha} (\code{alpha}): standardized Cronbach's alpha (Cronbach, 1951). It assumes
-essentially tau-equivalent variables and is a lower bound otherwise. For a
+\item \strong{Alpha} (\code{alpha}): Cronbach's alpha (Cronbach, 1951). It assumes essentially
+tau-equivalent variables (the same loading in the metric of the sum) and in the population
+is a lower bound otherwise. For a
 multidimensional scale, it is rarely the coefficient to report (Gignac, 2014).
 \item \strong{H index} (\code{H}): the reliability of an optimally weighted composite (Hancock & Mueller,
 2001). A low value shows that the variables do not define the factor well.
@@ -190,6 +211,24 @@ single-factor solution gives omega total, alpha, and the H index. Use
 variance extracted of a \code{lavaan} fit.
 }
 
+\subsection{Raw or standardized scores}{
+
+A scale score is usually the sum of the raw item scores. Its reliability depends on the
+standard deviations of the items. Thus, by default (\code{metric = "raw"}), the coefficients
+describe this sum. Omega uses the loadings multiplied by the standard deviations of the
+items, and alpha uses the covariance matrix (Raykov, 2007). The standard
+deviations are known for raw data, for an \code{\link[=efa_fit]{efa_fit()}} solution of raw data (with FIML
+correlations, or Pearson correlations without pairwise deletion), for an
+\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution of such a fit, and for a \code{lavaan} fit of continuous variables
+(from its model-implied covariance matrix; a fit to a correlation matrix stays
+standardized). For other inputs,
+and with \code{metric = "standardized"}, the coefficients describe the sum of the standardized
+scores, and alpha is the standardized alpha. The two differ when the standard deviations
+of the items differ. The H index does not depend on the metric, and ECV uses the
+standardized loadings. The printed
+title and \code{attr(x, "settings")$metric} tell which sum the coefficients describe.
+}
+
 \subsection{Total variance}{
 
 With \code{variance = "correlation"}, the variance of a composite is the sum of its block of the
@@ -203,9 +242,10 @@ subscale.
 
 \subsection{Reverse-keyed and ordinal variables}{
 
-The coefficients describe the raw sum of the variables as fitted. Variables keyed in the
-opposite direction decrease the true-score variance of that sum, and the function warns
-when it finds such variables. Reverse-code them before you fit the solution (Flora, 2020).
+The coefficients describe the unit-weighted sum of the variables as fitted. Variables keyed
+in the opposite direction decrease the true-score variance of that sum, and the function
+warns when it finds such variables. Reverse-code them before you fit the solution (Flora,
+2020).
 
 With polychoric or tetrachoric correlations, or a \code{lavaan} fit with \code{ordered} variables, the
 coefficients describe the sum of the latent continuous responses, not the sum of the ordinal
@@ -215,6 +255,11 @@ and Yang (2009) give an omega for the ordinal sum score; this function does not 
 
 \subsection{Input}{
 \itemize{
+\item \strong{Raw item data in a data frame.} The function fits a one-factor model to each scale
+with maximum likelihood, as \code{\link[=efa_item_analysis]{efa_item_analysis()}} does. \code{\link[=efa_item_analysis]{efa_item_analysis()}} also gives
+the item statistics. \code{scales} names the items of each scale. \code{missing} sets the handling
+of missing values. With two items, the one-factor model is not identified, so the
+function gives only alpha.
 \item \strong{An \code{\link[=efa_fit]{efa_fit()}} solution.} An oblique solution is a correlated-factors solution. An
 orthogonal solution is scored in the same way, with factor correlations of 0. A
 \code{"bifactorT"} solution is a bifactor solution, whose general factor is the factor that
@@ -243,6 +288,9 @@ largest loading.
 }
 }
 \examples{
+## From raw item data: one line for each scale score.
+efa_reliability(GRiPS_raw)
+
 ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 ## factor with its largest loading.
 efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
@@ -285,11 +333,14 @@ efa_reliability(fit_cf)
 
 }
 \seealso{
-\code{\link[=efa_fit]{efa_fit()}} for the solution these are computed from, and \code{\link[=OMEGA]{OMEGA()}}, the
-superseded function that returns these same coefficients in a wide, per-factor layout.
+\code{\link[=efa_fit]{efa_fit()}} for the solution these are computed from, \code{\link[=efa_item_analysis]{efa_item_analysis()}} for
+item statistics of a scale, and \code{\link[=OMEGA]{OMEGA()}}, the superseded function that returns the
+standardized coefficients in a wide, per-factor layout.
 
 Other reliability coefficients:
+\code{\link[=efa_item_analysis]{efa_item_analysis()}},
 \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}},
+\code{\link[=print.efa_item_analysis]{print.efa_item_analysis()}},
 \code{\link[=print.efa_reliability]{print.efa_reliability()}}
 }
 \concept{reliability coefficients}

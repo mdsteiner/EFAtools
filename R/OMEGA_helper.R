@@ -18,7 +18,7 @@
 
 # Reliability coefficients of a normalized spec (see the adapters below): omega total,
 # hierarchical, and subscale of the whole-scale composite and of each group factor's composite;
-# with `add_ind`, the H index, ECV, and PUC; with `add_rel`, standardized alpha.
+# with `add_ind`, the H index, ECV, and PUC; with `add_rel`, alpha.
 #
 # Every numerator is read off the model-implied common variance Lambda Psi Lambda' (Zinbarg et
 # al., 2005, Eq. 8; Zinbarg et al., 2006, Eq. 6). Psi is `Phi` for a correlated-factors spec,
@@ -54,15 +54,34 @@
     )
   }
 
-  g <- as.numeric(g_load)
-  s_mat <- matrix(as.numeric(unclass(s_load)), nrow = length(g))
-  all_idx <- seq_along(g)
-  members <- lapply(seq_len(ncol(s_mat)), function(i) which(factor_corres[, i] == 1))
+  g0 <- as.numeric(g_load)
+  s0 <- matrix(as.numeric(unclass(s_load)), nrow = length(g0))
+  u20 <- u2
+  all_idx <- seq_along(g0)
+  members <- lapply(seq_len(ncol(s0)), function(i) which(factor_corres[, i] == 1))
+
+  common0 <- tcrossprod(g0) +
+    if (is.null(Phi)) tcrossprod(s0) else s0 %*% Phi %*% t(s0)
+
+  # The keying check reads the standardized common variance, so its cutoff does not depend on
+  # the metric.
+  .rel_check_keying(common0, var_names)
+
+  # With item standard deviations `spec$sd`, the coefficients describe the sum of the raw
+  # scores (Raykov, 2007, Eq. 2): the loadings become lambda_i * s_i, the uniquenesses
+  # u2_i * s_i^2, and the correlation matrices the covariance matrices D R D. Without them,
+  # w = 1 and every product below is exact, so the standardized results do not change. The H
+  # index and ECV stay on the standardized loadings.
+  w <- if (is.null(spec$sd)) rep(1, length(g0)) else as.numeric(spec$sd)
+  W <- tcrossprod(w)
+  g <- w * g0
+  s_mat <- w * s0
+  u2 <- w^2 * u20
+  if (!is.null(cormat)) cormat <- W * cormat
+  if (!is.null(implied)) implied <- W * implied
 
   group_common <- if (is.null(Phi)) tcrossprod(s_mat) else s_mat %*% Phi %*% t(s_mat)
   common <- tcrossprod(g) + group_common
-
-  .rel_check_keying(common, var_names)
 
   composite_var <- if (variance == "correlation") {
     function(idx) sum(cormat[idx, idx])
@@ -129,15 +148,16 @@
     )
   }
 
-  # Standardized alpha (Cronbach, 1951) of the same composites, from `cormat`, else from the
-  # model-implied correlation matrix. NA for fewer than two variables.
+  # Alpha (Cronbach, 1951) of the same composites, from `cormat`, else from the model-implied
+  # matrix, in the metric of the composites: standardized alpha without `spec$sd`, raw alpha
+  # with it. NA for fewer than two variables.
   if (isTRUE(add_rel)) {
     R_rel <- if (!is.null(cormat)) {
       cormat
     } else if (!is.null(implied)) {
       implied
     } else {
-      stats::cov2cor(common + diag(u2, nrow = length(u2)))
+      W * stats::cov2cor(common0 + diag(u20, nrow = length(u20)))
     }
     alpha <- vapply(c(list(all_idx), members), function(idx) {
       k <- length(idx)
@@ -148,7 +168,7 @@
   }
 
   # Heywood case: a uniqueness at or below 0. which() drops a missing uniqueness.
-  heywood_idx <- which(u2 < .Machine$double.eps)
+  heywood_idx <- which(u20 < .Machine$double.eps)
   heywood_vars <- if (is.null(var_names)) as.character(heywood_idx) else
     var_names[heywood_idx]
   if (length(heywood_vars) > 0) {
@@ -167,16 +187,16 @@
     # The H index of a group factor uses the loadings of its assigned variables. `hiload_*`
     # flag a loading |lambda| >= 1 on a variable with a positive uniqueness (an oblique pattern
     # coefficient), whose undefined H is not a Heywood case.
-    h_s <- numeric(ncol(s_mat))
-    hiload_s <- logical(ncol(s_mat))
+    h_s <- numeric(ncol(s0))
+    hiload_s <- logical(ncol(s0))
     for (j in seq_along(members)) {
       idx <- members[[j]]
-      h_s[j] <- .h_index(s_mat[idx, j])
-      hiload_s[j] <- any(abs(s_mat[idx, j]) >= 1 & u2[idx] >= .Machine$double.eps,
+      h_s[j] <- .h_index(s0[idx, j])
+      hiload_s[j] <- any(abs(s0[idx, j]) >= 1 & u20[idx] >= .Machine$double.eps,
                          na.rm = TRUE)
     }
-    h_g <- .h_index(g)
-    hiload_g <- any(abs(g) >= 1 & u2 >= .Machine$double.eps, na.rm = TRUE)
+    h_g <- .h_index(g0)
+    hiload_g <- any(abs(g0) >= 1 & u20 >= .Machine$double.eps, na.rm = TRUE)
 
     if (isTRUE(hiload_g) || any(hiload_s)) {
       cli::cli_warn(
@@ -187,7 +207,7 @@
     }
 
     # ECV (Rodriguez et al., 2016) uses the full loading columns.
-    ECV <- sum(g^2) / (sum(g^2) + sum(s_mat^2))
+    ECV <- sum(g0^2) / (sum(g0^2) + sum(s0^2))
     PUC <- .puc(factor_corres == 1)
 
     omegas <- cbind(omegas, H = c(h_g, h_s), ECV = NA, PUC = NA)
@@ -302,7 +322,7 @@
 }
 
 # Warn when the variables are not all keyed in the same direction. The coefficients describe
-# the raw sum of the variables, so they are not reflected first, as psych::omega does (Flora,
+# the unit-weighted sum of the variables, so they are not reflected first, as psych::omega does (Flora,
 # 2020). The ratio sum(C) / sum(|C|) of the common variance C is 1 when no variable works
 # against the sum and falls toward 0 as the keying becomes balanced. It reads C rather than
 # loading signs, because a reverse-keyed factor of a correlated-factors solution shows as a
@@ -330,8 +350,8 @@
 
     cli::cli_warn(
       c(lead,
-        "i" = "The coefficients describe the raw unit-weighted sum of the variables as supplied, in which the reversed variables cancel rather than add.",
-        "i" = "Reverse-code them before fitting the solution (Flora, 2020).",
+        "i" = "The coefficients describe the unit-weighted sum of the variables as supplied, in which the reversed variables cancel rather than add.",
+        "i" = "Reverse-code them, then compute the coefficients again (Flora, 2020).",
         "i" = "If the factors measure opposite constructs, use only the coefficients of each factor. The sum of all variables does not measure one construct."),
       class = "efa_reliability_mixed_keying"
     )
@@ -459,6 +479,15 @@
   cormat
 }
 
+# The item standard deviations `sd`, in the order of `var_names`, or NULL when any is missing
+# or not positive (the coefficients then describe the standardized composite).
+.rel_item_sd <- function(sd, var_names) {
+  if (is.null(sd) || is.null(var_names) || !all(var_names %in% names(sd))) return(NULL)
+  sd <- sd[var_names]
+  if (!all(is.finite(sd) & sd > 0)) return(NULL)
+  sd
+}
+
 # Adapter: an efa_schmid_leiman() (SL) object. The correlation matrix is a supplied `cormat`,
 # else the object's `orig_R`; an SL object built from loadings has none, so only
 # variance = "sums_load" applies to it.
@@ -483,7 +512,8 @@
   map <- if (is.null(factor_corres)) .rel_default_map(s_load) else .rel_map(s_load, factor_corres)
 
   list(g_load = g_load, s_load = s_load, u2 = u2, map = map,
-       cormat = cormat, var_names = var_names, fac_names = fac_names)
+       cormat = cormat, var_names = var_names, fac_names = fac_names,
+       sd = .rel_item_sd(model$item_sd, var_names))
 
 }
 
@@ -620,6 +650,17 @@
                                 drop.list.single.group = FALSE))
   est <- lavaan::lavInspect(model, what = "est", drop.list.single.group = FALSE)
   implied_cor <- NULL
+  # The model-implied standard deviations of the variables give the raw-score metric. Ordered
+  # variables have none: their loadings describe latent responses. A fit to a correlation
+  # matrix (implied variances of about 1, which lavaan rescales by (N - 1) / N) stays
+  # standardized.
+  implied_cov <- if (length(lavaan::lavNames(model, "ov.ord")) == 0L) {
+    lavaan::lavInspect(model, what = "cov.ov", drop.list.single.group = FALSE)
+  }
+  if (!is.null(implied_cov) &&
+      all(vapply(implied_cov, function(S) all(abs(diag(S) - 1) < .01), logical(1)))) {
+    implied_cov <- NULL
+  }
 
   # The ESEM block of each factor; a factor outside every block has none.
   pt <- lavaan::parTable(model)
@@ -671,6 +712,9 @@
     }
 
     var_names_i <- rownames(lambda)
+    sd_i <- if (!is.null(implied_cov)) {
+      .rel_item_sd(sqrt(diag(implied_cov[[i]])), var_names_i)
+    }
 
     implied_i <- if (any(abs(theta[upper.tri(theta)]) > tol, na.rm = TRUE)) {
       if (is.null(implied_cor)) {
@@ -688,7 +732,7 @@
                                      s_load = lambda[, 0, drop = FALSE],
                                      u2 = diag(theta), cormat = NULL,
                                      implied = implied_i,
-                                     var_names = var_names_i)))
+                                     var_names = var_names_i, sd = sd_i)))
       next
     }
 
@@ -744,7 +788,7 @@
                           s_load = lambda, u2 = diag(theta), Phi = Phi_i,
                           map = .rel_lavaan_map(lambda, blocks_of(col_names)),
                           cormat = NULL, implied = implied_i,
-                          var_names = var_names_i, fac_names = col_names)
+                          var_names = var_names_i, fac_names = col_names, sd = sd_i)
       next
     }
 
@@ -775,7 +819,7 @@
     groups[[i]] <- list(single = FALSE, g_load = lambda[, g_name], s_load = s_load,
                         u2 = diag(theta), map = .rel_lavaan_map(s_load, blocks_of(col_names)),
                         cormat = NULL, implied = implied_i,
-                        var_names = var_names_i, fac_names = col_names)
+                        var_names = var_names_i, fac_names = col_names, sd = sd_i)
 
   }
 
@@ -811,7 +855,7 @@
 
   list(g_load = g_load, s_load = none, u2 = spec$u2, map = none, Phi = NULL,
        cormat = spec$cormat, implied = spec$implied, var_names = spec$var_names,
-       fac_names = character(0))
+       fac_names = character(0), sd = spec$sd)
 
 }
 
@@ -862,6 +906,7 @@
   }
 
   orig_R <- if (is.matrix(model$orig_R)) model$orig_R
+  sd <- .rel_item_sd(model$item_sd, rownames(L_unrot))
 
   # The rotation orders the factors by their sums of squares, so the general factor need not
   # come first. It is the factor that loads on every variable: the column whose smallest
@@ -869,9 +914,11 @@
   if (!single && rotation == "bifactorT") {
     L <- unclass(model$rot_loadings)
     g_col <- which.max(apply(abs(L), 2, min))
-    return(.rel_adapt_bifactor(L[, c(g_col, seq_len(ncol(L))[-g_col]), drop = FALSE],
-                               factor_corres = factor_corres,
-                               cormat = cormat %||% orig_R, fac_names = fac_names))
+    spec <- .rel_adapt_bifactor(L[, c(g_col, seq_len(ncol(L))[-g_col]), drop = FALSE],
+                                factor_corres = factor_corres,
+                                cormat = cormat %||% orig_R, fac_names = fac_names)
+    spec$sd <- sd
+    return(spec)
   }
 
   L1 <- if (single) L_unrot else unclass(model$rot_loadings)
@@ -896,7 +943,7 @@
 
   list(g_load = rep(0, nrow(s_load)), s_load = s_load, u2 = u2,
        map = .rel_map(s_load, factor_corres), Phi = Phi,
-       cormat = cormat, var_names = rownames(s_load), fac_names = fac_names)
+       cormat = cormat, var_names = rownames(s_load), fac_names = fac_names, sd = sd)
 
 }
 
@@ -1211,6 +1258,8 @@
   for (i in seq_along(adapt$groups)) {
 
     grp <- adapt$groups[[i]]
+    # OMEGA() reports the standardized coefficients.
+    grp$sd <- NULL
 
     if (isTRUE(grp$single)) {
 
