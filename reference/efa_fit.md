@@ -347,8 +347,15 @@ following:
 
 - heywood:
 
-  A named integer vector indicating which variables have a Heywood
-  (improper) case in the unrotated solution; empty if there are none.
+  A named integer vector of the variables with a Heywood (improper) case
+  in the unrotated solution; empty if there are none. A variable is
+  flagged if its communality is 1 or more or, for ML and ULS, if its
+  estimated uniqueness is at its lower bound (0.005). Without this
+  bound, the uniqueness would usually be 0.005 or less, and it is often
+  negative. Because of the bound, the communality stays just below 1.
+  The printed uniqueness `u2` is `1 - h2`, which comes from the
+  loadings, so it can be less than 0.005. An oblique pattern coefficient
+  above 1 alone is not a Heywood case.
 
 - unrot_loadings:
 

@@ -321,8 +321,14 @@ without meeting the convergence criterion and 0 otherwise. A non-zero code is
 also reported with a warning.</p></dd>
 
 <dt>heywood</dt>
-<dd><p>A named integer vector indicating which variables have a
-Heywood (improper) case in the unrotated solution; empty if there are none.</p></dd>
+<dd><p>A named integer vector of the variables with a Heywood (improper)
+case in the unrotated solution; empty if there are none. A variable is flagged if
+its communality is 1 or more or, for ML and ULS, if its estimated uniqueness is at
+its lower bound (0.005). Without this bound, the uniqueness would usually be 0.005
+or less, and it is often negative. Because of the bound, the communality stays
+just below 1. The printed uniqueness <code>u2</code> is <code>1 - h2</code>, which comes from the
+loadings, so it can be less than 0.005. An oblique pattern coefficient above 1
+alone is not a Heywood case.</p></dd>
 
 <dt>unrot_loadings</dt>
 <dd><p>Loading matrix containing the final unrotated loadings.</p></dd>

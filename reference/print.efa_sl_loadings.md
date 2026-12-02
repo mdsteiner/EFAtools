@@ -92,10 +92,9 @@ Prints a Schmid-Leiman loading matrix (general factor, group factors,
 and the communality/uniqueness columns) as a styled, decimal-aligned
 table. Loadings with absolute value greater than or equal to `cutoff`
 are emphasised, smaller loadings are de-emphasised, and Heywood-relevant
-cells (a loading or communality above 1, or a negative uniqueness) are
-highlighted. If the matrix has many columns or the console is narrow,
-the table is split into stacked column blocks so the output stays
-readable.
+cells (a communality above 1, or a negative uniqueness) are highlighted.
+If the matrix has many columns or the console is narrow, the table is
+split into stacked column blocks so the output stays readable.
 
 ## Examples
 

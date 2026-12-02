@@ -65,6 +65,7 @@
 <span>  max_factors_per_block <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sort_loadings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"primary"</span>, <span class="st">"clustered"</span><span class="op">)</span>,</span>
 <span>  legend <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  heywood <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -141,6 +142,13 @@ Default is <code>FALSE</code> for standalone loading matrices. The legend is onl
 when the styling it describes is actually rendered (<code>color = TRUE</code> and a
 colour-capable console); in plain output it is omitted and this argument has
 no effect.</p></dd>
+
+
+<dt id="arg-heywood">heywood<a class="anchor" aria-label="anchor" href="#arg-heywood"></a></dt>
+<dd><p>numeric or character vector, or <code>NULL</code> (default). The rows of
+<code>x</code> with a Heywood case, as positions before sorting or as row names, for
+example the <code>heywood</code> element of <code><a href="efa_fit.html">efa_fit()</a></code>. Their <code>h2</code> and <code>u2</code> are red,
+also when <code>h2</code> is below 1. It has no effect without <code>h2</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

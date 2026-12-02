@@ -21,6 +21,7 @@ format(
   max_factors_per_block = NULL,
   sort_loadings = c("none", "primary", "clustered"),
   legend = FALSE,
+  heywood = NULL,
   ...
 )
 ```
@@ -96,6 +97,15 @@ format(
   when the styling it describes is actually rendered (`color = TRUE` and
   a colour-capable console); in plain output it is omitted and this
   argument has no effect.
+
+- heywood:
+
+  numeric or character vector, or `NULL` (default). The rows of `x` with
+  a Heywood case, as positions before sorting or as row names, for
+  example the `heywood` element of
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
+  Their `h2` and `u2` are red, also when `h2` is below 1. It has no
+  effect without `h2`.
 
 ## Value
 
