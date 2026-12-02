@@ -168,6 +168,48 @@ test_that("the loading legend names the marks it describes", {
 })
 
 
+test_that("a loading above 1 is not red, a communality above 1 is", {
+  # An oblique pattern coefficient above 1 can be proper, so only h2 > 1 and u2 < 0 are red.
+  L <- matrix(c(1.2, 0.1, -0.3, 0.6), 2, 2, dimnames = list(c("a", "b"), c("F1", "F2")))
+  class(L) <- c("efa_loadings", "LOADINGS")
+  withr::local_options(cli.num_colors = 256L)
+  red_on <- sub("x.*", "", cli::col_red("x"))
+  out <- format(L, h2 = c(0.9, 1.1))
+
+  row_a <- out[startsWith(cli::ansi_strip(out), "a ")]
+  row_b <- out[startsWith(cli::ansi_strip(out), "b ")]
+  expect_length(row_a, 1L)
+  expect_length(row_b, 1L)
+  expect_false(grepl(red_on, row_a, fixed = TRUE))
+  expect_true(grepl(red_on, row_b, fixed = TRUE))
+})
+
+
+test_that("the h2 and u2 of the rows in `heywood` are red, by position or by name", {
+  # A uniqueness at the ML/ULS lower bound leaves h2 just below 1, so only the flag marks it.
+  L <- matrix(c(0.99, 0.5, 0.7, 0.1, 0.2, 0.6), 3, 2,
+              dimnames = list(c("a", "b", "c"), c("F1", "F2")))
+  class(L) <- c("efa_loadings", "LOADINGS")
+  withr::local_options(cli.num_colors = 256L)
+  red_on <- sub("x.*", "", cli::col_red("x"))
+  red_rows <- function(out) {
+    rows <- out[cli::ansi_strip(out) != "" & !grepl("F1", cli::ansi_strip(out), fixed = TRUE)]
+    # Both cells, h2 and u2, must be red.
+    n_red <- lengths(regmatches(rows, gregexpr(red_on, rows, fixed = TRUE)))
+    stats::setNames(n_red == 2L, substr(cli::ansi_strip(rows), 1, 1))
+  }
+
+  h2 <- c(0.998, 0.37, 0.85)
+  expect_identical(red_rows(format(L, h2 = h2)), c(a = FALSE, b = FALSE, c = FALSE))
+  expect_identical(red_rows(format(L, h2 = h2, heywood = 1L)),
+                   c(a = TRUE, b = FALSE, c = FALSE))
+  # A name follows its row when the rows are sorted.
+  expect_identical(red_rows(format(L, h2 = h2, heywood = "c", sort_loadings = "clustered")),
+                   c(a = FALSE, c = TRUE, b = FALSE))
+  expect_error(format(L, h2 = h2, heywood = TRUE), class = "efa_print_invalid_heywood")
+})
+
+
 test_that("the efa report carries the loading legend through its nested render", {
   # print.efa()/summary.efa() render the loading table through a format.efa_loadings()
   # call nested in their own cli::cli_format_method(), i.e. one cli_format_method inside

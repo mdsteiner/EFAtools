@@ -46,6 +46,10 @@
 #'  when the styling it describes is actually rendered (`color = TRUE` and a
 #'  colour-capable console); in plain output it is omitted and this argument has
 #'  no effect.
+#' @param heywood numeric or character vector, or `NULL` (default). The rows of
+#'  `x` with a Heywood case, as positions before sorting or as row names, for
+#'  example the `heywood` element of [efa_fit()]. Their `h2` and `u2` are red,
+#'  also when `h2` is below 1. It has no effect without `h2`.
 #' @param ... additional arguments passed to print or format
 #'
 #' @returns `print()` returns its argument `x` invisibly; it is
@@ -82,7 +86,7 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
                            max_factor_name_length = NULL,
                            max_factors_per_block = NULL,
                            sort_loadings = c("none", "primary", "clustered"),
-                           legend = FALSE, ...) {
+                           legend = FALSE, heywood = NULL, ...) {
   .local_fixed_notation()
 
   name_style <- .match_arg_ci(name_style)
@@ -97,12 +101,14 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
     color = color,
     max_factor_name_length = max_factor_name_length,
     max_factors_per_block = max_factors_per_block,
-    legend = legend
+    legend = legend,
+    heywood = heywood
   )
 
   spec <- .loadings_print_spec(
     x = x,
     h2 = h2,
+    heywood = heywood,
     max_name_length = max_name_length,
     name_style = name_style,
     max_factor_name_length = max_factor_name_length,
@@ -121,7 +127,8 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
       cutoff = cutoff,
       digits = digits,
       color = color,
-      max_factors_per_block = max_factors_per_block
+      max_factors_per_block = max_factors_per_block,
+      heywood_rows = spec$heywood_rows
     ))
 
     # The legend only describes console styling, so it is emitted only when that styling
@@ -136,7 +143,8 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
 
 .validate_loadings_print_args <- function(x, cutoff, digits, max_name_length,
                                           h2, color, max_factor_name_length,
-                                          max_factors_per_block, legend) {
+                                          max_factors_per_block, legend,
+                                          heywood = NULL) {
   if (!is.matrix(x) || !is.numeric(x)) {
     cli::cli_abort("{.arg x} must be a numeric matrix.",
                    class = "efa_print_invalid_x")
@@ -165,12 +173,17 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
     }
   }
 
+  if (!is.null(heywood) && !is.numeric(heywood) && !is.character(heywood)) {
+    cli::cli_abort("{.arg heywood} must be a numeric or character vector of rows.",
+                   class = "efa_print_invalid_heywood")
+  }
+
   invisible(TRUE)
 }
 
 .loadings_print_spec <- function(x, h2, max_name_length,
                                  name_style, max_factor_name_length,
-                                 sort_loadings) {
+                                 sort_loadings, heywood = NULL) {
   x <- as.matrix(x)
   n_factors <- ncol(x)
 
@@ -205,11 +218,22 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
     name_style = name_style
   )
 
+  # Flag the Heywood rows in the input order, by name or by position, before reordering.
+  heywood_rows <- NULL
+  if (has_h2 && length(heywood) > 0L) {
+    heywood_rows <- if (is.character(heywood)) {
+      var_names %in% heywood
+    } else {
+      seq_len(nrow(x)) %in% heywood
+    }
+  }
+
   row_order <- .efa_loading_row_order(x, sort_loadings)
   x <- x[row_order, , drop = FALSE]
   display_var_names <- display_var_names[row_order]
   if (has_h2) {
     h2 <- h2[row_order]
+    heywood_rows <- heywood_rows[row_order]
   }
 
   col_type <- rep("loading", n_factors)
@@ -231,7 +255,8 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
     var_names = display_var_names,
     factor_names = display_factor_names,
     col_type = col_type,
-    has_h2 = has_h2
+    has_h2 = has_h2,
+    heywood_rows = heywood_rows
   )
 }
 

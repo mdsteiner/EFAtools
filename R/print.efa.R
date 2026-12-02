@@ -533,6 +533,7 @@ format.summary.efa <- function(x, ...) {
     digits = digits,
     max_name_length = max_name_length,
     h2 = x$h2,
+    heywood = spec$heywood,
     sort_loadings = sort_loadings,
     legend = show_loading_legend,
     max_factors_per_block = max_factors_per_block,

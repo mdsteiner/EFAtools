@@ -18,6 +18,7 @@
   * With `se = "np-boot"`, the correlation matrix of each resample now gets the same checks and smoothing as that of the sample. A resample that the sample analysis would refuse is dropped. Before, the resample matrices were not smoothed: with polychoric, tetrachoric, or pairwise-deleted correlations, ML kept only a few replicates or stopped with an error, and ULS and PAF fitted matrices that were not positive definite.
   * A fit with `se = "sandwich"` no longer returns `Gamma`, which needs about 11 MB at 50 variables.
   * The printed header shows `N` and a correlation type other than Pearson, and the Heywood alert names the variables. A just-identified model (df = 0) shows only SRMR and df.
+  * The Heywood warning and the documentation of `heywood` now state the rule for ML and ULS: an estimated uniqueness at its lower bound (0.005) is flagged, although the communality can stay just below 1. The rule itself did not change.
   * The tables of analytic confidence intervals name their covariance (expected information, robust sandwich, or two-stage FIML sandwich).
   * `summary()` no longer repeats the simple-structure counts and the largest residual in the model diagnostics; it states when no simple-structure problem occurs. `ci = "separate"` is deprecated, because it does the same as `"auto"`.
   * The message about the rows dropped for an asymptotic covariance now gives their number.
@@ -58,6 +59,8 @@
   * `print()` is shorter: it gives the number of averaged EFAs and the reasons for the exclusions, not percentages. The table of indicator-to-factor correspondences is replaced by one line when all solutions have the same salient loadings.
   * `P_type` is deprecated; use `p_type`.
   * `se` now gives the error `efa_se_unsupported`, because `efa_average()` gives no standard errors. Before, `se` was taken as `seed`.
+
+* The printed loading tables no longer show loadings above 1 in red, because an oblique pattern coefficient above 1 can be correct. Instead, `h2` and `u2` are red for each variable with a Heywood case, also when the uniqueness is at its lower bound. `format()` of a loading matrix has the new argument `heywood` for this.
 
 * Spearman correlations with the default `use = "pairwise.complete.obs"` are now computed much faster for data without missing values.
 

@@ -620,6 +620,18 @@ test_that("the Heywood warning names the affected variables", {
   })
 })
 
+test_that("print() shows the h2 and u2 of a boundary Heywood case in red", {
+  # At the lower bound of the uniqueness, h2 stays below 1, so only the detector marks the row.
+  fit <- suppressWarnings(efa_fit(boundary_heywood_cormat(), 1, N = 200, estimator = "ML"))
+  withr::local_options(cli.num_colors = 256L)
+  red_on <- sub("x.*", "", cli::col_red("x"))
+  out <- format(fit)
+
+  row <- out[startsWith(cli::ansi_strip(out), paste0(names(fit$heywood), " "))]
+  expect_length(row, 1L)
+  expect_identical(lengths(regmatches(row, gregexpr(red_on, row, fixed = TRUE))), 2L)
+})
+
 test_that("point-estimate non-convergence is surfaced for the iterative estimators", {
   R <- test_models$baseline$cormat
 

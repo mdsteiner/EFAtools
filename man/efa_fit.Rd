@@ -240,8 +240,14 @@ unconstrained polish, and the reported code is from the final polish. For PAF
 it is 1 if the maximum number of iterations was reached
 without meeting the convergence criterion and 0 otherwise. A non-zero code is
 also reported with a warning.}
-\item{heywood}{A named integer vector indicating which variables have a
-Heywood (improper) case in the unrotated solution; empty if there are none.}
+\item{heywood}{A named integer vector of the variables with a Heywood (improper)
+case in the unrotated solution; empty if there are none. A variable is flagged if
+its communality is 1 or more or, for ML and ULS, if its estimated uniqueness is at
+its lower bound (0.005). Without this bound, the uniqueness would usually be 0.005
+or less, and it is often negative. Because of the bound, the communality stays
+just below 1. The printed uniqueness \code{u2} is \code{1 - h2}, which comes from the
+loadings, so it can be less than 0.005. An oblique pattern coefficient above 1
+alone is not a Heywood case.}
 \item{unrot_loadings}{Loading matrix containing the final unrotated loadings.}
 \item{vars_accounted}{Matrix of explained variances and sums of squared loadings. Based
 on the unrotated loadings. Its rows are \code{"SS loadings"} and \code{"Prop Tot Var"}, followed by

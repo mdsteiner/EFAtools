@@ -19,6 +19,7 @@
   max_factors_per_block = NULL,
   sort_loadings = c("none", "primary", "clustered"),
   legend = FALSE,
+  heywood = NULL,
   ...
 )
 }
@@ -68,6 +69,11 @@ Default is \code{FALSE} for standalone loading matrices. The legend is only prin
 when the styling it describes is actually rendered (\code{color = TRUE} and a
 colour-capable console); in plain output it is omitted and this argument has
 no effect.}
+
+\item{heywood}{numeric or character vector, or \code{NULL} (default). The rows of
+\code{x} with a Heywood case, as positions before sorting or as row names, for
+example the \code{heywood} element of \code{\link[=efa_fit]{efa_fit()}}. Their \code{h2} and \code{u2} are red,
+also when \code{h2} is below 1. It has no effect without \code{h2}.}
 }
 \value{
 \code{print()} returns its argument \code{x} invisibly; it is

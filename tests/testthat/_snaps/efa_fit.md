@@ -452,9 +452,9 @@
       }
     Output
       -- ML --
-      Heywood case detected for "item1": the solution is improper (a communality at or above 1, or a uniqueness fixed at the estimation boundary).
+      Heywood case detected for "item1": a communality of 1 or more, or an estimated uniqueness at its lower bound (0.005).
       i Interpret the affected loadings and uniquenesses with caution. 
       -- ULS --
-      Heywood case detected for "item1": the solution is improper (a communality at or above 1, or a uniqueness fixed at the estimation boundary).
+      Heywood case detected for "item1": a communality of 1 or more, or an estimated uniqueness at its lower bound (0.005).
       i Interpret the affected loadings and uniquenesses with caution. 
 

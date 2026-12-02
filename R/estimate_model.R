@@ -8,9 +8,10 @@
 # assembles the method-specific output object.
 
 # Lower bound the ML and ULS optimisers impose on the uniquenesses. A solution
-# whose uniqueness is pinned at this floor is an improper (boundary) solution:
-# the unconstrained optimum would place it at or below zero. Shared by the ML/ULS
-# fitters and the Heywood detector in .finalize_fit() so the value has one source.
+# whose uniqueness is pinned at this floor is flagged as a (boundary) Heywood case:
+# the unconstrained optimum is at or below the floor, often below zero (boundary solutions:
+# van Driel, 1978, Psychometrika, 43, 225-243). Shared by the ML/ULS fitters and the Heywood
+# detector in .finalize_fit() so the value has one source.
 .uniqueness_floor <- 0.005
 
 # Raw fit of the compiled ML/ULS/DWLS fitters in the shape .finalize_fit() reads. `fit` holds

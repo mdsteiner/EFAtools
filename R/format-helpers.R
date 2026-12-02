@@ -55,14 +55,15 @@
 # is set); the h2/u2 columns are auxiliary and repeat in every block, as does the row-label
 # column. Individual rows are never wrapped. "corr" cells are plain; "compare" cells whose
 # |x| exceeds `cutoff` are red. Salient loadings (|x| >= cutoff) are bold, weaker ones grey,
-# and Heywood-relevant cells (|loading| > 1, h2 > 1, u2 < 0) red; styling is dropped when
-# `color = FALSE` or colours are off. With `lower_only = TRUE` the strictly-upper triangle is
-# left blank (for symmetric matrices such as factor intercorrelations); later column blocks
-# omit any rows that fall entirely within that blank triangle.
+# and Heywood-relevant cells (h2 > 1, u2 < 0, and the h2/u2 of the rows that `heywood_rows`
+# flags) red; styling is dropped when `color = FALSE` or colours are off. With
+# `lower_only = TRUE` the strictly-upper triangle is left blank (for symmetric matrices such as
+# factor intercorrelations); later column blocks omit any rows that fall entirely within that
+# blank triangle.
 .efa_format_matrix <- function(values, row_labels, col_labels, col_roles,
                                cutoff = 0, digits = 3, color = TRUE,
                                max_factors_per_block = NULL, lower_only = FALSE,
-                               na = "NA") {
+                               na = "NA", heywood_rows = NULL) {
 
   values <- as.matrix(values)
   n_col <- ncol(values)
@@ -121,7 +122,8 @@
       row_width = row_width,
       col_widths = col_widths,
       cutoff = cutoff,
-      color = color
+      color = color,
+      heywood_rows = heywood_rows
     ))
   }
 
@@ -133,7 +135,8 @@
 
 # Assemble the header and body lines for one column block of `.efa_format_matrix()`.
 .efa_matrix_block <- function(cell_str, values, col_roles, col_labels, row_labels,
-                              cols, rows, row_width, col_widths, cutoff, color) {
+                              cols, rows, row_width, col_widths, cutoff, color,
+                              heywood_rows = NULL) {
 
   header_cells <- vapply(cols, function(j) {
     # Style the label first, then centre it, so the alignment padding stays outside the
@@ -148,6 +151,9 @@
     cells <- vapply(cols, function(jj) {
       plain <- cli::ansi_align(cell_str[ii, jj], width = col_widths[jj],
                                align = "right")
+      if (isTRUE(color) && isTRUE(heywood_rows[ii]) && col_roles[jj] %in% c("h2", "u2")) {
+        return(cli::col_red(plain))
+      }
       .efa_style_cell(plain, values[ii, jj], col_roles[jj], cutoff, color)
     }, character(1L))
     label <- cli::ansi_align(row_labels[ii], width = row_width, align = "left")
@@ -163,12 +169,12 @@
     return(cell)
   }
 
+  # A loading above 1 is not marked red: an oblique pattern coefficient above 1 can be
+  # proper (Joreskog, 1999). Where an h2 column is printed, an improper loading above 1
+  # makes its h2 cell red.
   if (identical(role, "loading")) {
     if (is.na(value)) {
       return(cell)
-    }
-    if (abs(value) > 1) {
-      return(cli::style_bold(cli::col_red(cell)))
     }
     if (abs(value) < cutoff) {
       return(cli::col_grey(cell))

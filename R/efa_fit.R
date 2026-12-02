@@ -271,8 +271,14 @@
 #'  it is 1 if the maximum number of iterations was reached
 #'  without meeting the convergence criterion and 0 otherwise. A non-zero code is
 #'  also reported with a warning.}
-#' \item{heywood}{A named integer vector indicating which variables have a
-#'  Heywood (improper) case in the unrotated solution; empty if there are none.}
+#' \item{heywood}{A named integer vector of the variables with a Heywood (improper)
+#'  case in the unrotated solution; empty if there are none. A variable is flagged if
+#'  its communality is 1 or more or, for ML and ULS, if its estimated uniqueness is at
+#'  its lower bound (0.005). Without this bound, the uniqueness would usually be 0.005
+#'  or less, and it is often negative. Because of the bound, the communality stays
+#'  just below 1. The printed uniqueness `u2` is `1 - h2`, which comes from the
+#'  loadings, so it can be less than 0.005. An oblique pattern coefficient above 1
+#'  alone is not a Heywood case.}
 #' \item{unrot_loadings}{Loading matrix containing the final unrotated loadings.}
 #' \item{vars_accounted}{Matrix of explained variances and sums of squared loadings. Based
 #' on the unrotated loadings. Its rows are `"SS loadings"` and `"Prop Tot Var"`, followed by
@@ -1031,10 +1037,11 @@ efa_fit <- function(x, n_factors, N = NA,
   if (length(fit_out$heywood) > 0) {
     # Fall back to the indices if the correlation matrix carried no variable names.
     heywood_vars <- names(fit_out$heywood) %||% as.character(fit_out$heywood)
+    bound <- .uniqueness_floor
     cli::cli_warn(
       c(paste("{cli::qty(heywood_vars)}Heywood case{?s} detected for {.val {heywood_vars}}:",
-              "the solution is improper (a communality at or above 1, or a uniqueness",
-              "fixed at the estimation boundary)."),
+              "a communality of 1 or more, or an estimated uniqueness at its lower bound",
+              "({bound})."),
         "i" = "Interpret the affected loadings and uniquenesses with caution."),
       class = "efa_heywood"
     )
