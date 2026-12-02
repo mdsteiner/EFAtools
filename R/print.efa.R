@@ -716,27 +716,34 @@ format.summary.efa <- function(x, ...) {
   } else {
     character(0)
   }
+  # Indices from a scaled statistic are the robust ones (see efa_fit()); mark them so that they
+  # are not compared with the ordinary or the `.scaled` indices of other software.
+  robust <- if (!is_rubin_pool && identical(scaled_type, "scaled.shifted")) " (robust)" else ""
   # The bootstrap intervals of CFI and TLI come from transformed cases (see efa_fit()); RMSEA
   # keeps its analytic interval below.
   inc_line <- function(key) {
     lower <- .efa_fit_scalar(as.list(spec$fit_ci$lower), key)
     upper <- .efa_fit_scalar(as.list(spec$fit_ci$upper), key)
     if (show_ci && is.finite(lower) && is.finite(upper)) {
-      return(paste0(key, " [", .efa_ci_level_text(spec$ci), " bootstrap CI]: ", fit_value(key),
-                    " [", .efa_format_number(lower, pad = FALSE), "; ",
+      return(paste0(key, robust, " [", .efa_ci_level_text(spec$ci), " bootstrap CI]: ",
+                    fit_value(key), " [", .efa_format_number(lower, pad = FALSE), "; ",
                     .efa_format_number(upper, pad = FALSE), "]"))
     }
-    paste0(key, if (key %in% inc_averaged) " (avg. over imputations)", ": ", fit_value(key))
+    paste0(key, robust, if (key %in% inc_averaged) " (avg. over imputations)", ": ",
+           fit_value(key))
   }
   lines <- c(lines, inc_line("CFI"))
   if (is_finite_fit("TLI")) {
     lines <- c(lines, inc_line("TLI"))
   }
-  lines <- c(lines,
-             paste0("RMSEA [", .efa_ci_level_text(spec$rmsea_ci_level), " CI]: ",
-                    fit_value("RMSEA"), " [", fit_value("RMSEA_LB"), "; ",
-                    fit_value("RMSEA_UB"), "]"),
-             srmr_line)
+  # A pool of scaled component fits averages the per-imputation RMSEA, which has no interval.
+  rmsea_line <- if (is_rubin_pool && isTRUE(x$mi_diagnostics[["rmsea_averaged"]])) {
+    paste0("RMSEA (avg. over imputations): ", fit_value("RMSEA"))
+  } else {
+    paste0("RMSEA", robust, " [", .efa_ci_level_text(spec$rmsea_ci_level), " CI]: ",
+           fit_value("RMSEA"), " [", fit_value("RMSEA_LB"), "; ", fit_value("RMSEA_UB"), "]")
+  }
+  lines <- c(lines, rmsea_line, srmr_line)
   if (full) {
     for (key in c("AIC", "BIC", "ECVI")) {
       if (is_finite_fit(key)) lines <- c(lines, paste0(key, ": ", fit_value(key, print_zero = TRUE)))

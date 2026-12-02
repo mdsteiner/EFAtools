@@ -65,7 +65,9 @@ chi-square (\code{"D4"} or \code{"D2"}), and \code{NA} when no chi-square was po
 reference degrees of freedom \code{df1} and \code{df2}, \code{ARIV}, \code{FMI}, the mean
 per-imputation chi-square \code{chi_bar_naive}, the same values for the baseline model
 (suffix \verb{_null}), and \code{m}. \code{chi_cfi} and \code{chi_null_cfi} are the pooled model and
-baseline chi-squares on the (N - 1) scale of RMSEA. \code{NULL} with \code{se = "sandwich"}.}
+baseline chi-squares on the (N - 1) scale of RMSEA. \code{rmsea_averaged} is \code{TRUE} if
+RMSEA is the mean of the per-imputation values; \code{chi_cfi} and \code{chi_null_cfi} are then
+\code{NA}. \code{NULL} with \code{se = "sandwich"}.}
 \item{mi_admissibility}{The imputations with Heywood cases (\code{heywood_imputations},
 and \code{n_heywood_items} for each imputation), with an extraction that did not
 converge (\code{nonconverged}), and with more than one rotation optimum
@@ -147,8 +149,10 @@ other estimators have no likelihood, so their chi-square is pooled with D2 (Li e
 1991), which can be inaccurate when much information is missing. The p-value comes
 from the reference F distribution of the pooling method. RMSEA comes from the pooled
 chi-square, CFI and TLI are the means of the per-imputation values, and SRMR comes
-from the pooled residuals. AIC, BIC, and ECVI are descriptive values from the pooled
-chi-square; they are \code{NA} when the component fits do not give them. With
+from the pooled residuals. If the component fits use \code{cor_method = "fiml"}, RMSEA is
+also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
+descriptive values from the pooled chi-square; they are \code{NA} when the component fits do
+not give them. With
 \code{se = "sandwich"}, all fit indices come from the one fit to the pooled values.
 
 A warning that the component fits give is shown once, with the imputations that

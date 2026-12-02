@@ -536,8 +536,17 @@
   # RMSEA is built on the uncorrected (N - 1) discrepancy scale (as in
   # .chi_fit_indices()), so it uses the (N - 1)-scaled pooled model statistic chi_cfi,
   # not the Bartlett-corrected chi (which drives the reported model chi-square test).
+  # A component with a scaled or two-stage statistic (it carries `chi_scaled_type`) has no
+  # Bartlett multiplier to undo, and its RMSEA (robust, or from the fallback two-stage LRT) is
+  # not one that the pooled chi-square gives. Then the RMSEA is the mean of the per-imputation
+  # values, like CFI and TLI, without an interval.
+  rmsea_averaged <- any(vapply(fit_list, function(x) !is.null(x$chi_scaled_type), logical(1)))
   rmsea_denom <- df * (N - 1)
-  if (is.finite(chi_cfi) && is.finite(df) && is.finite(N) &&
+  if (rmsea_averaged) {
+    rmseas <- vapply(fit_list, function(x) x$RMSEA %||% NA_real_, numeric(1))
+    RMSEA <- .efa_pooled_col_means(cbind(rmseas))[[1L]]
+    rmsea_ci <- c(lower = NA_real_, upper = NA_real_)
+  } else if (is.finite(chi_cfi) && is.finite(df) && is.finite(N) &&
       df > 0 && N > 1 && is.finite(rmsea_denom) && rmsea_denom > 0) {
     # Capped at 1 as .chi_fit_indices() caps the single-fit RMSEA, so the point estimate and
     # the bounds below (also capped) stay on one scale.
@@ -613,9 +622,11 @@
         if (length(chis_null)) mean(chis_null, na.rm = TRUE) else NA_real_,
       # Pooled model and baseline chi-squares on the (N - 1) noncentrality scale, the
       # lavaan.mi basis for pooled incremental indices, kept for reconciliation. The
-      # reported chi / chi_null keep their Bartlett multipliers.
-      chi_cfi = chi_cfi,
-      chi_null_cfi = chi_null_cfi,
+      # reported chi / chi_null keep their Bartlett multipliers. NA when RMSEA is averaged:
+      # no reported index then comes from them.
+      chi_cfi = if (rmsea_averaged) NA_real_ else chi_cfi,
+      chi_null_cfi = if (rmsea_averaged) NA_real_ else chi_null_cfi,
+      rmsea_averaged = rmsea_averaged,
       m = pool$M %||% length(fits)
     )
   )

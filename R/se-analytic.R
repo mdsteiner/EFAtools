@@ -664,10 +664,7 @@
   }
 
   # Estimator weight V (unit scale). DWLS: diagonal inverse variances; ULS: identity; ML: the
-  # normal-theory weight 1/2 D' (Sigma^-1 (x) Sigma^-1) D on the unique off-diagonal pairs, at the
-  # model-implied correlation matrix Sigma = Lambda Lambda' (unit diagonal). Each off-diagonal
-  # element occurs twice in vec(), so the entry for pairs (a, b), (c, d) is
-  # P_ac P_bd + P_ad P_bc with P = Sigma^-1 (Browne, 1974).
+  # normal-theory weight at the model-implied correlation matrix (.ml_offdiag_weight()).
   if (optimal_weight) {
     # Efficient weight V = Gamma^-1. The meat Delta' V Gamma V Delta then equals the bread
     # Delta' V Delta = Delta' Gamma^-1 Delta, so V_AA reduces to the (bordered) inverse of the
@@ -682,17 +679,9 @@
     vdiag <- rep(1, n)
     Vmat <- NULL
   } else {
-    Sigma <- tcrossprod(L)
-    diag(Sigma) <- 1
-    P <- tryCatch(solve(Sigma), error = function(e) NULL)
-    if (is.null(P)) return(NULL)
+    Vmat <- .ml_offdiag_weight(L, pairs)
+    if (is.null(Vmat)) return(NULL)
     vdiag <- NULL
-    Vmat <- matrix(0, n, n)
-    for (s in seq_len(n)) {
-      a <- pi[s]
-      b <- pj[s]
-      Vmat[, s] <- P[pi, a] * P[pj, b] + P[pi, b] * P[pj, a]
-    }
   }
   is_diag <- is.null(Vmat)
 
@@ -757,8 +746,22 @@
     NULL
   }
 
-  list(vdiag = vdiag, Vmat = Vmat, VD = VD, Abread = Abread, pairs = pairs,
+  list(vdiag = vdiag, Vmat = Vmat, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
        gauge_reliable = gauge_reliable)
+}
+
+# Normal-theory (ML) weight on the unique off-diagonal correlations at the model-implied
+# correlation matrix Sigma = Lambda Lambda' (unit diagonal): 1/2 D' (P (x) P) D with P = Sigma^-1.
+# Each off-diagonal element occurs twice in vec(), so the entry for pairs (a, b), (c, d) is
+# P_ac P_bd + P_ad P_bc (Browne, 1974). `pairs` is utils::combn(p, 2). NULL if Sigma is singular.
+.ml_offdiag_weight <- function(L, pairs) {
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  P <- tryCatch(solve(Sigma), error = function(e) NULL)
+  if (is.null(P)) return(NULL)
+  pi <- pairs[1, ]
+  pj <- pairs[2, ]
+  unname(P[pi, pi] * P[pj, pj] + P[pi, pj] * P[pj, pi])
 }
 
 # All-NA loading-covariance core of the analytic SE paths (p variables, k factors).
@@ -822,7 +825,8 @@
   uniq_se <- if (!reliable) rep(NA_real_, p) else .communality_se(L, V_AA)
 
   scaled_test <- if (!reliable || !scaled) NULL else {
-    .scaled_chisq(fit_out, Gamma, pieces$pairs, VD, pieces$vdiag, pieces$Vmat, Abread, N, method)
+    .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$Delta, VD, pieces$vdiag, pieces$Vmat,
+                  Abread, N, method)
   }
 
   list(
@@ -845,9 +849,10 @@
 # the off-diagonal correlation residuals, so this is the two-stage correlation-structure correction
 # (Browne, 1984) and is not identical to the full WLSMV statistic of lavaan/Mplus, which also
 # projects the thresholds. Returns the scaled-shifted, mean-adjusted, and mean-and-variance-adjusted
-# statistics plus the scaled baseline statistic for the scaled CFI/TLI/RMSEA. NULL when the model
-# is just-identified (df <= 0), the ML discrepancy is undefined, or the traces degenerate.
-.scaled_chisq <- function(fit_out, Gamma, pairs, VD, vdiag, Vmat, Abread, N, method) {
+# statistics, the scaled baseline statistic, and the inputs of the robust CFI/TLI/RMSEA (see
+# .apply_scaled_test()). NULL when the model is just-identified (df <= 0), the ML discrepancy of an
+# ML fit is undefined, or the traces degenerate.
+.scaled_chisq <- function(fit_out, Gamma, pairs, Delta, VD, vdiag, Vmat, Abread, N, method) {
 
   L <- unclass(fit_out$unrot_loadings)
   df <- fit_out$fit_indices$df
@@ -855,6 +860,7 @@
 
   n <- ncol(pairs)
   is_diag <- is.null(Vmat)
+  is_ml <- identical(method, "ML")
 
   # The sample correlations s and residuals e are read from the (possibly smoothed) analysis matrix,
   # while Gamma is the asymptotic covariance of the observed un-projected polychoric correlations --
@@ -863,11 +869,13 @@
   R <- unclass(fit_out$orig_R)
   s <- R[t(pairs)]                       # off-diagonal sample correlations
 
-  if (identical(method, "ML")) {
-    Sigma <- tcrossprod(L)
-    diag(Sigma) <- 1
-    ldR <- determinant(R, logarithm = TRUE)
-    Fml <- .ml_discrepancy(Sigma, R, nrow(R), ldR)
+  # The ML discrepancy at the fitted solution: the test statistic of an ML fit, and for every
+  # estimator the statistic of the robust fit indices. NA if R or Sigma is not positive definite.
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  ldR <- determinant(R, logarithm = TRUE)
+  Fml <- .ml_discrepancy(Sigma, R, nrow(R), ldR)
+  if (is_ml) {
     if (is.na(Fml)) return(NULL)
     Tstat <- N * Fml
   } else {
@@ -891,8 +899,8 @@
   # weight for DWLS/ULS, and I for ML (the normal-theory weight at Sigma = I) -- so the baseline
   # traces use only its diagonal. The ML baseline statistic is N * F_ML(I, R) = -N log|R|.
   v0 <- if (is_diag) vdiag else rep(1, n)
-  # For ML, ldR is set above, and a non-PD R has already returned NULL there.
-  Tbase <- if (identical(method, "ML")) -N * as.numeric(ldR$modulus) else N * sum(v0 * s^2)
+  # For ML, a non-PD R has already returned NULL above.
+  Tbase <- if (is_ml) -N * as.numeric(ldR$modulus) else N * sum(v0 * s^2)
   df_base <- n
   c1_base <- sum(v0 * diag(Gamma))       # tr(diag(v0) Gamma)
   V0G <- v0 * Gamma                      # diag(v0) %*% Gamma (row scaling)
@@ -903,6 +911,29 @@
     .scaled_variants(Tbase, df_base, c1_base, c2_base)$T_ss
   } else {
     NA_real_
+  }
+
+  # Inputs of the robust fit indices: the ML statistic T_ml = N * F_ML at the fitted solution and
+  # the trace coefficients of its asymptotic distribution, for every estimator (Savalei, 2021).
+  # The residuals follow the estimator, e = M s with M = I - K and K = Delta A^- Delta' W, so
+  # T_ml ~ N e' V_ml e has the trace coefficients of W_ml = M' V_ml M. For ML, W_ml = U. With
+  # B = A^- (W Delta)' and K = Delta B, W_ml Gamma = X - B' (Delta' X) with X = V_ml (M Gamma), so
+  # only V_ml (M Gamma) costs n^3. The baseline has no free correlation parameters and the ML weight
+  # at Sigma = I is I, so its trace is tr(Gamma).
+  if (is_ml) {
+    c1_ml <- c1
+    c2_ml <- c2
+  } else {
+    Vml <- if (is.na(Fml)) NULL else .ml_offdiag_weight(L, pairs)
+    if (is.null(Vml)) {
+      c1_ml <- c2_ml <- NA_real_
+    } else {
+      B <- Abread %*% t(VD)
+      X <- Vml %*% (Gamma - Delta %*% (B %*% Gamma))
+      WG <- X - crossprod(B, crossprod(Delta, X))
+      c1_ml <- sum(diag(WG))
+      c2_ml <- sum(WG * t(WG))
+    }
   }
 
   list(
@@ -916,7 +947,12 @@
     chi_mean_var = scaled$T_mv,
     df_mean_var = scaled$df_mv,
     chi_null = chi_null,
-    df_null = df_base
+    df_null = df_base,
+    chi_ml = N * Fml,
+    c1_ml = c1_ml,
+    c2_ml = c2_ml,
+    chi_ml_null = if (is.na(Fml)) NA_real_ else -N * as.numeric(ldR$modulus),
+    c1_ml_null = sum(diag(Gamma))
   )
 }
 
@@ -1012,27 +1048,50 @@
 # Fold the robust scaled chi-square into the fit indices, overwriting the chi-square-derived block
 # (.gof() leaves it undefined for DWLS and reports the non-robust discrepancy for ML/ULS). The
 # reported chi-square is the scaled-shifted (WLSMV-default) statistic; the mean-adjusted and
-# mean-and-variance-adjusted statistics and the scaling/shift are added as extra fields. CFI/TLI/
-# RMSEA come from the scaled model and baseline statistics via the shared .chi_fit_indices().
+# mean-and-variance-adjusted statistics and the scaling/shift are added as extra fields.
 # `ci` is the caller's own "solve the analytic RMSEA bounds" flag, threaded through rather than
 # fixed.
+#
+# CFI/TLI/RMSEA are the robust indices. A scaled statistic put into the usual formulas estimates a
+# quantity that changes with the non-normality and, for the baseline, with the metric (Brosseau-
+# Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014). Instead, the noncentrality is
+# estimated as d = T_ml - c1_ml, the ML statistic minus its asymptotic mean under the model, and
+# likewise for the baseline. For every estimator this is the ML discrepancy of the fitted
+# correlation structure (Savalei, 2021), the scale that the conventional cut-offs refer to; for
+# ULS and DWLS under misfit it can be slightly larger than at the ML solution. RMSEA =
+# sqrt(d / (N df)), with N because T_ml is N * F_ML (lavaan rmsea.robust). The interval inverts the
+# noncentral chi-square at the scaled-shifted T_ml and divides the noncentrality bounds by its
+# multiplier a (Savalei, 2018); this mean-and-variance form gave more accurate intervals than the
+# mean-adjusted one in Gao, Shi, and Maydeu-Olivares (2020).
 .apply_scaled_test <- function(fit_indices, st, N, ci = TRUE) {
 
   if (is.null(st)) return(fit_indices)
 
-  # The scaled (sandwich) model and baseline statistics are already on a comparable scale, so they
-  # serve directly as the CFI/TLI/RMSEA noncentrality inputs (chi_cfi / chi_null_cfi).
-  idx <- .chi_fit_indices(st$chi, st$df, st$chi_null, st$df_null, N, st$m, ci = ci,
-                          chi_cfi = st$chi, chi_null_cfi = st$chi_null)
+  # CFI and TLI are ratios of the two noncentralities, so .incremental_fit() takes them on any
+  # common scale: chi_cfi = df + d.
+  df <- st$df
+  d_m <- st$chi_ml - st$c1_ml
+  d_b <- st$chi_ml_null - st$c1_ml_null
+  inc <- .incremental_fit(df + d_m, df, st$df_null + d_b, st$df_null)
+  RMSEA <- min(sqrt(max(d_m, 0) / (N * df)), 1)
+
+  RMSEA_LB <- RMSEA_UB <- NA_real_
+  if (isTRUE(ci) && is.finite(RMSEA) && is.finite(st$c2_ml) && st$c2_ml > 0) {
+    ss <- .scaled_variants(st$chi_ml, df, st$c1_ml, st$c2_ml)
+    bound <- function(goal) min(sqrt(.rmsea_lambda(ss$T_ss, df, goal) / (ss$a * N * df)), 1)
+    RMSEA_LB <- bound(.95)
+    RMSEA_UB <- bound(.05)
+    if (!.rmsea_ci_contains(RMSEA_LB, RMSEA_UB, RMSEA)) RMSEA_LB <- RMSEA_UB <- NA_real_
+  }
 
   fit_indices$chi <- st$chi
   fit_indices$df <- st$df
-  fit_indices$p_chi <- idx$p_chi
-  fit_indices$CFI <- idx$CFI
-  fit_indices$TLI <- idx$TLI
-  fit_indices$RMSEA <- idx$RMSEA
-  fit_indices$RMSEA_LB <- idx$RMSEA_LB
-  fit_indices$RMSEA_UB <- idx$RMSEA_UB
+  fit_indices$p_chi <- stats::pchisq(st$chi, df, lower.tail = FALSE)
+  fit_indices$CFI <- inc$CFI
+  fit_indices$TLI <- inc$TLI
+  fit_indices$RMSEA <- RMSEA
+  fit_indices$RMSEA_LB <- RMSEA_LB
+  fit_indices$RMSEA_UB <- RMSEA_UB
   # AIC/BIC/ECVI are likelihood-ratio chi-square information criteria; they have no standard
   # interpretation when built on the moment-scaled (Satorra-Bentler) statistic, so leave them NA
   # rather than report a misleading model-comparison number.
@@ -1041,7 +1100,7 @@
   fit_indices$ECVI <- NA_real_
   fit_indices$chi_null <- st$chi_null
   fit_indices$df_null <- st$df_null
-  fit_indices$p_null <- idx$p_null
+  fit_indices$p_null <- stats::pchisq(st$chi_null, st$df_null, lower.tail = FALSE)
 
   fit_indices$chi_scaled_type <- "scaled.shifted"
   fit_indices$chi_scaling <- st$chi_scaling

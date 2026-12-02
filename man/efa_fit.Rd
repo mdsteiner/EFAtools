@@ -101,6 +101,22 @@ Multivariate Behavioral Research, 42, 261–281. doi: 10.1080/00273170701360662
 Zhang, X., & Savalei, V. (2016). Bootstrapping confidence intervals for fit
 indexes in structural equation modeling. Structural Equation Modeling, 23, 392–408.
 doi: 10.1080/10705511.2015.1118692
+
+Brosseau-Liard, P. E., Savalei, V., & Li, L. (2012). An investigation of the
+sample performance of two nonnormality corrections for RMSEA. Multivariate Behavioral
+Research, 47, 904–930. doi: 10.1080/00273171.2012.715252
+
+Brosseau-Liard, P. E., & Savalei, V. (2014). Adjusting incremental fit indices for
+nonnormality. Multivariate Behavioral Research, 49, 460–470.
+doi: 10.1080/00273171.2014.933697
+
+Savalei, V. (2018). On the computation of the RMSEA and CFI from the
+mean-and-variance corrected test statistic with nonnormal data in SEM. Multivariate
+Behavioral Research, 53, 419–429. doi: 10.1080/00273171.2018.1455142
+
+Savalei, V. (2021). Improving fit indices in structural equation modeling with
+categorical data. Multivariate Behavioral Research, 56, 390–407.
+doi: 10.1080/00273171.2020.1717922
 }
 \usage{
 efa_fit(
@@ -259,7 +275,8 @@ two-row form at \code{n_factors = 1}.}
 loadings (see \emph{Fit indices} in Details): the model Chi Square (\code{chi}, with \code{p_chi} and
 \code{df}), \code{CFI}, \code{TLI}, \code{RMSEA} with its 90\% confidence interval (\code{RMSEA_LB}, \code{RMSEA_UB}),
 \code{AIC}, \code{BIC}, \code{ECVI}, \code{RMSR}, \code{SRMR}, \code{CAF}, and the independence-model baseline
-\code{chi_null}, \code{df_null}, and \code{p_null} that CFI and TLI are computed from. Whenever the Chi
+\code{chi_null}, \code{df_null}, and \code{p_null} (CFI and TLI come from them only on the unscaled
+paths). Whenever the Chi
 Square is scaled, \code{chi} is \code{chi_scaling * chi_unscaled + chi_shift}. \code{chi_unscaled} is the
 statistic before the correction: for ML, \eqn{N} times the maximum-likelihood discrepancy
 (without the Bartlett correction); for the other estimators, \eqn{N} times the weighted
@@ -514,7 +531,7 @@ is unavailable; CAF is \code{NA} where that KMO is undefined.
 \itemize{
 \item \strong{DWLS} returns only RMSR, SRMR, CAF, and df, because the ML discrepancy is not its fit
 function. With \code{se = "sandwich"} it also returns a scaled chi-square (Browne, 1984) and
-the CFI, TLI, and RMSEA from it.
+robust CFI, TLI, and RMSEA (see below).
 \item \strong{\code{cor_method = "fiml"}} returns two-stage corrected statistics (Yuan, Marshall, &
 Bentler, 2002). If the correction is degenerate (typically a small sample, many missing
 values, or near-collinear variables), an uncorrected statistic replaces it with a
@@ -522,12 +539,23 @@ warning and prints as \code{uncorrected}; read its p-value and the indices from 
 indicative only.
 }
 
-With a scaled chi-square (\code{se = "sandwich"}, or \code{cor_method = "fiml"}), AIC, BIC, and ECVI
-are \code{NA} (see \code{fit_indices} in Value). The chi-square and the indices from it are \code{NA},
-each with a warning, when \code{N} is not given, when df < 0, or when \code{N} is too small for the
-small-sample correction. RMSR, SRMR, CAF, and df are still returned, but below zero df a
-near-zero residual comes from over-parameterization, not close fit. A model with df = 0
-has no test of fit, so the print method shows only SRMR and df.
+With a scaled chi-square (\code{se = "sandwich"}, or \code{cor_method = "fiml"}), CFI, TLI, and RMSEA
+are robust indices (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014).
+If you put a scaled chi-square into the usual formulas, the result changes with the
+non-normality of the data and does not estimate the population value. The robust indices
+use \eqn{N} times the ML discrepancy at the fitted solution, minus its expected value under
+the model. The robust indices use the same statistic for every estimator (Savalei, 2021),
+and the usual cut-offs refer to this ML discrepancy. For ULS and DWLS, a misfitting model
+can have a slightly larger ML discrepancy than at the ML solution. RMSEA uses \eqn{N}, not
+\eqn{N - 1}. Its interval comes from the scaled and shifted form of the same statistic
+(Savalei, 2018). These indices are not the scaled indices of Mplus or the \code{.scaled} indices
+of \pkg{lavaan}. They are \code{NA} if the ML discrepancy is not defined, that is, if the analysed
+or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are \code{NA} (see \code{fit_indices} in
+Value). The chi-square and the fit indices are \code{NA}, each with a warning, when \code{N} is not
+given, when df < 0, or when \code{N} is too small for the small-sample correction. RMSR, SRMR,
+CAF, and df are still returned, but below zero df a near-zero residual comes from
+over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
+method shows only SRMR and df.
 
 For how these statistics compare with those of \pkg{psych}, \pkg{lavaan}, and Mplus, see
 \code{vignette("Migrating_to_efa", package = "EFAtools")}.

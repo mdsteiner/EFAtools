@@ -269,9 +269,9 @@
 # ECVI (Browne & Cudeck, 1989). Computed from a model chi-square and an independence-
 # baseline chi-square with their degrees of freedom; `m` is the number of variables, `ci`
 # toggles the (uniroot-solved) RMSEA bounds. Returns NA throughout when the model chi-
-# square is undefined. Shared by .gof() (the ML/ULS discrepancy chi-square) and the
-# scaled-chi-square sandwich-SE path, which passes its scaled model and baseline statistics
-# in, so both report the block by exactly the same formulas. `chi_cfi` / `chi_null_cfi` are the
+# square is undefined. Used by .gof() (the ML/ULS discrepancy chi-square); the scaled path
+# (.apply_scaled_test()) builds the robust CFI/TLI/RMSEA from the same primitives
+# (.incremental_fit(), .rmsea_lambda()). `chi_cfi` / `chi_null_cfi` are the
 # model and baseline statistics on the common (N - 1) noncentrality scale used for CFI/TLI/RMSEA;
 # they are required (not defaulted to `chi`/`chi_null`) so a caller cannot silently report those
 # approximation indices off the Bartlett-corrected test scale.
@@ -293,10 +293,8 @@
   # CFI and TLI compare the model and baseline noncentralities, which their definitions
   # (Bentler, 1990; Tucker & Lewis, 1973) require on a single scaling constant. `chi_cfi`
   # and `chi_null_cfi` carry the model and baseline statistics on that common scale (.gof()
-  # passes the ML/ULS discrepancy on the (N - 1) noncentrality scale; the scaled sandwich
-  # path passes its scaled model and baseline statistics, which are already comparable).
-  # When the baseline is undefined (e.g. a degenerate scaled baseline)
-  # CFI/TLI are NA while the model-only RMSEA/AIC/BIC/p remain computable.
+  # passes the ML/ULS discrepancy on the (N - 1) noncentrality scale). When the baseline is
+  # undefined, CFI/TLI are NA while the model-only RMSEA/AIC/BIC/p remain computable.
   inc <- .incremental_fit(chi_cfi, df, chi_null_cfi, df_null)
   CFI <- inc$CFI
   TLI <- inc$TLI
@@ -587,9 +585,8 @@
 
   }
 
-  # CFI/TLI/RMSEA/AIC/BIC/ECVI and the p-values. Shared with the scaled-chi-square
-  # (sandwich-SE) path, which supplies its own scaled model and baseline statistics
-  # (already comparable, so it uses the CFI/TLI scale defaults).
+  # CFI/TLI/RMSEA/AIC/BIC/ECVI and the p-values. A scaled statistic replaces this block later
+  # (.apply_scaled_test()).
   idx <- .chi_fit_indices(chi, df, chi_null, df_null, N, m, ci,
                           chi_cfi = chi_cfi, chi_null_cfi = chi_null_cfi)
 
@@ -616,11 +613,12 @@
 
   # cor_method = "fiml": replace the plain two-stage likelihood-ratio chi-square (computed above)
   # with the asymptotically-correct Satorra-Bentler-corrected two-stage statistic (Yuan, Marshall,
-  # & Bentler, 2002), built on the saturated FIML asymptotic covariance. The plain LRT is referenced
-  # to chi^2(df), which is not the two-stage estimator's reference distribution, so the p-value and
-  # the noncentrality-based CFI/TLI/RMSEA are biased. Applied to every FIML fit, independent of
-  # `se`; .fiml_scaled_test() returns NULL (a just/under-identified model, or a degenerate/non-PD
-  # saturated covariance), where the NA / likelihood-ratio block above stands.
+  # & Bentler, 2002), built on the saturated FIML asymptotic covariance, and the CFI/TLI/RMSEA with
+  # the robust indices from the same covariance (two-stage; Zhang & Savalei, 2023). The plain LRT is
+  # referenced to chi^2(df), which is not the two-stage estimator's reference distribution, so the
+  # p-value and the noncentrality-based CFI/TLI/RMSEA are biased. Applied to every FIML fit,
+  # independent of `se`; .fiml_scaled_test() returns NULL (a just/under-identified model, or a
+  # degenerate/non-PD saturated covariance), where the NA / likelihood-ratio block above stands.
   if (!is.null(fiml)) {
     # AIC/BIC/ECVI are likelihood-ratio information criteria with no standard interpretation under
     # the corrected two-stage statistic; leave them NA for every FIML fit. .apply_scaled_test() also

@@ -208,8 +208,19 @@ other programs. Check these points before you compare numbers:
   statistic that lavaan reports as its standard ULS test, so the two are not comparable.
 - **CFI, TLI, and RMSEA.** On the unscaled paths they use the uncorrected (N - 1) scale, not
   the Bartlett-corrected chi-square, so you cannot recompute them by hand from the reported
-  `chi`. On the scaled (sandwich) and FIML paths, `chi` and `chi_null` are exactly the pair
-  that the indices use.
+  `chi`. On the scaled (sandwich) and FIML paths they are the robust indices
+  ([Savalei, 2018](https://doi.org/10.1080/00273171.2018.1455142);
+  [Savalei, 2021](https://doi.org/10.1080/00273171.2020.1717922)), built from the ML
+  discrepancy at the fitted solution for every estimator, not from `chi`. Compare them with
+  `cfi.robust`, `tli.robust`, and `rmsea.robust` of lavaan, not with its `.scaled` indices or
+  with Mplus, which put the scaled chi-square into the usual formulas. With ML and Pearson
+  correlations, the RMSEA interval equals that of lavaan with `test = "scaled.shifted"`
+  (MLMV). For polychoric correlations and for FIML, lavaan computes the interval from the
+  mean-adjusted statistic, and `efa_fit()` from the scaled and shifted one, so the bounds
+  differ slightly. For FIML, compare with lavaan `missing = "two.stage"`. lavaan fits the
+  covariance matrix, not the correlation matrix, so the values differ slightly. lavaan
+  `missing = "ml"` uses a different correction (FIML-C;
+  [Zhang & Savalei, 2023](https://doi.org/10.1037/met0000445)), so its values differ more.
 - **ECVI, AIC, and BIC.** ECVI is built on the Bartlett-corrected chi-square plus a
   non-negative penalty, so it cannot be negative, and it differs slightly from the uncorrected
   Browne-Cudeck form in lavaan and Mplus. The AIC and BIC of lavaan and Mplus come from the

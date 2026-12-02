@@ -284,12 +284,24 @@ test_that("FIML fit indices match lavaan two-stage (Satorra-Bentler)", {
   expect_equal(fi$chi_mean_adjusted, sb$stat, tolerance = 0.01)
   expect_equal(fi$chi_unscaled / fi$chi_mean_adjusted, sb$scaling.factor, tolerance = 0.01)
 
-  # The scaled CFI/TLI/RMSEA come from the scaled model and baseline statistics and sit near the
-  # perfect-fit boundary for this correctly specified model, so they match lavaan's scaled measures.
-  fm <- lavaan::fitMeasures(lfit, c("cfi.scaled", "tli.scaled", "rmsea.scaled"))
-  expect_lt(abs(fi$CFI   - unname(fm[["cfi.scaled"]])),   0.02)
-  expect_lt(abs(fi$TLI   - unname(fm[["tli.scaled"]])),   0.02)
-  expect_lt(abs(fi$RMSEA - unname(fm[["rmsea.scaled"]])), 0.02)
+})
+
+test_that("FIML robust CFI, TLI, and RMSEA match lavaan two-stage for a misspecified model", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+
+  # Two-factor data, one factor fitted, so the indices are far from their bounds. lavaan fits the
+  # covariance matrix and EFAtools the correlation matrix; the robust point values agree up to that
+  # (measured gap ~5e-4). lavaan's interval uses the mean-adjusted statistic, so it is not compared.
+  X <- fiml_mar_data()
+  efa <- efa_fit(X, n_factors = 1, estimator = "ML", cor_method = "fiml")
+  fi <- efa$fit_indices
+  st <- signif(as.numeric(efa$unrot_loadings), 4)
+  mod <- paste0("f =~ ", paste0("start(", st, ")*", colnames(X), collapse = " + "))
+  lfit <- lavaan::cfa(mod, data = as.data.frame(X), std.lv = TRUE, missing = "two.stage")
+  fm <- lavaan::fitMeasures(lfit, c("cfi.robust", "tli.robust", "rmsea.robust"))
+
+  expect_equal(c(fi$CFI, fi$TLI, fi$RMSEA), unname(fm), tolerance = 0.01)
 })
 
 test_that("FIML gives PAF the two-stage statistics of the ULS solution", {

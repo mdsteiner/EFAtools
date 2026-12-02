@@ -1247,6 +1247,18 @@ test_that("pooled AIC/BIC/ECVI are withheld when the component fits are scaled",
   expect_true(is.finite(pooled$fit_indices$chi))
   expect_true(is.finite(pooled$fit_indices$CFI))
   expect_true(is.finite(pooled$fit_indices$RMSEA))
+
+  # The components' RMSEA is the robust one, which no pooled statistic gives, so the pooled RMSEA
+  # is their mean, like CFI and TLI, without an interval, and the print says so.
+  rmseas <- vapply(pooled$fits, function(f) f$fit_indices$RMSEA, numeric(1))
+  expect_equal(pooled$fit_indices$RMSEA, mean(rmseas), tolerance = 1e-12)
+  expect_true(is.na(pooled$fit_indices$RMSEA_LB))
+  expect_true(is.na(pooled$fit_indices$RMSEA_UB))
+  expect_true(pooled$mi_diagnostics$rmsea_averaged)
+  expect_true(is.na(pooled$mi_diagnostics$chi_cfi))
+  expect_true(is.na(pooled$mi_diagnostics$chi_null_cfi))
+  expect_match(cli::ansi_strip(format(pooled)), "RMSEA (avg. over imputations)", fixed = TRUE,
+               all = FALSE)
 })
 
 test_that("pooled AIC/BIC/ECVI are withheld when the components fell back to the plain LRT", {

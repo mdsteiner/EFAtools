@@ -61,8 +61,10 @@
 #' 1991), which can be inaccurate when much information is missing. The p-value comes
 #' from the reference F distribution of the pooling method. RMSEA comes from the pooled
 #' chi-square, CFI and TLI are the means of the per-imputation values, and SRMR comes
-#' from the pooled residuals. AIC, BIC, and ECVI are descriptive values from the pooled
-#' chi-square; they are `NA` when the component fits do not give them. With
+#' from the pooled residuals. If the component fits use `cor_method = "fiml"`, RMSEA is
+#' also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
+#' descriptive values from the pooled chi-square; they are `NA` when the component fits do
+#' not give them. With
 #' `se = "sandwich"`, all fit indices come from the one fit to the pooled values.
 #'
 #' A warning that the component fits give is shown once, with the imputations that
@@ -106,7 +108,9 @@
 #'   reference degrees of freedom `df1` and `df2`, `ARIV`, `FMI`, the mean
 #'   per-imputation chi-square `chi_bar_naive`, the same values for the baseline model
 #'   (suffix `_null`), and `m`. `chi_cfi` and `chi_null_cfi` are the pooled model and
-#'   baseline chi-squares on the (N - 1) scale of RMSEA. `NULL` with `se = "sandwich"`.}
+#'   baseline chi-squares on the (N - 1) scale of RMSEA. `rmsea_averaged` is `TRUE` if
+#'   RMSEA is the mean of the per-imputation values; `chi_cfi` and `chi_null_cfi` are then
+#'   `NA`. `NULL` with `se = "sandwich"`.}
 #' \item{mi_admissibility}{The imputations with Heywood cases (`heywood_imputations`,
 #'   and `n_heywood_items` for each imputation), with an extraction that did not
 #'   converge (`nonconverged`), and with more than one rotation optimum

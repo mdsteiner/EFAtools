@@ -479,14 +479,89 @@ test_that("the ML scaled chi-square and baseline match lavaan for a misspecified
   # Same optimum first, so a failure below points to the scaled statistic.
   expect_equal(fit$fit_indices$chi_unscaled, lavaan::fitMeasures(lfit, "chisq")[["chisq"]],
                tolerance = 1e-4)
-  fm <- lavaan::fitMeasures(lfit, c("chisq.scaled", "baseline.chisq.scaled", "cfi.scaled",
-                                    "tli.scaled"))
+  fm <- lavaan::fitMeasures(lfit, c("chisq.scaled", "baseline.chisq.scaled", "cfi.robust",
+                                    "tli.robust", "rmsea.robust", "rmsea.ci.lower.robust",
+                                    "rmsea.ci.upper.robust"))
   fi <- fit$fit_indices
 
   expect_equal(fi$chi, fm[["chisq.scaled"]], tolerance = 1e-4)
   expect_equal(fi$chi_null, fm[["baseline.chisq.scaled"]], tolerance = 1e-4)
-  expect_equal(fi$CFI, fm[["cfi.scaled"]], tolerance = 1e-4)
-  expect_equal(fi$TLI, fm[["tli.scaled"]], tolerance = 1e-4)
+  # The robust indices (lavaan uses the scaled-shifted statistic for the interval of MLMV too).
+  expect_equal(c(fi$CFI, fi$TLI, fi$RMSEA, fi$RMSEA_LB, fi$RMSEA_UB),
+               unname(fm[c("cfi.robust", "tli.robust", "rmsea.robust", "rmsea.ci.lower.robust",
+                           "rmsea.ci.upper.robust")]),
+               tolerance = 1e-4)
+})
+
+
+test_that("polychoric robust CFI, TLI, and RMSEA match lavaan's ML-based (catML) indices", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan", "0.6.13")
+
+  dat <- as.data.frame(DOSPERT_raw[, 1:8])
+  vn <- colnames(dat)
+  for (m in c("DWLS", "ULS")) {
+    fit <- efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = m, rotation = "none",
+                   se = "sandwich")
+    lf <- lavaan::efa(dat, nfactors = 2, ordered = vn, estimator = m, rotation = "geomin",
+                      test = "scaled.shifted", se = "robust.sem")[[1]]
+    fm <- lavaan::fitMeasures(lf, c("cfi.robust", "tli.robust", "rmsea.robust"))
+    fi <- fit$fit_indices
+    # Both evaluate the ML discrepancy at the DWLS/ULS solution (Savalei, 2021). The small gap is
+    # the polychoric correlation difference. lavaan's interval uses the mean-adjusted statistic, so
+    # only the point values are compared.
+    expect_equal(c(fi$CFI, fi$TLI, fi$RMSEA), unname(fm), tolerance = 1e-4, info = m)
+  }
+})
+
+
+test_that("the ML-based traces of a ULS/DWLS fit equal the dense M' V M form", {
+  dat <- as.data.frame(DOSPERT_raw[, 1:6])
+  N <- nrow(dat)
+  G <- N * .polychoric(as.matrix(dat), binary_only = FALSE, acov = "full")$acov
+
+  for (m in c("DWLS", "ULS")) {
+    fit <- efa_fit(dat, n_factors = 1, cor_method = "poly", estimator = m, rotation = "none",
+                   se = "sandwich")
+    L <- unclass(fit$unrot_loadings)
+    pc <- .offdiag_sandwich_pieces(L, m, Gamma = G)
+    st <- .scaled_chisq(fit, G, pc$pairs, pc$Delta, pc$VD, pc$vdiag, pc$Vmat, pc$Abread, N, m)
+
+    # Reference: the residual map M = I - Delta A^- Delta' W and the ML weight at the solution.
+    M <- diag(ncol(pc$pairs)) - pc$Delta %*% pc$Abread %*% t(pc$VD)
+    Vml <- .offdiag_sandwich_pieces(L, "ML")$Vmat
+    WG <- t(M) %*% Vml %*% M %*% G
+    expect_equal(c(st$c1_ml, st$c2_ml), c(sum(diag(WG)), sum(diag(WG %*% WG))),
+                 tolerance = 1e-10, info = m)
+  }
+})
+
+
+test_that("robust indices reduce to the normal-theory RMSEA under a normal-theory Gamma", {
+  # For ML, tr(U Gamma) = df exactly when Gamma is the inverse of the ML weight, so the robust
+  # RMSEA is sqrt(max(T - df, 0) / (N df)) with T = N * F_ML.
+  L2 <- cbind(c(.7, .65, .6, 0, 0, 0), c(0, 0, 0, .75, .55, .5))
+  dat <- .adf_fixture(N = 700, loadings = L2, seed = 5)
+  fit <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                 rotation = "none", se = "sandwich")
+  N <- fit$settings$N
+  L <- unclass(fit$unrot_loadings)
+  G <- solve(.offdiag_sandwich_pieces(L, "ML")$Vmat)
+  pc <- .offdiag_sandwich_pieces(L, "ML", Gamma = G)
+  st <- .scaled_chisq(fit, G, pc$pairs, pc$Delta, pc$VD, pc$vdiag, pc$Vmat, pc$Abread, N, "ML")
+  fi <- .apply_scaled_test(fit$fit_indices, st, N)
+
+  df <- fit$fit_indices$df
+  expect_equal(st$c1_ml, df, tolerance = 1e-8)
+  expect_equal(fi$RMSEA, sqrt(max(st$chi_ml - df, 0) / (N * df)), tolerance = 1e-8)
+  expect_lte(fi$RMSEA_LB, fi$RMSEA)
+  expect_gte(fi$RMSEA_UB, fi$RMSEA)
+
+  # The print method marks the robust indices.
+  out <- format(fit)
+  for (lbl in c("CFI (robust):", "TLI (robust):", "RMSEA (robust) [")) {
+    expect_true(any(grepl(lbl, out, fixed = TRUE)), info = lbl)
+  }
 })
 
 

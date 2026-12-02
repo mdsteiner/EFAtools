@@ -94,9 +94,10 @@ efa_poly
 ```
 
 The pattern matrix recovers the three factors cleanly (six indicators each), and the model
-fit reports a **scaled** chi-square with its CFI, TLI, and RMSEA. Because the chi-square is
-a scaled statistic, the AIC and BIC (which are defined on the unscaled likelihood
-discrepancy) are left `NA`.
+fit reports a **scaled** chi-square with robust CFI, TLI, and RMSEA. The robust indices use
+the ML discrepancy, to which the usual cut-offs refer (see the *Fit indices* section of
+`?efa_fit`). Because the chi-square is a scaled statistic, the AIC and BIC
+(which are defined on the unscaled likelihood discrepancy) are left `NA`.
 
 For binary items, `cor_method = "tetra"` computes tetrachoric correlations and runs the same
 DWLS and sandwich machinery.
@@ -175,7 +176,8 @@ round(colMeans(is.na(d_miss)), 3)      # per item: V1-V9 holed, V10-V18 complete
 With `cor_method = "fiml"`, `efa_fit()` estimates the saturated mean and covariance from all
 the observed data by an EM algorithm (assuming the data are MAR) and analyses the resulting
 correlation — a single fit that uses every case rather than only the complete ones. The
-model fit is reported as corrected two-stage (Satorra-Bentler) statistics.
+model fit is reported as corrected two-stage (Satorra-Bentler) statistics, with robust CFI,
+TLI, and RMSEA.
 
 ```{r}
 efa_fiml <- efa_fit(d_miss, n_factors = 3, cor_method = "fiml", estimator = "ml",
