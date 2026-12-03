@@ -122,6 +122,7 @@ New errors and changed result elements:
 * The group factors keep the order and the names of the input solution. `SL()` changes too.
 * For a `lavaan` solution, `g_name` defaults to `NULL` (the factor that loads on the other factors), and `orig_R` is the correlation matrix of the fit. `SL()` keeps `g_name = "g"`.
 * With two first-order factors, the two second-order loadings have the same absolute value, and their product is the factor correlation, as in `psych::schmid()`.
+* A `lavaan` solution with observed covariates of the general factor (for example, `g ~ age`) or observed outcomes of the factors is transformed. Before, it gave a false Heywood error. Other paths of observed variables give `efa_sl_covariate`.
 
 ## efa_scores()
 

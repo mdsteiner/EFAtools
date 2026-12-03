@@ -48,7 +48,8 @@ a \code{lavaan} solution and for two first-order factors.}
 }
 \value{
 A list of class \code{c("efa_schmid_leiman", "SL")}:
-\item{orig_R}{The correlation matrix of the input solution. \code{NA} for a pattern matrix.}
+\item{orig_R}{The correlation matrix of the input solution. \code{NA} for a pattern matrix and
+for a \code{lavaan} fit with \code{conditional.x = TRUE}.}
 \item{item_sd}{The standard deviations of the variables, from an \code{\link[=efa_fit]{efa_fit()}} solution
 that has them; else absent.}
 \item{sl}{The Schmid-Leiman loadings: the general factor (\code{g}), the group factors, the
@@ -91,8 +92,11 @@ loadings then get the same absolute value, and their product is the factor
 intercorrelation, as in \code{\link[psych:schmid]{psych::schmid()}}.
 
 A \code{lavaan} solution must have one second-order factor and no other paths or
-covariances between the latent variables. Its general-factor loadings also include the
-direct loadings of the general factor on the items, if the model has them.
+covariances between the latent variables. Observed covariates can be linked to the
+general factor (for example, \code{g ~ age}) and to each other, and the factors can predict
+observed outcomes (for example, \code{y ~ F1}). These variables are not part of the solution.
+The general-factor loadings also include the direct loadings of the general factor on
+the items, if the model has them.
 
 The group factors keep the column order and the names of the input solution. If the
 columns do not have unique names (or a name is \code{"g"}, \code{"h2"}, or \code{"u2"}), all group

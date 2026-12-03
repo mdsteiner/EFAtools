@@ -323,6 +323,38 @@ test_that("a lavaan solution gives its correlation matrix and finds its general 
   expect_error(efa_schmid_leiman(fit_neg), class = "efa_sl_higher_order")
   expect_error(efa_reliability(fit_neg), class = "efa_reliability_higher_order")
 
+  # observed covariates of the general factor are not part of the solution; lavaan gives
+  # each one a latent variable with a residual variance of 0, which is no Heywood case
+  hs_mod <- 'visual  =~ x1 + x2 + x3
+             textual =~ x4 + x5 + x6
+             speed   =~ x7 + x8 + x9
+             g =~ visual + textual + speed'
+  hs_fit <- function(extra, ...) {
+    lavaan::cfa(paste(hs_mod, extra, sep = "\n"), data = lavaan::HolzingerSwineford1939, ...)
+  }
+  items <- paste0("x", 1:9)
+  # an explicit covariate (co)variance makes the covariate non-exogenous in lavaan; an outcome
+  # of a first-order factor is downstream; `conditional.x = TRUE` keeps the paths in `gamma`
+  # and has no item correlation matrix
+  for (extra in c("g ~ ageyr", "g ~ ageyr + grade\nageyr ~~ grade", "ageyr ~ visual")) {
+    fit_cov <- hs_fit(extra)
+    sl_cov <- efa_schmid_leiman(fit_cov)
+    expect_identical(dimnames(sl_cov$sl),
+                     list(items, c("g", "visual", "textual", "speed", "h2", "u2")))
+    expect_identical(rownames(sl_cov$orig_R), items)
+    expect_equal(sl_cov$sl[, "h2"], lavaan::lavInspect(fit_cov, "r2")[items], tolerance = 1e-6)
+  }
+  fit_cx <- hs_fit("g ~ ageyr", conditional.x = TRUE)
+  sl_cx <- efa_schmid_leiman(fit_cx)
+  expect_equal(sl_cx$sl[, "h2"], lavaan::lavInspect(fit_cx, "r2")[items], tolerance = 1e-6)
+  expect_identical(sl_cx$orig_R, NA)
+  # covariate links to a first-order factor or an item are refused
+  for (extra in c("visual ~ ageyr", "x1 ~ ageyr", "visual ~~ ageyr")) {
+    expect_error(efa_schmid_leiman(suppressWarnings(hs_fit(extra))), class = "efa_sl_covariate")
+  }
+  expect_error(efa_schmid_leiman(hs_fit("visual ~ ageyr", conditional.x = TRUE)),
+               class = "efa_sl_covariate")
+
   # a cross-loading item is assigned to every factor it loads on, as on the lavaan route
   fit_cross <- suppressWarnings(lavaan::cfa(sub("V6\n", "V6 + V7\n", lav_mod_ho, fixed = TRUE),
                                             sample.cov = test_models$baseline$cormat,

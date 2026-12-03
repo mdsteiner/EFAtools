@@ -41,15 +41,19 @@
 #' intercorrelation, as in [psych::schmid()].
 #'
 #' A `lavaan` solution must have one second-order factor and no other paths or
-#' covariances between the latent variables. Its general-factor loadings also include the
-#' direct loadings of the general factor on the items, if the model has them.
+#' covariances between the latent variables. Observed covariates can be linked to the
+#' general factor (for example, `g ~ age`) and to each other, and the factors can predict
+#' observed outcomes (for example, `y ~ F1`). These variables are not part of the solution.
+#' The general-factor loadings also include the direct loadings of the general factor on
+#' the items, if the model has them.
 #'
 #' The group factors keep the column order and the names of the input solution. If the
 #' columns do not have unique names (or a name is `"g"`, `"h2"`, or `"u2"`), all group
 #' factors are labelled `"F1"` to `"Fk"`.
 #'
 #' @returns A list of class `c("efa_schmid_leiman", "SL")`:
-#' \item{orig_R}{The correlation matrix of the input solution. `NA` for a pattern matrix.}
+#' \item{orig_R}{The correlation matrix of the input solution. `NA` for a pattern matrix and
+#'   for a `lavaan` fit with `conditional.x = TRUE`.}
 #' \item{item_sd}{The standard deviations of the variables, from an [efa_fit()] solution
 #'   that has them; else absent.}
 #' \item{sl}{The Schmid-Leiman loadings: the general factor (`g`), the group factors, the
@@ -175,12 +179,17 @@ efa_schmid_leiman <- function(x, Phi = NULL,
                      class = "efa_sl_na_loadings")
     }
 
-    if (any(diag(std_sol$theta) <= 0) || any(diag(std_sol$psi) <= 0)) {
+    # lavaan can show an observed variable that is linked to a latent variable as a latent
+    # variable with a residual variance of 0. These variables are not part of the solution.
+    lv_names <- lavaan::lavNames(x, "lv.regular")
+    covs <- setdiff(colnames(std_sol$lambda), lv_names)
+    items <- setdiff(rownames(std_sol$lambda), covs)
+
+    if (any(diag(std_sol$theta)[items] <= 0) || any(diag(std_sol$psi)[lv_names] <= 0)) {
       cli::cli_abort("A Heywood case was detected (a variance of 0 or negative); the Schmid-Leiman transformation is not performed.",
                      class = "efa_sl_heywood")
     }
 
-    lv_names <- colnames(std_sol$lambda)
     if (!is.null(g_name) && !g_name %in% lv_names) {
       cli::cli_abort(
         c("The {.cls lavaan} solution has no latent variable {.val {g_name}}.",
@@ -193,7 +202,8 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     # uncorrelated, so that the group factors are uncorrelated.
     tol <- .Machine$double.eps * 100
     beta <- std_sol$beta
-    higher <- if (is.null(beta)) character() else colnames(beta)[colSums(abs(beta) > tol, na.rm = TRUE) > 0]
+    beta_lv <- beta[lv_names, lv_names, drop = FALSE]
+    higher <- if (is.null(beta)) character() else colnames(beta_lv)[colSums(abs(beta_lv) > tol, na.rm = TRUE) > 0]
     if (length(higher) > 1L) {
       cli::cli_abort(
         c("More than one latent variable loads on other latent variables: {.val {higher}}.",
@@ -211,7 +221,8 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     }
 
     psi <- std_sol$psi
-    if (any(abs(psi[upper.tri(psi)]) > tol, na.rm = TRUE)) {
+    psi_lv <- psi[lv_names, lv_names, drop = FALSE]
+    if (any(abs(psi_lv[upper.tri(psi_lv)]) > tol, na.rm = TRUE)) {
       cli::cli_abort(
         c("The {.cls lavaan} solution has correlated latent variables or disturbances.",
           "i" = "{.fn efa_schmid_leiman} needs a second-order model whose first-order factors are related only through the second-order factor."),
@@ -219,16 +230,37 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     }
 
     fac_names <- setdiff(lv_names, g_name)
+
+    # A second-order model is a bifactor model with proportionality constraints, so the
+    # transformation is exact (Yung, Thissen, & McLeod, 1999, Psychometrika, 64, 113-128).
+    # Covariates that are linked only to the general factor and to each other change neither
+    # the item covariances nor the independence of the first-order disturbances, so this stays
+    # true. Outcomes that the factors predict are downstream and do not change them either. A
+    # path from a covariate to a first-order factor, a covariance with a first-order
+    # disturbance, or a regression path of an item can correlate the group factors with the
+    # general factor or with each other. With `conditional.x = TRUE`, lavaan keeps the
+    # covariate paths in `gamma`.
+    links <- c(beta[fac_names, covs], psi[fac_names, covs],
+               std_sol$gamma[fac_names, , drop = FALSE])
+    if (any(covs %in% lavaan::lavNames(x, "ov.ind")) || any(abs(links) > tol, na.rm = TRUE)) {
+      cli::cli_abort(
+        c("{.fn efa_schmid_leiman} supports observed variables other than the items only as covariates of the general factor {.val {g_name}} or as outcomes of the factors.",
+          "x" = "The model has a path from a covariate to a first-order factor, a covariance with a first-order factor, or a regression path of an item.",
+          "i" = "Remove these paths and covariances, or fit the model without these variables."),
+        class = "efa_sl_covariate")
+    }
+
     labels <- .sl_group_names(fac_names, length(fac_names))
-    L1 <- std_sol$lambda[, fac_names, drop = FALSE]
+    L1 <- std_sol$lambda[items, fac_names, drop = FALSE]
     L2 <- std_sol$beta[fac_names, g_name, drop = FALSE]
 
     # The general factor can also load on items directly, so its loadings are that direct
     # path plus the paths through the first-order factors.
-    L_g <- std_sol$lambda[, g_name] + L1 %*% L2
+    L_g <- std_sol$lambda[items, g_name] + L1 %*% L2
     L_s <- .sl_group_loadings(L1, std_sol$psi, fac_names)
 
-    S <- lavaan::lavInspect(x, what = "sampstat")$cov
+    # exact match: with `conditional.x = TRUE` there is no `cov`, only `cov.x`
+    S <- lavaan::lavInspect(x, what = "sampstat")[["cov"]]
     if (!is.null(S)) orig_R <- stats::cov2cor(unclass(S))[rownames(L1), rownames(L1)]
 
   } else {
