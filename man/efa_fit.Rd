@@ -382,8 +382,10 @@ Estimation and rotation are controlled through the control objects built by
 \item \strong{PAF} (principal axis factoring) iterates the communalities and makes no
 distributional assumption. This makes it robust and a good general-purpose default. A
 converged PAF solution is a stationary point of the ULS criterion (Jöreskog & van
-Thillo, 1971), so PAF and ULS give practically the same solution and the same fit
-indices.
+Thillo, 1971). The default convergence criterion uses the change in the sum of the
+communalities, so PAF can stop early. Its solution and fit indices can then differ from
+ULS (e.g., in the second decimal of the CFI). To prevent this, use ULS or set a smaller
+\code{criterion} in \code{\link[=estimate_control]{estimate_control()}}.
 \item \strong{ML} (maximum likelihood) assumes multivariate normality. Except under
 \code{cor_method = "fiml"}, it is the only estimator with \code{se = "information"}. It is the
 most prone to Heywood (improper) cases. \code{start_method} sets its starting values.
@@ -496,9 +498,10 @@ RMSEA interval; the bootstrap one is in \code{CI$fit_indices}. The other fit ind
 interval (SRMR had poor coverage).
 }
 
-The analytic methods are not available for PAF (use ULS, which converges to the same
-solution) or with promax or simplimax (use \code{"np-boot"}). Under \code{cor_method = "fiml"},
-\code{"information"} and \code{"sandwich"} both need ML or ULS, and both return corrected
+The analytic methods are not available for PAF (use ULS, which gives practically the same
+solution as a converged PAF without Heywood cases) or with promax or simplimax (use
+\code{"np-boot"}). Under \code{cor_method = "fiml"}, \code{"information"} and \code{"sandwich"} both need ML
+or ULS, and both return corrected
 two-stage sandwich standard errors on all cases with an observed value (Yuan & Bentler,
 2000; Savalei & Bentler, 2009).
 

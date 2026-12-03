@@ -88,8 +88,10 @@
 #' - **PAF** (principal axis factoring) iterates the communalities and makes no
 #'   distributional assumption. This makes it robust and a good general-purpose default. A
 #'   converged PAF solution is a stationary point of the ULS criterion (Jöreskog & van
-#'   Thillo, 1971), so PAF and ULS give practically the same solution and the same fit
-#'   indices.
+#'   Thillo, 1971). The default convergence criterion uses the change in the sum of the
+#'   communalities, so PAF can stop early. Its solution and fit indices can then differ from
+#'   ULS (e.g., in the second decimal of the CFI). To prevent this, use ULS or set a smaller
+#'   `criterion` in [estimate_control()].
 #' - **ML** (maximum likelihood) assumes multivariate normality. Except under
 #'   `cor_method = "fiml"`, it is the only estimator with `se = "information"`. It is the
 #'   most prone to Heywood (improper) cases. `start_method` sets its starting values.
@@ -195,9 +197,10 @@
 #'   RMSEA interval; the bootstrap one is in `CI$fit_indices`. The other fit indices get no
 #'   interval (SRMR had poor coverage).
 #'
-#' The analytic methods are not available for PAF (use ULS, which converges to the same
-#' solution) or with promax or simplimax (use `"np-boot"`). Under `cor_method = "fiml"`,
-#' `"information"` and `"sandwich"` both need ML or ULS, and both return corrected
+#' The analytic methods are not available for PAF (use ULS, which gives practically the same
+#' solution as a converged PAF without Heywood cases) or with promax or simplimax (use
+#' `"np-boot"`). Under `cor_method = "fiml"`, `"information"` and `"sandwich"` both need ML
+#' or ULS, and both return corrected
 #' two-stage sandwich standard errors on all cases with an observed value (Yuan & Bentler,
 #' 2000; Savalei & Bentler, 2009).
 #'
@@ -899,9 +902,11 @@ efa_fit <- function(x, n_factors, N = NA,
     stop_fit(c("{.code se = {.val {se}}} is not available with {.code rotation = {.val {rotation}}}.",
                "i" = boot_hint))
   }
-  # PAF converges to the ULS solution, so ULS gives its analytic standard errors.
-  paf_hint <- "Use {.code estimator = \"ULS\"}, which gives the same solution as PAF at
-               convergence, or {.code se = \"np-boot\"}."
+  # A converged PAF solution is a stationary point of the ULS criterion, so without Heywood
+  # cases ULS gives practically the same solution (ULS keeps the uniquenesses above a floor;
+  # PAF does not).
+  paf_hint <- "Use {.code estimator = \"ULS\"}, which gives practically the same solution as
+               a converged PAF without Heywood cases, or {.code se = \"np-boot\"}."
   if (analytic && cor_method == "fiml" && !estimator %in% c("ML", "ULS")) {
     stop_fit(c("Analytic standard errors with {.code cor_method = \"fiml\"} require
                 {.code estimator = \"ML\"} or {.val ULS}.",
@@ -1400,8 +1405,8 @@ efa_fit <- function(x, n_factors, N = NA,
 # g(0) = 0 to g(1) = F (YHY, Theorem 2), so a is in [0, 1]; tau = 0 gives a = 0, the Bollen-Stine
 # population (YHY, p. 275). The fitted solution also fits R_a best, because the ML and
 # least-squares estimating equations are linear in R (YHY, Theorem 1 and p. 275); this holds for
-# PAF too, which converges to the ULS solution. The square roots are symmetric, as in lavaan's
-# bootstrapLavaan(type = "yuan"). Returns the transformed cases and `a`, or NULL when R is
+# PAF too, which converges to a stationary point of the ULS criterion. The square roots are
+# symmetric, as in lavaan's bootstrapLavaan(type = "yuan"). Returns the transformed cases and `a`, or NULL when R is
 # numerically singular or R_hat is not positive definite.
 .yhy_transform <- function(z, R_hat, N, df) {
   # R is taken from the cases, so that the transformed cases have exactly R_a. It needs an

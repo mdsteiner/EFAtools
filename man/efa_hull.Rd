@@ -50,10 +50,12 @@ squares, respectively.}
 
 \item{gof}{character. The goodness of fit index to use: \code{"CAF"} (default), \code{"CFI"},
 or \code{"RMSEA"}, or any combination of them. With the \code{"PAF"} estimator, the Hull method
-uses only the CAF. In Lorenzo-Seva, Timmerman, and Kiers (2011), with factor correlations
-up to .40, the CFI was the most accurate index. With strongly correlated factors
-(e.g., .70), CFI and RMSEA can make the Hull method retain too few factors. For
-details on the CAF, see Lorenzo-Seva et al. (2011).}
+uses only the CAF, because Lorenzo-Seva, Timmerman, and Kiers (2011) define the Hull
+method with the CFI and RMSEA only for ML and ULS estimation. For the CFI or RMSEA, set
+\code{estimator = "ULS"}. In their simulation, with factor correlations up to .40, the CFI
+was the most accurate index. With strongly correlated factors (e.g., .70), CFI and
+RMSEA can make the Hull method retain too few factors. For details on the CAF, see
+Lorenzo-Seva et al. (2011).}
 
 \item{eigen_type}{character. The eigenvalues of the parallel analysis that sets the
 upper bound \emph{J}: \code{"PCA"} (default) uses the correlation matrix, \code{"SMC"} puts the

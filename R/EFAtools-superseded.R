@@ -228,7 +228,7 @@ KGC <- function(x, eigen_type = c("PCA", "SMC", "EFA"),
 #'   `estimator` argument. One of `"PAF"` (default), `"ULS"`, or `"ML"`.
 #' @param gof character. Passed to [efa_hull()]. The goodness of fit index to use:
 #'   `"CAF"`, `"CFI"`, or `"RMSEA"`, or any combination of them. Default is all three.
-#'   With the `"PAF"` method, the Hull method uses only the CAF.
+#'   With the `"PAF"` method, the Hull method uses only the CAF (see [efa_hull()]).
 #' @param eigen_type character. Passed to [efa_parallel()] in [efa_hull()]. One of
 #'   `"SMC"` (default), `"PCA"`, or `"EFA"`.
 #' @param decision_rule character. Passed to [efa_parallel()] in [efa_hull()]. Which rule
@@ -436,7 +436,7 @@ CD <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .3
 #'   `"ULS"`.
 #' @param gof character. Passed to [efa_hull()]. The goodness of fit index to use:
 #'   `"CAF"`, `"CFI"`, or `"RMSEA"`, or any combination of them. Default is all three.
-#'   With the `"PAF"` method, the Hull method uses only the CAF.
+#'   With the `"PAF"` method, the Hull method uses only the CAF (see [efa_hull()]).
 #' @param eigen_type_HULL character. Passed to [efa_parallel()] in [efa_hull()]. One of
 #'   `"SMC"` (default), `"PCA"`, or `"EFA"`.
 #' @param eigen_type_other character. Passed to [efa_kgc()], [efa_scree()], and

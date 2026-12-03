@@ -573,8 +573,8 @@
 
   } else {
 
-    # A converged PAF solution is the ULS solution, so the two-stage statistics use the ULS
-    # weight for it.
+    # A converged PAF solution is a stationary point of the ULS criterion, so the two-stage
+    # statistics use the ULS weight for it.
     if (method == "PAF") method <- "ULS"
     fc <- .gof_fiml_chisq(LLt, N, method, df, m, fiml)
     chi <- fc$chi

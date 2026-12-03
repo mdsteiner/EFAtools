@@ -15,10 +15,12 @@
 #'   squares, respectively.
 #' @param gof character. The goodness of fit index to use: `"CAF"` (default), `"CFI"`,
 #'   or `"RMSEA"`, or any combination of them. With the `"PAF"` estimator, the Hull method
-#'   uses only the CAF. In Lorenzo-Seva, Timmerman, and Kiers (2011), with factor correlations
-#'   up to .40, the CFI was the most accurate index. With strongly correlated factors
-#'   (e.g., .70), CFI and RMSEA can make the Hull method retain too few factors. For
-#'   details on the CAF, see Lorenzo-Seva et al. (2011).
+#'   uses only the CAF, because Lorenzo-Seva, Timmerman, and Kiers (2011) define the Hull
+#'   method with the CFI and RMSEA only for ML and ULS estimation. For the CFI or RMSEA, set
+#'   `estimator = "ULS"`. In their simulation, with factor correlations up to .40, the CFI
+#'   was the most accurate index. With strongly correlated factors (e.g., .70), CFI and
+#'   RMSEA can make the Hull method retain too few factors. For details on the CAF, see
+#'   Lorenzo-Seva et al. (2011).
 #' @param eigen_type character. The eigenvalues of the parallel analysis that sets the
 #'   upper bound *J*: `"PCA"` (default) uses the correlation matrix, `"SMC"` puts the
 #'   squared multiple correlations on its diagonal, and `"EFA"` puts the communalities
@@ -244,7 +246,8 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
 
   if (estimator == "PAF" && !all(gof == "CAF")) {
     cli::cli_inform(
-      c("i" = 'With estimator "PAF", the Hull method uses only the CAF; gof is set to "CAF".'),
+      c("i" = 'With estimator "PAF", the Hull method uses only the CAF; gof is set to "CAF".',
+        "i" = "For the CFI and RMSEA, use the ULS estimator."),
       class = "efa_hull_gof_caf"
     )
     gof <- "CAF"
