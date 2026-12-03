@@ -247,15 +247,17 @@ these data show.</p>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; scaled χ²(102) = 100.83, <span style="font-style: italic;">p</span> = .514</span></span>
-<span><span class="co">#&gt; CFI: 1.00</span></span>
-<span><span class="co">#&gt; TLI: 1.00</span></span>
-<span><span class="co">#&gt; RMSEA [90% CI]: .00 [.00; .03]</span></span>
+<span><span class="co">#&gt; CFI (robust): 1.00</span></span>
+<span><span class="co">#&gt; TLI (robust): 1.00</span></span>
+<span><span class="co">#&gt; RMSEA (robust) [90% CI]: .01 [.00; .04]</span></span>
 <span><span class="co">#&gt; SRMR: .03</span></span></code></pre></div>
 <p>The pattern matrix recovers the three factors cleanly (six indicators
 each), and the model fit reports a <strong>scaled</strong> chi-square
-with its CFI, TLI, and RMSEA. Because the chi-square is a scaled
-statistic, the AIC and BIC (which are defined on the unscaled likelihood
-discrepancy) are left <code>NA</code>.</p>
+with robust CFI, TLI, and RMSEA. The robust indices use the ML
+discrepancy, to which the usual cut-offs refer (see the <em>Fit
+indices</em> section of <code><a href="../reference/efa_fit.html">?efa_fit</a></code>). Because the chi-square
+is a scaled statistic, the AIC and BIC (which are defined on the
+unscaled likelihood discrepancy) are left <code>NA</code>.</p>
 <p>For binary items, <code>cor_method = "tetra"</code> computes
 tetrachoric correlations and runs the same DWLS and sandwich
 machinery.</p>
@@ -395,7 +397,7 @@ estimates the saturated mean and covariance from all the observed data
 by an EM algorithm (assuming the data are MAR) and analyses the
 resulting correlation — a single fit that uses every case rather than
 only the complete ones. The model fit is reported as corrected two-stage
-(Satorra-Bentler) statistics.</p>
+(Satorra-Bentler) statistics, with robust CFI, TLI, and RMSEA.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_fiml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"fiml"</span>, estimator <span class="op">=</span> <span class="st">"ml"</span>,</span>
 <span>                    rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
@@ -450,9 +452,9 @@ only the complete ones. The model fit is reported as corrected two-stage
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; scaled χ²(102) = 119.84, <span style="font-style: italic;">p</span> = .110</span></span>
-<span><span class="co">#&gt; CFI: .97</span></span>
-<span><span class="co">#&gt; TLI: .95</span></span>
-<span><span class="co">#&gt; RMSEA [90% CI]: .03 [.00; .04]</span></span>
+<span><span class="co">#&gt; CFI (robust): .98</span></span>
+<span><span class="co">#&gt; TLI (robust): .96</span></span>
+<span><span class="co">#&gt; RMSEA (robust) [90% CI]: .03 [.00; .05]</span></span>
 <span><span class="co">#&gt; SRMR: .04</span></span></code></pre></div>
 <p>The solution again recovers the three factors, and the printout
 records that the correlation was obtained by two-stage FIML. Standard

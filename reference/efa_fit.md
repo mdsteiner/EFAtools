@@ -143,6 +143,24 @@ Zhang, X., & Savalei, V. (2016). Bootstrapping confidence intervals for
 fit indexes in structural equation modeling. Structural Equation
 Modeling, 23, 392–408. doi: 10.1080/10705511.2015.1118692
 
+Brosseau-Liard, P. E., Savalei, V., & Li, L. (2012). An investigation of
+the sample performance of two nonnormality corrections for RMSEA.
+Multivariate Behavioral Research, 47, 904–930. doi:
+10.1080/00273171.2012.715252
+
+Brosseau-Liard, P. E., & Savalei, V. (2014). Adjusting incremental fit
+indices for nonnormality. Multivariate Behavioral Research, 49, 460–470.
+doi: 10.1080/00273171.2014.933697
+
+Savalei, V. (2018). On the computation of the RMSEA and CFI from the
+mean-and-variance corrected test statistic with nonnormal data in SEM.
+Multivariate Behavioral Research, 53, 419–429. doi:
+10.1080/00273171.2018.1455142
+
+Savalei, V. (2021). Improving fit indices in structural equation
+modeling with categorical data. Multivariate Behavioral Research, 56,
+390–407. doi: 10.1080/00273171.2020.1717922
+
 ## Arguments
 
 - x:
@@ -379,17 +397,18 @@ following:
   and `df`), `CFI`, `TLI`, `RMSEA` with its 90% confidence interval
   (`RMSEA_LB`, `RMSEA_UB`), `AIC`, `BIC`, `ECVI`, `RMSR`, `SRMR`, `CAF`,
   and the independence-model baseline `chi_null`, `df_null`, and
-  `p_null` that CFI and TLI are computed from. Whenever the Chi Square
-  is scaled, `chi` is `chi_scaling * chi_unscaled + chi_shift`.
-  `chi_unscaled` is the statistic before the correction: for ML, \\N\\
-  times the maximum-likelihood discrepancy (without the Bartlett
-  correction); for the other estimators, \\N\\ times the weighted sum of
-  the squared residual correlations. lavaan gives `1 / chi_scaling` as
-  its scaling factor. The list then also has `chi_scaled_type`, the
-  mean-adjusted `chi_mean_adjusted`, and the mean-and-variance-adjusted
-  `chi_mean_var` with its df `df_mean_var`. The list also carries `Fm`,
-  the estimator's own objective value at the solution – on its own
-  scale, not the discrepancy the Chi Square is built from.
+  `p_null` (CFI and TLI come from them only on the unscaled paths).
+  Whenever the Chi Square is scaled, `chi` is
+  `chi_scaling * chi_unscaled + chi_shift`. `chi_unscaled` is the
+  statistic before the correction: for ML, \\N\\ times the
+  maximum-likelihood discrepancy (without the Bartlett correction); for
+  the other estimators, \\N\\ times the weighted sum of the squared
+  residual correlations. lavaan gives `1 / chi_scaling` as its scaling
+  factor. The list then also has `chi_scaled_type`, the mean-adjusted
+  `chi_mean_adjusted`, and the mean-and-variance-adjusted `chi_mean_var`
+  with its df `df_mean_var`. The list also carries `Fm`, the estimator's
+  own objective value at the solution – on its own scale, not the
+  discrepancy the Chi Square is built from.
 
 - model_implied_R:
 
@@ -727,8 +746,8 @@ measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
 
 - **DWLS** returns only RMSR, SRMR, CAF, and df, because the ML
   discrepancy is not its fit function. With `se = "sandwich"` it also
-  returns a scaled chi-square (Browne, 1984) and the CFI, TLI, and RMSEA
-  from it.
+  returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and
+  RMSEA (see below).
 
 - **`cor_method = "fiml"`** returns two-stage corrected statistics
   (Yuan, Marshall, & Bentler, 2002). If the correction is degenerate
@@ -738,13 +757,32 @@ measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
   indicative only.
 
 With a scaled chi-square (`se = "sandwich"`, or `cor_method = "fiml"`),
-AIC, BIC, and ECVI are `NA` (see `fit_indices` in Value). The chi-square
-and the indices from it are `NA`, each with a warning, when `N` is not
-given, when df \< 0, or when `N` is too small for the small-sample
-correction. RMSR, SRMR, CAF, and df are still returned, but below zero
-df a near-zero residual comes from over-parameterization, not close fit.
-A model with df = 0 has no test of fit, so the print method shows only
-SRMR and df.
+CFI, TLI, and RMSEA are robust indices (Brosseau-Liard, Savalei, & Li,
+2012; Brosseau-Liard & Savalei, 2014). If you put a scaled chi-square
+into the usual formulas, the result changes with the non-normality of
+the data and does not estimate the population value. The robust indices
+use \\N\\ times the ML discrepancy at the fitted solution, minus its
+expected value under the model. The robust indices use the same
+statistic for every estimator (Savalei, 2021), and the usual cut-offs
+refer to this ML discrepancy. For ULS and DWLS, a misfitting model can
+have a slightly larger ML discrepancy than at the ML solution. RMSEA
+uses \\N\\, not \\N - 1\\. Its interval comes from the scaled and
+shifted form of the same statistic (Savalei, 2018). These indices are
+not the scaled indices of Mplus or the `.scaled` indices of lavaan. They
+are `NA` if the ML discrepancy is not defined, that is, if the analysed
+or the model-implied correlation matrix is not positive definite. With a
+scaled chi-square, AIC, BIC, and ECVI are `NA` (see `fit_indices` in
+Value). If `se = "sandwich"` cannot form the scaled chi-square (e.g., an
+unusable covariance of the correlations), the chi-square and the indices
+built on it are `NA` with a warning, except under `cor_method = "fiml"`
+(see above). The normal-theory statistic is not a substitute: it is
+valid only for multivariate normal data. The chi-square and the fit
+indices are `NA`, each with a warning, when `N` is not given, when df \<
+0, or when `N` is too small for the small-sample correction. RMSR, SRMR,
+CAF, and df are still returned, but below zero df a near-zero residual
+comes from over-parameterization, not close fit. A model with df = 0 has
+no test of fit, so the print method shows only SRMR and df; with
+`se = "sandwich"` (except under `"fiml"`) its chi-square block is `NA`.
 
 For how these statistics compare with those of psych, lavaan, and Mplus,
 see
@@ -1319,9 +1357,9 @@ DWLS_rob
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(270) = 3521.43, p < .001
-#> CFI: .96
-#> TLI: .93
-#> RMSEA [90% CI]: .06 [.06; .06]
+#> CFI (robust): .91
+#> TLI (robust): .86
+#> RMSEA (robust) [90% CI]: .07 [.07; .07]
 #> SRMR: .03
 summary(DWLS_rob)
 #> 
@@ -1404,7 +1442,7 @@ summary(DWLS_rob)
 #> heaR_4    F5       .705   .658   .752
 #> heaR_5    F5       .463   .414   .513
 #> heaR_6    F5       .397   .347   .448
-#> recR_1    F5       .308   .253   .362
+#> recR_1    F5       .308   .254   .362
 #> recR_2    F5       .354   .306   .402
 #> recR_3    F5       .328   .278   .378
 #> finR_2    F6       .699   .671   .727
@@ -1501,9 +1539,9 @@ summary(DWLS_rob)
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(270) = 3521.43, p < .001
-#> CFI: .96
-#> TLI: .93
-#> RMSEA [90% CI]: .06 [.06; .06]
+#> CFI (robust): .91
+#> TLI (robust): .86
+#> RMSEA (robust) [90% CI]: .07 [.07; .07]
 #> SRMR: .03
 #> 
 #> ── Residual Diagnostics ────────────────────────────────────────────────────────
@@ -1555,9 +1593,9 @@ ML_rob
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(20) = 33.52, p = .030
-#> CFI: 1.00
-#> TLI: 1.00
-#> RMSEA [90% CI]: .03 [.01; .05]
+#> CFI (robust): .99
+#> TLI (robust): .99
+#> RMSEA (robust) [90% CI]: .04 [.01; .06]
 #> SRMR: .01
 summary(ML_rob)
 #> 
@@ -1612,9 +1650,9 @@ summary(ML_rob)
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(20) = 33.52, p = .030
-#> CFI: 1.00
-#> TLI: 1.00
-#> RMSEA [90% CI]: .03 [.01; .05]
+#> CFI (robust): .99
+#> TLI (robust): .99
+#> RMSEA (robust) [90% CI]: .04 [.01; .06]
 #> SRMR: .01
 #> 
 #> ── Residual Diagnostics ────────────────────────────────────────────────────────
@@ -1666,9 +1704,9 @@ efa_fiml
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(20) = 56.49, p < .001
-#> CFI: .99
-#> TLI: .99
-#> RMSEA [90% CI]: .05 [.03; .06]
+#> CFI (robust): .99
+#> TLI (robust): .99
+#> RMSEA (robust) [90% CI]: .05 [.03; .06]
 #> SRMR: .01
 # }
 

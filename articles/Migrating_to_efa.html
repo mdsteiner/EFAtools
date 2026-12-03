@@ -426,8 +426,23 @@ the two are not comparable.</li>
 <strong>CFI, TLI, and RMSEA.</strong> On the unscaled paths they use
 the uncorrected (N - 1) scale, not the Bartlett-corrected chi-square, so
 you cannot recompute them by hand from the reported <code>chi</code>. On
-the scaled (sandwich) and FIML paths, <code>chi</code> and
-<code>chi_null</code> are exactly the pair that the indices use.</li>
+the scaled (sandwich) and FIML paths they are the robust indices (<a href="https://doi.org/10.1080/00273171.2018.1455142" class="external-link">Savalei, 2018</a>;
+<a href="https://doi.org/10.1080/00273171.2020.1717922" class="external-link">Savalei,
+2021</a>), built from the ML discrepancy at the fitted solution for
+every estimator, not from <code>chi</code>. Compare them with
+<code>cfi.robust</code>, <code>tli.robust</code>, and
+<code>rmsea.robust</code> of lavaan, not with its <code>.scaled</code>
+indices or with Mplus, which put the scaled chi-square into the usual
+formulas. With ML and Pearson correlations, the RMSEA interval equals
+that of lavaan with <code>test = "scaled.shifted"</code> (MLMV). For
+polychoric correlations and for FIML, lavaan computes the interval from
+the mean-adjusted statistic, and <code><a href="../reference/efa_fit.html">efa_fit()</a></code> from the scaled
+and shifted one, so the bounds differ slightly. For FIML, compare with
+lavaan <code>missing = "two.stage"</code>. lavaan fits the covariance
+matrix, not the correlation matrix, so the values differ slightly.
+lavaan <code>missing = "ml"</code> uses a different correction (FIML-C;
+<a href="https://doi.org/10.1037/met0000445" class="external-link">Zhang &amp; Savalei,
+2023</a>), so its values differ more.</li>
 <li>
 <strong>ECVI, AIC, and BIC.</strong> ECVI is built on the
 Bartlett-corrected chi-square plus a non-negative penalty, so it cannot

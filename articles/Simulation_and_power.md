@@ -528,17 +528,17 @@ efa_power("simulation", Lambda = Lambda, Phi = Phi, N = 300,
 #> 
 #> 18 variables · 3 factors · N = 300 · 200 datasets
 #> Estimation: PAF · rotation: oblimin
-#> Model error (TKL): RMSEA = .050 · CFI = .936
+#> Model error (TKL): RMSEA = .050 · CFI = .937
 #> 
 #> Retention hit-rate P(k-hat = 3)
-#> • EKC_BvA2017: .385
+#> • EKC_BvA2017: .265
 #> • MAP_TR2: 1.000
-#> • MAP_TR4: .970
+#> • MAP_TR4: .930
 #> 
 #> Structure recovery (Tucker congruence ≥ .950)
-#> • recovery rate (min congruence): .995
+#> • recovery rate (min congruence): 1.000
 #> • recovery rate (mean congruence): 1.000
-#> • median min congruence: .982
+#> • median min congruence: .979
 #> 
 #> Convergence: all 200 fits converged, without Heywood cases.
 #> 

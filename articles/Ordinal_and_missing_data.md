@@ -194,17 +194,19 @@ efa_poly
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(102) = 100.83, p = .514
-#> CFI: 1.00
-#> TLI: 1.00
-#> RMSEA [90% CI]: .00 [.00; .03]
+#> CFI (robust): 1.00
+#> TLI (robust): 1.00
+#> RMSEA (robust) [90% CI]: .01 [.00; .04]
 #> SRMR: .03
 ```
 
 The pattern matrix recovers the three factors cleanly (six indicators
-each), and the model fit reports a **scaled** chi-square with its CFI,
-TLI, and RMSEA. Because the chi-square is a scaled statistic, the AIC
-and BIC (which are defined on the unscaled likelihood discrepancy) are
-left `NA`.
+each), and the model fit reports a **scaled** chi-square with robust
+CFI, TLI, and RMSEA. The robust indices use the ML discrepancy, to which
+the usual cut-offs refer (see the *Fit indices* section of
+[`?efa_fit`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
+Because the chi-square is a scaled statistic, the AIC and BIC (which are
+defined on the unscaled likelihood discrepancy) are left `NA`.
 
 For binary items, `cor_method = "tetra"` computes tetrachoric
 correlations and runs the same DWLS and sandwich machinery.
@@ -358,7 +360,7 @@ estimates the saturated mean and covariance from all the observed data
 by an EM algorithm (assuming the data are MAR) and analyses the
 resulting correlation — a single fit that uses every case rather than
 only the complete ones. The model fit is reported as corrected two-stage
-(Satorra-Bentler) statistics.
+(Satorra-Bentler) statistics, with robust CFI, TLI, and RMSEA.
 
 ``` r
 
@@ -415,9 +417,9 @@ efa_fiml
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
 #> scaled χ²(102) = 119.84, p = .110
-#> CFI: .97
-#> TLI: .95
-#> RMSEA [90% CI]: .03 [.00; .04]
+#> CFI (robust): .98
+#> TLI (robust): .96
+#> RMSEA (robust) [90% CI]: .03 [.00; .05]
 #> SRMR: .04
 ```
 

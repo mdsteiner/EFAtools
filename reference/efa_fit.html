@@ -155,6 +155,18 @@ Multivariate Behavioral Research, 42, 261–281. doi: 10.1080/00273170701360662<
 <p>Zhang, X., &amp; Savalei, V. (2016). Bootstrapping confidence intervals for fit
 indexes in structural equation modeling. Structural Equation Modeling, 23, 392–408.
 doi: 10.1080/10705511.2015.1118692</p>
+<p>Brosseau-Liard, P. E., Savalei, V., &amp; Li, L. (2012). An investigation of the
+sample performance of two nonnormality corrections for RMSEA. Multivariate Behavioral
+Research, 47, 904–930. doi: 10.1080/00273171.2012.715252</p>
+<p>Brosseau-Liard, P. E., &amp; Savalei, V. (2014). Adjusting incremental fit indices for
+nonnormality. Multivariate Behavioral Research, 49, 460–470.
+doi: 10.1080/00273171.2014.933697</p>
+<p>Savalei, V. (2018). On the computation of the RMSEA and CFI from the
+mean-and-variance corrected test statistic with nonnormal data in SEM. Multivariate
+Behavioral Research, 53, 419–429. doi: 10.1080/00273171.2018.1455142</p>
+<p>Savalei, V. (2021). Improving fit indices in structural equation modeling with
+categorical data. Multivariate Behavioral Research, 56, 390–407.
+doi: 10.1080/00273171.2020.1717922</p>
     </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -346,7 +358,8 @@ two-row form at <code>n_factors = 1</code>.</p></dd>
 loadings (see <em>Fit indices</em> in Details): the model Chi Square (<code>chi</code>, with <code>p_chi</code> and
 <code>df</code>), <code>CFI</code>, <code>TLI</code>, <code>RMSEA</code> with its 90% confidence interval (<code>RMSEA_LB</code>, <code>RMSEA_UB</code>),
 <code>AIC</code>, <code>BIC</code>, <code>ECVI</code>, <code>RMSR</code>, <code>SRMR</code>, <code>CAF</code>, and the independence-model baseline
-<code>chi_null</code>, <code>df_null</code>, and <code>p_null</code> that CFI and TLI are computed from. Whenever the Chi
+<code>chi_null</code>, <code>df_null</code>, and <code>p_null</code> (CFI and TLI come from them only on the unscaled
+paths). Whenever the Chi
 Square is scaled, <code>chi</code> is <code>chi_scaling * chi_unscaled + chi_shift</code>. <code>chi_unscaled</code> is the
 statistic before the correction: for ML, \(N\) times the maximum-likelihood discrepancy
 (without the Bartlett correction); for the other estimators, \(N\) times the weighted
@@ -613,18 +626,34 @@ printed: a correct model gives a CAF near 0.5 (the KMO of residuals that hold on
 sampling noise), so read it as a relative measure. RMSR and SRMR are <code>NA</code> if a residual
 is unavailable; CAF is <code>NA</code> where that KMO is undefined.</p><ul><li><p><strong>DWLS</strong> returns only RMSR, SRMR, CAF, and df, because the ML discrepancy is not its fit
 function. With <code>se = "sandwich"</code> it also returns a scaled chi-square (Browne, 1984) and
-the CFI, TLI, and RMSEA from it.</p></li>
+robust CFI, TLI, and RMSEA (see below).</p></li>
 <li><p><strong><code>cor_method = "fiml"</code></strong> returns two-stage corrected statistics (Yuan, Marshall, &amp;
 Bentler, 2002). If the correction is degenerate (typically a small sample, many missing
 values, or near-collinear variables), an uncorrected statistic replaces it with a
 warning and prints as <code>uncorrected</code>; read its p-value and the indices from it as
 indicative only.</p></li>
-</ul><p>With a scaled chi-square (<code>se = "sandwich"</code>, or <code>cor_method = "fiml"</code>), AIC, BIC, and ECVI
-are <code>NA</code> (see <code>fit_indices</code> in Value). The chi-square and the indices from it are <code>NA</code>,
-each with a warning, when <code>N</code> is not given, when df &lt; 0, or when <code>N</code> is too small for the
-small-sample correction. RMSR, SRMR, CAF, and df are still returned, but below zero df a
-near-zero residual comes from over-parameterization, not close fit. A model with df = 0
-has no test of fit, so the print method shows only SRMR and df.</p>
+</ul><p>With a scaled chi-square (<code>se = "sandwich"</code>, or <code>cor_method = "fiml"</code>), CFI, TLI, and RMSEA
+are robust indices (Brosseau-Liard, Savalei, &amp; Li, 2012; Brosseau-Liard &amp; Savalei, 2014).
+If you put a scaled chi-square into the usual formulas, the result changes with the
+non-normality of the data and does not estimate the population value. The robust indices
+use \(N\) times the ML discrepancy at the fitted solution, minus its expected value under
+the model. The robust indices use the same statistic for every estimator (Savalei, 2021),
+and the usual cut-offs refer to this ML discrepancy. For ULS and DWLS, a misfitting model
+can have a slightly larger ML discrepancy than at the ML solution. RMSEA uses \(N\), not
+\(N - 1\). Its interval comes from the scaled and shifted form of the same statistic
+(Savalei, 2018). These indices are not the scaled indices of Mplus or the <code>.scaled</code> indices
+of <span class="pkg">lavaan</span>. They are <code>NA</code> if the ML discrepancy is not defined, that is, if the analysed
+or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are <code>NA</code> (see <code>fit_indices</code> in
+Value). If <code>se = "sandwich"</code> cannot form the scaled chi-square (e.g., an unusable
+covariance of the correlations), the chi-square and the indices built on it are <code>NA</code> with a
+warning, except under <code>cor_method = "fiml"</code> (see above). The normal-theory statistic is not a
+substitute: it is valid only for multivariate normal data. The chi-square and the fit
+indices are <code>NA</code>, each with a warning, when <code>N</code> is not
+given, when df &lt; 0, or when <code>N</code> is too small for the small-sample correction. RMSR, SRMR,
+CAF, and df are still returned, but below zero df a near-zero residual comes from
+over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
+method shows only SRMR and df; with <code>se = "sandwich"</code> (except under <code>"fiml"</code>) its
+chi-square block is <code>NA</code>.</p>
 <p>For how these statistics compare with those of <span class="pkg">psych</span>, <span class="pkg">lavaan</span>, and Mplus, see
 <code><a href="../articles/Migrating_to_efa.html">vignette("Migrating_to_efa", package = "EFAtools")</a></code>.</p>
 </div>
@@ -1190,9 +1219,9 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> scaled χ²(270) = 3521.43, <span style="font-style: italic;">p</span> &lt; .001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: .96</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .93</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .06 [.06; .06]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI (robust): .91</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI (robust): .86</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA (robust) [90% CI]: .07 [.07; .07]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .03</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">DWLS_rob</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -1275,7 +1304,7 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> heaR_4    F5      <span style="font-weight: bold;"> .705</span>   .658   .752</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> heaR_5    F5      <span style="font-weight: bold;"> .463</span>   .414   .513</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> heaR_6    F5      <span style="font-weight: bold;"> .397</span>   .347   .448</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> recR_1    F5      <span style="font-weight: bold;"> .308</span>   .253   .362</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> recR_1    F5      <span style="font-weight: bold;"> .308</span>   .254   .362</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> recR_2    F5      <span style="font-weight: bold;"> .354</span>   .306   .402</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> recR_3    F5      <span style="font-weight: bold;"> .328</span>   .278   .378</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> finR_2    F6      <span style="font-weight: bold;"> .699</span>   .671   .727</span>
@@ -1372,9 +1401,9 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> scaled χ²(270) = 3521.43, <span style="font-style: italic;">p</span> &lt; .001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: .96</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .93</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .06 [.06; .06]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI (robust): .91</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI (robust): .86</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA (robust) [90% CI]: .07 [.07; .07]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Residual Diagnostics</span> ────────────────────────────────────────────────────────</span>
@@ -1426,9 +1455,9 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> scaled χ²(20) = 33.52, <span style="font-style: italic;">p</span> = .030</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: 1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: 1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .03 [.01; .05]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI (robust): .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI (robust): .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA (robust) [90% CI]: .04 [.01; .06]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .01</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ML_rob</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -1483,9 +1512,9 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> scaled χ²(20) = 33.52, <span style="font-style: italic;">p</span> = .030</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: 1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: 1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .03 [.01; .05]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI (robust): .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI (robust): .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA (robust) [90% CI]: .04 [.01; .06]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Residual Diagnostics</span> ────────────────────────────────────────────────────────</span>
@@ -1537,9 +1566,9 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> scaled χ²(20) = 56.49, <span style="font-style: italic;">p</span> &lt; .001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: .99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .05 [.03; .06]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI (robust): .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI (robust): .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA (robust) [90% CI]: .05 [.03; .06]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .01</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
