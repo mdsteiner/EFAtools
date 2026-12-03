@@ -203,16 +203,17 @@ test_that("orthogonal loadings and rotmat are reflected/reordered consistently",
 })
 
 test_that("every random start is optimized and the lowest criterion is returned", {
-  # Population bifactor structure with a strong group factor. A search that optimizes only the
-  # starts with the lowest criterion at the start point returned, for some seeds, a local optimum
-  # that mixes the general factor with the strong group factor.
-  Lp <- matrix(0, 18, 4)
-  Lp[, 1] <- .40
-  Lp[1:6, 2] <- .75; Lp[7:12, 3] <- .30; Lp[13:18, 4] <- .30
-  R <- tcrossprod(Lp)
-  diag(R) <- 1
-  A <- unclass(efa_fit(R, N = 1000, n_factors = 4, estimator = "ML",
-                       rotation = "none")$unrot_loadings)
+  # Unrotated loadings of an approximate bifactor structure: general factor .40 on all 18
+  # items, one strong (.75, items 1-6) and two weak (.30) group factors, with a small deviation
+  # on item 3. A search that optimizes only the starts with the lowest criterion at the start
+  # point returned, for some seeds, a local optimum that mixes the general factor with the
+  # strong group factor.
+  # The loadings are fixed values and not an ML fit: at exact fit, the ML solution depends on
+  # the BLAS, and with it the best bifactor solution.
+  A <- rbind(matrix(c(.85, -.08,  0, .01), 6, 4, byrow = TRUE),
+             matrix(c(.22,  .39, .21,  0), 6, 4, byrow = TRUE),
+             matrix(c(.22,  .39, -.21, 0), 6, 4, byrow = TRUE))
+  A[3, 4] <- -.03
 
   fits <- lapply(1:3, function(s) {
     set.seed(s)
@@ -221,8 +222,9 @@ test_that("every random start is optimized and the lowest criterion is returned"
   for (f in fits) {
     expect_length(f$all_values, 101L)
     expect_equal(f$value, min(f$all_values))
-    # the engine keeps the general factor in column 1; it recovers the population loadings
-    expect_equal(abs(f$loadings[, 1]), Lp[, 1], tolerance = .01)
+    # the engine keeps the general factor in column 1; it recovers the general loadings
+    # (on the mixed local optimum, the relative mean difference is about .20)
+    expect_equal(abs(f$loadings[, 1]), rep(.40, 18), tolerance = .05)
   }
   expect_equal(fits[[2]]$value, fits[[1]]$value, tolerance = 1e-6)
   expect_equal(fits[[3]]$value, fits[[1]]$value, tolerance = 1e-6)

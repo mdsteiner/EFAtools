@@ -214,8 +214,10 @@ other programs. Check these points before you compare numbers:
   discrepancy at the fitted solution for every estimator, not from `chi`. Compare them with
   `cfi.robust`, `tli.robust`, and `rmsea.robust` of lavaan, not with its `.scaled` indices or
   with Mplus, which put the scaled chi-square into the usual formulas. With ML and Pearson
-  correlations, the RMSEA interval equals that of lavaan with `test = "scaled.shifted"`
-  (MLMV). For polychoric correlations and for FIML, lavaan computes the interval from the
+  correlations, the scaled chi-square and the RMSEA interval equal those of lavaan before
+  version 0.7-3 with `estimator = "MLMV"` and `correlation = TRUE`. From version 0.7-3, lavaan
+  fits ML correlation-structure models in the covariance metric, so its scaled values differ.
+  For polychoric correlations and for FIML, lavaan computes the interval from the
   mean-adjusted statistic, and `efa_fit()` from the scaled and shifted one, so the bounds
   differ slightly. For FIML, compare with lavaan `missing = "two.stage"`. lavaan fits the
   covariance matrix, not the correlation matrix, so the values differ slightly. lavaan

@@ -306,13 +306,16 @@ test_that("a failed bootstrap replicate is skipped with a warning", {
 
 test_that(".boot_fun gives the psych::smc() message once for all replicates", {
   n_msg <- 0L
-  boot_fit <- withCallingHandlers(
-    .boot_fun(function(i) list(R = sing_cor), 1:3, .estimate_model, method = "PAF",
-              n_factors = 1, N = sing_N, type = "psych"),
-    efa_smc_adjusted = function(m) {
-      n_msg <<- n_msg + 1L
-      invokeRestart("muffleMessage")
-    })
+  # PAF does not converge on the singular matrix, so .boot_fun() also warns about the replicates
+  expect_warning(
+    boot_fit <- withCallingHandlers(
+      .boot_fun(function(i) list(R = sing_cor), 1:3, .estimate_model, method = "PAF",
+                n_factors = 1, N = sing_N, type = "psych"),
+      efa_smc_adjusted = function(m) {
+        n_msg <<- n_msg + 1L
+        invokeRestart("muffleMessage")
+      }),
+    class = "efa_boot_nonconvergence")
   expect_identical(n_msg, 1L)
   # the replicates are the fits, not the wrappers that carry the message flag
   expect_true(all(vapply(boot_fit, \(f) is.matrix(f$unrot_loadings), logical(1))))
