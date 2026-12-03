@@ -1257,8 +1257,17 @@ test_that("pooled AIC/BIC/ECVI are withheld when the component fits are scaled",
   expect_true(pooled$mi_diagnostics$rmsea_averaged)
   expect_true(is.na(pooled$mi_diagnostics$chi_cfi))
   expect_true(is.na(pooled$mi_diagnostics$chi_null_cfi))
-  expect_match(cli::ansi_strip(format(pooled)), "RMSEA (avg. over imputations)", fixed = TRUE,
-               all = FALSE)
+  # The averaged indices are robust, because every component is scaled.
+  printed <- cli::ansi_strip(format(pooled))
+  for (key in c("CFI", "RMSEA")) {
+    expect_match(printed, paste0(key, " (robust, avg. over imputations): "), fixed = TRUE,
+                 all = FALSE)
+  }
+  # A component without a chi-square adds nothing to the averages, so it does not remove the label.
+  pooled$fits[[1]]$fit_indices$chi <- NA_real_
+  pooled$fits[[1]]$fit_indices$chi_scaled_type <- NULL
+  expect_match(cli::ansi_strip(format(pooled)), "CFI (robust, avg. over imputations): ",
+               fixed = TRUE, all = FALSE)
 })
 
 test_that("pooled AIC/BIC/ECVI are withheld when the components fell back to the plain LRT", {
@@ -1300,6 +1309,8 @@ test_that("pooled AIC/BIC/ECVI are withheld when the components fell back to the
     logical(1))))
   expect_true(all(vapply(pooled$fits,
                          function(f) is.na(f$fit_indices$AIC), logical(1))))
+  # these components give no robust indices, so the print must not call the averages robust
+  expect_no_match(cli::ansi_strip(format(pooled)), "robust", fixed = TRUE)
 
   expect_true(is.na(pooled$fit_indices$AIC))
   expect_true(is.na(pooled$fit_indices$BIC))

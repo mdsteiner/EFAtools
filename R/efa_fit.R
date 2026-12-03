@@ -248,11 +248,16 @@
 #' (Savalei, 2018). These indices are not the scaled indices of Mplus or the `.scaled` indices
 #' of \pkg{lavaan}. They are `NA` if the ML discrepancy is not defined, that is, if the analysed
 #' or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are `NA` (see `fit_indices` in
-#' Value). The chi-square and the fit indices are `NA`, each with a warning, when `N` is not
+#' Value). If `se = "sandwich"` cannot form the scaled chi-square (e.g., an unusable
+#' covariance of the correlations), the chi-square and the indices built on it are `NA` with a
+#' warning, except under `cor_method = "fiml"` (see above). The normal-theory statistic is not a
+#' substitute: it is valid only for multivariate normal data. The chi-square and the fit
+#' indices are `NA`, each with a warning, when `N` is not
 #' given, when df < 0, or when `N` is too small for the small-sample correction. RMSR, SRMR,
 #' CAF, and df are still returned, but below zero df a near-zero residual comes from
 #' over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
-#' method shows only SRMR and df.
+#' method shows only SRMR and df; with `se = "sandwich"` (except under `"fiml"`) its
+#' chi-square block is `NA`.
 #'
 #' For how these statistics compare with those of \pkg{psych}, \pkg{lavaan}, and Mplus, see
 #' `vignette("Migrating_to_efa", package = "EFAtools")`.
@@ -1037,7 +1042,7 @@ efa_fit <- function(x, n_factors, N = NA,
     # A very small N turns Bartlett's multiplier non-positive, so .gof() leaves the chi-square
     # block undefined. Warn here, not in .gof(), which runs once per bootstrap replicate. The
     # FIML statistic has no Bartlett correction, and the sandwich refills the block with a
-    # scaled statistic, so neither loses it.
+    # scaled statistic or gives its own warning (below).
     chisq_block <- .fit_unavailable_text("chisq_block")
     mult_note <- .fit_unavailable_text("bartlett_mult", N = N, p = m, q = n_factors)
     residuals_kept <- .fit_unavailable_text("residuals_kept")
@@ -1192,9 +1197,34 @@ efa_fit <- function(x, n_factors, N = NA,
     }
     # Fill the chi-square block of the fit indices with the robust scaled chi-square
     # (Satorra-Bentler / scaled-shifted): .gof() leaves it undefined for DWLS, and for
-    # ML/ULS the unscaled discrepancy chi-square is not robust to the ordinal weighting.
+    # ML/ULS the unscaled discrepancy chi-square is not robust to non-normal or ordinal data.
     if (se == "sandwich" && !is.null(scaled_test)) {
       output$fit_indices <- .apply_scaled_test(output$fit_indices, scaled_test, N)
+    } else if (se == "sandwich" && is.null(fiml) && isTRUE(output$fit_indices$df >= 0) &&
+               !is.na(N)) {
+      # No scaled test: the model is just identified (df = 0), or the test could not be formed
+      # (an unusable Gamma or bordered information matrix, or degenerate trace coefficients). The
+      # normal-theory statistics that .gof() gives (model and baseline) assume the sample
+      # correlations have the Wishart covariance, which `se = "sandwich"` does not assume, so
+      # they are not a valid substitute: report the chi-square block as NA. The FIML fallback
+      # (.gof()) differs: its plain statistic is the likelihood ratio of the fitted estimator.
+      fi <- output$fit_indices
+      fi[c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
+           "ECVI", "chi_null", "p_null")] <- NA_real_
+      output$fit_indices <- fi
+      # A just-identified model has no test of fit to lose, so it gets no warning.
+      if (fi$df > 0) {
+        chisq_block <- .fit_unavailable_text("chisq_block")
+        cli::cli_warn(
+          c("The scaled chi-square could not be formed, so {chisq_block}.",
+            "i" = .fit_unavailable_text("residuals_kept"),
+            "i" = if (cor_method == "pearson") {
+              "For multivariate normal data, refit without {.code se = \"sandwich\"} to get the
+               normal-theory chi-square."
+            }),
+          class = "efa_scaled_chisq_unavailable"
+        )
+      }
     }
   }
 

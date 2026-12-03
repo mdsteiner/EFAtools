@@ -848,3 +848,73 @@ test_that("a Heywood case from an actual fit withholds the sandwich SEs but keep
                               fit$fit_indices$TLI, fit$fit_indices$RMSEA))))
 })
 
+
+
+test_that("the scaled chi-square does not need a positive semidefinite loading covariance", {
+  # The test reads only the residual projector and Gamma, so a loading covariance that fails the
+  # PSD check withholds the standard errors but keeps the test.
+  L <- matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L)
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  Gamma <- EFAtools:::.normal_theory_gamma(Sigma, utils::combn(6L, 2L)) / 300
+  fit_out <- list(unrot_loadings = L, orig_R = Sigma, fit_indices = list(df = 9))
+  ref <- lapply(c(ML = "ML", ULS = "ULS"), function(m) {
+    EFAtools:::.se_sandwich_core(fit_out, N = 300, Gamma = Gamma, method = m)$scaled_test
+  })
+  local_mocked_bindings(.is_psd = function(...) FALSE)
+
+  for (m in c("ML", "ULS")) {
+    core <- EFAtools:::.se_sandwich_core(fit_out, N = 300, Gamma = Gamma, method = m)
+    expect_false(core$reliable, info = m)
+    expect_true(all(is.na(core$loadings_se)), info = m)
+    expect_equal(core$scaled_test, ref[[m]], info = m)
+  }
+})
+
+
+test_that("a sandwich fit without a scaled chi-square reports the chi-square block as NA", {
+  # The normal-theory statistic assumes the Wishart covariance of the correlations, which the
+  # sandwich does not, so it must not stand in for the scaled test.
+  dat <- .adf_fixture(N = 600, loadings = matrix(c(.7, .65, .6, .75, .55, .5, .45, .6), ncol = 1L),
+                      seed = 1)
+  local_mocked_bindings(.scaled_chisq = function(...) NULL)
+
+  chi_block <- c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
+                 "ECVI", "chi_null", "p_null")
+  for (m in c("ML", "ULS")) {
+    expect_warning(
+      fit <- efa_fit(dat, n_factors = 1, estimator = m, rotation = "none", se = "sandwich"),
+      class = "efa_scaled_chisq_unavailable"
+    )
+    fi <- fit$fit_indices
+    expect_true(all(is.na(unlist(fi[chi_block]))), info = m)
+    expect_null(fi$chi_scaled_type, info = m)
+    expect_true(all(is.finite(c(fi$RMSR, fi$SRMR, fi$CAF, fi$df))), info = m)
+    # The standard errors do not depend on the test.
+    expect_true(all(is.finite(fit$SE$unrot_loadings)), info = m)
+  }
+
+  # DWLS has no normal-theory statistic, but it loses its only chi-square, so it warns too.
+  expect_warning(
+    fit_dwls <- efa_fit(DOSPERT_raw[1:400, 1:6], n_factors = 1, estimator = "DWLS",
+                        cor_method = "poly", rotation = "none", se = "sandwich"),
+    class = "efa_scaled_chisq_unavailable"
+  )
+  expect_true(all(is.na(unlist(fit_dwls$fit_indices[chi_block]))))
+
+  # A just-identified model has no scaled test and no test to lose: the normal-theory model and
+  # baseline statistics are withheld without the warning.
+  dat3 <- .adf_fixture(N = 600, loadings = matrix(c(.7, .65, .6), ncol = 1L), seed = 1)
+  expect_no_warning(fit0 <- withCallingHandlers(
+    efa_fit(dat3, n_factors = 1, estimator = "ML", rotation = "none", se = "sandwich"),
+    efa_just_identified = function(w) invokeRestart("muffleWarning")
+  ))
+  expect_equal(fit0$fit_indices$df, 0)
+  expect_true(all(is.na(unlist(fit0$fit_indices[chi_block]))))
+  expect_true(is.finite(fit0$fit_indices$SRMR))
+
+  # The other SE methods keep the normal-theory statistic and give no warning.
+  expect_no_warning(fit_inf <- efa_fit(dat, n_factors = 1, estimator = "ML", rotation = "none",
+                                       se = "information"))
+  expect_true(is.finite(fit_inf$fit_indices$chi))
+})

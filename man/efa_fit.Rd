@@ -551,11 +551,16 @@ can have a slightly larger ML discrepancy than at the ML solution. RMSEA uses \e
 (Savalei, 2018). These indices are not the scaled indices of Mplus or the \code{.scaled} indices
 of \pkg{lavaan}. They are \code{NA} if the ML discrepancy is not defined, that is, if the analysed
 or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are \code{NA} (see \code{fit_indices} in
-Value). The chi-square and the fit indices are \code{NA}, each with a warning, when \code{N} is not
+Value). If \code{se = "sandwich"} cannot form the scaled chi-square (e.g., an unusable
+covariance of the correlations), the chi-square and the indices built on it are \code{NA} with a
+warning, except under \code{cor_method = "fiml"} (see above). The normal-theory statistic is not a
+substitute: it is valid only for multivariate normal data. The chi-square and the fit
+indices are \code{NA}, each with a warning, when \code{N} is not
 given, when df < 0, or when \code{N} is too small for the small-sample correction. RMSR, SRMR,
 CAF, and df are still returned, but below zero df a near-zero residual comes from
 over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
-method shows only SRMR and df.
+method shows only SRMR and df; with \code{se = "sandwich"} (except under \code{"fiml"}) its
+chi-square block is \code{NA}.
 
 For how these statistics compare with those of \pkg{psych}, \pkg{lavaan}, and Mplus, see
 \code{vignette("Migrating_to_efa", package = "EFAtools")}.

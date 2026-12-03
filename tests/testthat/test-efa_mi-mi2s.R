@@ -534,3 +534,20 @@ test_that("MI2S print omits inert pooling settings and labels the CI source", {
   expect_true(any(grepl("sandwich", note)))
   expect_false(any(grepl("expected information matrix", note)))
 })
+
+test_that("MI2S gives the missing scaled chi-square warning once, from the pooled fit", {
+  # Only the pooled fit reports a chi-square, so the per-imputation warnings are not passed on.
+  imps <- .mi2s_cont_imps(m = 3L)
+  local_mocked_bindings(.scaled_chisq = function(...) NULL)
+  n_warn <- 0L
+  pooled <- suppressMessages(withCallingHandlers(
+    efa_mi(imps, n_factors = 1L, estimator = "ML", rotation = "none", se = "sandwich",
+           cor_method = "pearson"),
+    warning = function(w) {
+      if (inherits(w, "efa_scaled_chisq_unavailable")) n_warn <<- n_warn + 1L
+      invokeRestart("muffleWarning")
+    }
+  ))
+  expect_identical(n_warn, 1L)
+  expect_true(is.na(pooled$fit_indices$chi))
+})

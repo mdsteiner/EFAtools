@@ -1,179 +1,148 @@
 # EFAtools 1.1.0.9000
 
-* The new function `efa_item_analysis()` computes the reliability of a scale score and the main item statistics from raw item data. It fits a one-factor ML model to each scale and reports omega and alpha of the sum of the raw scores. The scales are given in `scales`, or come from the largest loadings of an `efa_fit()` solution (`efa_item_analysis(fit, data)`). For each item, it also gives omega and alpha if the item is deleted (omega from the model of the whole scale; Raykov, 2007). Items with a negative loading are marked `opposite`; most often, they are reverse-keyed items that are not recoded. `summary()` adds the chi-square test and the largest residual correlation. Missing values are handled with two-stage FIML by default, or listwise.
+## Breaking changes
 
-* `efa_fit()` changes:
-  * The default rotation is now oblimin (`rotation = "oblimin"`). With one factor, no rotation is done. `efa_group()` and `efa_mi()` use the same default. `EFA()` and `EFA_POOLED()` keep no rotation as their default.
-  * PAF now gives the same chi-square-based fit indices as ULS (chi-square, CFI, TLI, RMSEA, AIC, BIC, ECVI), because a converged PAF solution is the ULS solution (Jöreskog & van Thillo, 1971). Thus, PAF without `N` now also gives a warning that these indices are not available. `efa_average()` and `efa_mi()` report them for PAF too.
-  * `print()` shows the chi-square, CFI, TLI, RMSEA, and SRMR. `summary()` adds AIC, BIC, and ECVI. CAF is not printed, because a correctly specified model gives a CAF near 0.5, not near 1. A CAF that cannot be computed is now `NA`, not 0, and gives no warning.
-  * With `se = "np-boot"`, the bootstrap intervals of RMSEA, CFI, and TLI now come from cases transformed so that their misfit equals the estimated misfit (Yuan, Hayashi, & Yanagihara, 2007). The earlier intervals moved toward worse fit, because each resample added sampling misfit. Their coverage was often much too low (Zhang & Savalei, 2016). `print()` and `summary()` show the intervals of CFI and TLI. The other fit indices no longer get bootstrap standard errors or intervals. The new intervals need `cor_method = "pearson"`, no missing values in the analysed cases, and a chi-square with df > 0; otherwise, `SE`, `CI`, and `replicates` have no `fit_indices`. The additional fits make the bootstrap slower. In `efa_mi()`, `fit_indices_descriptive` now pools these replicates of RMSEA, CFI, and TLI.
-  * With pairwise deletion of missing values, a new warning (`efa_pairwise_n`) shows that `N`, the number of rows, overstates the cases behind each correlation, so the chi-square is too large and the standard errors are too small. `cor_method = "fiml"` (or `efa_mi()` for ordinal data) avoids this.
-  * `se = "np-boot"` with a correlation matrix now gives an error (`efa_boot_cormat`), as the other unavailable standard-error methods do.
-  * The criterion rotations (all except varimax and promax) now fully optimize every random start and return the solution with the lowest criterion value. Before, only the five random starts (ten for geominQ) with the lowest criterion value at the start point were optimized. Thus, a fit could return a worse local optimum, with very different loadings; this occurred for example with bifactor, oblimin, bentlerQ, and geominQ rotations. These rotations now take longer. For a faster fit, decrease `random_starts` in `rotate_control()`. `rotation_diagnostics$n_optimized` now equals `n_starts_total`. All other functions that use these rotations change in the same way.
-  * `...` is deprecated. Give the rotation-engine arguments `gam`, `delta`, and `maxit` to `rotate_control()`.
-  * With `se = "sandwich"` and `use = "all.obs"` or `"everything"`, missing values now give the error `efa_cor_na`, as without `se`. Before, the rows with missing values were dropped without a message.
-  * Raw data no longer give the message that correlations are computed from the raw data.
-  * With `estimator = "PAF"` and `type = "psych"`, the messages of `psych::smc()` now have the class `efa_smc_adjusted`, so `suppressMessages(classes = "efa_smc_adjusted")` can remove them. By default, they are still shown. The bootstrap (`se = "np-boot"`) and `efa_average()` give one summary message with the number of fits, not one message for each fit.
-  * The parallel workers of the bootstrap now also compute the correlations of the resamples, which take most of the time for polychoric and FIML correlations. A parallel plan is thus much faster there. This change alone leaves the results for a given seed unchanged.
-  * With `se = "np-boot"`, the correlation matrix of each resample now gets the same checks and smoothing as that of the sample. A resample that the sample analysis would refuse is dropped. Before, the resample matrices were not smoothed: with polychoric, tetrachoric, or pairwise-deleted correlations, ML kept only a few replicates or stopped with an error, and ULS and PAF fitted matrices that were not positive definite.
-  * A fit with `se = "sandwich"` no longer returns `Gamma`, which needs about 11 MB at 50 variables.
-  * The printed header shows `N` and a correlation type other than Pearson, and the Heywood alert names the variables. A just-identified model (df = 0) shows only SRMR and df.
-  * The Heywood warning and the documentation of `heywood` now state the rule for ML and ULS: an estimated uniqueness at its lower bound (0.005) is flagged, although the communality can stay just below 1. The rule itself did not change.
-  * The tables of analytic confidence intervals name their covariance (expected information, robust sandwich, or two-stage FIML sandwich).
-  * `summary()` no longer repeats the simple-structure counts and the largest residual in the model diagnostics; it states when no simple-structure problem occurs. `ci = "separate"` is deprecated, because it does the same as `"auto"`.
-  * The message about the rows dropped for an asymptotic covariance now gives their number.
-  * With `estimator = "ML"`, the scaled chi-square now corrects N times the ML discrepancy of the analysed correlation matrix, as lavaan and Mplus do. This applies to `se = "sandwich"`, to all fits with `cor_method = "fiml"`, and to the pooled `efa_mi()` fit with `se = "sandwich"`. Before, the scaled chi-square corrected a quadratic approximation of this statistic. The approximation is good only for a model that fits well; for the baseline model it was up to about 70% too large in examples. Thus `chi`, `chi_null`, CFI, TLI, and RMSEA of these fits change. Also, `fit_indices$chi_unscaled` was on half the scale, and `chi_scaling` was double the correct value. The standard errors do not change.
-  * With a scaled chi-square (`se = "sandwich"`, all fits with `cor_method = "fiml"`, and the pooled `efa_mi()` fit with `se = "sandwich"`), CFI, TLI, and RMSEA are now the robust indices (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014; Savalei, 2018, 2021). Before, they came from the scaled model and baseline chi-squares, as the `.scaled` indices of lavaan and the indices of Mplus do. Those values change with the non-normality of the data, so they do not estimate the population values. The robust indices use the ML discrepancy at the fitted solution for every estimator; the RMSEA interval comes from the scaled and shifted form of this statistic. With ML and Pearson correlations, or with ULS or DWLS and polychoric correlations, the point values equal `cfi.robust`, `tli.robust`, and `rmsea.robust` of lavaan for the same correlation matrix. The values can change much, in either direction. In `efa_mi()` with scaled component fits (`cor_method = "fiml"`), RMSEA is now the mean of the per-imputation values, without an interval.
-  * With `cor_method = "poly"` and an asymptotic covariance (DWLS or `se = "sandwich"`), the warning about empty response-category combinations (`efa_cor_sparse_cells`) was removed. It compared the empty cells with the counts expected for uncorrelated variables, so it occurred for most data with high correlations, where the asymptotic covariance is accurate. Pairs with no asymptotic covariance continue to give their warnings.
-  * With `cor_method = "fiml"`, the results no longer depend on the units or the means of the variables. Before, variables in very different units (for example, income in dollars and items on a 1-to-5 scale) gave standard errors that were all `NA` and an uncorrected chi-square. Variables with a very small spread gave an error. A large constant in a variable (for example, + 1e6) gave wrong correlations or a non-convergence warning. The convergence test of the EM now uses the means minus the available-case means. Thus, the correlations of variables with large means can change slightly (in about the fifth decimal).
-  * For raw data with `cor_method = "fiml"`, or with `cor_method = "pearson"` and no pairwise deletion of missing values, the result has a new element `item_sd`: the standard deviations of the variables over the cases that the correlations use. `efa_reliability()` uses them for the reliability of the sum of the raw scores.
+Code written for version 1.1.0 can stop with an error or read a changed result element. Many numerical results also change; see the sections below.
 
-* `efa_mi()` changes:
-  * With `estimator = "ML"` on Pearson correlations, the model chi-square is now pooled with D4 (Chan & Meng, 2022), the default of lavaan.mi, not with D2. D2 can give much too large p-values when much information is missing: with five imputations, a model that every imputation rejects (p < .001) could get a pooled p of about .05. RMSEA comes from the same pooled statistic. The other estimators and correlation types keep D2. `fit_indices$pool_method` gives the method.
-  * The rotated solutions are now aligned to the medoid imputation, not to the first imputation, so the result no longer depends on the order of `data_list`. `target_method` and `consensus_args` are deprecated and ignored.
-  * `ci` (passed to `efa_fit()`) now sets the level of the pooled confidence intervals, as in `efa_fit()`. `p` is deprecated. A bad `ci` now gives the error `efa_pooled_bad_ci`, not an error about the first imputation. A number of factors given as the second argument (`p`) gives the same error, with a hint to give `n_factors` by name.
-  * `fit_pool_method` and `rmsea_ci_level` are deprecated and ignored. The RMSEA interval is a 90% interval, as in `efa_fit()`.
-  * `seed` now seeds the whole call once. Before, each imputation was seeded again, so all imputations drew the same bootstrap samples.
-  * With `se = "np-boot"`, each imputation now draws 200 bootstrap samples unless `b_boot` is given. The samples only estimate the within-imputation variance, which is averaged over the imputations.
-  * A warning from the component fits is now given once, with the imputations that gave it, not once for each imputation.
-  * `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, ...) that do not depend on the pooling method; `D2_chi_asymptotic` was removed, because it is `fit_indices$chi`.
-  * `summary()` no longer shows the rotation optima of the first imputation. `mi_admissibility$multiple_optima` gives the imputations with more than one rotation optimum, and `summary()` shows them.
-  * `print()` no longer shows the pooling settings, and no longer repeats that CFI and TLI are averaged. `summary()` gives the pooling method and the reference F distribution of the pooled chi-square.
+New defaults:
 
-* `efa_group()` changes:
-  * An oblique rotation now also uses the symmetric consensus target (Lorenzo-Seva, Kiers, & ten Berge, 2002). `efa_group()` applies the oblique criterion to the consensus of the groups. Then it rotates each group to this target by oblique Procrustes rotation, so each group keeps its own factor correlations. Before, the first group was the reference. Thus, the result changed with the order of the groups, and each call gave a message. `reference_group` still selects a reference group.
-  * The bootstrap confidence intervals of the congruences are now basic bootstrap intervals (Davison & Hinkley, 1997), with an upper limit of at most 1. The replicate congruences are lower than the estimate, so the percentile intervals were too low. In a simulation with 150 cases per group and a true congruence below 1, the 95% percentile intervals contained the true congruence in 35% of the samples, and the basic intervals in 91%. When the true congruence is exactly 1, the intervals usually do not contain it. A basic interval can lie above the estimate.
-  * The `invariance` verdict now comes from the congruence itself, not from the lower limit of its interval. With the lower limit, factors from the same population were almost never "equal" at 150 cases per group. `$invariance` has a new column `phi_upper`. A congruence below .85 is now "below fair", not "incongruent", because Lorenzo-Seva and ten Berge (2006) give no label for this range.
-  * With a bootstrap, a cell is now flagged only when its difference is at least `delta` and its Benjamini-Hochberg adjusted p-value (from the bootstrap standard error) is below `1 - ci`. `$flags` has the new columns `p_value` and `p_adjusted`. Before, about 40% of the cells were flagged at 150 cases per group from the same population.
-  * `groups` can be the name of a column of `x`.
-  * A warning from the group fits is now given once, with the groups that gave it. The warning about a missing `N` for the fit indices is no longer given, because `efa_group()` does not report fit indices.
-  * A `delta` with a geomin rotation no longer gives a warning.
-  * `print()` shows the bootstrap confidence intervals of the congruences and lists the largest flagged cells. The minimum and the median of the differences are no longer printed; they stay in `$diffs`.
-  * The bootstrap is faster, because the group fits no longer rotate their replicates.
-  * Without `reference_group`, `$alignment` now holds only `converged`, `iterations`, `loss`, `target`, `aligned_loadings`, `start`, and (for an oblique rotation) `procrustes`. The other elements (for example `history` and `pooled_loadings`) were removed. The consensus target now always continues until it is stable. Before, it could stop earlier when the groups were very different, so for such groups the results can change slightly.
+* `efa_fit()`, `efa_group()`, `efa_mi()`, and the recovery fits of `efa_power()` use `rotation = "oblimin"`. `EFA()` and `EFA_POOLED()` keep no rotation.
+* `efa_parallel()`, `efa_kgc()`, and `efa_scree()` use only PCA eigenvalues; use `eigen_type = c("PCA", "SMC", "EFA")` for all three. `PARALLEL()`, `KGC()`, and `SCREE()` keep all three types.
+* `efa_retain()` uses PCA eigenvalues for parallel analysis, the Hull method, the Kaiser-Guttman criterion, and the scree plot, not SMC, which often retains too many factors (Lim & Jahng, 2019). Its Hull method uses only the CAF and the 95th percentile of the parallel analysis (new argument `decision_rule_HULL`; Lorenzo-Seva et al., 2011), and `decision_rule` applies only to `PARALLEL`. `efa_hull()` has the same defaults and the ML estimator. `N_FACTORS()` and `HULL()` keep the earlier defaults.
+* `efa_reliability()`: the coefficients describe the sum of the raw scores when the input gives the standard deviations of the variables (`metric = "raw"`). Use `metric = "standardized"` for the earlier values.
+* `efa_screen()` uses `mcd_alpha = 0.75`, not 0.5.
 
-* `efa_average()` changes:
-  * A solution whose rotation did not converge is now excluded from the averaging. Before, it was averaged, and the summary showed it as converged. The new column `rot_converged` of `implementations_grid` shows these solutions.
-  * `rotation = "oblique"` and `rotation = "orthogonal"` no longer include the bifactor rotations. A bifactor rotation looks for a general factor, so its average with simple-structure rotations mixes different factor structures. A rotation vector that mixes a bifactor rotation with other rotations gives a warning (`efa_avg_bifactor_mixed`).
-  * An invalid `k_simplimax` or `k_promax` now gives an error before the EFAs are fitted. If all EFAs give an error, `efa_average()` now stops with the error message (`efa_avg_all_failed`), and does not return an empty result.
-  * Raw data no longer give a message that the correlations are calculated from the data (`efa_fit()` gives no such message either). With one factor and the default `rotation`, there is no longer a message that no rotation is done. The progress steps after the fits are no longer shown.
-  * `print()` is shorter: it gives the number of averaged EFAs and the reasons for the exclusions, not percentages. The table of indicator-to-factor correspondences is replaced by one line when all solutions have the same salient loadings.
-  * `P_type` is deprecated; use `p_type`.
-  * `se` now gives the error `efa_se_unsupported`, because `efa_average()` gives no standard errors. Before, `se` was taken as `seed`.
+New errors and changed result elements:
 
-* The printed loading tables no longer show loadings above 1 in red, because an oblique pattern coefficient above 1 can be correct. Instead, `h2` and `u2` are red for each variable with a Heywood case, also when the uniqueness is at its lower bound. `format()` of a loading matrix has the new argument `heywood` for this.
+* `efa_fit()`: `se = "np-boot"` with a correlation matrix gives the error `efa_boot_cormat`. `se = "sandwich"` with `use = "all.obs"` or `"everything"` and missing values gives the error `efa_cor_na`; before, the rows were dropped. A sandwich fit no longer returns `Gamma`. With `se = "np-boot"`, `SE`, `CI`, and `replicates` keep `fit_indices` only for RMSEA, CFI, and TLI, and only under the conditions given in the `efa_fit()` section.
+* `efa_mi()`: `gam`, `delta`, or `maxit` in `...` gives the error `efa_unused_dots`; give them to `rotate_control()`. In `efa_group()`, `gam` or `maxit` in `...` gives this error (its own `delta` is the flag threshold; set the geomin `delta` with `rotate_control()`). `efa_schmid_leiman()`: any argument in `...` gives this error; give the settings of the second-order EFA in `estimate_control()`.
+* `efa_average()`: if all fits fail, the error is `efa_avg_all_failed`; before, the result was empty.
+* `efa_group()`: without `reference_group`, `$alignment` keeps only `converged`, `iterations`, `loss`, `target`, `aligned_loadings`, `start`, and `procrustes`.
+* `efa_mi()`: `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, ...), and `D2_chi_asymptotic` was removed. The error `efa_pooled_bad_p` is now `efa_pooled_bad_ci`. `rmsea_ci_level` is ignored (the RMSEA interval is a 90% interval), so `efa_pooled_bad_ci_level` was removed.
+* `efa_power()`: `settings` uses `n_vars` and `n_factors`, and `settings$has_recovery` was removed. An argument of the other mode gives the error `efa_power_wrong_mode`, and `eps0` and `eps1` in the wrong order give `efa_power_wrong_side` (also in `plot()`). In simulation mode, an `N` not larger than the number of variables gives the error `efa_power_input`, and the criterion variants are `KGC_PCA`, `PARALLEL_PCA`, and `HULL_CAF`.
+* `efa_reliability()` refuses a `"bifactorQ"` solution (`efa_reliability_bifactor_oblique`) and raw data in a matrix (`efa_reliability_raw_matrix`). An unrotated solution with two or more factors gives `efa_reliability_not_rotated`, not `efa_reliability_not_oblique`. A `lavaan` fit with a negative path between latent variables in addition to the second-order loadings gives `efa_reliability_higher_order`; before, it was scored. A non-positive variance of a factor gives `efa_reliability_factor_heywood`, not `efa_reliability_heywood`, which is now a warning. `OMEGA()` changes too.
+* `efa_retain()`: an invalid argument gives an error before any criterion runs; before, it gave a warning.
+* `efa_schmid_leiman()` refuses a `"bifactorQ"` solution, and a `lavaan` solution with more than one second-order factor, other paths between latent variables, or correlated disturbances; before, it ignored these parts. A multiple-group `lavaan` fit gives `efa_sl_multigroup`. `L2` is a plain matrix with the column `"g"`, and `settings` keeps only the second-order EFA settings.
+* `efa_screen()`: `normality$hz` and `settings$seed` were removed.
+* `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`.
+* These warnings and messages were removed: `efa_caf_failed`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
 
-* Spearman correlations with the default `use = "pairwise.complete.obs"` are now computed much faster for data without missing values.
+## New functions
 
-* A tuning knob set in `estimate_control()` or `rotate_control()` together with a `type` preset no longer gives a warning (`efa_type_override`). The value you set is used.
+* `efa_item_analysis()` gives the reliability of scale scores and the item statistics from raw item data. It fits a one-factor ML model to each scale and gives omega and alpha of the sum score, and for each item omega and alpha if the item is deleted (Raykov, 2007). The scales come from `scales` or from an `efa_fit()` solution. Missing values are handled with two-stage FIML by default.
 
-* Removed unnecessary warning from `efa_map()` that warned when the residual variance reached 0 and thus the search ended early.
+## efa_average()
 
-* `efa_kgc()` now counts the eigenvalues greater than 0, not greater than 1, for `eigen_type = "SMC"` and `"EFA"`. These eigenvalues come from the reduced correlation matrix, and the cutoff 1 has no basis for it. With SMCs, the number of positive eigenvalues is a lower bound to the number of factors (Guttman, 1954). These types now suggest more factors, often too many in samples. `"PCA"` keeps the cutoff 1. The report and the plot show the cutoff of each type. `KGC()` and `N_FACTORS(criteria = "KGC")` change too, and so does `efa_retain()` with `eigen_type_other = "SMC"` or `"EFA"`.
+* The function excludes a solution whose rotation did not converge (column `rot_converged` of `implementations_grid`). Before, it averaged this solution.
+* `rotation = "oblique"` and `"orthogonal"` no longer include the bifactor rotations. A mix of bifactor and other rotations gives the warning `efa_avg_bifactor_mixed`.
+* `se` gives the error `efa_se_unsupported`; before, it was taken as `seed`. `P_type` is deprecated; use `p_type`.
 
-* `efa_parallel()`, `efa_kgc()`, and `efa_scree()` now use only PCA eigenvalues by default (`eigen_type = "PCA"`), as `efa_retain()` and `efa_hull()` do. Before, the default was all three types. `PARALLEL()`, `KGC()`, and `SCREE()` keep all three.
+## efa_cd()
 
-* `rotate_control()` now checks the values of `gam`, `delta`, and `maxit` (error `efa_rotation_arg`). Before, a bad value gave an error only when a model was fitted.
+* The data get the same checks as in the other criteria (errors `efa_cor_uncomputable` and `efa_cor_singular`). In `rmse_eigenvalues`, untested factor counts are `NA`, not 0.
+* The function generates the populations faster. The results for a given seed are different.
 
-* `efa_hull()` no longer gives a warning when it increases the largest number of factors that it fits to 3. This is a rule of the method, not a change to a user setting.
+## efa_fit()
 
-* `efa_nest()` and `efa_parallel()` are much faster for large samples, and so are `efa_hull()` and `efa_retain()`, which use them. They now draw each simulated correlation matrix directly from its exact distribution and do not simulate raw data (`efa_parallel()` does this for Pearson correlations only). The reference eigenvalues have the same distribution as before, but the results for a given seed are different.
+* The criterion rotations (all except varimax and promax) optimize every random start. Before, only the five starts (ten for geominQ) with the lowest criterion at the start point were optimized, so a fit could return a worse local optimum. `rotation_diagnostics$n_optimized` now equals `n_starts_total`. These rotations are slower; decrease `random_starts` in `rotate_control()` for speed. All functions that use these rotations change.
+* With a scaled chi-square (`se = "sandwich"`, `cor_method = "fiml"`, and the pooled sandwich fit of `efa_mi()`), CFI, TLI, and RMSEA are the robust indices (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014; Savalei, 2018, 2021). They use the ML discrepancy for every estimator. They equal `cfi.robust`, `tli.robust`, and `rmsea.robust` of lavaan for ML on Pearson correlations, and for ULS and DWLS on polychoric correlations. The earlier indices (as in Mplus and the `.scaled` indices of lavaan) change with the non-normality of the data, so they do not estimate the population values. The values can change much, in either direction.
+* With ML and a scaled chi-square, the correction applies to N times the ML discrepancy, as in lavaan and Mplus. Before, it applied to a quadratic approximation, which was up to about 70% too large for the baseline model. Also, `chi_unscaled` was half and `chi_scaling` double the correct value. The standard errors do not change.
+* If `se = "sandwich"` cannot form the scaled chi-square, the chi-square and the indices built on it are `NA` with the warning `efa_scaled_chisq_unavailable` (not with `cor_method = "fiml"`). Before, ML and ULS kept the normal-theory values, and DWLS gave `NA`, both without a warning. A just-identified (df = 0) sandwich fit also gives `NA` for these values, but no warning.
+* PAF gives the chi-square-based fit indices of ULS, because a converged PAF solution is the ULS solution (Jöreskog & van Thillo, 1971).
+* With `se = "np-boot"`, the intervals of RMSEA, CFI, and TLI come from cases transformed to the estimated misfit (Yuan, Hayashi, & Yanagihara, 2007); the earlier intervals moved toward worse fit. They need Pearson correlations, no missing values in the analysed cases, and df > 0. The other fit indices get no bootstrap intervals.
+* With `se = "np-boot"`, each resample gets the checks and smoothing of the sample, and a resample that the sample analysis would refuse is dropped. Before, polychoric or pairwise correlations made ML stop or keep few replicates. The parallel workers also compute the resample correlations.
+* With `cor_method = "fiml"`, the results no longer depend on the units or the means of the variables. Before, very different units gave `NA` standard errors. Correlations can change in about the fifth decimal.
+* Pairwise deletion gives the warning `efa_pairwise_n`, because `N` overstates the cases behind each correlation.
+* Raw data with FIML or complete-case Pearson correlations give the new element `item_sd`.
+* The messages of `psych::smc()` have the class `efa_smc_adjusted`; the bootstrap and `efa_average()` give one summary message.
+* `...` is deprecated; give `gam`, `delta`, and `maxit` to `rotate_control()`. `summary(ci = "separate")` is deprecated; it does the same as `"auto"`.
+* `print()` shows chi-square, CFI, TLI, RMSEA, and SRMR; `summary()` adds AIC, BIC, and ECVI. CAF is not printed, because a correct model gives about 0.5, and is `NA` when it cannot be computed. The Heywood warning states the rule for ML and ULS (a uniqueness at its lower bound).
 
-* `efa_retain()` changes:
-  * Parallel analysis, also in the Hull method, now uses PCA eigenvalues by default (`eigen_type_other = "PCA"`, `eigen_type_HULL = "PCA"`), not SMC, which often retains too many factors (Lim & Jahng, 2019). The Kaiser-Guttman criterion and the scree plot also use PCA eigenvalues. For the upper bound of the Hull method, parallel analysis now uses the 95th percentile (new argument `decision_rule_HULL = "percentile"`; Lorenzo-Seva et al., 2011); `decision_rule` applies only to `PARALLEL`, and `N_FACTORS()` keeps the mean rule for both.
-  * The Hull method now uses only the CAF by default (`gof = "CAF"`). With strongly correlated factors, CFI and RMSEA can make the Hull method retain too few factors. The CAF works with every estimator, so `estimator = "PAF"` no longer gives a message.
-  * Because of these new defaults, the results can be different from earlier versions. `N_FACTORS()` keeps the earlier defaults.
-  * With `cor_method = "poly"` or `"tetra"`, `CD` now runs on the Pearson correlations of the raw data. This is the original method (Ruscio & Roche, 2012): its comparison data resample the observed values. Bartlett's test also uses the Pearson correlations of the raw data, because its chi-square distribution is not valid for polychoric correlations.
-  * Fewer warnings. Skipped criteria give one warning, and failed criteria give one more. A default criterion that cannot use the input is skipped without a warning; a missing `N` still gives one. A skipped Bartlett's test shows only in the report.
-  * An invalid argument (for example `n_datasets = 0`) now gives an error before any criterion runs, not a warning that a criterion could not be run.
-  * The Hull method now uses the simulated eigenvalues of the parallel analysis if both run with the same type of eigenvalues, so the simulation runs only once.
-  * The suitability report is shorter and shows the same lines as `efa_screen()`.
-  * `alpha` is renamed to `alpha_CD`, which you must give by its full name. `alpha` is deprecated.
+## efa_group()
 
-* `efa_hull()` now has the same defaults as `efa_retain()`: the ML estimator, only the CAF (`gof = "CAF"`), and PCA eigenvalues with the 95th percentile in the parallel analysis that sets the largest number of factors to fit (`eigen_type = "PCA"`, `decision_rule = "percentile"`; Lorenzo-Seva et al., 2011). Thus, the results can be different from earlier versions. `HULL()` keeps the earlier defaults (PAF, all three indices, SMC eigenvalues, and the mean rule).
+* An oblique rotation uses the symmetric consensus target (Lorenzo-Seva, Kiers, & ten Berge, 2002), and each group keeps its own factor correlations. Before, the first group was the reference, so the result changed with the order of the groups.
+* The intervals of the congruences are basic bootstrap intervals (Davison & Hinkley, 1997). The 95% percentile intervals were too low (coverage 35% in a simulation).
+* The `invariance` verdict uses the congruence, not the lower limit of its interval (new column `phi_upper`). A congruence below .85 is "below fair", not "incongruent".
+* With a bootstrap, a cell is flagged only when its difference is at least `delta` and its Benjamini-Hochberg adjusted p-value is below `1 - ci` (new columns `p_value` and `p_adjusted`). Before, about 40% of the cells were flagged for equal populations.
+* `groups` can be a column name of `x`.
 
-* `efa_power()` changes:
-  * `p` and `k` are deprecated; use `n_vars` and `n_factors`, as in the rest of the package. `settings` also uses the new names.
-  * An argument of the other mode is now an error (`efa_power_wrong_mode`); earlier, it was silently ignored. `Lambda` or `R` without `mode` now selects simulation mode.
-  * With `group > 1`, the noncentrality parameter is now (N - group) * df * eps^2 / group (Steiger, 1998), not (N - 1) * df * eps^2 / group as in semTools. At a given `df`, a required `N` can thus be up to `group` cases larger.
-  * With `group > 1`, the `df` from `n_vars` and `n_factors` is now `group` times the single-group value (a separate EFA in each group). Earlier, the single-group `df` gave too little power.
-  * With a very large noncentrality parameter, the power and the required `N` could be wrong. This occurred with an alternative RMSEA near the null or a very large `N`, where `stats::qchisq()` and `stats::pchisq()` are not accurate. For example, `eps1 = 0.0500001` gave a required `N` of about 8 million instead of an error. Above a noncentrality of 1e5, the three-moment approximation of Pearson (1959) is now used.
-  * `eps0` and `eps1` in the wrong order for `type` are now an error (`efa_power_wrong_side`), not a message, because the result was not a power.
-  * A new warning (`efa_power_small_n`) shows when the sample size (per group) is not larger than `n_vars`. The sample correlation matrix is then singular, and the RMSEA power does not apply (MacCallum, Browne, & Sugawara, 1996). With many degrees of freedom, a required `N` can be this small.
-  * `print()` no longer shows the critical value and the noncentrality parameters; they stay in the object.
-  * In simulation mode:
-    * The hit-rate and the recovery rates are now proportions of all replicates. A replicate where a criterion fails or gives no suggestion counts as a miss, and a failed fit counts as not recovered. Earlier, these replicates were left out, which made the rates too high. A criterion that never gives a suggestion thus has a hit-rate of 0, not `NA`.
-    * `hits` has the new column `mcse`, the Monte Carlo standard error of the hit-rate. `print()` shows an upper bound for the Monte Carlo standard error of the rates.
-    * The default `rotation` of the recovery fit is now `"oblimin"`, as in `efa_fit()`, instead of promax (oblique population) or varimax (orthogonal population).
-    * An `N` that is not larger than the number of variables is now an error before the simulation starts.
-    * `print()` is shorter: it shows the number of replicates without a suggestion only if there are some, and the convergence in one line if all fits converged without Heywood cases. For an `R` population, it no longer shows the model-error note and the recovery section.
-    * `settings$has_recovery` is removed; use `!is.null(x$recovery)`.
-    * The criteria use the new `efa_retain()` defaults for `KGC`, `PARALLEL`, and `HULL`, so their variants are now `KGC_PCA`, `PARALLEL_PCA`, and `HULL_CAF`.
+## efa_kgc()
 
-* `efa_screen()` changes:
-  * Outliers are now detected with the deterministic DetMCD algorithm, so the result is the same on every run and large samples are much faster. The `seed` argument is deprecated and has no effect.
-  * `mcd_alpha` now defaults to `0.75` instead of `0.5`, which flags fewer clean cases.
-  * If any variable is categorical (fewer than ten distinct values), no case is flagged as an outlier. The report names the cases with the largest Mahalanobis distances instead. A chi-square cutoff is not valid for rating-scale data, and it flagged many clean cases when items were skewed.
-  * The Henze-Zirkler test was removed; Mardia's tests remain and are much faster in large samples.
-  * With `cor_method = "poly"` or `"tetra"`, the multivariate normality tests are skipped, and the report no longer recommends polychoric correlations for items with few categories.
-  * A non-significant Bartlett's test now appears in the recommendations, instead of the note that the data appear suitable.
-  * The multicollinearity recommendation names the variables involved (Belsley's variance-decomposition proportions), and the report shows the condition index instead of the determinant and the condition number.
-  * The report is shorter, and conditions that the report already describes no longer also give a warning.
+* For `eigen_type = "SMC"` and `"EFA"`, the cutoff is 0, not 1, because these eigenvalues come from the reduced correlation matrix (Guttman, 1954). These types now suggest more factors. `KGC()` and `N_FACTORS()` change too, and so does `efa_retain()` with `eigen_type_other = "SMC"` or `"EFA"`.
 
-* `efa_reliability()` changes:
-  * The coefficients now describe the sum of the raw scores where the input gives the standard deviations of the variables (new argument `metric`, default `"raw"`): omega uses the loadings multiplied by the standard deviations, and alpha is the raw alpha. This changes the results for an `efa_fit()` solution of raw data with FIML correlations or with Pearson correlations without pairwise deletion, for an `efa_schmid_leiman()` solution of such a fit, and for a `lavaan` fit of continuous variables (which now gives the unstandardized omega, as `semTools::compRelSEM(obs.var = FALSE)` does). For the earlier, standardized values, use `metric = "standardized"`. Correlation matrices, loading matrices, and other inputs without standard deviations give the same results as before. The H index does not depend on the metric, and ECV uses the standardized loadings. The printed title and `attr(x, "settings")$metric` tell which sum the coefficients describe. `OMEGA()` does not change.
-  * Raw item data in a data frame are now accepted: each scale is fitted with a one-factor ML model, as in `efa_item_analysis()`. The new arguments `scales` and `missing` set the scales and the handling of missing values. A scale of two items gives alpha only, because a one-factor model of two items is not identified (message `efa_reliability_two_items`). Raw data in a matrix (more rows than columns, and whole numbers or values beyond 1.5) give the error `efa_reliability_raw_matrix`.
-  * An `efa_fit()` solution with an orthogonal rotation is now scored like an oblique solution, with factor correlations of 0, and a `"bifactorT"` solution as a bifactor solution. Before, the function refused both. The function now refuses a `"bifactorQ"` solution (`efa_reliability_bifactor_oblique`), because its group factors are correlated; before, it scored the general factor as a group factor. It also refuses an unrotated solution with two or more factors (`efa_reliability_not_rotated`).
-  * Without `factor_map`, a loading matrix and the components use their non-zero pattern only if most variables have an exact zero group loading, as in a target matrix. Otherwise, each variable is assigned to the group factor with its largest loading. Before, a loading matrix always used its non-zero pattern, so an estimated bifactor matrix assigned every variable to every group factor; a pattern matrix with `Phi` and the components always used the largest loading.
-  * A `lavaan` fit is now a bifactor solution only if variables load on a factor named `g_name` and on other factors. The function now scores correlated-factors fits with cross-loadings and ESEM fits; before, it refused them. In an ESEM block, each variable is assigned to the factor with its largest loading. `OMEGA()` refuses such fits with `efa_reliability_invalid_lavaan`.
-  * The whole-scale omega subscale now counts all group-factor loadings also with `variance = "correlation"`. Thus, on the whole-scale row, omega total is omega hierarchical plus omega subscale with both settings. Before, it counted only the loadings of the assigned variables, as `psych::omega()` does. `OMEGA()` changes too.
-  * A correlated-factors solution no longer gives omega subscale. Omega subscale is the share in addition to a general factor, and when the factors correlate, it is not a share of the variance (Rodriguez et al., 2016). For a `lavaan` fit to a correlation matrix, the omega total of each factor equals `semTools::compRelSEM(fit, obs.var = FALSE)`. Negatively correlated factors no longer give a false out-of-range warning.
-  * The function no longer gives messages about a single factor, a correlated-factors `lavaan` fit, a second-order fit, and variables with fewer than two loadings. `print()` no longer shows the total-variance line and the note about the omega columns of a correlated-factors solution.
-  * A non-positive residual variance of a variable in a `lavaan` fit now gives the Heywood warning of the other inputs, not an error. A non-positive variance or residual variance of a factor still gives an error, with the new class `efa_reliability_factor_heywood`. `OMEGA()` changes too, and now gives the Heywood warning also with `add_ind = FALSE`.
-  * The result has a new attribute, `factor_map`: the assignment of the variables to the group factors that was used.
-  * The mixed-keying warning now also tells what to do when the factors measure opposite constructs, and that the coefficients must be computed again after recoding. `fac_names` given with a `lavaan` fit now gives the `efa_reliability_args_ignored` warning.
-  * `g_load`, `s_load`, `var_names`, and `pattern` are deprecated. Give the loadings as one matrix in `model` instead.
-  * With the largest-loading rule, a variable without a group loading is no longer assigned to the first group factor. `OMEGA()` changes too.
-  * Without `factor_map`, a Schmid-Leiman solution in which most variables have an exact zero group loading, such as a transformed `lavaan` solution, now uses its non-zero pattern, as the `lavaan` fit does.
-  * A `lavaan` fit with a negative path between latent variables, in addition to the second-order loadings, now gives the error `efa_reliability_higher_order`. Before, it was scored as a second-order model without that path. `OMEGA()` changes too.
+## efa_mi()
 
-* `efa_schmid_leiman()` changes:
-  * The result of an `efa_fit()` solution with standard deviations has a new element `item_sd`.
-  * For a `lavaan` solution whose general factor also loads directly on items, the general-factor loadings now include these direct loadings. Before, they were dropped with a warning, so an item that loads only on the general factor got a general-factor loading and a communality of 0. `efa_reliability()` and `OMEGA()` change too for such fits.
-  * A `lavaan` solution with more than one second-order factor, other paths between the latent variables, or correlated disturbances now gives an error (`efa_sl_higher_order`, `efa_sl_correlated_factors`). Before, the transformation ignored these parts of the model, and the results were wrong without a warning.
-  * The group factors now keep the column order and the names of the input solution, for example the factor names of a `lavaan` model, or `"PA2"`, `"PA3"`, `"PA1"` of a `psych::fa()` solution. Before, they were sorted by the number in their names and renamed `"F1"` to `"Fk"`, so an indicator-to-factor map built in the input order could match the wrong factors. If the columns do not have unique names, they are still labelled `"F1"` to `"Fk"`. `SL()` changes too.
-  * For a `lavaan` solution, `orig_R` is now the correlation matrix that the model was fitted to, so `efa_reliability()` works with its default `variance = "correlation"`.
-  * `g_name` now defaults to `NULL`: the general factor is the latent variable that loads on the other latent variables. `SL()` keeps `g_name = "g"`. A multiple-group `lavaan` fit now gives the error `efa_sl_multigroup`.
-  * A standardized `lavaan` loading of 1 or more no longer gives an error. With correlated factors, such a loading can occur in a proper solution. A variance of 0 or less still gives an error.
-  * With two first-order factors, the second-order loadings now get the same absolute value, and their product is the factor intercorrelation, as in `psych::schmid()`. No second-order EFA is run for them, and the warning tells this.
-  * An argument in `...` is now an error (`efa_unused_dots`). The `efa_fit()` arguments that it passed on had no effect on the second-order EFA. Give the settings of this EFA in `estimate_control()`.
-  * A `Phi` given with a fitted solution no longer gives a warning (`efa_sl_phi_specified`). It replaces the fitted factor intercorrelations.
-  * An `efa_fit()` solution with `rotation = "bifactorQ"` now gives the error `efa_sl_bifactor`, because it already has a general factor.
-  * The warnings of the second-order EFA name the first-order factors also for a pattern matrix without names.
-  * `L2` is now a plain matrix with the column `"g"` and one row for each first-order factor, for every input. `settings` keeps only the estimator and the estimation settings of the second-order EFA.
-  * `print()` shows the second-order loadings.
+* With ML on Pearson correlations, the chi-square is pooled with D4 (Chan & Meng, 2022), not D2, which can give much too large p-values. `fit_indices$pool_method` gives the method.
+* The rotated solutions are aligned to the medoid imputation, not to the first, so the order of `data_list` has no effect.
+* `ci` sets the level of the pooled intervals; `p` is deprecated. `target_method`, `consensus_args`, `fit_pool_method`, and `rmsea_ci_level` are deprecated and ignored.
+* `seed` seeds the whole call once. Before, all imputations drew the same bootstrap samples. With `se = "np-boot"`, each imputation draws 200 bootstrap samples unless `b_boot` is given.
+* With FIML component fits, RMSEA is the mean of the robust values of the imputations, without an interval, and `print()` marks the averaged indices as robust.
+* A warning from the component fits is given once, with the imputations that gave it.
 
-* `efa_simulate()` with `marginals = "empirical"` changes:
-  * Each dataset is now a new draw of independent cases: normal deviates at an intermediate correlation, each mapped through the empirical quantile function of its column of `marginal_data` (Cario & Nelson, 1997). The intermediate correlation of each pair is calculated once from the bivariate normal distribution. Before, the correlations of each dataset were fitted to the population correlation, so the datasets varied less than samples do. This made recovery in simulation studies look too good.
-  * The data now reproduce the population correlation also with model error, or with an `R` that is not an exact factor structure. Before, only the common-factor part of the population was reproduced.
-  * The rows are now in random order. Before, they were sorted by the last variable.
-  * A population correlation that two marginals cannot attain now gives an error (`efa_simulate_unattainable_cor`). An intermediate correlation matrix that is not positive definite gives an error, or with `force_pd = TRUE` is smoothed, as for `marginals = "VM"`.
-  * `n_factors` is deprecated and ignored.
-  * The results for a given seed are different.
+## efa_nest()
 
-* `efa_cd()` generates its comparison-data populations faster, most of all with many variables. The populations have the same distribution as before, but the results for a given seed are different.
+* A reference model with a Heywood case gives the warning `efa_nest_heywood`, and the function suggests the number of factors that it accepted before (Achim, 2017). Before, it stopped with an error. `NEST()` and `efa_power()` change too.
 
-* `efa_cd()` now checks the data as the other criteria do: a column that is not numeric gives the error `efa_cor_uncomputable`, and a singular correlation matrix gives `efa_cor_singular`. In `rmse_eigenvalues`, the factor counts that were not tested are now `NA`, not 0.
+## efa_parallel()
 
-* `efa_nest()` no longer stops with an error when a reference model has a Heywood case. It suggests the number of factors that it accepted before the Heywood case, gives the warning `efa_nest_heywood`, and `print()` shows a note. Achim (2017) found this stop rule more accurate for the sequential maximum likelihood chi-square tests. The rule also applies to ML and ULS reference models with a uniqueness at its lower bound. `NEST()` changes too, and so do the NEST hit rates of `efa_power()` in simulation mode, where such a sample was a miss before.
+* `efa_parallel()` (Pearson correlations) and `efa_nest()` draw the simulated correlation matrices from their exact distribution, so they are much faster for large samples. The results for a given seed are different, also in `efa_hull()` and `efa_retain()`.
 
-* The type and range checks of arguments now give errors with the class `efa_invalid_argument`. Before, some of these errors had no class.
+## efa_power()
 
-* Messages and printed output now show counts and other numbers in fixed notation, also if `options(scipen)` is negative. Before, a negative `scipen` gave numbers such as `3e+00`, and the printed loadings were not readable. Large counts (for example `N = 100000`) and small tolerances (for example `1e-05`) now also show in fixed notation.
+* `p` and `k` are deprecated; use `n_vars` and `n_factors`. `Lambda` or `R` without `mode` selects simulation mode.
+* With `group > 1`, the noncentrality parameter uses N - group (Steiger, 1998), not N - 1, and the `df` from `n_vars` and `n_factors` is `group` times the single-group value. Before, the power was too large or too small.
+* Above a noncentrality of 1e5, the approximation of Pearson (1959) is used, because `stats::qchisq()` is not accurate there.
+* The warning `efa_power_small_n` shows when `N` per group is not larger than `n_vars` (MacCallum, Browne, & Sugawara, 1996).
+* In simulation mode, the hit-rate and the recovery rates are proportions of all replicates; a failed replicate is a miss. Before, the rates were too high. `hits` has the new column `mcse`.
 
-* `efa_scores()` and `FACTOR_SCORES()` with `method = "Harman"` now use Harman's (1976) idealized-variable weights, `W = Lambda (Lambda' Lambda)^-1`. Before, the weights were `Sigma^-1 Lambda` (as in the code of `psych::factor.scores()`), which can give negative score correlations for correlated factors. Thus, the Harman results now differ from `psych::factor.scores()`. The `guttman` index of `efa_scores()` is now a property of the model and uses the regression determinacy for each `method`; before, it used the determinacy of the requested method and was too low for each `method` other than `"regression"`.
+## efa_procrustes()
 
-* `efa_procrustes()` now returns an object of class `efa_procrustes`. `print()` shows the method, the criterion, and the aligned loadings (for oblique alignment also the convergence and the factor intercorrelations), not the full list. The help page now says that `A` must have uncorrelated factors (unrotated or orthogonally rotated loadings); with an oblique pattern matrix, the results are wrong. `PROCRUSTES()` returns the same object.
+* The result has the class `efa_procrustes` and a short `print()`. The help page states that `A` must have uncorrelated factors (unrotated or orthogonal loadings).
+
+## efa_reliability()
+
+* With `metric = "raw"`, omega uses the loadings multiplied by the standard deviations, and alpha is the raw alpha. This changes the results for raw-data `efa_fit()` and `efa_schmid_leiman()` solutions with `item_sd`, and for `lavaan` fits of continuous variables. `OMEGA()` does not change.
+* Raw item data in a data frame are accepted, as in `efa_item_analysis()` (new arguments `scales` and `missing`).
+* Orthogonal and `"bifactorT"` solutions of `efa_fit()` are accepted.
+* Without `factor_map`, the function assigns each variable to the group factor with its largest loading, unless most variables have an exact zero group loading. A variable without a group loading no longer goes to the first group factor. The result has the new attribute `factor_map`. `OMEGA()` changes too.
+* `lavaan` fits with cross-loadings and ESEM fits are accepted. A Heywood case of a variable in a `lavaan` fit gives a warning, not an error.
+* The whole-scale omega subscale counts all group-factor loadings, so omega total is omega hierarchical plus omega subscale. `OMEGA()` changes too.
+* A correlated-factors solution gives no omega subscale (Rodriguez et al., 2016).
+* `g_load`, `s_load`, `var_names`, and `pattern` are deprecated; give one matrix in `model`.
+
+## efa_retain()
+
+* With `cor_method = "poly"` or `"tetra"`, `CD` and Bartlett's test use Pearson correlations (Ruscio & Roche, 2012).
+* All skipped criteria share one warning, and all failed criteria share one more.
+* `alpha` is deprecated; use `alpha_CD`.
+
+## efa_schmid_leiman()
+
+* Direct loadings of the general factor of a `lavaan` solution are kept. Before, they were dropped.
+* The group factors keep the order and the names of the input solution. `SL()` changes too.
+* For a `lavaan` solution, `g_name` defaults to `NULL` (the factor that loads on the other factors), and `orig_R` is the correlation matrix of the fit. `SL()` keeps `g_name = "g"`.
+* With two first-order factors, the two second-order loadings have the same absolute value, and their product is the factor correlation, as in `psych::schmid()`.
+
+## efa_scores()
+
+* `method = "Harman"` uses Harman's (1976) weights, `Lambda (Lambda' Lambda)^-1`, not `Sigma^-1 Lambda` (as in `psych::factor.scores()`), which can give negative score correlations for correlated factors. The `guttman` index uses the regression determinacy for every `method`. `FACTOR_SCORES()` changes too.
+
+## efa_screen()
+
+* The function detects outliers with the deterministic DetMCD algorithm; `seed` is deprecated. If a variable has fewer than ten distinct values, no case is flagged.
+* The Henze-Zirkler test was removed. With `cor_method = "poly"` or `"tetra"`, the normality tests are skipped.
+* The multicollinearity recommendation names the variables, and the report is shorter.
+
+## efa_simulate()
+
+* With `marginals = "empirical"`, each dataset is a new draw of independent cases (Cario & Nelson, 1997). Before, the datasets varied less than samples do, so recovery looked too good. `n_factors` is deprecated.
+
+## Other changes
+
+* Argument errors have the class `efa_invalid_argument`. `rotate_control()` checks `gam`, `delta`, and `maxit` (error `efa_rotation_arg`).
+* Numbers show in fixed notation, also if `options(scipen)` is negative.
+* The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
+* Spearman correlations of data without missing values are much faster.
 
 # EFAtools 1.1.0
 

@@ -47,7 +47,7 @@ The `efa_*` functions cover the steps of an EFA workflow:
 * **Factor retention**: `efa_retain()` runs several factor retention criteria with a single call. They are also available on their own: `efa_cd()`, `efa_ekc()`, `efa_hull()`, `efa_kgc()`, `efa_map()`, `efa_nest()`, `efa_parallel()`, `efa_scree()`, and `efa_smt()`.
 * **Fitting**: `efa_fit()` fits the factor model. `estimate_control()` and `rotate_control()` configure the estimation and rotation settings.
 * **Special rotation and transformation**: `efa_procrustes()` rotates a solution onto a target. `efa_schmid_leiman()` transforms an oblique solution into a hierarchical one. 
-* **Reliability**: `efa_reliability()` computes reliability and common-variance coefficients for a factor solution.
+* **Reliability**: `efa_reliability()` computes reliability and common-variance coefficients for a factor solution or raw item data. `efa_item_analysis()` gives scale reliability and item statistics.
 * **Factor scores**: `efa_scores()` estimates factor scores together with score-quality diagnostics.
 * **Comparison**: `efa_compare()` compares two solutions (loadings or communalities).
 * **Averaging**: `efa_average()` averages solutions across implementations and methods to assess their stability.
@@ -114,14 +114,11 @@ mod
 # detailed output with summary()
 summary(mod)
 
-# inspect residuals with residuals()
-residuals(mod)
-
 # DWLS estimation based on polychoric correlations, with robust sandwich SEs
 mod <- efa_fit(GRiPS_raw, n_factors = 1, estimator = "dwls", cor_method = "poly",
                se = "sandwich")
 mod
-summary(mod)
+# summary(mod) shows the confidence intervals
 ```
 
 
@@ -136,9 +133,7 @@ When you do not have raw data, you can enter a correlation matrix and sample siz
 mod <- efa_fit(test_models$baseline$cormat, N = 500,  n_factors = 3, estimator = "ml",
            rotation = "oblimin", se = "information")
 mod
-summary(mod)
-
-
+# summary(mod) shows the confidence intervals
 ```
 
 ## Citation

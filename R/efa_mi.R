@@ -330,7 +330,12 @@ efa_mi <- function(data_list,
       tryCatch(do.call(efa_fit, c(list(x = data_list[[d]]), efa_args)),
                error = function(e) e),
       warning = function(w) {
-        fit_warnings[[length(fit_warnings) + 1L]] <<- list(w = w, d = d)
+        # The sandwich route reports only the chi-square of the pooled fit, so a component
+        # without one is of no interest.
+        if (!(identical(se_request, "sandwich") &&
+              inherits(w, "efa_scaled_chisq_unavailable"))) {
+          fit_warnings[[length(fit_warnings) + 1L]] <<- list(w = w, d = d)
+        }
         invokeRestart("muffleWarning")
       }
     )

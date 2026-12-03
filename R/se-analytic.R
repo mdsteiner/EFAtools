@@ -761,7 +761,15 @@
   if (is.null(P)) return(NULL)
   pi <- pairs[1, ]
   pj <- pairs[2, ]
-  unname(P[pi, pi] * P[pj, pj] + P[pi, pj] * P[pj, pi])
+  # Column by column, so that only one n x n matrix is allocated (n = p(p - 1)/2).
+  n <- ncol(pairs)
+  V <- matrix(0, n, n)
+  for (s in seq_len(n)) {
+    a <- pi[s]
+    b <- pj[s]
+    V[, s] <- P[pi, a] * P[pj, b] + P[pi, b] * P[pj, a]
+  }
+  V
 }
 
 # All-NA loading-covariance core of the analytic SE paths (p variables, k factors).
@@ -824,7 +832,10 @@
   # Uniqueness SE = communality SE (psi_i = 1 - rowSums(Lambda^2)_i), via the shared gradient.
   uniq_se <- if (!reliable) rep(NA_real_, p) else .communality_se(L, V_AA)
 
-  scaled_test <- if (!reliable || !scaled) NULL else {
+  # The scaled test does not read V_AA, only the residual projector (Delta, V and the bordered
+  # inverse) and Gamma, so the PSD check of V_AA does not gate it. A non-finite bordered inverse
+  # gives non-finite traces, and .scaled_chisq() then returns NULL.
+  scaled_test <- if (!scaled) NULL else {
     .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$Delta, VD, pieces$vdiag, pieces$Vmat,
                   Abread, N, method)
   }

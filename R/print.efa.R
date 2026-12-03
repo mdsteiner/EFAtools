@@ -678,6 +678,11 @@ format.summary.efa <- function(x, ...) {
       cli::cli_text("")
       cli::cli_text("{.emph Note:} With {.code estimator = \"DWLS\"}, {chisq_block}; refit
                      with {.code se = \"sandwich\"} for the scaled chi-square.")
+    } else if (identical(spec$se, "sandwich") && is.null(spec$fiml) && is.finite(df) && df > 0 &&
+               !.efa_is_missing_number(spec$N)) {
+      chisq_block <- .fit_unavailable_text("chisq_block")
+      cli::cli_text("")
+      cli::cli_text("{.emph Note:} The scaled chi-square could not be formed, so {chisq_block}.")
     }
     return(invisible(NULL))
   }
@@ -717,20 +722,34 @@ format.summary.efa <- function(x, ...) {
     character(0)
   }
   # Indices from a scaled statistic are the robust ones (see efa_fit()); mark them so that they
-  # are not compared with the ordinary or the `.scaled` indices of other software.
-  robust <- if (!is_rubin_pool && identical(scaled_type, "scaled.shifted")) " (robust)" else ""
+  # are not compared with the ordinary or the `.scaled` indices of other software. A pool averages
+  # the indices of its component fits, so they are robust only if every component that gives a
+  # chi-square is scaled (a component without one adds nothing to the averages).
+  robust <- if (is_rubin_pool) {
+    scaled <- lapply(x$fits, function(f) {
+      fi <- f$fit_indices
+      if (isTRUE(is.finite(fi[["chi"]]))) identical(fi[["chi_scaled_type"]], "scaled.shifted")
+    })
+    scaled <- unlist(scaled)
+    length(scaled) > 0L && all(scaled)
+  } else {
+    identical(scaled_type, "scaled.shifted")
+  }
+  label <- function(averaged) {
+    tags <- c(if (robust) "robust", if (averaged) "avg. over imputations")
+    if (length(tags)) paste0(" (", paste(tags, collapse = ", "), ")") else ""
+  }
   # The bootstrap intervals of CFI and TLI come from transformed cases (see efa_fit()); RMSEA
   # keeps its analytic interval below.
   inc_line <- function(key) {
     lower <- .efa_fit_scalar(as.list(spec$fit_ci$lower), key)
     upper <- .efa_fit_scalar(as.list(spec$fit_ci$upper), key)
     if (show_ci && is.finite(lower) && is.finite(upper)) {
-      return(paste0(key, robust, " [", .efa_ci_level_text(spec$ci), " bootstrap CI]: ",
+      return(paste0(key, label(FALSE), " [", .efa_ci_level_text(spec$ci), " bootstrap CI]: ",
                     fit_value(key), " [", .efa_format_number(lower, pad = FALSE), "; ",
                     .efa_format_number(upper, pad = FALSE), "]"))
     }
-    paste0(key, robust, if (key %in% inc_averaged) " (avg. over imputations)", ": ",
-           fit_value(key))
+    paste0(key, label(key %in% inc_averaged), ": ", fit_value(key))
   }
   lines <- c(lines, inc_line("CFI"))
   if (is_finite_fit("TLI")) {
@@ -738,9 +757,9 @@ format.summary.efa <- function(x, ...) {
   }
   # A pool of scaled component fits averages the per-imputation RMSEA, which has no interval.
   rmsea_line <- if (is_rubin_pool && isTRUE(x$mi_diagnostics[["rmsea_averaged"]])) {
-    paste0("RMSEA (avg. over imputations): ", fit_value("RMSEA"))
+    paste0("RMSEA", label(TRUE), ": ", fit_value("RMSEA"))
   } else {
-    paste0("RMSEA", robust, " [", .efa_ci_level_text(spec$rmsea_ci_level), " CI]: ",
+    paste0("RMSEA", label(FALSE), " [", .efa_ci_level_text(spec$rmsea_ci_level), " CI]: ",
            fit_value("RMSEA"), " [", fit_value("RMSEA_LB"), "; ", fit_value("RMSEA_UB"), "]")
   }
   lines <- c(lines, rmsea_line, srmr_line)
