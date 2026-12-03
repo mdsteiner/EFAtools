@@ -159,8 +159,8 @@ test_that("single-factor information loading SEs match lavaan's correlation stru
   # sign) the same way in both packages and their SEs are directly comparable. lavaan must be
   # asked for a CORRELATION structure (`correlation = TRUE`): its default fits a covariance
   # structure, which treats the analysed diagonal as carrying sampling variability and returns
-  # loading SEs roughly twice as large. The residual gap is the N vs N - 1 scaling plus lavaan
-  # evaluating its weight at the sample rather than the model-implied matrix.
+  # loading SEs roughly twice as large. The residual gap is the N vs N - 1 scaling plus, before
+  # lavaan 0.7-3, its default GLS estimator here, which takes the weight at the sample matrix.
   R <- stats::cor(GRiPS_raw)
   N <- nrow(GRiPS_raw)
   fit <- EFA(GRiPS_raw, n_factors = 1, method = "ML", rotation = "none", se = "information")
@@ -172,7 +172,8 @@ test_that("single-factor information loading SEs match lavaan's correlation stru
   ld <- pe[pe$op == "=~", ]; ld <- ld[match(colnames(R), ld$rhs), ]
 
   # The residual few percent is the evaluation point: EFAtools uses the EXPECTED information, so
-  # Gamma is taken at the model-implied Sigma, whereas lavaan evaluates it at the sample matrix.
+  # Gamma is taken at the model-implied Sigma, whereas lavaan before 0.7-3 (GLS by default with
+  # `correlation = TRUE`) takes it at the sample matrix.
   expect_equal(as.vector(fit$SE$unrot_loadings), ld$se, tolerance = 0.08)
 
   # ... and NOT lavaan's covariance-structure SEs, which are materially larger. Pinned as a

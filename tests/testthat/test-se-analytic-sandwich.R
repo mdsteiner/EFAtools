@@ -391,10 +391,10 @@ test_that("the continuous ADF Gamma matches lavaan's correlation NACOV up to the
 
   Gamma <- EFAtools:::.adf_gamma(as.matrix(dat))
 
-  # correlation = TRUE reparameterises lavaan onto the correlation structure: its NACOV omits the
-  # variance (Vi~~Vi) rows and orders the off-diagonal ~~ rows exactly as utils::combn(p, 2).
+  # Use WLS. From lavaan 0.7-3, an ML-family estimator fits correlation structures in the
+  # covariance metric, where the NACOV is that of the covariances.
   mod <- paste0("f =~ ", paste(vn, collapse = " + "))
-  lfit <- lavaan::cfa(mod, data = dat, estimator = "MLM", std.lv = TRUE,
+  lfit <- lavaan::cfa(mod, data = dat, estimator = "WLS", std.lv = TRUE,
                       correlation = TRUE, meanstructure = TRUE)
   Glav <- lavaan::lavInspect(lfit, "gamma")
   if (is.list(Glav)) Glav <- Glav[[1]]
@@ -415,7 +415,7 @@ test_that("the continuous ADF Gamma matches lavaan's correlation NACOV up to the
 })
 
 
-test_that("single-factor continuous sandwich loading SEs and scaled chi match lavaan robust", {
+test_that("single-factor continuous sandwich SEs and scaled chi match lavaan (scaled: 0.7-2)", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
   skip_if(utils::packageVersion("lavaan") < "0.6.9")
@@ -425,10 +425,9 @@ test_that("single-factor continuous sandwich loading SEs and scaled chi match la
   vn <- colnames(dat)
   mod <- paste0("f =~ ", paste(vn, collapse = " + "))
 
-  # Compared against ML, the unambiguous oracle: the MLMV shortcut (= ML + scaled.shifted test +
-  # robust.sem SEs) routes through lavaan's working correlation-structure path, whereas the manual
-  # se = "robust.sem" override errors there. ULS has no such lavaan oracle (its continuous robust
-  # correlation path is unsupported), so it is cross-checked against the bootstrap below instead.
+  # The oracle is lavaan MLMV (= ML + scaled.shifted test + robust.sem SEs). ULS has no such
+  # lavaan oracle (its continuous robust correlation path is unsupported), so it is cross-checked
+  # against the bootstrap below instead.
   fit <- EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
              rotation = "none", se = "sandwich")
 
@@ -442,24 +441,27 @@ test_that("single-factor continuous sandwich loading SEs and scaled chi match la
   sgn <- sign(sum(L_efa * L_lav))
 
   # One factor: no rotational indeterminacy, and the Pearson correlations are identical to
-  # lavaan's, so the loadings (up to sign) and their robust SEs match closely. The SEs differ only
-  # by the N vs N-1 convention (a uniform ~sqrt(N/(N-1)) ratio), hence the tight 2e-3 band.
+  # lavaan's, so the loadings (up to sign) and their robust SEs match closely. In lavaan 0.7-2 the
+  # SEs differ only by the N vs N-1 convention (a uniform ~sqrt(N/(N-1)) ratio). The covariance-
+  # metric fit of lavaan 0.7-3 adds about 0.15 % to the mean relative difference, which the 2e-3
+  # band bounds.
   expect_equal(L_efa * sgn, L_lav, tolerance = 0.01)
   expect_equal(as.numeric(fit$SE$unrot_loadings), SE_lav, tolerance = 2e-3)
 
   tests <- lavaan::lavInspect(lfit, "test")
-  ss <- tests[["scaled.shifted"]]
-  expect_equal(fit$fit_indices$df, ss$df)
-  # Same correlations and the same likelihood-ratio statistic N * F_ML, so the corrected
-  # statistic, its parts, and lavaan's (reciprocal) scaling factor agree closely.
+  expect_equal(fit$fit_indices$df, tests[["standard"]]$df)
+  # Same correlations and the same likelihood-ratio statistic N * F_ML.
   expect_equal(fit$fit_indices$chi_unscaled, tests[["standard"]]$stat, tolerance = 1e-4)
-  expect_equal(fit$fit_indices$chi, ss$stat, tolerance = 1e-4)
-  expect_equal(fit$fit_indices$chi_shift, ss$shift.parameter, tolerance = 1e-4)
-  expect_equal(1 / fit$fit_indices$chi_scaling, ss$scaling.factor, tolerance = 1e-4)
+  # The scaled-shifted statistic, shift, and (reciprocal) scaling factor of lavaan 0.7-2 on this
+  # fixture. From version 0.7-3, lavaan fits this model in the covariance metric, and these values
+  # differ.
+  expect_equal(fit$fit_indices$chi, 7.4917806, tolerance = 1e-4)
+  expect_equal(fit$fit_indices$chi_shift, 0.5731367, tolerance = 1e-4)
+  expect_equal(1 / fit$fit_indices$chi_scaling, 0.9358073, tolerance = 1e-4)
 })
 
 
-test_that("the ML scaled chi-square and baseline match lavaan for a misspecified model", {
+test_that("the ML scaled chi-square and baseline match lavaan (scaled: 0.7-2) under misfit", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
   skip_if(utils::packageVersion("lavaan") < "0.6.9")
@@ -479,18 +481,17 @@ test_that("the ML scaled chi-square and baseline match lavaan for a misspecified
   # Same optimum first, so a failure below points to the scaled statistic.
   expect_equal(fit$fit_indices$chi_unscaled, lavaan::fitMeasures(lfit, "chisq")[["chisq"]],
                tolerance = 1e-4)
-  fm <- lavaan::fitMeasures(lfit, c("chisq.scaled", "baseline.chisq.scaled", "cfi.robust",
-                                    "tli.robust", "rmsea.robust", "rmsea.ci.lower.robust",
-                                    "rmsea.ci.upper.robust"))
   fi <- fit$fit_indices
 
-  expect_equal(fi$chi, fm[["chisq.scaled"]], tolerance = 1e-4)
-  expect_equal(fi$chi_null, fm[["baseline.chisq.scaled"]], tolerance = 1e-4)
-  # The robust indices (lavaan uses the scaled-shifted statistic for the interval of MLMV too).
-  expect_equal(c(fi$CFI, fi$TLI, fi$RMSEA, fi$RMSEA_LB, fi$RMSEA_UB),
-               unname(fm[c("cfi.robust", "tli.robust", "rmsea.robust", "rmsea.ci.lower.robust",
-                           "rmsea.ci.upper.robust")]),
-               tolerance = 1e-4)
+  # lavaan 0.7-2 values on this fixture (chisq.scaled, baseline.chisq.scaled, cfi.robust,
+  # tli.robust, rmsea.robust, and the bounds of its scaled-shifted interval). From version 0.7-3,
+  # lavaan fits this model in the covariance metric, and these values differ under misfit.
+  expect_equal(fi$chi, 124.4888004, tolerance = 1e-4)
+  expect_equal(fi$chi_null, 305.8306729, tolerance = 1e-4)
+  # Each value on its own: expect_equal() on a vector checks only the mean relative difference.
+  robust <- c(fi$CFI, fi$TLI, fi$RMSEA, fi$RMSEA_LB, fi$RMSEA_UB)
+  expect_lt(max(abs(robust / c(0.6092259, 0.3487099, 0.1843218, 0.1563576, 0.2137585) - 1)),
+            1e-4)
 })
 
 

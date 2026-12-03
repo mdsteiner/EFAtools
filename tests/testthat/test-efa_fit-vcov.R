@@ -41,7 +41,8 @@ make_adf_fixture <- function(N, loadings, seed) {
 # name, and a bare grep("~~") would also take the variance rows Vi~~Vi, so the rows are
 # selected by splitting the name rather than by regex. Variance rows being present at all
 # means the fit was parameterised on the covariance scale -- for the continuous comparison
-# that happens when a lavaan build ignores `correlation = TRUE`, which reaches cfa() through
+# that happens with an ML-family estimator from lavaan 0.7-3 (covariance metric), or when a
+# lavaan build ignores `correlation = TRUE`, which reaches cfa() through
 # ... rather than as a formal argument. Such a NACOV is not comparable, so it is reported as
 # a skip rather than as a failure, and without leaning on a version guard that does not track
 # when the option landed.
@@ -399,8 +400,10 @@ test_that("Gamma matches lavaan's correlation NACOV up to the N scale (continuou
                          rotation = "none", se = "sandwich"))
 
   # The persisted Gamma is the variance-scale ADF covariance; lavaan's NACOV is N * Gamma.
+  # Use WLS. From lavaan 0.7-3, an ML-family estimator fits correlation structures in the
+  # covariance metric, where the NACOV is that of the covariances.
   mod <- paste0("f =~ ", paste(vn, collapse = " + "))
-  lfit <- lavaan::cfa(mod, data = dat, estimator = "MLM", std.lv = TRUE,
+  lfit <- lavaan::cfa(mod, data = dat, estimator = "WLS", std.lv = TRUE,
                       correlation = TRUE, meanstructure = TRUE)
   Glav <- lavaan::lavInspect(lfit, "gamma")
   if (is.list(Glav)) Glav <- Glav[[1]]
