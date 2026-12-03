@@ -334,9 +334,11 @@ test_that("a lavaan solution gives its correlation matrix and finds its general 
   }
   items <- paste0("x", 1:9)
   # an explicit covariate (co)variance makes the covariate non-exogenous in lavaan; an outcome
-  # of a first-order factor is downstream; `conditional.x = TRUE` keeps the paths in `gamma`
-  # and has no item correlation matrix
-  for (extra in c("g ~ ageyr", "g ~ ageyr + grade\nageyr ~~ grade", "ageyr ~ visual")) {
+  # of a first-order factor is downstream; an observed variable that only covaries with an
+  # item is no item; `conditional.x = TRUE` keeps the paths in `gamma` and has no item
+  # correlation matrix
+  for (extra in c("g ~ ageyr", "g ~ ageyr + grade\nageyr ~~ grade", "ageyr ~ visual",
+                  "x1 ~~ ageyr")) {
     fit_cov <- hs_fit(extra)
     sl_cov <- efa_schmid_leiman(fit_cov)
     expect_identical(dimnames(sl_cov$sl),
@@ -349,7 +351,7 @@ test_that("a lavaan solution gives its correlation matrix and finds its general 
   expect_equal(sl_cx$sl[, "h2"], lavaan::lavInspect(fit_cx, "r2")[items], tolerance = 1e-6)
   expect_identical(sl_cx$orig_R, NA)
   # covariate links to a first-order factor or an item are refused
-  for (extra in c("visual ~ ageyr", "x1 ~ ageyr", "visual ~~ ageyr")) {
+  for (extra in c("visual ~ ageyr", "x1 ~ ageyr", "visual ~~ ageyr", "g ~ ageyr\nx1 ~~ ageyr")) {
     expect_error(efa_schmid_leiman(suppressWarnings(hs_fit(extra))), class = "efa_sl_covariate")
   }
   expect_error(efa_schmid_leiman(hs_fit("visual ~ ageyr", conditional.x = TRUE)),

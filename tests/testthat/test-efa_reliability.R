@@ -1654,6 +1654,102 @@ test_that("a lavaan second-order fit is scored as its Schmid-Leiman solution", {
   expect_error(efa_reliability(fit, g_name = "G"), class = "efa_reliability_g_name")
 })
 
+test_that("lavaan fits with observed covariates are scored without them", {
+  skip_if_not_installed("lavaan")
+  items <- paste0("x", 1:9)
+  grp <- "visual =~ x1 + x2 + x3\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9"
+  so <- paste(grp, "g =~ visual + textual + speed", sep = "\n")
+  bf <- paste(grp, "g =~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9", sep = "\n")
+  fit_with <- function(mod, extra, ...) {
+    suppressWarnings(lavaan::cfa(paste(mod, extra, sep = "\n"),
+                                 data = lavaan::HolzingerSwineford1939, std.lv = TRUE, ...))
+  }
+  # Whole-scale omega of the raw sum score from the unstandardized estimates and the total
+  # model-implied covariances of the items (with `conditional.x = TRUE`, lavaan gives them
+  # conditional on the covariates).
+  oracle <- function(fit) {
+    items <- lavaan::lavNames(fit, "ov.ind")
+    est <- lavaan::lavInspect(fit, "est")
+    m <- lavaan::lavInspect(fit, "implied")
+    S <- if (is.null(m$res.cov)) m$cov else m$res.cov + m$res.slopes %*% m$cov.x %*% t(m$res.slopes)
+    lv <- lavaan::lavNames(fit, "lv.regular")
+    cov_lv <- lavaan::lavInspect(fit, "cov.lv")[lv, lv]
+    L <- est$lambda[items, lv, drop = FALSE]
+    fac <- setdiff(lv, "g")
+    l_g <- if ("g" %in% lv) {
+      L[, "g"] + if (is.null(est$beta)) 0 else L[, fac] %*% est$beta[fac, "g"]
+    }
+    c(omega_total = sum(L %*% cov_lv %*% t(L)),
+      omega_hierarchical = if (!is.null(l_g)) sum(l_g)^2 * cov_lv["g", "g"]) /
+      sum(S[items, items])
+  }
+  whole <- function(res) {
+    w <- res[res$level %in% c("general", "total") &
+               res$coefficient %in% c("omega_total", "omega_hierarchical"), ]
+    stats::setNames(w$value, w$coefficient)
+  }
+
+  # Covariates of the general factor (also non-exogenous ones), outcomes of the factors, and
+  # a covariance of an item with an observed variable; no false Heywood warning.
+  for (extra in c("g ~ ageyr", "g ~ ageyr + grade\nageyr ~~ grade", "ageyr ~ g",
+                  "ageyr ~ visual", "x1 ~~ ageyr")) {
+    fit <- fit_with(so, extra)
+    expect_no_warning(res <- efa_reliability(fit))
+    expect_equal(whole(res), oracle(fit), tolerance = 1e-6, label = extra)
+    expect_identical(rownames(attr(res, "factor_map")), items)
+  }
+  fit <- fit_with(so, "g ~ ageyr", conditional.x = TRUE)
+  expect_equal(whole(efa_reliability(fit)), oracle(fit), tolerance = 1e-6)
+  # With continuous items, `conditional.x = TRUE` gives the ML estimates of a fit that models
+  # the covariate, here with a residual covariance (the implied correlations are used).
+  # The two fits differ by about 4e-8; leaving out the covariate share changes omega by 1e-3.
+  expect_equal(
+    whole(efa_reliability(fit_with(so, "g ~ ageyr\nx7 ~~ x8", conditional.x = TRUE))),
+    whole(efa_reliability(fit_with(so, "g ~ ageyr\nx7 ~~ x8", fixed.x = FALSE))),
+    tolerance = 1e-5)
+  # An ordered outcome does not change the metric of continuous items.
+  hs <- lavaan::HolzingerSwineford1939
+  hs$old <- as.integer(hs$ageyr > 13)
+  fit <- suppressWarnings(lavaan::cfa(paste(so, "old ~ g", sep = "\n"), data = hs,
+                                      std.lv = TRUE, ordered = "old"))
+  res <- efa_reliability(fit)
+  expect_identical(attr(res, "settings")$metric, "raw")
+  expect_equal(whole(res), oracle(fit), tolerance = 1e-6)
+  # HolzingerSwineford1939 gives the bifactor model a Heywood case of x1.
+  for (extra in c("g ~ ageyr", "ageyr ~ g")) {
+    fit <- fit_with(bf, extra, orthogonal = TRUE)
+    res <- suppressWarnings(efa_reliability(fit))
+    expect_equal(whole(res), oracle(fit), tolerance = 1e-6, label = extra)
+  }
+  # Without a general factor, the factor correlations include the share of the covariate.
+  fit <- fit_with(grp, "visual ~ ageyr")
+  expect_equal(whole(efa_reliability(fit)), oracle(fit), tolerance = 1e-6)
+  fit <- fit_with("f =~ x1 + x2 + x3 + x4", "f ~ ageyr")
+  expect_equal(whole(efa_reliability(fit))["omega_total"], oracle(fit)["omega_total"],
+               tolerance = 1e-6)
+
+  # The direct route and the Schmid-Leiman route agree on every omega.
+  fit <- fit_with(so, "g ~ ageyr")
+  direct <- efa_reliability(fit, metric = "standardized")
+  via_sl <- efa_reliability(efa_schmid_leiman(fit), variance = "sums_load",
+                            metric = "standardized")
+  omega <- direct$coefficient != "alpha"
+  expect_identical(via_sl$coefficient, direct$coefficient)
+  expect_equal(via_sl$value[omega], direct$value[omega], tolerance = 1e-6)
+  expect_identical(unique(efa_reliability(fit_with(so, "g ~ ageyr", group = "school"))$group),
+                   c("Pasteur", "Grant-White"))
+
+  # Links that can correlate the factors, and regression paths of items, are refused.
+  for (extra in c("visual ~ ageyr", "visual ~~ ageyr", "x1 ~ ageyr", "g ~ ageyr\nx1 ~~ ageyr")) {
+    expect_error(efa_reliability(fit_with(so, extra)), class = "efa_reliability_covariate")
+    expect_error(efa_reliability(fit_with(bf, extra, orthogonal = TRUE)),
+                 class = "efa_reliability_covariate")
+  }
+  expect_error(efa_reliability(fit_with(so, "visual ~ ageyr", conditional.x = TRUE)),
+               class = "efa_reliability_covariate")
+  expect_error(efa_reliability(fit_with(grp, "x1 ~ ageyr")), class = "efa_reliability_covariate")
+})
+
 test_that("a lavaan multiple-group fit yields one labelled block per group", {
   skip_if_not_installed("lavaan")
   mod <- 'F1 =~ V1 + V2 + V3 + V4 + V5 + V6

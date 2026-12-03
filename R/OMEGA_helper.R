@@ -636,7 +636,8 @@
 # factor; a second-order solution (structure in `beta`) is Schmid-Leiman transformed; a
 # single-factor group is flagged `single = TRUE`; every other fit is a set of correlated factors
 # (`correlated = TRUE`), with or without cross-loadings. `implied` is read from lavaan only for
-# a group with residual covariances, which the diagonal of Theta misses.
+# a group with residual covariances, which the diagonal of Theta misses. Observed covariates
+# and outcomes are not part of the solution (see .lavaan_parts()).
 .rel_adapt_lavaan <- function(model, g_name = "g", group_names = NULL) {
 
   .require_lavaan()
@@ -649,16 +650,37 @@
   std_sol <- suppressWarnings(lavaan::lavInspect(model, what = "std",
                                 drop.list.single.group = FALSE))
   est <- lavaan::lavInspect(model, what = "est", drop.list.single.group = FALSE)
+  parts <- lapply(std_sol, \(s) .lavaan_parts(model, s))
+  items <- parts[[1]]$items
+  item_paths <- unique(unlist(lapply(parts, `[[`, "item_paths")))
+  if (length(item_paths) > 0L) {
+    cli::cli_abort(
+      c("No reliability coefficients are computed for items with a regression path or with a covariance with a covariate.",
+        "x" = "{cli::qty(item_paths)}Item{?s} with such a path or covariance: {.val {item_paths}}.",
+        "i" = "Remove these paths and covariances from the model."),
+      class = "efa_reliability_covariate"
+    )
+  }
   implied_cor <- NULL
+  implied_lv <- NULL
+  # The model-implied covariances of the variables. With `conditional.x = TRUE`, lavaan gives
+  # them conditional on the covariates, but the standardized solution uses the total
+  # variances, so the share of the covariates is added back. For the reduced form
+  # y = Pi x + e, the law of total covariance gives Cov(y) = Cov(e) + Pi Cov(x) Pi'.
+  implied_ov <- lapply(lavaan::lavInspect(model, what = "implied", drop.list.single.group = FALSE),
+                       function(m) {
+                         if (is.null(m$res.cov)) m$cov else
+                           m$res.cov + m$res.slopes %*% m$cov.x %*% t(m$res.slopes)
+                       })
   # The model-implied standard deviations of the variables give the raw-score metric. Ordered
   # variables have none: their loadings describe latent responses. A fit to a correlation
   # matrix (implied variances of about 1, which lavaan rescales by (N - 1) / N) stays
   # standardized.
-  implied_cov <- if (length(lavaan::lavNames(model, "ov.ord")) == 0L) {
-    lavaan::lavInspect(model, what = "cov.ov", drop.list.single.group = FALSE)
+  implied_cov <- if (!any(items %in% lavaan::lavNames(model, "ov.ord"))) {
+    implied_ov
   }
   if (!is.null(implied_cov) &&
-      all(vapply(implied_cov, function(S) all(abs(diag(S) - 1) < .01), logical(1)))) {
+      all(vapply(implied_cov, function(S) all(abs(diag(S)[items] - 1) < .01), logical(1)))) {
     implied_cov <- NULL
   }
 
@@ -695,16 +717,17 @@
 
     # A factor without positive (residual) variance leaves no standardized solution. A
     # non-positive residual variance of a variable is a Heywood case, which the core reports.
-    if (any(diag(est[[i]][["psi"]]) <= 0)) {
+    lv <- parts[[i]]$lv
+    if (any(diag(est[[i]][["psi"]])[lv] <= 0)) {
       cli::cli_abort(
         "A factor has a variance or residual variance of 0 or less; no reliability coefficients are computed.",
         class = "efa_reliability_factor_heywood"
       )
     }
 
-    lambda <- std_sol[[i]][["lambda"]]
-    theta <- std_sol[[i]][["theta"]]
-    psi <- std_sol[[i]][["psi"]]
+    lambda <- std_sol[[i]][["lambda"]][items, lv, drop = FALSE]
+    theta <- std_sol[[i]][["theta"]][items, items, drop = FALSE]
+    psi <- std_sol[[i]][["psi"]][lv, lv, drop = FALSE]
 
     if (any(is.na(lambda))) {
       cli::cli_abort("Some loadings are {.val NA} or {.val NaN}; no reliability coefficients are computed.",
@@ -717,11 +740,8 @@
     }
 
     implied_i <- if (any(abs(theta[upper.tri(theta)]) > tol, na.rm = TRUE)) {
-      if (is.null(implied_cor)) {
-        implied_cor <- lavaan::lavInspect(model, what = "cor.ov",
-                                          drop.list.single.group = FALSE)
-      }
-      implied_cor[[i]]
+      if (is.null(implied_cor)) implied_cor <- lapply(implied_ov, stats::cov2cor)
+      implied_cor[[i]][items, items]
     }
 
     if (ncol(lambda) == 1) {
@@ -742,6 +762,7 @@
     if (i == 1) {
 
       beta <- std_sol[[i]][["beta"]]
+      if (!is.null(beta)) beta <- beta[lv, lv, drop = FALSE]
       higherorder <- !is.null(beta) && any(abs(beta) > tol, na.rm = TRUE)
       on <- abs(lambda) > tol
       has_g <- g_name %in% col_names
@@ -781,9 +802,13 @@
     }
 
     if (isTRUE(correlated)) {
-      # The standardized `psi` is the factor correlation matrix, indexed by name to match the
-      # columns of `lambda`.
-      Phi_i <- if (is.null(col_names)) psi else psi[col_names, col_names, drop = FALSE]
+      # The model-implied factor correlations, indexed by name to match the columns of
+      # `lambda`. They include the share of observed covariates, which the residual
+      # (co)variances in the standardized `psi` miss.
+      if (is.null(implied_lv)) {
+        implied_lv <- lavaan::lavInspect(model, what = "cor.lv", drop.list.single.group = FALSE)
+      }
+      Phi_i <- implied_lv[[i]][col_names, col_names, drop = FALSE]
       groups[[i]] <- list(single = FALSE, g_load = rep(0, nrow(lambda)),
                           s_load = lambda, u2 = diag(theta), Phi = Phi_i,
                           map = .rel_lavaan_map(lambda, blocks_of(col_names)),
@@ -804,6 +829,19 @@
     }
 
     col_names <- col_names[!col_names %in% g_name]
+
+    # Observed covariates linked only to the general factor change neither the item
+    # covariances that the group factors explain nor the independence of the factors (see
+    # efa_schmid_leiman()). A link to another factor can correlate it with the general factor.
+    linked <- intersect(col_names, parts[[i]]$linked)
+    if (length(linked) > 0L) {
+      cli::cli_abort(
+        c("In a bifactor or second-order model, a covariate can have a path only to the general factor {.val {g_name}}.",
+          "x" = "{cli::qty(linked)}Factor{?s} with a path from a covariate or a covariance with a covariate: {.val {linked}}.",
+          "i" = "Remove these paths and covariances from the model."),
+        class = "efa_reliability_covariate"
+      )
+    }
 
     if (isTRUE(higherorder)) {
       # Schmid-Leiman transform: general loadings are the direct loadings of the general

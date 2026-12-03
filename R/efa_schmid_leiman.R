@@ -179,11 +179,10 @@ efa_schmid_leiman <- function(x, Phi = NULL,
                      class = "efa_sl_na_loadings")
     }
 
-    # lavaan can show an observed variable that is linked to a latent variable as a latent
-    # variable with a residual variance of 0. These variables are not part of the solution.
-    lv_names <- lavaan::lavNames(x, "lv.regular")
-    covs <- setdiff(colnames(std_sol$lambda), lv_names)
-    items <- setdiff(rownames(std_sol$lambda), covs)
+    # Observed covariates and outcomes are not part of the solution.
+    parts <- .lavaan_parts(x, std_sol)
+    lv_names <- parts$lv
+    items <- parts$items
 
     if (any(diag(std_sol$theta)[items] <= 0) || any(diag(std_sol$psi)[lv_names] <= 0)) {
       cli::cli_abort("A Heywood case was detected (a variance of 0 or negative); the Schmid-Leiman transformation is not performed.",
@@ -237,16 +236,15 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     # the item covariances nor the independence of the first-order disturbances, so this stays
     # true. Outcomes that the factors predict are downstream and do not change them either. A
     # path from a covariate to a first-order factor, a covariance with a first-order
-    # disturbance, or a regression path of an item can correlate the group factors with the
-    # general factor or with each other. With `conditional.x = TRUE`, lavaan keeps the
-    # covariate paths in `gamma`.
-    links <- c(beta[fac_names, covs], psi[fac_names, covs],
-               std_sol$gamma[fac_names, , drop = FALSE])
-    if (any(covs %in% lavaan::lavNames(x, "ov.ind")) || any(abs(links) > tol, na.rm = TRUE)) {
+    # disturbance, a regression path of an item, or a covariance of an item with a covariate
+    # can correlate the group factors with the general factor or with each other.
+    linked <- intersect(fac_names, parts$linked)
+    if (length(parts$item_paths) > 0L || length(linked) > 0L) {
       cli::cli_abort(
         c("{.fn efa_schmid_leiman} supports observed variables other than the items only as covariates of the general factor {.val {g_name}} or as outcomes of the factors.",
-          "x" = "The model has a path from a covariate to a first-order factor, a covariance with a first-order factor, or a regression path of an item.",
-          "i" = "Remove these paths and covariances, or fit the model without these variables."),
+          "x" = if (length(linked) > 0L) "{cli::qty(linked)}Factor{?s} with a path from a covariate or a covariance with a covariate: {.val {linked}}.",
+          "x" = if (length(parts$item_paths) > 0L) "{cli::qty(parts$item_paths)}Item{?s} with a regression path or a covariance with a covariate: {.val {parts$item_paths}}.",
+          "i" = "Remove these paths and covariances from the model."),
         class = "efa_sl_covariate")
     }
 

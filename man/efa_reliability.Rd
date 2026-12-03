@@ -276,7 +276,10 @@ names. A pattern matrix needs \code{cormat} for \code{variance = "correlation"}.
 second-order, or bifactor. A fit is a bifactor solution if variables load on a factor named
 \code{g_name} and on other factors. Fit it with \code{orthogonal = TRUE},
 because the coefficients need uncorrelated factors. A second-order solution is
-Schmid-Leiman transformed. A multiple-group fit is scored per group.
+Schmid-Leiman transformed. A multiple-group fit is scored per group. Observed covariates
+(for example, \code{g ~ age}) and outcomes of the factors are not part of the solution. In a
+bifactor or second-order fit, a covariate can have a path only to the general factor. The
+function stops if an item has a regression path or a covariance with a covariate.
 }
 
 Without \code{factor_map}, each variable is assigned to the group factor with its largest

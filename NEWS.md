@@ -106,6 +106,7 @@ New errors and changed result elements:
 * Orthogonal and `"bifactorT"` solutions of `efa_fit()` are accepted.
 * Without `factor_map`, the function assigns each variable to the group factor with its largest loading, unless most variables have an exact zero group loading. A variable without a group loading no longer goes to the first group factor. The result has the new attribute `factor_map`. `OMEGA()` changes too.
 * `lavaan` fits with cross-loadings and ESEM fits are accepted. A Heywood case of a variable in a `lavaan` fit gives a warning, not an error.
+* `lavaan` fits with observed covariates (for example, `g ~ age`) or outcomes of the factors are scored without these variables. Before, they gave a false error, or the variable was scored as an item. These models give `efa_reliability_covariate`: a bifactor or second-order fit with a path from a covariate to a factor other than the general factor, and any fit in which an item has a regression path or a covariance with a covariate. With `conditional.x = TRUE`, the model-implied variances include the share of the covariates. `OMEGA()` changes too.
 * The whole-scale omega subscale counts all group-factor loadings, so omega total is omega hierarchical plus omega subscale. `OMEGA()` changes too.
 * A correlated-factors solution gives no omega subscale (Rodriguez et al., 2016).
 * `g_load`, `s_load`, `var_names`, and `pattern` are deprecated; give one matrix in `model`.
@@ -122,7 +123,7 @@ New errors and changed result elements:
 * The group factors keep the order and the names of the input solution. `SL()` changes too.
 * For a `lavaan` solution, `g_name` defaults to `NULL` (the factor that loads on the other factors), and `orig_R` is the correlation matrix of the fit. `SL()` keeps `g_name = "g"`.
 * With two first-order factors, the two second-order loadings have the same absolute value, and their product is the factor correlation, as in `psych::schmid()`.
-* A `lavaan` solution with observed covariates of the general factor (for example, `g ~ age`) or observed outcomes of the factors is transformed. Before, it gave a false Heywood error. Other paths of observed variables give `efa_sl_covariate`.
+* A `lavaan` solution with observed covariates of the general factor (for example, `g ~ age`) or observed outcomes of the factors is transformed. Before, it gave a false Heywood error. An observed variable that covaries only with an item is not part of the solution. Other paths of observed variables give `efa_sl_covariate`.
 
 ## efa_scores()
 

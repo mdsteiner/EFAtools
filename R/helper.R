@@ -149,6 +149,27 @@
   loadings %*% diag(sqrt(diag(psi)[col_names]), nrow = length(col_names))
 }
 
+# The parts of the standardized solution `std` of one group of the lavaan fit `fit`. lavaan
+# shows an observed variable that is linked to a latent variable (a covariate or an outcome) as
+# a latent variable with a residual variance of 0, so the regular latent variables `lv` come
+# from lavNames(). The items are the indicators that lavaan does not show as latent variables.
+# `linked` names the latent variables with a path from such an observed variable or a
+# covariance with it (in `gamma` with `conditional.x = TRUE`). `item_paths` names the items
+# that lavaan shows as latent variables too: items with a regression path, or with a
+# covariance with such an observed variable. Shared by efa_schmid_leiman() and
+# .rel_adapt_lavaan().
+.lavaan_parts <- function(fit, std) {
+  lv <- lavaan::lavNames(fit, "lv.regular")
+  covs <- setdiff(colnames(std$lambda), lv)
+  tol <- .Machine$double.eps * 100
+  hit <- function(m) if (!is.null(m)) rownames(m)[rowSums(abs(m) > tol, na.rm = TRUE) > 0]
+  linked <- unique(c(hit(std$beta[lv, covs, drop = FALSE]), hit(std$psi[lv, covs, drop = FALSE]),
+                     hit(std$gamma[lv, , drop = FALSE])))
+  ind <- lavaan::lavNames(fit, "ov.ind")
+  list(lv = lv, items = setdiff(intersect(rownames(std$lambda), ind), covs), linked = linked,
+       item_paths = intersect(covs, ind))
+}
+
 #' Convert an `"efa_loadings"` table to matrix or a matrix to `"efa_loadings"`
 #'
 #' The loadings tables returned by [efa_fit()] are of class
