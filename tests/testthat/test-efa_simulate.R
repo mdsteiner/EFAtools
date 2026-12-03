@@ -879,6 +879,12 @@ test_that("empty categories are reported with a warning", {
   expect_warning(
     efa_simulate(N = 3, R = R_vm, categories = 5, seed = 1),
     class = "efa_simulate_empty_category")
+  # The message names the variables once and, for several datasets, counts the datasets
+  # (singular and plural branches).
+  expect_snapshot(
+    invisible(efa_simulate(N = 3, R = R_vm[1, 1, drop = FALSE], categories = 5, seed = 1)))
+  expect_snapshot(
+    invisible(efa_simulate(N = 3, R = R_vm, categories = 5, n_datasets = 2, seed = 1)))
 })
 
 test_that("ordinal draws are reproducible and support multiple datasets", {
@@ -1355,7 +1361,7 @@ test_that("the best-fitting model is found near a Heywood boundary", {
 })
 
 test_that("a model-error population without an ML fit gives a classed error", {
-  local_mocked_bindings(.min_discrepancy_fit = function(...) stop("no fit"))
+  local_mocked_bindings(.min_discrepancy_fit = function(...) NULL)
   for (m in c("CB", "TKL")) {
     expect_error(efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = m,
                               target_rmsea = 0.05, return_pop = TRUE, seed = 1),
@@ -1363,11 +1369,28 @@ test_that("a model-error population without an ML fit gives a classed error", {
   }
 })
 
+test_that("the best-fitting model is found when one ML start fails", {
+  # The generating-uniqueness start still gives the fit, which CB makes exact.
+  local_mocked_bindings(.smc_start = function(...) stop("no start"))
+  sim <- efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "CB",
+                      target_rmsea = 0.05, return_pop = TRUE, seed = 1)
+  expect_equal(sim$model_error$rmsea, 0.05, tolerance = 1e-6)
+})
+
 test_that("WB rejects a target RMSEA too large for the number of variables", {
   # m = 1 / rmsea^2 must be at least p; rmsea = 0.3 -> m ~ 11 < 18.
   expect_error(
     efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "WB",
                  target_rmsea = 0.3, return_pop = TRUE),
+    class = "efa_simulate_model_error")
+})
+
+test_that("CB rejects a target RMSEA it cannot reach with a positive-definite population", {
+  # On this population every CB direction meets the positive-definite boundary below
+  # RMSEA ~ .5.
+  expect_error(
+    efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "CB",
+                 target_rmsea = 0.9, return_pop = TRUE, seed = 1),
     class = "efa_simulate_model_error")
 })
 
@@ -1419,9 +1442,12 @@ test_that("model-error arguments are validated and gated", {
   expect_error(efa_simulate(N = 10, Lambda = Lambda_me, Phi = Phi_me,
                             model_error = "TKL", target_cfi = 1),
                class = "efa_simulate_input")
-  # force_pd needs VM or empirical marginals, or a model-error target.
+  # force_pd needs VM or empirical marginals, also with a model-error target.
   expect_error(efa_simulate(N = 10, Lambda = Lambda_me, Phi = Phi_me, force_pd = TRUE),
                class = "efa_simulate_input")
+  expect_snapshot(error = TRUE,
+                  efa_simulate(N = 10, Lambda = Lambda_me, Phi = Phi_me, force_pd = TRUE,
+                               model_error = "TKL", target_rmsea = 0.05))
 })
 
 test_that("model error rejects singular and non-factor-structure populations", {
@@ -1514,6 +1540,14 @@ test_that("print.efa_simulated summarises the object", {
   expect_snapshot(print(sim), transform = scrub_num)
   rp <- efa_simulate(Lambda = Lambda_me, Phi = Phi_me, return_pop = TRUE)
   expect_snapshot(print(rp), transform = scrub_num)
+  # Ordinal data: one count for every variable, or the range of differing counts.
+  ord <- efa_simulate(N = 100, Lambda = Lambda_me, Phi = Phi_me, categories = 4, seed = 1)
+  expect_snapshot(print(ord))
+  ord_mixed <- efa_simulate(N = 100, Lambda = Lambda_me, Phi = Phi_me, n_datasets = 2,
+                            categories = rep(list(c(0.5, 0.5), c(0.2, 0.3, 0.3, 0.2)),
+                                             length.out = p_me),
+                            seed = 1)
+  expect_snapshot(print(ord_mixed))
 })
 
 rm(Lambda_pop, Phi_pop, R_pop, Lambda_vm, Phi_vm, R_vm,

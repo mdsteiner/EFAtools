@@ -522,3 +522,17 @@ test_that("a covariance matrix is rejected with a pointer to cov2cor()", {
   expect_silent(.assert_cor_input(cormat))
   expect_silent(.assert_cor_input(GRiPS_raw))
 })
+
+test_that("an efa_simulate() result as input points to its data", {
+  one <- efa_simulate(N = 20, R = diag(2), seed = 1)
+  several <- efa_simulate(N = 20, R = diag(2), n_datasets = 2, seed = 1)
+  pop <- efa_simulate(R = diag(2), return_pop = TRUE)
+  # One hint per object form and per call site; a raw-data-only caller is not sent to the
+  # population matrix.
+  expect_error(efa_fit(one, n_factors = 1), class = "efa_input_not_matrix")
+  expect_snapshot(error = TRUE, efa_fit(one, n_factors = 1))
+  expect_snapshot(error = TRUE, efa_parallel(several))
+  expect_snapshot(error = TRUE, efa_kmo(pop))
+  expect_snapshot(error = TRUE, efa_cd(pop))
+  expect_snapshot(error = TRUE, efa_item_analysis(one))
+})

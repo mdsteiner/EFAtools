@@ -68,6 +68,20 @@
 
 }
 
+# Hint bullet for an efa_simulate() result passed where data are expected (NULL otherwise).
+.simulated_hint <- function(x, raw_only = FALSE) {
+  if (!inherits(x, "efa_simulated")) return(NULL)
+  if (is.null(x$data)) {
+    c("i" = paste("It contains no data ({.code return_pop = TRUE}).",
+                  if (raw_only) "Simulate data with {.code return_pop = FALSE}."
+                  else "Use its population correlation matrix, {.code x$population}."))
+  } else if (is.list(x$data)) {
+    c("i" = "Use one of its datasets, for example {.code x$data[[1]]}.")
+  } else {
+    c("i" = "Use its data, {.code x$data}.")
+  }
+}
+
 # Abort unless `x` is a matrix or data frame. `raw_only = TRUE` tailors the
 # message for functions that accept only raw data (e.g. CD), which reject a
 # correlation matrix downstream.
@@ -79,7 +93,7 @@
       "{.arg x} must be a correlation matrix or a data frame/matrix of raw data."
     }
     cli::cli_abort(
-      c(lead, "x" = "You supplied {.obj_type_friendly {x}}."),
+      c(lead, "x" = "You supplied {.obj_type_friendly {x}}.", .simulated_hint(x, raw_only)),
       class = "efa_input_not_matrix",
       call = error_call
     )

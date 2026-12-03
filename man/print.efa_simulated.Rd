@@ -23,8 +23,8 @@ with the summary lines.
 }
 \description{
 \code{print()} shows a compact summary of the data simulated by \code{\link[=efa_simulate]{efa_simulate()}}: how many
-datasets were drawn and their dimensions, the marginal distribution, whether the data were
-discretized into ordered categories or given missing values, and -- when model error was
+datasets were drawn and their dimensions, the marginal distribution, the number of ordered
+categories of ordinal data, the missing-data mechanism, and -- when model error was
 injected -- the method with the target and achieved RMSEA and CFI. The simulated data
 themselves live in the \code{data} element and the population correlation matrix in \code{population}.
 \code{format()} returns the same summary as a character vector; \code{print()} is

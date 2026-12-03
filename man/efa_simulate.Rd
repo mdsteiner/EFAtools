@@ -97,14 +97,11 @@ of \code{skewness} or \code{kurtosis} must be given for these marginals.}
 target marginal excess kurtosis (0 for a normal marginal), as a single value
 applied to every variable or a length-\code{p} vector. Default is \code{NULL} (0).}
 
-\item{force_pd}{logical. Used with \code{marginals = "VM"} or \code{"empirical"} and with
-Cudeck-Browne model error (\code{model_error = "CB"}), where \code{FALSE} (the default) rejects an
-intermediate matrix or population that is not positive definite. With \code{TRUE}, a warning
-is given instead: for \code{"VM"} and \code{"empirical"}, the intermediate correlation matrix is
-smoothed to a positive-definite correlation matrix (as \code{\link[psych:cor.smooth]{psych::cor.smooth()}} does), and
-the returned \code{population} becomes the one the smoothed draw attains; for \code{"CB"}, the closest
-positive-definite perturbation is kept, whose achieved RMSEA is \strong{below} the target. Has
-no effect for the \code{"TKL"} or \code{"WB"} methods.}
+\item{force_pd}{logical. Only used with \code{marginals = "VM"} or \code{"empirical"}, where \code{FALSE}
+(the default) rejects an intermediate correlation matrix that is not positive definite.
+With \code{TRUE}, a warning is given instead, the intermediate correlation matrix is smoothed
+to a positive-definite correlation matrix (as \code{\link[psych:cor.smooth]{psych::cor.smooth()}} does), and the
+returned \code{population} becomes the one the smoothed draw attains.}
 
 \item{categories}{numeric or list. Requests ordinal output by discretizing each
 variable into ordered categories. Either a count of equally probable categories
@@ -294,7 +291,8 @@ Model error needs a factor-model population with residual degrees of freedom and
 exact factor structure (a diagonal \code{Psi}), and is orthogonal to the marginal, ordinal,
 and missing-data options. Three methods are available. \code{"CB"} (Cudeck & Browne,
 1992) matches the target RMSEA to numerical precision, and the specified model stays
-the best-fitting one (the CFI follows from the RMSEA). \code{"TKL"} (Tucker,
+the best-fitting one (the CFI follows from the RMSEA). Near the largest RMSEA that CB
+can reach, the population is almost singular and the match is less exact. \code{"TKL"} (Tucker,
 Koopman & Linn, 1969) adds minor common factors and tunes them so the achieved RMSEA,
 the CFI, or both match the target(s). With a single target, the match usually has
 numerical precision. With both targets, the result is a compromise, and a warning shows when the

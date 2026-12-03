@@ -186,7 +186,7 @@ efa_parallel <- function(x = NULL,
 
     cli::cli_abort(
       c("{.arg x} must be {.code NULL}, a correlation matrix, or a data frame/matrix of raw data.",
-        "x" = "You supplied {.obj_type_friendly {x}}."),
+        "x" = "You supplied {.obj_type_friendly {x}}.", .simulated_hint(x)),
       class = "efa_input_not_matrix"
     )
 

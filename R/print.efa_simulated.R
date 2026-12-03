@@ -1,8 +1,8 @@
 #' Print and format an efa_simulated object
 #'
 #' `print()` shows a compact summary of the data simulated by [efa_simulate()]: how many
-#' datasets were drawn and their dimensions, the marginal distribution, whether the data were
-#' discretized into ordered categories or given missing values, and -- when model error was
+#' datasets were drawn and their dimensions, the marginal distribution, the number of ordered
+#' categories of ordinal data, the missing-data mechanism, and -- when model error was
 #' injected -- the method with the target and achieved RMSEA and CFI. The simulated data
 #' themselves live in the `data` element and the population correlation matrix in `population`.
 #' `format()` returns the same summary as a character vector; `print()` is
@@ -53,7 +53,12 @@ format.efa_simulated <- function(x, digits = 3, ...) {
       one <- if (is.list(x$data)) x$data[[1L]] else x$data
       nd <- set$n_datasets
       n <- nrow(one)
-      kind <- if (is.integer(one)) "ordered-category" else "continuous"
+      kind <- "continuous"
+      if (!is.null(set$categories)) {
+        k <- range(if (is.list(set$categories)) lengths(set$categories) else set$categories)
+        kind <- paste0("ordinal, ", if (k[1L] == k[2L]) k[1L] else paste(k, collapse = " to "),
+                       " categories")
+      }
       if (nd > 1L) {
         cli::cli_text("{cli::qty(nd)}{nd} dataset{?s} of {cli::qty(n)}{n} case{?s} by {cli::qty(p)}{p} variable{?s} ({kind}).")
       } else {
@@ -67,9 +72,6 @@ format.efa_simulated <- function(x, digits = 3, ...) {
                    VM = "Vale-Maurelli non-normal",
                    IG = "independent-generator non-normal")
     cli::cli_text("Marginals: {marg}.")
-    if (!is.null(set$categories)) {
-      cli::cli_text("Discretized into ordered categories.")
-    }
     if (!is.null(set$missing) && set$missing != "none") {
       cli::cli_text("Missing data: {set$missing}.")
     }
@@ -84,8 +86,9 @@ format.efa_simulated <- function(x, digits = 3, ...) {
       tc <- if (is.null(me$target_cfi)) "--" else .efa_num(me$target_cfi, digits, pad = FALSE)
       ar <- .efa_num(me$rmsea, digits, pad = FALSE)
       ac <- .efa_num(me$cfi, digits, pad = FALSE)
-      cli::cli_text("  RMSEA: target {tr}, achieved {ar}")
-      cli::cli_text("  CFI:   target {tc}, achieved {ac}")
+      # cli_text() would collapse the indent.
+      cli::cli_verbatim(paste0("  RMSEA: target ", tr, ", achieved ", ar),
+                        paste0("  CFI:   target ", tc, ", achieved ", ac))
     }
 
   })

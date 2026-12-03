@@ -648,6 +648,14 @@ test_that("efa_group guards its inputs with classed conditions", {
   expect_error(efa_group(1:5, n_factors = 3, N = 500),
                class = "efa_group_input")
 
+  # An efa_simulate() result is not taken as a list of groups; the error points to its data.
+  one <- efa_simulate(N = 20, R = diag(4), seed = 1)
+  several <- efa_simulate(N = 20, R = diag(4), n_datasets = 2, seed = 1)
+  pop <- efa_simulate(R = diag(4), return_pop = TRUE)
+  expect_snapshot(error = TRUE, efa_group(one, n_factors = 1))
+  expect_snapshot(error = TRUE, efa_group(several, n_factors = 1))
+  expect_snapshot(error = TRUE, efa_group(pop, n_factors = 1))
+
   # A misspelled argument in the dots is refused before any group is fitted, so it is
   # not reported as a statistical failure of whichever group happened to be fitted first.
   expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500, bogus = 1),

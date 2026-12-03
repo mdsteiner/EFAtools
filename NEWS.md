@@ -24,7 +24,7 @@ New errors and changed result elements:
 * `efa_retain()`: an invalid argument gives an error before any criterion runs; before, it gave a warning.
 * `efa_schmid_leiman()` refuses a `"bifactorQ"` solution, and a `lavaan` solution with more than one second-order factor, other paths between latent variables, or correlated disturbances; before, it ignored these parts. A multiple-group `lavaan` fit gives `efa_sl_multigroup`. `L2` is a plain matrix with the column `"g"`, and `settings` keeps only the second-order EFA settings.
 * `efa_screen()`: `normality$hz` and `settings$seed` were removed.
-* `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`.
+* `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`. With `model_error = "CB"`, a target RMSEA that cannot be reached always gives the error `efa_simulate_model_error`; before, `force_pd = TRUE` gave a near-singular population with a smaller RMSEA. `force_pd = TRUE` now needs `marginals = "VM"` or `"empirical"`.
 * These warnings and messages were removed: `efa_caf_failed`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
 
 ## New functions
@@ -139,6 +139,7 @@ New errors and changed result elements:
 
 * With `marginals = "empirical"`, each dataset is a new draw of independent cases (Cario & Nelson, 1997). Before, the datasets varied less than samples do, so recovery looked too good. `n_factors` is deprecated.
 * With model error, the achieved RMSEA and CFI in `model_error` are those of the best-fitting factor model (the minimum ML discrepancy, Browne & Cudeck, 1992), which an ML EFA estimates. Before, `"TKL"` and `"WB"` gave the misfit of the specified model, which is larger. `"TKL"` now gives the target RMSEA or CFI for the best-fitting model. Thus, the populations for a given seed change, and the results of `efa_power()` change too. `"WB"` now gives values near the target.
+* The printed summary shows the number of categories of ordinal data. The empty-category warning shows the number of datasets with an empty category.
 
 ## Other changes
 
@@ -146,6 +147,7 @@ New errors and changed result elements:
 * Numbers show in fixed notation, also if `options(scipen)` is negative.
 * The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
 * Spearman correlations of data without missing values are much faster.
+* If you give an `efa_simulate()` result to a function that needs data, the error tells you to use its `data` or `population` element.
 
 # EFAtools 1.1.0
 

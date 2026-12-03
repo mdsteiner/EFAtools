@@ -463,7 +463,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
 # Resolve `x`/`groups` into a named list of per-group data plus the input type
 # ("raw" or "cormat"). Single raw data are split by `groups` (a vector or a column name);
 # a list is taken as already-split groups (all raw or all correlation matrices).
-.efa_group_resolve_input <- function(x, groups) {
+.efa_group_resolve_input <- function(x, groups, call = rlang::caller_env()) {
 
   if (is.data.frame(x) || is.matrix(x)) {
     if (.is_cormat(x)) {
@@ -471,14 +471,14 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
         c("A correlation matrix cannot be split into groups.",
           "x" = "{.arg x} looks like a correlation matrix, which carries no cases to split.",
           "i" = "Supply raw data with a {.arg groups} vector, or a named list of per-group correlation matrices."),
-        class = "efa_group_cormat_needs_list"
+        class = "efa_group_cormat_needs_list", call = call
       )
     }
     if (is.null(groups)) {
       cli::cli_abort(
         c("A single data set needs a {.arg groups} vector.",
           "i" = "Supply {.arg groups} (one value per row of {.arg x}, or a column name), or pass a named list of per-group data sets."),
-        class = "efa_group_needs_groups"
+        class = "efa_group_needs_groups", call = call
       )
     }
     if (is.character(groups) && length(groups) == 1L && nrow(x) != 1L &&
@@ -491,7 +491,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
       cli::cli_abort(
         c("{.arg groups} must have one value per row of {.arg x} or name a column of {.arg x}.",
           "x" = "{.arg x} has {nrow(x)} row{?s} but {.arg groups} has length {length(groups)}."),
-        class = "efa_group_groups_length"
+        class = "efa_group_groups_length", call = call
       )
     }
 
@@ -500,7 +500,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
     if (any(na_g)) {
       cli::cli_warn(
         "{sum(na_g)} row{?s} with a missing group value {?was/were} dropped.",
-        class = "efa_group_na_group"
+        class = "efa_group_na_group", call = call
       )
       x <- x[!na_g, , drop = FALSE]
       g <- g[!na_g]
@@ -514,12 +514,12 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
     return(list(group_data = group_data, input_type = "raw"))
   }
 
-  if (is.list(x)) {
+  if (is.list(x) && !inherits(x, "efa_simulated")) {
     if (!is.null(groups)) {
       cli::cli_abort(
         c("{.arg groups} is only used with a single data set.",
           "i" = "When {.arg x} is a list of groups, drop {.arg groups}."),
-        class = "efa_group_groups_with_list"
+        class = "efa_group_groups_with_list", call = call
       )
     }
 
@@ -528,7 +528,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
         cli::cli_abort(
           c("Every element of the group list must be a matrix or data frame.",
             "x" = "Element {i} is {.obj_type_friendly {x[[i]]}}."),
-          class = "efa_group_input"
+          class = "efa_group_input", call = call
         )
       }
     }
@@ -538,7 +538,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
       cli::cli_abort(
         c("The group list mixes correlation matrices and raw data.",
           "i" = "Supply either all raw data sets or all correlation matrices."),
-        class = "efa_group_mixed_input"
+        class = "efa_group_mixed_input", call = call
       )
     }
 
@@ -555,7 +555,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
       cli::cli_abort(
         c("The groups must have unique names.",
           "x" = "Duplicated group name{?s}: {.val {dup}}."),
-        class = "efa_group_duplicate_groups"
+        class = "efa_group_duplicate_groups", call = call
       )
     }
 
@@ -565,10 +565,20 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
                 input_type = if (isTRUE(is_cm[[1L]])) "cormat" else "raw"))
   }
 
+  # An efa_simulate() result holds its data sets in `data`.
+  hint <- if (inherits(x, "efa_simulated")) {
+    if (is.null(x$data)) {
+      "It contains no data ({.code return_pop = TRUE}). Simulate data with {.code return_pop = FALSE}."
+    } else if (is.list(x$data)) {
+      "Use its data sets as the groups: {.code x$data}."
+    } else {
+      "Use its data, {.code x$data}, with a {.arg groups} vector."
+    }
+  }
   cli::cli_abort(
     c("{.arg x} must be raw data (with {.arg groups}) or a named list of per-group data sets.",
-      "x" = "You supplied {.obj_type_friendly {x}}."),
-    class = "efa_group_input"
+      "x" = "You supplied {.obj_type_friendly {x}}.", "i" = hint),
+    class = "efa_group_input", call = call
   )
 }
 

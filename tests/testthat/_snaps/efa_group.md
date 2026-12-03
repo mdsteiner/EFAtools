@@ -1,3 +1,33 @@
+# efa_group guards its inputs with classed conditions
+
+    Code
+      efa_group(one, n_factors = 1)
+    Condition
+      Error in `efa_group()`:
+      ! `x` must be raw data (with `groups`) or a named list of per-group data sets.
+      x You supplied an <efa_simulated> object.
+      i Use its data, `x$data`, with a `groups` vector.
+
+---
+
+    Code
+      efa_group(several, n_factors = 1)
+    Condition
+      Error in `efa_group()`:
+      ! `x` must be raw data (with `groups`) or a named list of per-group data sets.
+      x You supplied an <efa_simulated> object.
+      i Use its data sets as the groups: `x$data`.
+
+---
+
+    Code
+      efa_group(pop, n_factors = 1)
+    Condition
+      Error in `efa_group()`:
+      ! `x` must be raw data (with `groups`) or a named list of per-group data sets.
+      x You supplied an <efa_simulated> object.
+      i It contains no data (`return_pop = TRUE`). Simulate data with `return_pop = FALSE`.
+
 # a failing group names the group and hands the cause on unaltered
 
     Code

@@ -191,3 +191,53 @@
       ! The correlation matrix is singular; no further analyses are performed.
       i With N = 8 and 8 variables the correlation matrix cannot have full rank. N must be larger than the number of variables.
 
+# an efa_simulate() result as input points to its data
+
+    Code
+      efa_fit(one, n_factors = 1)
+    Condition
+      Error in `efa_fit()`:
+      ! `x` must be a correlation matrix or a data frame/matrix of raw data.
+      x You supplied an <efa_simulated> object.
+      i Use its data, `x$data`.
+
+---
+
+    Code
+      efa_parallel(several)
+    Condition
+      Error in `efa_parallel()`:
+      ! `x` must be `NULL`, a correlation matrix, or a data frame/matrix of raw data.
+      x You supplied an <efa_simulated> object.
+      i Use one of its datasets, for example `x$data[[1]]`.
+
+---
+
+    Code
+      efa_kmo(pop)
+    Condition
+      Error in `efa_kmo()`:
+      ! `x` must be a correlation matrix or a data frame/matrix of raw data.
+      x You supplied an <efa_simulated> object.
+      i It contains no data (`return_pop = TRUE`). Use its population correlation matrix, `x$population`.
+
+---
+
+    Code
+      efa_cd(pop)
+    Condition
+      Error in `efa_cd()`:
+      ! `x` must be a data frame/matrix of raw data.
+      x You supplied an <efa_simulated> object.
+      i It contains no data (`return_pop = TRUE`). Simulate data with `return_pop = FALSE`.
+
+---
+
+    Code
+      efa_item_analysis(one)
+    Condition
+      Error in `efa_item_analysis()`:
+      ! `x` must be raw item data (a data frame or a matrix) or an `efa_fit()` solution.
+      x You supplied an <efa_simulated> object.
+      i Use its data, `x$data`.
+

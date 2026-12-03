@@ -197,7 +197,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
   } else if (!is.data.frame(x) && !is.matrix(x)) {
     cli::cli_abort(
       c("{.arg x} must be raw item data (a data frame or a matrix) or an {.fn efa_fit} solution.",
-        "x" = "You supplied {.obj_type_friendly {x}}."),
+        "x" = "You supplied {.obj_type_friendly {x}}.", .simulated_hint(x, raw_only = TRUE)),
       class = "efa_reliability_invalid_input"
     )
   } else if (!is.null(data)) {

@@ -102,7 +102,8 @@
 #' exact factor structure (a diagonal `Psi`), and is orthogonal to the marginal, ordinal,
 #' and missing-data options. Three methods are available. `"CB"` (Cudeck & Browne,
 #' 1992) matches the target RMSEA to numerical precision, and the specified model stays
-#' the best-fitting one (the CFI follows from the RMSEA). `"TKL"` (Tucker,
+#' the best-fitting one (the CFI follows from the RMSEA). Near the largest RMSEA that CB
+#' can reach, the population is almost singular and the match is less exact. `"TKL"` (Tucker,
 #' Koopman & Linn, 1969) adds minor common factors and tunes them so the achieved RMSEA,
 #' the CFI, or both match the target(s). With a single target, the match usually has
 #' numerical precision. With both targets, the result is a compromise, and a warning shows when the
@@ -170,14 +171,11 @@
 #' @param kurtosis numeric. Only used with `marginals = "VM"` or `"IG"`: the
 #'   target marginal excess kurtosis (0 for a normal marginal), as a single value
 #'   applied to every variable or a length-`p` vector. Default is `NULL` (0).
-#' @param force_pd logical. Used with `marginals = "VM"` or `"empirical"` and with
-#'   Cudeck-Browne model error (`model_error = "CB"`), where `FALSE` (the default) rejects an
-#'   intermediate matrix or population that is not positive definite. With `TRUE`, a warning
-#'   is given instead: for `"VM"` and `"empirical"`, the intermediate correlation matrix is
-#'   smoothed to a positive-definite correlation matrix (as [psych::cor.smooth()] does), and
-#'   the returned `population` becomes the one the smoothed draw attains; for `"CB"`, the closest
-#'   positive-definite perturbation is kept, whose achieved RMSEA is **below** the target. Has
-#'   no effect for the `"TKL"` or `"WB"` methods.
+#' @param force_pd logical. Only used with `marginals = "VM"` or `"empirical"`, where `FALSE`
+#'   (the default) rejects an intermediate correlation matrix that is not positive definite.
+#'   With `TRUE`, a warning is given instead, the intermediate correlation matrix is smoothed
+#'   to a positive-definite correlation matrix (as [psych::cor.smooth()] does), and the
+#'   returned `population` becomes the one the smoothed draw attains.
 #' @param categories numeric or list. Requests ordinal output by discretizing each
 #'   variable into ordered categories. Either a count of equally probable categories
 #'   (a single value applied to every variable or a length-`p` vector), or a
@@ -465,14 +463,13 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       class = "efa_simulate_input"
     )
   }
-  # force_pd rescues the intermediate correlation matrix of the VM and empirical paths and, for
-  # Cudeck-Browne model error, a population that cannot reach the target RMSEA while staying
-  # positive definite; it has no role otherwise (the IG path needs a positive definite population
-  # outright).
-  if (!(marginals %in% c("VM", "empirical")) && !do_model_error && isTRUE(force_pd)) {
+  # force_pd rescues the intermediate correlation matrix of the VM and empirical paths; it has no
+  # role otherwise (the IG path needs a positive definite population outright).
+  if (!(marginals %in% c("VM", "empirical")) && isTRUE(force_pd)) {
     cli::cli_abort(
-      c("{.arg force_pd} only applies when {.code marginals} is {.val VM} or {.val empirical}, or model error is requested.",
-        "x" = "You set {.code force_pd = TRUE} but {.code marginals = \"{marginals}\"} with no model-error target."),
+      c("{.arg force_pd} only applies when {.code marginals} is {.val VM} or {.val empirical}.",
+        "x" = "You set {.code force_pd = TRUE} with {.code marginals = \"{marginals}\"}.",
+        if (do_model_error) c("i" = "Model error does not use {.arg force_pd}; remove it.")),
       class = "efa_simulate_input"
     )
   }
@@ -753,7 +750,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       )
     }
     me <- .apply_model_error(R_pop, common, Sigma, q_me, model_error,
-                            target_rmsea, target_cfi, force_pd, tol)
+                            target_rmsea, target_cfi, tol)
     R_pop <- (me$population + t(me$population)) / 2
     dimnames(R_pop) <- list(var_names, var_names)
     model_error_info <- me$model_error
@@ -1009,23 +1006,28 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   # per-replicate streams unchanged) with the same thresholds for every replicate. A
   # draw can leave a requested category empty -- more likely at small `N` or, under
   # `match = "thresholds"`, with strongly non-normal marginals -- which destabilizes
-  # the polychoric correlation; report any such variable once.
+  # the polychoric correlation; report each such variable once, and in how many datasets.
   if (!is.null(ord_thresholds)) {
     k_req <- vapply(ord_thresholds, function(tau) length(tau) + 1L, integer(1L))
     datasets <- lapply(datasets, .ordinalize, thresholds = ord_thresholds)
-    empty <- character(0L)
-    for (d in datasets) {
-      # Count non-empty categories per variable with an O(N) tabulate over the 1..K
-      # codes; tabulate ignores any NA codes (from masked values), so no missing-value
-      # filtering is needed.
-      filled <- vapply(seq_len(ncol(d)),
-                       function(j) sum(tabulate(d[, j], nbins = k_req[j]) > 0L),
-                       integer(1L))
-      empty <- union(empty, colnames(d)[filled < k_req])
-    }
+    # p x n_datasets: TRUE where a variable leaves a requested category empty. tabulate()
+    # counts the 1..K codes in O(N) and ignores NA codes (from masked values).
+    unfilled <- vapply(datasets, function(d) {
+      vapply(seq_len(ncol(d)),
+             function(j) sum(tabulate(d[, j], nbins = k_req[j]) > 0L) < k_req[j],
+             logical(1L))
+    }, logical(p))
+    unfilled <- matrix(unfilled, nrow = p)
+    empty <- var_names[rowSums(unfilled) > 0L]
     if (length(empty)) {
+      n_bad <- sum(colSums(unfilled) > 0L)
+      lead <- if (n_datasets > 1L) {
+        "{n_bad} of {n_datasets} datasets have an empty category. {cli::qty(empty)}Variable{?s} with an empty category: {.val {empty}}."
+      } else {
+        "{cli::qty(empty)}Variable{?s} {.val {empty}} did not fill every requested category."
+      }
       cli::cli_warn(
-        c("{cli::qty(empty)}Variable{?s} {.val {empty}} did not fill every requested category.",
+        c(lead,
           "i" = "Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase {.arg N} or request fewer categories."),
         class = "efa_simulate_empty_category"
       )
@@ -1753,7 +1755,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 # best-fitting q-factor model (.min_discrepancy_fit). For CB the specified model is that
 # minimizer. For TKL/WB the misfit of the specified model itself is larger.
 .apply_model_error <- function(R_pop, common, Sigma_cov, q, method,
-                               target_rmsea, target_cfi, force_pd, tol = 1e-8) {
+                               target_rmsea, target_cfi, tol = 1e-8) {
   p <- nrow(R_pop)
   h2 <- diag(common) / diag(Sigma_cov)     # standardized communalities
   u <- 1 - h2                              # uniquenesses
@@ -1776,24 +1778,23 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       c("Model error requires a population that is exactly a {q}-factor structure with non-negative uniquenesses.",
         "x" = "The population has correlated residuals (an off-diagonal {.arg Psi}) or a communality above 1, which the {q}-factor model cannot represent.",
         "i" = "Use a factor model with a diagonal {.arg Psi} and communalities below 1, or omit the model-error target."),
-      class = "efa_simulate_model_error"
+      class = "efa_simulate_model_error", call = rlang::caller_env()
     )
   }
 
   me <- switch(
     method,
-    CB  = .model_error_cb(R_pop, L, q, target_rmsea, force_pd),
+    CB  = .model_error_cb(R_pop, L, q, target_rmsea),
     TKL = .model_error_tkl(R_pop, u, q, target_rmsea, target_cfi),
     WB  = .model_error_wb(R_pop, target_rmsea)
   )
 
-  fit <- tryCatch(.min_discrepancy_fit(me$population, q, start = pmax(psi, .uniqueness_floor)),
-                  error = function(e) NULL)
+  fit <- .min_discrepancy_fit(me$population, q, start = pmax(psi, .uniqueness_floor))
   if (is.null(fit)) {
     cli::cli_abort(
       c("The {q}-factor model cannot be fitted to the model-error population.",
         "i" = "Lower {.arg target_rmsea}, or use a different {.arg model_error} method."),
-      class = "efa_simulate_model_error")
+      class = "efa_simulate_model_error", call = rlang::caller_env())
   }
   model_error <- c(
     list(method = method, target_rmsea = target_rmsea, target_cfi = target_cfi,
@@ -1806,12 +1807,14 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 # Population fit of the best-fitting (ML) q-factor model: its minimum discrepancy F0 defines the
 # population RMSEA, sqrt(F0 / df) (Browne & Cudeck, 1992). Near a Heywood boundary the ML
 # criterion can have a local minimum, so the fit starts at the uniquenesses `start` and at
-# the usual ML start of efa_fit() (1 - SMC), and the smaller discrepancy is kept.
+# the usual ML start of efa_fit() (1 - SMC), and the smaller discrepancy is kept. Returns NULL
+# if no start gives a fit.
 .min_discrepancy_fit <- function(R, q, start) {
-  starts <- list(start, pmax(1 - .smc_start(R), .uniqueness_floor))
-  fits <- lapply(starts, function(s) {
-    .efa_population_fit(.fit_ml_cpp(R, q, s, .uniqueness_floor)$loadings, R)
-  })
+  fit_from <- function(s) .efa_population_fit(.fit_ml_cpp(R, q, s, .uniqueness_floor)$loadings, R)
+  fits <- Filter(Negate(is.null), list(
+    tryCatch(fit_from(start), error = function(e) NULL),
+    tryCatch(fit_from(pmax(1 - .smc_start(R), .uniqueness_floor)), error = function(e) NULL)))
+  if (length(fits) == 0L) return(NULL)
   fits[[which.min(vapply(fits, `[[`, numeric(1), "Fval"))]]
 }
 
@@ -1829,12 +1832,10 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 # in kappa up to the positive-definite boundary 1 + kappa*min(s) > 0. kappa is the exact root
 # (uniroot on the monotone equation, unlike MBESS's nlm on |.|, which is less precise near the
 # kink and would miss the target here). A direction that cannot reach delta while staying positive
-# definite is redrawn; if none succeeds, force_pd = TRUE returns the closest positive-definite
-# approximation (a smaller RMSEA, with a warning), otherwise the call aborts.
+# definite is redrawn; if none succeeds, the call aborts.
 # Cudeck, R., & Browne, M. W. (1992). Constructing a covariance matrix that yields a specified
 # minimizer and a specified minimum discrepancy function value. Psychometrika, 57(3), 357-369.
-.model_error_cb <- function(R_pop, L, q, target_rmsea, force_pd,
-                            max_tries = 50L) {
+.model_error_cb <- function(R_pop, L, q, target_rmsea, max_tries = 50L) {
   p <- nrow(R_pop)
   df <- .efa_df(p, q)
   delta <- target_rmsea^2 * df
@@ -1887,8 +1888,6 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   Weig <- eigen(W, symmetric = TRUE)
   Wih <- Weig$vectors %*% diag(1 / sqrt(Weig$values), p) %*% t(Weig$vectors)
 
-  best_pop <- NULL       # closest positive-definite approximation, for the force_pd escape
-  best_gap <- -Inf       # its (negative) shortfall in discrepancy relative to delta
   for (tr in seq_len(max_tries)) {
     e <- qr.resid(Bqr, stats::rnorm(pstar))
     E <- matrix(0, p, p)
@@ -1898,33 +1897,20 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     trG <- sum(s)
     fdisc <- function(k) k * trG - sum(log1p(k * s)) - delta
     hi <- if (min(s) < 0) -1 / min(s) * (1 - 1e-9) else 1e6
-    gap <- fdisc(hi)                          # discrepancy reachable at the PD boundary, minus delta
-    if (gap >= 0) {
+    if (fdisc(hi) >= 0) {                     # delta is reachable before the PD boundary
       kappa <- stats::uniroot(fdisc, c(1e-12, hi),
                               tol = .Machine$double.eps^0.5)$root
       return(list(population = stats::cov2cor(R_pop + kappa * E),
                   params = list(kappa = kappa)))
     }
-    if (gap > best_gap) {                      # track the direction that comes closest to delta
-      best_gap <- gap
-      best_pop <- stats::cov2cor(R_pop + hi * E)
-    }
   }
 
   # No direction reached delta while staying positive definite: the target is too large for this
-  # population. Either accept the closest positive-definite approximation or abort.
-  if (isTRUE(force_pd) && !is.null(best_pop)) {
-    cli::cli_warn(
-      c("The requested {.arg target_rmsea} could not be reached while keeping the population positive definite; the closest positive-definite approximation was used.",
-        "i" = "The achieved RMSEA is below the target; lower {.arg target_rmsea} or use {.code model_error = \"TKL\"} for a larger misfit."),
-      class = "efa_simulate_pd_forced"
-    )
-    return(list(population = best_pop, params = list(kappa = NA_real_)))
-  }
+  # population.
   cli::cli_abort(
     c("The Cudeck-Browne model error cannot reach {.arg target_rmsea} = {target_rmsea} while keeping the population positive definite.",
-      "i" = "Lower {.arg target_rmsea}, use {.code model_error = \"TKL\"} or {.val WB}, or set {.code force_pd = TRUE} to accept the closest positive-definite approximation."),
-    class = "efa_simulate_model_error"
+      "i" = "Lower {.arg target_rmsea}, or use {.code model_error = \"TKL\"} or {.val WB}."),
+    class = "efa_simulate_model_error", call = rlang::caller_env(2)
   )
 }
 
@@ -1960,7 +1946,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     RpopME <- R_pop + tcrossprod(Wc)
     diag(RpopME) <- 1
     # A singular population (v = 1 with few active minor factors) has no ML fit.
-    fit <- tryCatch(.min_discrepancy_fit(RpopME, q, start_psi), error = function(e) NULL)
+    fit <- .min_discrepancy_fit(RpopME, q, start_psi)
     if (return_vals) {
       return(list(population = RpopME, v = v, eps = eps, rmsea = fit$rmsea, cfi = fit$cfi))
     }
@@ -1991,7 +1977,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     cli::cli_abort(
       c("The Tucker-Koopman-Linn optimization failed to find minor-factor weights for the requested target(s).",
         "i" = "Try a different {.arg target_rmsea}/{.arg target_cfi}, or {.code model_error = \"CB\"}."),
-      class = "efa_simulate_model_error")
+      class = "efa_simulate_model_error", call = rlang::caller_env(2))
   }
   res <- obj(best_par, return_vals = TRUE)
   # `best_val` is the sum of the squared relative deviations from the requested target(s),
@@ -2034,7 +2020,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     cli::cli_abort(
       c("{.arg target_rmsea} = {target_rmsea} is too large for the Wu-Browne method with {p} variable{?s}.",
         "i" = "The precision m = 1 / target_rmsea^2 = {round(m, 1)} must be at least the number of variables ({p}); use a smaller {.arg target_rmsea}."),
-      class = "efa_simulate_model_error")
+      class = "efa_simulate_model_error", call = rlang::caller_env(2))
   }
   Sigma <- .riwish(m, m * R_pop)
   list(population = stats::cov2cor(Sigma), params = list(m = m))
