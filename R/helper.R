@@ -170,6 +170,13 @@
        item_paths = intersect(covs, ind))
 }
 
+# The names of the improper (Heywood) variances in the named vector `v` of (residual) variances
+# of a lavaan fit: a negative variance, or a free variance estimated at 0. `free` holds the
+# matching entries of lavInspect(fit, "free"), 0 for a fixed parameter. A variance that the model
+# fixes at 0 is not an estimate, so it is not improper. Shared by efa_schmid_leiman() and
+# .rel_adapt_lavaan().
+.lavaan_improper <- function(v, free) names(v)[v < 0 | (free != 0 & v == 0)]
+
 #' Convert an `"efa_loadings"` table to matrix or a matrix to `"efa_loadings"`
 #'
 #' The loadings tables returned by [efa_fit()] are of class

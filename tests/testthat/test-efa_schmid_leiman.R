@@ -221,7 +221,7 @@ test_that("errors are thrown correctly", {
   expect_error(efa_schmid_leiman(EFA_mod_orth, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"), class = "efa_sl_not_oblique")
   expect_error(efa_schmid_leiman(fa_mod_unrot, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"), class = "efa_sl_not_oblique")
   expect_error(efa_schmid_leiman(fa_mod_orth, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"), class = "efa_sl_not_oblique")
-  expect_error(efa_schmid_leiman(lav_fit_NA, g_name = "g"), class = "efa_sl_na_loadings")
+  expect_error(efa_schmid_leiman(lav_fit_NA, g_name = "g"), class = "efa_sl_heywood")
   expect_error(efa_schmid_leiman(lav_fit_var_hey, g_name = "g"), class = "efa_sl_heywood")
   expect_error(efa_schmid_leiman(lav_fit_ho, g_name = "fu"), class = "efa_sl_g_name")
   expect_error(efa_schmid_leiman(EFA_mod$rot_loadings, estimate_control = estimate_control(type = "EFAtools"), estimator = "ML"), class = "efa_sl_phi_missing")
@@ -397,6 +397,45 @@ test_that("a standardized lavaan loading above 1 is not taken as a Heywood case"
   sl <- efa_schmid_leiman(fit)
   expect_equal(unname(sl$sl["x11", "h2"]),
                unname(lavaan::lavInspect(fit, "r2")["x11"]), tolerance = 1e-6)
+})
+
+test_that("a lavaan variance fixed at 0 is not taken as a Heywood case", {
+  skip_if_not_installed("lavaan")
+  fit2 <- function(f3) {
+    suppressWarnings(lavaan::cfa(
+      paste('F1 =~ V1 + V2 + V3 + V4 + V5 + V6
+             F2 =~ V7 + V8 + V9 + V10 + V11 + V12
+             g =~ F1 + F2 + F3', f3, sep = "\n"),
+      sample.cov = test_models$baseline$cormat, sample.nobs = 500))
+  }
+
+  # A single indicator without measurement error.
+  single <- fit2("F3 =~ V13\nV13 ~~ 0*V13")
+  sl <- efa_schmid_leiman(single)
+  expect_equal(sl$sl[, "h2"], lavaan::lavInspect(single, "r2")[rownames(sl$sl)],
+               tolerance = 1e-6)
+  expect_equal(unname(sl$sl["V13", "u2"]), 0, tolerance = 1e-8)
+
+  # A first-order factor without a disturbance: its group factor is empty.
+  no_dist <- fit2("F3 =~ V13 + V14 + V15 + V16 + V17 + V18\nF3 ~~ 0*F3")
+  sl <- efa_schmid_leiman(no_dist)
+  expect_equal(unname(sl$sl[13:18, "F3"]), rep(0, 6), tolerance = 1e-8)
+  expect_equal(sl$sl[, "h2"], lavaan::lavInspect(no_dist, "r2")[rownames(sl$sl)],
+               tolerance = 1e-6)
+
+  # A fixed negative residual variance is still a Heywood case. A general-factor variance fixed
+  # at 0 (with fixed second-order loadings, so that the model is identified) leaves no
+  # standardized solution.
+  expect_error(efa_schmid_leiman(fit2("F3 =~ V13 + V14 + V15 + V16 + V17 + V18\nV13 ~~ -0.01*V13")),
+               class = "efa_sl_heywood")
+  zero_g <- suppressWarnings(lavaan::cfa(
+    'F1 =~ V1 + V2 + V3 + V4 + V5 + V6
+     F2 =~ V7 + V8 + V9 + V10 + V11 + V12
+     F3 =~ V13 + V14 + V15 + V16 + V17 + V18
+     g =~ 1*F1 + 1*F2 + 1*F3
+     g ~~ 0*g',
+    sample.cov = test_models$baseline$cormat, sample.nobs = 500))
+  expect_error(efa_schmid_leiman(zero_g), class = "efa_sl_na_loadings")
 })
 
 test_that("the second-order fit's substantive warnings reach the user", {

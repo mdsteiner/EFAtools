@@ -1316,6 +1316,46 @@ test_that("a lavaan Heywood case warns, and a non-positive factor variance is re
   expect_error(efa_reliability(neg), class = "efa_reliability_factor_heywood")
 })
 
+test_that("a lavaan variance fixed at 0 is not taken as a Heywood case", {
+  skip_if_not_installed("lavaan")
+  fit2 <- function(model, ...) {
+    suppressWarnings(lavaan::cfa(model, sample.cov = test_models$baseline$cormat,
+                                 sample.nobs = 500, ...))
+  }
+  F12 <- 'F1 =~ V1 + V2 + V3 + V4 + V5 + V6
+          F2 =~ V7 + V8 + V9 + V10 + V11 + V12
+         '
+  F3 <- 'F3 =~ V13 + V14 + V15 + V16 + V17 + V18
+        '
+
+  # A single indicator without measurement error: its composite has a reliability of 1.
+  single <- fit2(paste(F12, 'F3 =~ V13\nV13 ~~ 0*V13\ng =~ F1 + F2 + F3'))
+  expect_no_warning(rel <- efa_reliability(single), class = "efa_reliability_heywood")
+  tot_F3 <- function(r) r$value[r$coefficient == "omega_total" & r$factor == "F3"]
+  expect_equal(tot_F3(rel), 1, tolerance = 1e-8)
+  bif <- fit2(paste('g =~', paste(paste0("V", 1:18), collapse = " + "), '\n', F12, F3,
+                    'V5 ~~ 0*V5'), orthogonal = TRUE, std.lv = TRUE)
+  expect_no_warning(efa_reliability(bif), class = "efa_reliability_heywood")
+  # A factor with a variable free of error is measured without error: H is 1.
+  one <- fit2('F =~ V1 + V2 + V3 + V4 + V5 + V6\nV1 ~~ 0*V1')
+  rel <- efa_reliability(one)
+  expect_equal(rel$value[rel$coefficient == "H"], 1, tolerance = 1e-8)
+
+  # A first-order factor without a disturbance has an empty group factor, which has no rows.
+  no_dist <- fit2(paste(F12, F3, 'F3 ~~ 0*F3\ng =~ F1 + F2 + F3'))
+  expect_warning(rel <- efa_reliability(no_dist), class = "efa_omega_empty_factor")
+  expect_length(tot_F3(rel), 0)
+
+  # A fixed negative residual variance is still a Heywood case. A factor variance fixed at 0
+  # (with fixed loadings and covariances, so that the model is identified) leaves no
+  # standardized solution.
+  expect_warning(efa_reliability(fit2(paste(F12, F3, 'V13 ~~ -0.01*V13\ng =~ F1 + F2 + F3'))),
+                 class = "efa_reliability_heywood")
+  zero_f3 <- fit2(paste(F12, 'F3 =~ 1*V13 + 1*V14 + 1*V15 + 1*V16 + 1*V17 + 1*V18
+                               F3 ~~ 0*F3 + 0*F1 + 0*F2'))
+  expect_error(efa_reliability(zero_f3), class = "efa_reliability_na_loadings")
+})
+
 test_that("a lavaan single-factor fit surfaces omega total, alpha, and H", {
   skip_if_not_installed("lavaan")
   fit <- suppressWarnings(lavaan::cfa(

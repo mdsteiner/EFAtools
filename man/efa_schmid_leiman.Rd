@@ -96,7 +96,8 @@ covariances between the latent variables. Observed covariates can be linked to t
 general factor (for example, \code{g ~ age}) and to each other, and the factors can predict
 observed outcomes (for example, \code{y ~ F1}). These variables are not part of the solution.
 The general-factor loadings also include the direct loadings of the general factor on
-the items, if the model has them.
+the items, if the model has them. A residual variance that the model fixes at 0 (for
+example, of a single indicator without measurement error) is not a Heywood case.
 
 The group factors keep the column order and the names of the input solution. If the
 columns do not have unique names (or a name is \code{"g"}, \code{"h2"}, or \code{"u2"}), all group

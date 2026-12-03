@@ -45,7 +45,8 @@
 #' general factor (for example, `g ~ age`) and to each other, and the factors can predict
 #' observed outcomes (for example, `y ~ F1`). These variables are not part of the solution.
 #' The general-factor loadings also include the direct loadings of the general factor on
-#' the items, if the model has them.
+#' the items, if the model has them. A residual variance that the model fixes at 0 (for
+#' example, of a single indicator without measurement error) is not a Heywood case.
 #'
 #' The group factors keep the column order and the names of the input solution. If the
 #' columns do not have unique names (or a name is `"g"`, `"h2"`, or `"u2"`), all group
@@ -174,19 +175,27 @@ efa_schmid_leiman <- function(x, Phi = NULL,
         class = "efa_sl_multigroup")
     }
 
-    if (anyNA(std_sol$lambda)) {
-      cli::cli_abort("Some loadings are {.val NA} or {.val NaN}; the Schmid-Leiman transformation is not performed.",
-                     class = "efa_sl_na_loadings")
-    }
-
     # Observed covariates and outcomes are not part of the solution.
     parts <- .lavaan_parts(x, std_sol)
     lv_names <- parts$lv
     items <- parts$items
 
-    if (any(diag(std_sol$theta)[items] <= 0) || any(diag(std_sol$psi)[lv_names] <= 0)) {
-      cli::cli_abort("A Heywood case was detected (a variance of 0 or negative); the Schmid-Leiman transformation is not performed.",
-                     class = "efa_sl_heywood")
+    # The estimates, because a negative factor variance gives NaN in the standardized solution.
+    est <- lavaan::lavInspect(x, what = "est")
+    free <- lavaan::lavInspect(x, what = "free")
+    improper <- c(.lavaan_improper(diag(est$theta)[items], diag(free$theta)[items]),
+                  .lavaan_improper(diag(est$psi)[lv_names], diag(free$psi)[lv_names]))
+    if (length(improper) > 0L) {
+      cli::cli_abort(
+        c("A Heywood case was detected; the Schmid-Leiman transformation is not performed.",
+          "x" = "A (residual) variance is negative, or the model estimates it at 0: {.val {improper}}."),
+        class = "efa_sl_heywood")
+    }
+
+    # A factor variance fixed at 0 gives NaN in the standardized solution.
+    if (anyNA(std_sol$lambda) || anyNA(diag(std_sol$psi))) {
+      cli::cli_abort("Some standardized loadings or factor variances are {.val NA} or {.val NaN} (for example, from a factor variance fixed at 0); the Schmid-Leiman transformation is not performed.",
+                     class = "efa_sl_na_loadings")
     }
 
     if (!is.null(g_name) && !g_name %in% lv_names) {

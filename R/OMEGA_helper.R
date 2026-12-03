@@ -167,8 +167,9 @@
     }, numeric(1))
   }
 
-  # Heywood case: a uniqueness at or below 0. which() drops a missing uniqueness.
-  heywood_idx <- which(u20 < .Machine$double.eps)
+  # Heywood case: a uniqueness at or below 0, unless the model fixes it at 0 (`spec$u2_fixed`).
+  # which() drops a missing uniqueness.
+  heywood_idx <- which(u20 < .Machine$double.eps & !(spec$u2_fixed %||% FALSE))
   heywood_vars <- if (is.null(var_names)) as.character(heywood_idx) else
     var_names[heywood_idx]
   if (length(heywood_vars) > 0) {
@@ -186,16 +187,22 @@
 
     # The H index of a group factor uses the loadings of its assigned variables. `hiload_*`
     # flag a loading |lambda| >= 1 on a variable with a positive uniqueness (an oblique pattern
-    # coefficient), whose undefined H is not a Heywood case.
+    # coefficient), whose undefined H is not a Heywood case. A loading of +-1 on a variable that
+    # the model fixes as free of error measures the construct without error: H is then 1, the
+    # limit of the formula for |lambda| -> 1.
+    fixed <- spec$u2_fixed %||% logical(length(g0))
+    h_index <- function(l, f) {
+      if (any(f & abs(l) >= 1 - sqrt(.Machine$double.eps), na.rm = TRUE)) 1 else .h_index(l)
+    }
     h_s <- numeric(ncol(s0))
     hiload_s <- logical(ncol(s0))
     for (j in seq_along(members)) {
       idx <- members[[j]]
-      h_s[j] <- .h_index(s0[idx, j])
+      h_s[j] <- h_index(s0[idx, j], fixed[idx])
       hiload_s[j] <- any(abs(s0[idx, j]) >= 1 & u20[idx] >= .Machine$double.eps,
                          na.rm = TRUE)
     }
-    h_g <- .h_index(g0)
+    h_g <- h_index(g0, fixed)
     hiload_g <- any(abs(g0) >= 1 & u20 >= .Machine$double.eps, na.rm = TRUE)
 
     if (isTRUE(hiload_g) || any(hiload_s)) {
@@ -650,6 +657,7 @@
   std_sol <- suppressWarnings(lavaan::lavInspect(model, what = "std",
                                 drop.list.single.group = FALSE))
   est <- lavaan::lavInspect(model, what = "est", drop.list.single.group = FALSE)
+  free <- lavaan::lavInspect(model, what = "free", drop.list.single.group = FALSE)
   parts <- lapply(std_sol, \(s) .lavaan_parts(model, s))
   items <- parts[[1]]$items
   item_paths <- unique(unlist(lapply(parts, `[[`, "item_paths")))
@@ -715,12 +723,15 @@
 
   for (i in seq_along(std_sol)) {
 
-    # A factor without positive (residual) variance leaves no standardized solution. A
-    # non-positive residual variance of a variable is a Heywood case, which the core reports.
+    # An improper factor (residual) variance aborts (see .lavaan_improper()). A non-positive
+    # residual variance of a variable is a Heywood case, which the core reports; `u2_fixed`
+    # marks the residual variances that the model fixes at 0, which are not.
     lv <- parts[[i]]$lv
-    if (any(diag(est[[i]][["psi"]])[lv] <= 0)) {
+    improper <- .lavaan_improper(diag(est[[i]][["psi"]])[lv], diag(free[[i]][["psi"]])[lv])
+    if (length(improper) > 0L) {
       cli::cli_abort(
-        "A factor has a variance or residual variance of 0 or less; no reliability coefficients are computed.",
+        c("No reliability coefficients are computed.",
+          "x" = "A factor (residual) variance is negative, or the model estimates it at 0: {.val {improper}}."),
         class = "efa_reliability_factor_heywood"
       )
     }
@@ -728,9 +739,11 @@
     lambda <- std_sol[[i]][["lambda"]][items, lv, drop = FALSE]
     theta <- std_sol[[i]][["theta"]][items, items, drop = FALSE]
     psi <- std_sol[[i]][["psi"]][lv, lv, drop = FALSE]
+    u2_fixed <- diag(free[[i]][["theta"]])[items] == 0 & diag(theta) == 0
 
-    if (any(is.na(lambda))) {
-      cli::cli_abort("Some loadings are {.val NA} or {.val NaN}; no reliability coefficients are computed.",
+    # A factor variance fixed at 0 gives NaN in the standardized solution.
+    if (anyNA(lambda) || anyNA(diag(psi))) {
+      cli::cli_abort("Some standardized loadings or factor variances are {.val NA} or {.val NaN} (for example, from a factor variance fixed at 0); no reliability coefficients are computed.",
                      class = "efa_reliability_na_loadings")
     }
 
@@ -750,7 +763,7 @@
         list(single = TRUE, fac_label = colnames(lambda)),
         .rel_single_factor_spec(list(g_load = lambda[, 1],
                                      s_load = lambda[, 0, drop = FALSE],
-                                     u2 = diag(theta), cormat = NULL,
+                                     u2 = diag(theta), u2_fixed = u2_fixed, cormat = NULL,
                                      implied = implied_i,
                                      var_names = var_names_i, sd = sd_i)))
       next
@@ -810,7 +823,7 @@
       }
       Phi_i <- implied_lv[[i]][col_names, col_names, drop = FALSE]
       groups[[i]] <- list(single = FALSE, g_load = rep(0, nrow(lambda)),
-                          s_load = lambda, u2 = diag(theta), Phi = Phi_i,
+                          s_load = lambda, u2 = diag(theta), u2_fixed = u2_fixed, Phi = Phi_i,
                           map = .rel_lavaan_map(lambda, blocks_of(col_names)),
                           cormat = NULL, implied = implied_i,
                           var_names = var_names_i, fac_names = col_names, sd = sd_i)
@@ -855,7 +868,8 @@
     s_load <- lambda[, col_names, drop = FALSE]
 
     groups[[i]] <- list(single = FALSE, g_load = lambda[, g_name], s_load = s_load,
-                        u2 = diag(theta), map = .rel_lavaan_map(s_load, blocks_of(col_names)),
+                        u2 = diag(theta), u2_fixed = u2_fixed,
+                        map = .rel_lavaan_map(s_load, blocks_of(col_names)),
                         cormat = NULL, implied = implied_i,
                         var_names = var_names_i, fac_names = col_names, sd = sd_i)
 
@@ -891,7 +905,8 @@
   g_load <- if (n_g == 1L) spec$g_load else s_load[, 1]
   none <- matrix(numeric(0), nrow = length(g_load), ncol = 0)
 
-  list(g_load = g_load, s_load = none, u2 = spec$u2, map = none, Phi = NULL,
+  list(g_load = g_load, s_load = none, u2 = spec$u2, u2_fixed = spec$u2_fixed, map = none,
+       Phi = NULL,
        cormat = spec$cormat, implied = spec$implied, var_names = spec$var_names,
        fac_names = character(0), sd = spec$sd)
 
