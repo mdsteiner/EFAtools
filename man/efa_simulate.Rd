@@ -61,16 +61,16 @@ whatever \code{model_error}. Only used with a factor-model population (\code{Lam
 factor recovery as well as the fit, so passing the same target to the two functions
 perturbs the population differently unless \code{model_error} is set explicitly.}
 
-\item{target_rmsea}{numeric. The population RMSEA the factor model should have relative to
-the perturbed population, a single number strictly in \verb{(0, 1)}. Supplying it activates model
+\item{target_rmsea}{numeric. The population RMSEA of the best-fitting factor model in the
+perturbed population, a single number strictly in \verb{(0, 1)}. Supplying it activates model
 error. Simulating from an exact population overstates recovery, so a realistic value (around
 \code{0.05}) is recommended for simulation studies (MacCallum, 2003). Default is \code{NULL} (an
 exact population; do not pass \code{0}). Required for \code{"CB"} and \code{"WB"}; optional for \code{"TKL"}.}
 
-\item{target_cfi}{numeric. Only used with \code{model_error = "TKL"}: the population CFI to
-target, a single number strictly in \verb{(0, 1)}, on its own or together with \code{target_rmsea}
-(TKL then trades the two off). Default is \code{NULL} (do not pass \code{1}). \code{"CB"} and \code{"WB"} target
-the RMSEA only.}
+\item{target_cfi}{numeric. Only used with \code{model_error = "TKL"}: the population CFI of the
+best-fitting factor model, a single number strictly in \verb{(0, 1)}, on its own or together
+with \code{target_rmsea} (TKL then trades the two off). Default is \code{NULL} (do not pass \code{1}).
+\code{"CB"} and \code{"WB"} target the RMSEA only.}
 
 \item{marginals}{character. The marginal distribution of the drawn data: one
 of \code{"normal"} (the default), which draws normal marginals; \code{"empirical"},
@@ -184,7 +184,8 @@ matrix of \code{marginals = "VM"} or \code{"empirical"} to be smoothed, \code{po
 population the smoothed draw actually reaches, differing from the target by the drift
 the warning reports.}
 \item{model_error}{\code{NULL}, or, when model error was applied, a list of the method, the
-target and achieved RMSEA/CFI, the model degrees of freedom \code{df}, and the method's
+target RMSEA/CFI, the achieved RMSEA/CFI of the best-fitting \code{q}-factor model, the model
+degrees of freedom \code{df}, and the method's
 tuning parameter: \code{kappa} for \code{"CB"}, \code{v} and \code{eps} for \code{"TKL"}, \code{m} for \code{"WB"}.}
 \item{settings}{The call's key arguments (\code{N}, \code{n_datasets}, \code{marginals}, \code{categories},
 \code{match}, \code{missing}, \code{seed}), kept for reference and used when printing.}
@@ -285,21 +286,23 @@ With \code{model_error}, the population is perturbed away from the exact factor
 structure so the \code{q}-factor model (\code{q = ncol(Lambda)}) fits it only approximately,
 at a prescribed misfit; exact factor structures are unrealistic (see
 \code{target_rmsea}). The perturbation is applied once to
-the population, and the achieved misfit of the specified generating model is computed
-with the same fit-index formulas \code{\link[=efa_fit]{efa_fit()}} uses and returned in the \code{model_error}
-element. It needs a factor-model population with residual degrees of freedom and an
+the population. The achieved misfit is that of the best-fitting \code{q}-factor model, that
+is, the minimum ML discrepancy. This discrepancy defines the population RMSEA (Browne &
+Cudeck, 1992), and an ML EFA of a large sample estimates it. The \code{model_error} element
+gives the achieved RMSEA and CFI, from the same fit-index formulas as \code{\link[=efa_fit]{efa_fit()}}.
+Model error needs a factor-model population with residual degrees of freedom and an
 exact factor structure (a diagonal \code{Psi}), and is orthogonal to the marginal, ordinal,
 and missing-data options. Three methods are available. \code{"CB"} (Cudeck & Browne,
-1992) matches the target RMSEA to numerical precision and keeps the \code{q}-factor
-model the exact minimizer (the CFI follows as a derived quantity). \code{"TKL"} (Tucker,
-Koopman & Linn, 1969) adds minor common factors tuned so the achieved RMSEA -- and,
-optionally, CFI -- match the target(s); with a single target the match is close, with
-both it is a compromise, reported with a warning when the two cannot be reconciled.
-\code{"WB"} (Wu & Browne, 2015) draws the population from
-an inverse-Wishart distribution around the model-implied correlation; its calibration
-applies to the \emph{best-fitting} model, so the reported misfit of the \emph{generating} model
-is systematically larger than the target -- about 1.4 times for a typical 12-variable,
-3-factor model. Use \code{"CB"} when the reported RMSEA must equal the target.
+1992) matches the target RMSEA to numerical precision, and the specified model stays
+the best-fitting one (the CFI follows from the RMSEA). \code{"TKL"} (Tucker,
+Koopman & Linn, 1969) adds minor common factors and tunes them so the achieved RMSEA,
+the CFI, or both match the target(s). With a single target, the match usually has
+numerical precision. With both targets, the result is a compromise, and a warning shows when the
+two targets are far apart. The best-fitting model is then different from the specified
+model. Some software (for example, the R package fungible) tunes TKL to the misfit of
+the specified model, which is larger, so the same target gives less misfit there.
+\code{"WB"} (Wu & Browne, 2015) draws the population from an inverse-Wishart distribution
+around the model-implied correlation, so the achieved RMSEA is random around the target.
 
 Replicated draws (\code{n_datasets > 1}) are generated in parallel across
 replicates with \pkg{future.apply}; a parallel plan can be selected with
@@ -356,6 +359,9 @@ sim_me <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
 sim_me$model_error$rmsea
 }
 \references{
+Browne, M. W., & Cudeck, R. (1992). Alternative ways of assessing model fit.
+Sociological Methods & Research, 21(2), 230-258. \doi{10.1177/0049124192021002005}
+
 Cario, M. C., & Nelson, B. L. (1997). Modeling and generating random
 vectors with arbitrary marginal distributions and correlation matrix. Technical
 report, Department of Industrial Engineering and Management Sciences, Northwestern

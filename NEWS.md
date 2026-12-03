@@ -138,6 +138,7 @@ New errors and changed result elements:
 ## efa_simulate()
 
 * With `marginals = "empirical"`, each dataset is a new draw of independent cases (Cario & Nelson, 1997). Before, the datasets varied less than samples do, so recovery looked too good. `n_factors` is deprecated.
+* With model error, the achieved RMSEA and CFI in `model_error` are those of the best-fitting factor model (the minimum ML discrepancy, Browne & Cudeck, 1992), which an ML EFA estimates. Before, `"TKL"` and `"WB"` gave the misfit of the specified model, which is larger. `"TKL"` now gives the target RMSEA or CFI for the best-fitting model. Thus, the populations for a given seed change, and the results of `efa_power()` change too. `"WB"` now gives values near the target.
 
 ## Other changes
 

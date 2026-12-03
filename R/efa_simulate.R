@@ -94,21 +94,23 @@
 #' structure so the `q`-factor model (`q = ncol(Lambda)`) fits it only approximately,
 #' at a prescribed misfit; exact factor structures are unrealistic (see
 #' `target_rmsea`). The perturbation is applied once to
-#' the population, and the achieved misfit of the specified generating model is computed
-#' with the same fit-index formulas [efa_fit()] uses and returned in the `model_error`
-#' element. It needs a factor-model population with residual degrees of freedom and an
+#' the population. The achieved misfit is that of the best-fitting `q`-factor model, that
+#' is, the minimum ML discrepancy. This discrepancy defines the population RMSEA (Browne &
+#' Cudeck, 1992), and an ML EFA of a large sample estimates it. The `model_error` element
+#' gives the achieved RMSEA and CFI, from the same fit-index formulas as [efa_fit()].
+#' Model error needs a factor-model population with residual degrees of freedom and an
 #' exact factor structure (a diagonal `Psi`), and is orthogonal to the marginal, ordinal,
 #' and missing-data options. Three methods are available. `"CB"` (Cudeck & Browne,
-#' 1992) matches the target RMSEA to numerical precision and keeps the `q`-factor
-#' model the exact minimizer (the CFI follows as a derived quantity). `"TKL"` (Tucker,
-#' Koopman & Linn, 1969) adds minor common factors tuned so the achieved RMSEA -- and,
-#' optionally, CFI -- match the target(s); with a single target the match is close, with
-#' both it is a compromise, reported with a warning when the two cannot be reconciled.
-#' `"WB"` (Wu & Browne, 2015) draws the population from
-#' an inverse-Wishart distribution around the model-implied correlation; its calibration
-#' applies to the *best-fitting* model, so the reported misfit of the *generating* model
-#' is systematically larger than the target -- about 1.4 times for a typical 12-variable,
-#' 3-factor model. Use `"CB"` when the reported RMSEA must equal the target.
+#' 1992) matches the target RMSEA to numerical precision, and the specified model stays
+#' the best-fitting one (the CFI follows from the RMSEA). `"TKL"` (Tucker,
+#' Koopman & Linn, 1969) adds minor common factors and tunes them so the achieved RMSEA,
+#' the CFI, or both match the target(s). With a single target, the match usually has
+#' numerical precision. With both targets, the result is a compromise, and a warning shows when the
+#' two targets are far apart. The best-fitting model is then different from the specified
+#' model. Some software (for example, the R package fungible) tunes TKL to the misfit of
+#' the specified model, which is larger, so the same target gives less misfit there.
+#' `"WB"` (Wu & Browne, 2015) draws the population from an inverse-Wishart distribution
+#' around the model-implied correlation, so the achieved RMSEA is random around the target.
 #'
 #' Replicated draws (`n_datasets > 1`) are generated in parallel across
 #' replicates with \pkg{future.apply}; a parallel plan can be selected with
@@ -139,15 +141,15 @@
 #'   [efa_power()] defaults to `"TKL"` instead, because its minor common factors degrade
 #'   factor recovery as well as the fit, so passing the same target to the two functions
 #'   perturbs the population differently unless `model_error` is set explicitly.
-#' @param target_rmsea numeric. The population RMSEA the factor model should have relative to
-#'   the perturbed population, a single number strictly in `(0, 1)`. Supplying it activates model
+#' @param target_rmsea numeric. The population RMSEA of the best-fitting factor model in the
+#'   perturbed population, a single number strictly in `(0, 1)`. Supplying it activates model
 #'   error. Simulating from an exact population overstates recovery, so a realistic value (around
 #'   `0.05`) is recommended for simulation studies (MacCallum, 2003). Default is `NULL` (an
 #'   exact population; do not pass `0`). Required for `"CB"` and `"WB"`; optional for `"TKL"`.
-#' @param target_cfi numeric. Only used with `model_error = "TKL"`: the population CFI to
-#'   target, a single number strictly in `(0, 1)`, on its own or together with `target_rmsea`
-#'   (TKL then trades the two off). Default is `NULL` (do not pass `1`). `"CB"` and `"WB"` target
-#'   the RMSEA only.
+#' @param target_cfi numeric. Only used with `model_error = "TKL"`: the population CFI of the
+#'   best-fitting factor model, a single number strictly in `(0, 1)`, on its own or together
+#'   with `target_rmsea` (TKL then trades the two off). Default is `NULL` (do not pass `1`).
+#'   `"CB"` and `"WB"` target the RMSEA only.
 #' @param marginals character. The marginal distribution of the drawn data: one
 #'   of `"normal"` (the default), which draws normal marginals; `"empirical"`,
 #'   which reproduces the population correlation while preserving the empirical
@@ -244,14 +246,18 @@
 #'   population the smoothed draw actually reaches, differing from the target by the drift
 #'   the warning reports.}
 #' \item{model_error}{`NULL`, or, when model error was applied, a list of the method, the
-#'   target and achieved RMSEA/CFI, the model degrees of freedom `df`, and the method's
+#'   target RMSEA/CFI, the achieved RMSEA/CFI of the best-fitting `q`-factor model, the model
+#'   degrees of freedom `df`, and the method's
 #'   tuning parameter: `kappa` for `"CB"`, `v` and `eps` for `"TKL"`, `m` for `"WB"`.}
 #' \item{settings}{The call's key arguments (`N`, `n_datasets`, `marginals`, `categories`,
 #'   `match`, `missing`, `seed`), kept for reference and used when printing.}
 #'
 #' Printing the object shows a compact summary.
 #'
-#' @references Cario, M. C., & Nelson, B. L. (1997). Modeling and generating random
+#' @references Browne, M. W., & Cudeck, R. (1992). Alternative ways of assessing model fit.
+#'   Sociological Methods & Research, 21(2), 230-258. \doi{10.1177/0049124192021002005}
+#'
+#'   Cario, M. C., & Nelson, B. L. (1997). Modeling and generating random
 #'   vectors with arbitrary marginal distributions and correlation matrix. Technical
 #'   report, Department of Industrial Engineering and Management Sciences, Northwestern
 #'   University.
@@ -1743,12 +1749,9 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 # loadings from the common part (`common` = Lambda Phi Lambda', `Sigma_cov` the assembled
 # covariance) -- the standardized common matrix `C_std` has the communalities on its diagonal,
 # and its top-`q` eigenpairs give loadings `L` with `L L' + diag(psi) == R_pop` -- then hands
-# them to the chosen method. Returns the perturbed correlation and the achieved fit -- the misfit
-# of the specified q-factor (generating) model to the perturbed population, measured with the
-# shared population-limit wrapper (.efa_population_fit) using efa_fit()'s fit-index formulas. For
-# CB the generating model is the minimizer, so this equals the target; for TKL/WB it is the
-# generating model's misfit (as in fungible/noisemaker), which a re-fitted EFA of the data may
-# recover as somewhat smaller since it re-optimizes the loadings.
+# them to the chosen method. Returns the perturbed correlation and the achieved fit of the
+# best-fitting q-factor model (.min_discrepancy_fit). For CB the specified model is that
+# minimizer. For TKL/WB the misfit of the specified model itself is larger.
 .apply_model_error <- function(R_pop, common, Sigma_cov, q, method,
                                target_rmsea, target_cfi, force_pd, tol = 1e-8) {
   p <- nrow(R_pop)
@@ -1784,15 +1787,32 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     WB  = .model_error_wb(R_pop, target_rmsea)
   )
 
-  # Achieved fit of the major q-factor model on the perturbed population (see the header
-  # above for what each method's value means).
-  fit <- .efa_population_fit(L, me$population)
+  fit <- tryCatch(.min_discrepancy_fit(me$population, q, start = pmax(psi, .uniqueness_floor)),
+                  error = function(e) NULL)
+  if (is.null(fit)) {
+    cli::cli_abort(
+      c("The {q}-factor model cannot be fitted to the model-error population.",
+        "i" = "Lower {.arg target_rmsea}, or use a different {.arg model_error} method."),
+      class = "efa_simulate_model_error")
+  }
   model_error <- c(
     list(method = method, target_rmsea = target_rmsea, target_cfi = target_cfi,
          rmsea = fit$rmsea, cfi = fit$cfi, df = fit$df),
     me$params
   )
   list(population = me$population, model_error = model_error)
+}
+
+# Population fit of the best-fitting (ML) q-factor model: its minimum discrepancy F0 defines the
+# population RMSEA, sqrt(F0 / df) (Browne & Cudeck, 1992). Near a Heywood boundary the ML
+# criterion can have a local minimum, so the fit starts at the uniquenesses `start` and at
+# the usual ML start of efa_fit() (1 - SMC), and the smaller discrepancy is kept.
+.min_discrepancy_fit <- function(R, q, start) {
+  starts <- list(start, pmax(1 - .smc_start(R), .uniqueness_floor))
+  fits <- lapply(starts, function(s) {
+    .efa_population_fit(.fit_ml_cpp(R, q, s, .uniqueness_floor)$loadings, R)
+  })
+  fits[[which.min(vapply(fits, `[[`, numeric(1), "Fval"))]]
 }
 
 
@@ -1915,19 +1935,17 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 # concentrates variance in the first minor factors, and each row is rescaled so the minor common
 # variance of variable i equals v * u_i (v is the proportion of its uniqueness u_i reallocated to
 # minor factors). The perturbed population is R_pop + W W' (diagonal reset to 1). The two knobs
-# (v, eps) are chosen by bounded optimization (L-BFGS-B with random restarts) to minimise the
-# weighted relative squared deviation from the target(s); with a single target the fit is near
-# exact, with both targets it is a compromise. Ft (major-model discrepancy) and Fb (independence
-# baseline) use the same ML discrepancy as .gof()/.efa_population_fit().
+# (v, eps) are chosen by bounded optimization (nlminb with random restarts) to minimise the
+# weighted relative squared deviation of the best-fitting model's RMSEA/CFI
+# (.min_discrepancy_fit) from the target(s); with a single target the fit is exact, with both
+# targets it is a compromise.
 # Tucker, L. R., Koopman, R. F., & Linn, R. L. (1969). Evaluation of factor analytic research
 # procedures by means of simulated correlation matrices. Psychometrika, 34(4), 421-459.
 .model_error_tkl <- function(R_pop, u, q, target_rmsea, target_cfi,
                              n_minor = 50L, max_tries = 25L) {
   p <- nrow(R_pop)
-  df <- .efa_df(p, q)
   W0 <- matrix(stats::rnorm(p * n_minor), p, n_minor)
-  Rinv <- solve(R_pop)
-  ldRpop <- as.numeric(determinant(R_pop, logarithm = TRUE)$modulus)
+  start_psi <- pmax(u, .uniqueness_floor)
   has_r <- !is.null(target_rmsea)
   has_c <- !is.null(target_cfi)
 
@@ -1941,17 +1959,15 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     Wc <- sqrt(v * u / wsq) * Wc          # scale row i so rowSums(Wc^2) = v * u_i
     RpopME <- R_pop + tcrossprod(Wc)
     diag(RpopME) <- 1
-    ldME <- as.numeric(determinant(RpopME, logarithm = TRUE)$modulus)
-    Ft <- ldRpop - ldME + sum(Rinv * RpopME) - p     # ML discrepancy of the major model
-    Fb <- -ldME                                      # independence baseline
-    rmsea <- sqrt(max(0, Ft) / df)
-    cfi <- 1 - Ft / Fb
+    # A singular population (v = 1 with few active minor factors) has no ML fit.
+    fit <- tryCatch(.min_discrepancy_fit(RpopME, q, start_psi), error = function(e) NULL)
     if (return_vals) {
-      return(list(population = RpopME, v = v, eps = eps, rmsea = rmsea, cfi = cfi))
+      return(list(population = RpopME, v = v, eps = eps, rmsea = fit$rmsea, cfi = fit$cfi))
     }
+    if (is.null(fit)) return(1e6)
     val <- 0
-    if (has_r) val <- val + (rmsea - target_rmsea)^2 / target_rmsea^2
-    if (has_c) val <- val + ((1 - cfi) - (1 - target_cfi))^2 / (1 - target_cfi)^2
+    if (has_r) val <- val + (fit$rmsea - target_rmsea)^2 / target_rmsea^2
+    if (has_c) val <- val + ((1 - fit$cfi) - (1 - target_cfi))^2 / (1 - target_cfi)^2
     if (!is.finite(val)) 1e6 else val
   }
 
@@ -1959,18 +1975,19 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   best_val <- Inf
   for (tr in seq_len(max_tries)) {
     start <- c(stats::runif(1, 0.02, 0.9), stats::runif(1, 0, 0.8))
+    # Not optim(method = "L-BFGS-B"): R's lbfgsb code is not reentrant, and the ML fit inside
+    # the objective runs it too.
     opt <- tryCatch(
-      stats::optim(start, obj, method = "L-BFGS-B",
-                   lower = c(0.001, 0), upper = c(1, 1)),
+      stats::nlminb(start, obj, lower = c(0.001, 0), upper = c(1, 1)),
       error = function(e) NULL)
     if (is.null(opt)) next
-    if (opt$value < best_val) {
-      best_val <- opt$value
+    if (opt$objective < best_val) {
+      best_val <- opt$objective
       best_par <- opt$par
     }
-    if (opt$convergence == 0 && opt$value < 1e-8) break   # target(s) essentially hit
+    if (opt$convergence == 0 && opt$objective < 1e-8) break   # target(s) essentially hit
   }
-  if (is.null(best_par)) {
+  if (is.null(best_par) || best_val >= 1e6) {   # no start reached a population with an ML fit
     cli::cli_abort(
       c("The Tucker-Koopman-Linn optimization failed to find minor-factor weights for the requested target(s).",
         "i" = "Try a different {.arg target_rmsea}/{.arg target_cfi}, or {.code model_error = \"CB\"}."),
@@ -1979,7 +1996,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   res <- obj(best_par, return_vals = TRUE)
   # `best_val` is the sum of the squared relative deviations from the requested target(s),
   # so its square root is the relative miss. Two targets over two knobs need not both be
-  # reachable -- a high target CFI dominates the weighted objective and can halve the
+  # reachable -- a high target CFI dominates the weighted objective and can more than halve the
   # achieved RMSEA -- and the compromise is otherwise only visible by reading the achieved
   # values back off the result. Flag a miss of more than 20% of the target: an ordinary
   # two-target compromise (say .05/.95, which lands within a tenth of both) is close
@@ -2002,9 +2019,9 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 
 # Wu & Browne (2015) model error: draw the population from an inverse-Wishart distribution
 # centered on the model-implied correlation Omega, Sigma ~ IW(m, m Omega), where the precision
-# m = 1 / target_rmsea^2 sets the expected RMSEA to approximately the target (via the Wu-Browne
-# small-error relation v ~= epsilon^2; the realized RMSEA is biased slightly upward, more so for
-# larger targets). The drawn covariance is
+# m = 1 / target_rmsea^2 sets the RMSEA of the best-fitting model to approximately the target
+# (Wu & Browne, 2015, eq. 16: v ~= epsilon^2; slightly above it for larger targets). The drawn
+# covariance is
 # standardized to a correlation matrix; the achieved RMSEA is random around the target (this is a
 # single random draw, not an exact construction), so the realized value is reported. Requires
 # m >= p for a proper draw (a very large target RMSEA is rejected).

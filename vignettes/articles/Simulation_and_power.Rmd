@@ -78,8 +78,9 @@ data set ever does. Simulating from an exact population therefore overstates how
 factor-retention criteria and estimators recover the structure (MacCallum, 2003). To make a
 simulation realistic, `efa_simulate()` can perturb the population with *model error* so the
 factor model fits it only approximately, at a misfit you control through `target_rmsea`
-and/or `target_cfi`. Supplying a target is what switches model error on; the achieved fit is
-computed with the same formulas `efa_fit()` uses and returned in `$model_error`.
+and/or `target_cfi`. Supplying a target is what switches model error on. The achieved fit is
+that of the best-fitting factor model, the population value that an ML EFA of a large
+sample estimates. `$model_error` gives it, from the same formulas as `efa_fit()`.
 
 ```{r}
 sim_me <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
@@ -107,7 +108,7 @@ efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, model_error = "TKL",
 
 `"WB"` (Wu & Browne, 2015) draws the population once from an inverse-Wishart distribution
 around the model-implied correlation. Being a single random draw, its realized RMSEA varies
-around the target (and tends to exceed it), so the value is reported rather than guaranteed:
+around the target, so the value is reported rather than guaranteed:
 
 ```{r}
 efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, model_error = "WB",

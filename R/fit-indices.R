@@ -386,12 +386,11 @@
 # correlation matrix `R_pop`: the RMSEA, CFI, and TLI of THIS model, in the N -> infinity,
 # no-Bartlett-multiplier limit, reusing the same formulas as the fitting side (.ml_discrepancy,
 # .efa_df, .chi_fit_indices) rather than reimplementing them. It reports the misfit of the given
-# `L` (not a re-optimized best fit), which is what efa_simulate() wants for the generating model;
-# a re-fitted EFA that re-optimizes the loadings can attain a smaller discrepancy.
+# `L`; pass the best-fitting loadings to get the population RMSEA (.min_discrepancy_fit).
 # In that limit the noncentrality parameter equals the discrepancy F per unit (N - 1), so passing
 # chi = df + F with N = 2 (N - 1 = 1) makes .chi_fit_indices() return RMSEA = sqrt(F / df),
 # CFI = 1 - F / max(F, F_null) (the floor-at-0 CFI from .incremental_fit(); equals 1 - F / F_null
-# in the intended regime F <= F_null, which always holds here since L is the generating model), and
+# in the intended regime F <= F_null, which holds for the best-fitting L, since L = 0 gives F_null), and
 # TLI on the exact population scale (the sampling correction and the Bartlett multiplier both drop
 # out). The model-implied matrix is LL' with unit diagonal (as in
 # .gof()); the independence baseline discrepancy is F_null = -log|R_pop| (as in .null_chisq()).

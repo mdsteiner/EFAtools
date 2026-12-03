@@ -1286,7 +1286,10 @@ test_that("TKL matches a single RMSEA target closely and both targets approximat
   s1 <- efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "TKL",
                      target_rmsea = 0.05, return_pop = TRUE, seed = 3)
   expect_equal(s1$model_error$method, "TKL")
-  expect_equal(s1$model_error$rmsea, 0.05, tolerance = 1e-3)
+  expect_equal(s1$model_error$rmsea, 0.05, tolerance = 1e-4)
+  # The target is the RMSEA of the best-fitting model, which factanal fits independently.
+  fit <- stats::factanal(covmat = s1$population, factors = q_me, n.obs = 1e6)
+  expect_equal(sqrt(fit$criteria[["objective"]] / df_me), 0.05, tolerance = 1e-4)
   # Two targets, two knobs: a close compromise rather than an exact match (absolute band).
   s2 <- efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "TKL",
                      target_rmsea = 0.05, target_cfi = 0.95, return_pop = TRUE, seed = 4)
@@ -1297,7 +1300,7 @@ test_that("TKL matches a single RMSEA target closely and both targets approximat
 test_that("TKL warns when the two targets are jointly unattainable", {
   skip_on_cran()
   # A high target CFI dominates the weighted objective, so the two knobs cannot honour a
-  # target RMSEA of .05 alongside it: the achieved RMSEA comes out about half the target.
+  # target RMSEA of .05 alongside it: the achieved RMSEA comes out below half the target.
   # The compromise is otherwise only visible by reading the achieved values back off the
   # result, so it is flagged.
   expect_warning(
@@ -1321,17 +1324,43 @@ test_that("TKL can target the CFI alone", {
 
 test_that("WB produces a realized RMSEA in a relaxed band around the target", {
   skip_on_cran()
-  # A single inverse-Wishart draw: the realized RMSEA varies around (and tends to exceed)
-  # the target, so check a broad band across a few seeds rather than a tight tolerance.
+  # A single inverse-Wishart draw: the realized RMSEA of the best-fitting model varies around
+  # the target (measured .040 to .058 for these seeds), so check a band across a few seeds.
   ach <- vapply(1:8, function(s) {
     efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "WB",
                  target_rmsea = 0.05, return_pop = TRUE, seed = s)$model_error$rmsea
   }, numeric(1))
-  expect_true(all(ach > 0.02 & ach < 0.12))
+  expect_true(all(ach > 0.03 & ach < 0.07))
+  rp <- efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "WB",
+                     target_rmsea = 0.05, return_pop = TRUE, seed = 1)
+  # The reported RMSEA is that of the best-fitting model, which factanal fits independently.
+  fit <- stats::factanal(covmat = rp$population, factors = q_me, n.obs = 1e6)
+  expect_equal(rp$model_error$rmsea, sqrt(fit$criteria[["objective"]] / df_me),
+               tolerance = 1e-4)
   # The precision parameter is m = 1 / target_rmsea^2.
-  m <- efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = "WB",
-                    target_rmsea = 0.05, return_pop = TRUE, seed = 1)$model_error$m
-  expect_equal(m, 1 / 0.05^2)
+  expect_equal(rp$model_error$m, 1 / 0.05^2)
+})
+
+test_that("the best-fitting model is found near a Heywood boundary", {
+  skip_on_cran()
+  # With loadings up to .97, the ML fit from the generating uniquenesses stops in a worse
+  # local minimum (RMSEA .130); the start of efa_fit() and factanal find .121.
+  L9 <- matrix(0, 9, 3)
+  L9[cbind(1:9, rep(1:3, each = 3))] <- c(.95, .3, .3, .9, .35, .2, .97, .25, .3)
+  rp <- efa_simulate(Lambda = L9, model_error = "WB", target_rmsea = 0.08,
+                     return_pop = TRUE, seed = 2)
+  fit <- stats::factanal(covmat = rp$population, factors = 3, n.obs = 1e6)
+  expect_equal(rp$model_error$rmsea, sqrt(fit$criteria[["objective"]] / 12),
+               tolerance = 1e-4)
+})
+
+test_that("a model-error population without an ML fit gives a classed error", {
+  local_mocked_bindings(.min_discrepancy_fit = function(...) stop("no fit"))
+  for (m in c("CB", "TKL")) {
+    expect_error(efa_simulate(Lambda = Lambda_me, Phi = Phi_me, model_error = m,
+                              target_rmsea = 0.05, return_pop = TRUE, seed = 1),
+                 class = "efa_simulate_model_error")
+  }
 })
 
 test_that("WB rejects a target RMSEA too large for the number of variables", {
