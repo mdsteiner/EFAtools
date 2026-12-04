@@ -144,18 +144,18 @@ perturbs the population differently unless <code>model_error</code> is set expli
 
 
 <dt id="arg-target-rmsea">target_rmsea<a class="anchor" aria-label="anchor" href="#arg-target-rmsea"></a></dt>
-<dd><p>numeric. The population RMSEA the factor model should have relative to
-the perturbed population, a single number strictly in <code>(0, 1)</code>. Supplying it activates model
+<dd><p>numeric. The population RMSEA of the best-fitting factor model in the
+perturbed population, a single number strictly in <code>(0, 1)</code>. Supplying it activates model
 error. Simulating from an exact population overstates recovery, so a realistic value (around
 <code>0.05</code>) is recommended for simulation studies (MacCallum, 2003). Default is <code>NULL</code> (an
 exact population; do not pass <code>0</code>). Required for <code>"CB"</code> and <code>"WB"</code>; optional for <code>"TKL"</code>.</p></dd>
 
 
 <dt id="arg-target-cfi">target_cfi<a class="anchor" aria-label="anchor" href="#arg-target-cfi"></a></dt>
-<dd><p>numeric. Only used with <code>model_error = "TKL"</code>: the population CFI to
-target, a single number strictly in <code>(0, 1)</code>, on its own or together with <code>target_rmsea</code>
-(TKL then trades the two off). Default is <code>NULL</code> (do not pass <code>1</code>). <code>"CB"</code> and <code>"WB"</code> target
-the RMSEA only.</p></dd>
+<dd><p>numeric. Only used with <code>model_error = "TKL"</code>: the population CFI of the
+best-fitting factor model, a single number strictly in <code>(0, 1)</code>, on its own or together
+with <code>target_rmsea</code> (TKL then trades the two off). Default is <code>NULL</code> (do not pass <code>1</code>).
+<code>"CB"</code> and <code>"WB"</code> target the RMSEA only.</p></dd>
 
 
 <dt id="arg-marginals">marginals<a class="anchor" aria-label="anchor" href="#arg-marginals"></a></dt>
@@ -194,14 +194,11 @@ applied to every variable or a length-<code>p</code> vector. Default is <code>NU
 
 
 <dt id="arg-force-pd">force_pd<a class="anchor" aria-label="anchor" href="#arg-force-pd"></a></dt>
-<dd><p>logical. Used with <code>marginals = "VM"</code> or <code>"empirical"</code> and with
-Cudeck-Browne model error (<code>model_error = "CB"</code>), where <code>FALSE</code> (the default) rejects an
-intermediate matrix or population that is not positive definite. With <code>TRUE</code>, a warning
-is given instead: for <code>"VM"</code> and <code>"empirical"</code>, the intermediate correlation matrix is
-smoothed to a positive-definite correlation matrix (as <code><a href="https://rdrr.io/pkg/psych/man/cor.smooth.html" class="external-link">psych::cor.smooth()</a></code> does), and
-the returned <code>population</code> becomes the one the smoothed draw attains; for <code>"CB"</code>, the closest
-positive-definite perturbation is kept, whose achieved RMSEA is <strong>below</strong> the target. Has
-no effect for the <code>"TKL"</code> or <code>"WB"</code> methods.</p></dd>
+<dd><p>logical. Only used with <code>marginals = "VM"</code> or <code>"empirical"</code>, where <code>FALSE</code>
+(the default) rejects an intermediate correlation matrix that is not positive definite.
+With <code>TRUE</code>, a warning is given instead, the intermediate correlation matrix is smoothed
+to a positive-definite correlation matrix (as <code><a href="https://rdrr.io/pkg/psych/man/cor.smooth.html" class="external-link">psych::cor.smooth()</a></code> does), and the
+returned <code>population</code> becomes the one the smoothed draw attains.</p></dd>
 
 
 <dt id="arg-categories">categories<a class="anchor" aria-label="anchor" href="#arg-categories"></a></dt>
@@ -308,7 +305,8 @@ the warning reports.</p></dd>
 
 <dt>model_error</dt>
 <dd><p><code>NULL</code>, or, when model error was applied, a list of the method, the
-target and achieved RMSEA/CFI, the model degrees of freedom <code>df</code>, and the method's
+target RMSEA/CFI, the achieved RMSEA/CFI of the best-fitting <code>q</code>-factor model, the model
+degrees of freedom <code>df</code>, and the method's
 tuning parameter: <code>kappa</code> for <code>"CB"</code>, <code>v</code> and <code>eps</code> for <code>"TKL"</code>, <code>m</code> for <code>"WB"</code>.</p></dd>
 
 <dt>settings</dt>
@@ -398,21 +396,24 @@ downstream.</p>
 structure so the <code>q</code>-factor model (<code>q = ncol(Lambda)</code>) fits it only approximately,
 at a prescribed misfit; exact factor structures are unrealistic (see
 <code>target_rmsea</code>). The perturbation is applied once to
-the population, and the achieved misfit of the specified generating model is computed
-with the same fit-index formulas <code><a href="efa_fit.html">efa_fit()</a></code> uses and returned in the <code>model_error</code>
-element. It needs a factor-model population with residual degrees of freedom and an
+the population. The achieved misfit is that of the best-fitting <code>q</code>-factor model, that
+is, the minimum ML discrepancy. This discrepancy defines the population RMSEA (Browne &amp;
+Cudeck, 1992), and an ML EFA of a large sample estimates it. The <code>model_error</code> element
+gives the achieved RMSEA and CFI, from the same fit-index formulas as <code><a href="efa_fit.html">efa_fit()</a></code>.
+Model error needs a factor-model population with residual degrees of freedom and an
 exact factor structure (a diagonal <code>Psi</code>), and is orthogonal to the marginal, ordinal,
 and missing-data options. Three methods are available. <code>"CB"</code> (Cudeck &amp; Browne,
-1992) matches the target RMSEA to numerical precision and keeps the <code>q</code>-factor
-model the exact minimizer (the CFI follows as a derived quantity). <code>"TKL"</code> (Tucker,
-Koopman &amp; Linn, 1969) adds minor common factors tuned so the achieved RMSEA – and,
-optionally, CFI – match the target(s); with a single target the match is close, with
-both it is a compromise, reported with a warning when the two cannot be reconciled.
-<code>"WB"</code> (Wu &amp; Browne, 2015) draws the population from
-an inverse-Wishart distribution around the model-implied correlation; its calibration
-applies to the <em>best-fitting</em> model, so the reported misfit of the <em>generating</em> model
-is systematically larger than the target – about 1.4 times for a typical 12-variable,
-3-factor model. Use <code>"CB"</code> when the reported RMSEA must equal the target.</p>
+1992) matches the target RMSEA to numerical precision, and the specified model stays
+the best-fitting one (the CFI follows from the RMSEA). Near the largest RMSEA that CB
+can reach, the population is almost singular and the match is less exact. <code>"TKL"</code> (Tucker,
+Koopman &amp; Linn, 1969) adds minor common factors and tunes them so the achieved RMSEA,
+the CFI, or both match the target(s). With a single target, the match usually has
+numerical precision. With both targets, the result is a compromise, and a warning shows when the
+two targets are far apart. The best-fitting model is then different from the specified
+model. Some software (for example, the R package fungible) tunes TKL to the misfit of
+the specified model, which is larger, so the same target gives less misfit there.
+<code>"WB"</code> (Wu &amp; Browne, 2015) draws the population from an inverse-Wishart distribution
+around the model-implied correlation, so the achieved RMSEA is random around the target.</p>
 <p>Replicated draws (<code>n_datasets &gt; 1</code>) are generated in parallel across
 replicates with <span class="pkg">future.apply</span>; a parallel plan can be selected with
 <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> (the default plan runs sequentially). Each replicate is
@@ -421,7 +422,9 @@ output is identical regardless of the number of workers.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Cario, M. C., &amp; Nelson, B. L. (1997). Modeling and generating random
+    <p>Browne, M. W., &amp; Cudeck, R. (1992). Alternative ways of assessing model fit.
+Sociological Methods &amp; Research, 21(2), 230-258. <a href="https://doi.org/10.1177/0049124192021002005" class="external-link">doi:10.1177/0049124192021002005</a></p>
+<p>Cario, M. C., &amp; Nelson, B. L. (1997). Modeling and generating random
 vectors with arbitrary marginal distributions and correlation matrix. Technical
 report, Department of Industrial Engineering and Management Sciences, Northwestern
 University.</p>

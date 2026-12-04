@@ -186,11 +186,13 @@ https://doi.org/10.1037/a0025697
   [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md).
   The goodness of fit index to use: `"CAF"` (default), `"CFI"`, or
   `"RMSEA"`, or any combination of them. With the `"PAF"` estimator, the
-  Hull method uses only the CAF. In Lorenzo-Seva, Timmerman, and Kiers
-  (2011), with factor correlations up to .40, the CFI was the most
-  accurate index. With strongly correlated factors (e.g., .70), CFI and
-  RMSEA can make the Hull method retain too few factors. For details on
-  the CAF, see Lorenzo-Seva et al. (2011).
+  Hull method uses only the CAF (see
+  [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)).
+  In Lorenzo-Seva, Timmerman, and Kiers (2011), with factor correlations
+  up to .40, the CFI was the most accurate index. With strongly
+  correlated factors (e.g., .70), CFI and RMSEA can make the Hull method
+  retain too few factors. For details on the CAF, see Lorenzo-Seva et
+  al. (2011).
 
 - eigen_type_HULL:
 

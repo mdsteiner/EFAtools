@@ -92,20 +92,21 @@ efa_simulate(
 
 - target_rmsea:
 
-  numeric. The population RMSEA the factor model should have relative to
-  the perturbed population, a single number strictly in `(0, 1)`.
-  Supplying it activates model error. Simulating from an exact
-  population overstates recovery, so a realistic value (around `0.05`)
-  is recommended for simulation studies (MacCallum, 2003). Default is
+  numeric. The population RMSEA of the best-fitting factor model in the
+  perturbed population, a single number strictly in `(0, 1)`. Supplying
+  it activates model error. Simulating from an exact population
+  overstates recovery, so a realistic value (around `0.05`) is
+  recommended for simulation studies (MacCallum, 2003). Default is
   `NULL` (an exact population; do not pass `0`). Required for `"CB"` and
   `"WB"`; optional for `"TKL"`.
 
 - target_cfi:
 
-  numeric. Only used with `model_error = "TKL"`: the population CFI to
-  target, a single number strictly in `(0, 1)`, on its own or together
-  with `target_rmsea` (TKL then trades the two off). Default is `NULL`
-  (do not pass `1`). `"CB"` and `"WB"` target the RMSEA only.
+  numeric. Only used with `model_error = "TKL"`: the population CFI of
+  the best-fitting factor model, a single number strictly in `(0, 1)`,
+  on its own or together with `target_rmsea` (TKL then trades the two
+  off). Default is `NULL` (do not pass `1`). `"CB"` and `"WB"` target
+  the RMSEA only.
 
 - marginals:
 
@@ -146,17 +147,14 @@ efa_simulate(
 
 - force_pd:
 
-  logical. Used with `marginals = "VM"` or `"empirical"` and with
-  Cudeck-Browne model error (`model_error = "CB"`), where `FALSE` (the
-  default) rejects an intermediate matrix or population that is not
-  positive definite. With `TRUE`, a warning is given instead: for `"VM"`
-  and `"empirical"`, the intermediate correlation matrix is smoothed to
-  a positive-definite correlation matrix (as
+  logical. Only used with `marginals = "VM"` or `"empirical"`, where
+  `FALSE` (the default) rejects an intermediate correlation matrix that
+  is not positive definite. With `TRUE`, a warning is given instead, the
+  intermediate correlation matrix is smoothed to a positive-definite
+  correlation matrix (as
   [`psych::cor.smooth()`](https://rdrr.io/pkg/psych/man/cor.smooth.html)
   does), and the returned `population` becomes the one the smoothed draw
-  attains; for `"CB"`, the closest positive-definite perturbation is
-  kept, whose achieved RMSEA is **below** the target. Has no effect for
-  the `"TKL"` or `"WB"` methods.
+  attains.
 
 - categories:
 
@@ -271,9 +269,10 @@ An object of class `efa_simulated`, a list containing:
 - model_error:
 
   `NULL`, or, when model error was applied, a list of the method, the
-  target and achieved RMSEA/CFI, the model degrees of freedom `df`, and
-  the method's tuning parameter: `kappa` for `"CB"`, `v` and `eps` for
-  `"TKL"`, `m` for `"WB"`.
+  target RMSEA/CFI, the achieved RMSEA/CFI of the best-fitting
+  `q`-factor model, the model degrees of freedom `df`, and the method's
+  tuning parameter: `kappa` for `"CB"`, `v` and `eps` for `"TKL"`, `m`
+  for `"WB"`.
 
 - settings:
 
@@ -384,25 +383,30 @@ With `model_error`, the population is perturbed away from the exact
 factor structure so the `q`-factor model (`q = ncol(Lambda)`) fits it
 only approximately, at a prescribed misfit; exact factor structures are
 unrealistic (see `target_rmsea`). The perturbation is applied once to
-the population, and the achieved misfit of the specified generating
-model is computed with the same fit-index formulas
-[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-uses and returned in the `model_error` element. It needs a factor-model
-population with residual degrees of freedom and an exact factor
-structure (a diagonal `Psi`), and is orthogonal to the marginal,
-ordinal, and missing-data options. Three methods are available. `"CB"`
-(Cudeck & Browne, 1992) matches the target RMSEA to numerical precision
-and keeps the `q`-factor model the exact minimizer (the CFI follows as a
-derived quantity). `"TKL"` (Tucker, Koopman & Linn, 1969) adds minor
-common factors tuned so the achieved RMSEA – and, optionally, CFI –
-match the target(s); with a single target the match is close, with both
-it is a compromise, reported with a warning when the two cannot be
-reconciled. `"WB"` (Wu & Browne, 2015) draws the population from an
-inverse-Wishart distribution around the model-implied correlation; its
-calibration applies to the *best-fitting* model, so the reported misfit
-of the *generating* model is systematically larger than the target –
-about 1.4 times for a typical 12-variable, 3-factor model. Use `"CB"`
-when the reported RMSEA must equal the target.
+the population. The achieved misfit is that of the best-fitting
+`q`-factor model, that is, the minimum ML discrepancy. This discrepancy
+defines the population RMSEA (Browne & Cudeck, 1992), and an ML EFA of a
+large sample estimates it. The `model_error` element gives the achieved
+RMSEA and CFI, from the same fit-index formulas as
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
+Model error needs a factor-model population with residual degrees of
+freedom and an exact factor structure (a diagonal `Psi`), and is
+orthogonal to the marginal, ordinal, and missing-data options. Three
+methods are available. `"CB"` (Cudeck & Browne, 1992) matches the target
+RMSEA to numerical precision, and the specified model stays the
+best-fitting one (the CFI follows from the RMSEA). Near the largest
+RMSEA that CB can reach, the population is almost singular and the match
+is less exact. `"TKL"` (Tucker, Koopman & Linn, 1969) adds minor common
+factors and tunes them so the achieved RMSEA, the CFI, or both match the
+target(s). With a single target, the match usually has numerical
+precision. With both targets, the result is a compromise, and a warning
+shows when the two targets are far apart. The best-fitting model is then
+different from the specified model. Some software (for example, the R
+package fungible) tunes TKL to the misfit of the specified model, which
+is larger, so the same target gives less misfit there. `"WB"` (Wu &
+Browne, 2015) draws the population from an inverse-Wishart distribution
+around the model-implied correlation, so the achieved RMSEA is random
+around the target.
 
 Replicated draws (`n_datasets > 1`) are generated in parallel across
 replicates with future.apply; a parallel plan can be selected with
@@ -412,6 +416,10 @@ reproducible random-number stream, so with a fixed `seed` the output is
 identical regardless of the number of workers.
 
 ## References
+
+Browne, M. W., & Cudeck, R. (1992). Alternative ways of assessing model
+fit. Sociological Methods & Research, 21(2), 230-258.
+[doi:10.1177/0049124192021002005](https://doi.org/10.1177/0049124192021002005)
 
 Cario, M. C., & Nelson, B. L. (1997). Modeling and generating random
 vectors with arbitrary marginal distributions and correlation matrix.

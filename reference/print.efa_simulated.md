@@ -4,9 +4,9 @@
 of the data simulated by
 [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md):
 how many datasets were drawn and their dimensions, the marginal
-distribution, whether the data were discretized into ordered categories
-or given missing values, and – when model error was injected – the
-method with the target and achieved RMSEA and CFI. The simulated data
+distribution, the number of ordered categories of ordinal data, the
+missing-data mechanism, and – when model error was injected – the method
+with the target and achieved RMSEA and CFI. The simulated data
 themselves live in the `data` element and the population correlation
 matrix in `population`. [`format()`](https://rdrr.io/r/base/format.html)
 returns the same summary as a character vector;
@@ -63,6 +63,6 @@ efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, target_rmsea = 0.05, seed = 42
 #> Marginals: normal.
 #> 
 #> Model error: CB
-#> RMSEA: target .050, achieved .050
-#> CFI: target --, achieved .936
+#>   RMSEA: target .050, achieved .050
+#>   CFI:   target --, achieved .936
 ```

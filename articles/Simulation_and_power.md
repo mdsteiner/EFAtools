@@ -98,10 +98,11 @@ realistic,
 [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
 can perturb the population with *model error* so the factor model fits
 it only approximately, at a misfit you control through `target_rmsea`
-and/or `target_cfi`. Supplying a target is what switches model error on;
-the achieved fit is computed with the same formulas
-[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-uses and returned in `$model_error`.
+and/or `target_cfi`. Supplying a target is what switches model error on.
+The achieved fit is that of the best-fitting factor model, the
+population value that an ML EFA of a large sample estimates.
+`$model_error` gives it, from the same formulas as
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
 
 ``` r
 
@@ -114,8 +115,8 @@ sim_me
 #> Marginals: normal.
 #> 
 #> Model error: CB
-#> RMSEA: target .050, achieved .050
-#> CFI: target --, achieved .936
+#>   RMSEA: target .050, achieved .050
+#>   CFI:   target --, achieved .936
 ```
 
 Three methods are available through `model_error`. `"CB"` (Cudeck &
@@ -140,22 +141,22 @@ together with the RMSEA, in which case it trades the two off:
 efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, model_error = "TKL",
              target_rmsea = 0.05, target_cfi = 0.95, seed = 42)$model_error[c("rmsea", "cfi")]
 #> $rmsea
-#> [1] 0.04557289
+#> [1] 0.0478476
 #> 
 #> $cfi
-#> [1] 0.9479113
+#> [1] 0.9487029
 ```
 
 `"WB"` (Wu & Browne, 2015) draws the population once from an
 inverse-Wishart distribution around the model-implied correlation. Being
-a single random draw, its realized RMSEA varies around the target (and
-tends to exceed it), so the value is reported rather than guaranteed:
+a single random draw, its realized RMSEA varies around the target, so
+the value is reported rather than guaranteed:
 
 ``` r
 
 efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, model_error = "WB",
              target_rmsea = 0.05, seed = 42)$model_error$rmsea
-#> [1] 0.06530353
+#> [1] 0.05405971
 ```
 
 Model error needs a factor-model population – there is no model to
@@ -531,14 +532,14 @@ efa_power("simulation", Lambda = Lambda, Phi = Phi, N = 300,
 #> Model error (TKL): RMSEA = .050 · CFI = .937
 #> 
 #> Retention hit-rate P(k-hat = 3)
-#> • EKC_BvA2017: .265
+#> • EKC_BvA2017: .230
 #> • MAP_TR2: 1.000
-#> • MAP_TR4: .930
+#> • MAP_TR4: .925
 #> 
 #> Structure recovery (Tucker congruence ≥ .950)
-#> • recovery rate (min congruence): 1.000
+#> • recovery rate (min congruence): .990
 #> • recovery rate (mean congruence): 1.000
-#> • median min congruence: .979
+#> • median min congruence: .981
 #> 
 #> Convergence: all 200 fits converged, without Heywood cases.
 #> 

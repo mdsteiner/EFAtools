@@ -113,10 +113,12 @@ squares, respectively.</p></dd>
 <dt id="arg-gof">gof<a class="anchor" aria-label="anchor" href="#arg-gof"></a></dt>
 <dd><p>character. The goodness of fit index to use: <code>"CAF"</code> (default), <code>"CFI"</code>,
 or <code>"RMSEA"</code>, or any combination of them. With the <code>"PAF"</code> estimator, the Hull method
-uses only the CAF. In Lorenzo-Seva, Timmerman, and Kiers (2011), with factor correlations
-up to .40, the CFI was the most accurate index. With strongly correlated factors
-(e.g., .70), CFI and RMSEA can make the Hull method retain too few factors. For
-details on the CAF, see Lorenzo-Seva et al. (2011).</p></dd>
+uses only the CAF, because Lorenzo-Seva, Timmerman, and Kiers (2011) define the Hull
+method with the CFI and RMSEA only for ML and ULS estimation. For the CFI or RMSEA, set
+<code>estimator = "ULS"</code>. In their simulation, with factor correlations up to .40, the CFI
+was the most accurate index. With strongly correlated factors (e.g., .70), CFI and
+RMSEA can make the Hull method retain too few factors. For details on the CAF, see
+Lorenzo-Seva et al. (2011).</p></dd>
 
 
 <dt id="arg-eigen-type">eigen_type<a class="anchor" aria-label="anchor" href="#arg-eigen-type"></a></dt>

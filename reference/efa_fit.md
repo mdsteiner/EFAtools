@@ -561,8 +561,12 @@ following:
 - **PAF** (principal axis factoring) iterates the communalities and
   makes no distributional assumption. This makes it robust and a good
   general-purpose default. A converged PAF solution is a stationary
-  point of the ULS criterion (Jöreskog & van Thillo, 1971), so PAF and
-  ULS give practically the same solution and the same fit indices.
+  point of the ULS criterion (Jöreskog & van Thillo, 1971). The default
+  convergence criterion uses the change in the sum of the communalities,
+  so PAF can stop early. Its solution and fit indices can then differ
+  from ULS (e.g., in the second decimal of the CFI). To prevent this,
+  use ULS or set a smaller `criterion` in
+  [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
 
 - **ML** (maximum likelihood) assumes multivariate normality. Except
   under `cor_method = "fiml"`, it is the only estimator with
@@ -703,12 +707,13 @@ and TLI.
   bootstrap one is in `CI$fit_indices`. The other fit indices get no
   interval (SRMR had poor coverage).
 
-The analytic methods are not available for PAF (use ULS, which converges
-to the same solution) or with promax or simplimax (use `"np-boot"`).
-Under `cor_method = "fiml"`, `"information"` and `"sandwich"` both need
-ML or ULS, and both return corrected two-stage sandwich standard errors
-on all cases with an observed value (Yuan & Bentler, 2000; Savalei &
-Bentler, 2009).
+The analytic methods are not available for PAF (use ULS, which gives
+practically the same solution as a converged PAF without Heywood cases)
+or with promax or simplimax (use `"np-boot"`). Under
+`cor_method = "fiml"`, `"information"` and `"sandwich"` both need ML or
+ULS, and both return corrected two-stage sandwich standard errors on all
+cases with an observed value (Yuan & Bentler, 2000; Savalei & Bentler,
+2009).
 
 If the orientation of the unrotated solution is not well defined (e.g.,
 two factors of near-equal strength), the analytic unrotated loading
@@ -1442,7 +1447,7 @@ summary(DWLS_rob)
 #> heaR_4    F5       .705   .658   .752
 #> heaR_5    F5       .463   .414   .513
 #> heaR_6    F5       .397   .347   .448
-#> recR_1    F5       .308   .254   .362
+#> recR_1    F5       .308   .253   .362
 #> recR_2    F5       .354   .306   .402
 #> recR_3    F5       .328   .278   .378
 #> finR_2    F6       .699   .671   .727

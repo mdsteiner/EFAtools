@@ -143,7 +143,8 @@ N_FACTORS(
   [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md).
   The goodness of fit index to use: `"CAF"`, `"CFI"`, or `"RMSEA"`, or
   any combination of them. Default is all three. With the `"PAF"`
-  method, the Hull method uses only the CAF.
+  method, the Hull method uses only the CAF (see
+  [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)).
 
 - eigen_type_HULL:
 

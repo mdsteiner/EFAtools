@@ -101,7 +101,7 @@ New errors and changed result elements:
   not `efa_reliability_not_oblique`. A `lavaan` fit with a negative path
   between latent variables in addition to the second-order loadings
   gives `efa_reliability_higher_order`; before, it was scored. A
-  non-positive variance of a factor gives
+  negative variance of a factor, or a free one estimated at 0, gives
   `efa_reliability_factor_heywood`, not `efa_reliability_heywood`, which
   is now a warning.
   [`OMEGA()`](https://mdsteiner.github.io/EFAtools/reference/OMEGA.md)
@@ -120,7 +120,11 @@ New errors and changed result elements:
   `normality$hz` and `settings$seed` were removed.
 - [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md):
   with `marginals = "empirical"`, an unattainable correlation gives the
-  error `efa_simulate_unattainable_cor`.
+  error `efa_simulate_unattainable_cor`. With `model_error = "CB"`, a
+  target RMSEA that cannot be reached always gives the error
+  `efa_simulate_model_error`; before, `force_pd = TRUE` gave a
+  near-singular population with a smaller RMSEA. `force_pd = TRUE` now
+  needs `marginals = "VM"` or `"empirical"`.
 - These warnings and messages were removed: `efa_caf_failed`,
   `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`,
   `efa_group_oblique_reference`, `efa_hull_min_factors`,
@@ -177,11 +181,12 @@ New errors and changed result elements:
   CFI, TLI, and RMSEA are the robust indices (Brosseau-Liard, Savalei, &
   Li, 2012; Brosseau-Liard & Savalei, 2014; Savalei, 2018, 2021). They
   use the ML discrepancy for every estimator. They equal `cfi.robust`,
-  `tli.robust`, and `rmsea.robust` of lavaan for ML on Pearson
-  correlations, and for ULS and DWLS on polychoric correlations. The
-  earlier indices (as in Mplus and the `.scaled` indices of lavaan)
-  change with the non-normality of the data, so they do not estimate the
-  population values. The values can change much, in either direction.
+  `tli.robust`, and `rmsea.robust` of lavaan before version 0.7-3 for ML
+  on Pearson correlations, and of lavaan for ULS and DWLS on polychoric
+  correlations. The earlier indices (as in Mplus and the `.scaled`
+  indices of lavaan) change with the non-normality of the data, so they
+  do not estimate the population values. The values can change much, in
+  either direction.
 - With ML and a scaled chi-square, the correction applies to N times the
   ML discrepancy, as in lavaan and Mplus. Before, it applied to a
   quadratic approximation, which was up to about 70% too large for the
@@ -193,8 +198,9 @@ New errors and changed result elements:
   Before, ML and ULS kept the normal-theory values, and DWLS gave `NA`,
   both without a warning. A just-identified (df = 0) sandwich fit also
   gives `NA` for these values, but no warning.
-- PAF gives the chi-square-based fit indices of ULS, because a converged
-  PAF solution is the ULS solution (Jöreskog & van Thillo, 1971).
+- PAF gives the chi-square-based fit indices, computed as for ULS,
+  because a converged PAF solution is a stationary point of the ULS
+  criterion (Jöreskog & van Thillo, 1971).
 - With `se = "np-boot"`, the intervals of RMSEA, CFI, and TLI come from
   cases transformed to the estimated misfit (Yuan, Hayashi, &
   Yanagihara, 2007); the earlier intervals moved toward worse fit. They
@@ -352,6 +358,24 @@ New errors and changed result elements:
 - `lavaan` fits with cross-loadings and ESEM fits are accepted. A
   Heywood case of a variable in a `lavaan` fit gives a warning, not an
   error.
+- `lavaan` fits with observed covariates (for example, `g ~ age`) or
+  outcomes of the factors are scored without these variables. Before,
+  they gave a false error, or the variable was scored as an item. These
+  models give `efa_reliability_covariate`: a bifactor or second-order
+  fit with a path from a covariate to a factor other than the general
+  factor, and any fit in which an item has a regression path or a
+  covariance with a covariate. With `conditional.x = TRUE`, the
+  model-implied variances include the share of the covariates.
+  [`OMEGA()`](https://mdsteiner.github.io/EFAtools/reference/OMEGA.md)
+  changes too.
+- In a `lavaan` fit, a residual variance that the model fixes at 0 (for
+  example, of a single indicator) is not a Heywood case. Before, it gave
+  the error `efa_reliability_heywood`. If such a variable has a loading
+  of 1, the H index of its factor is 1. A factor variance fixed at 0
+  gives `efa_reliability_na_loadings`; before, it gave an unclassed
+  error.
+  [`OMEGA()`](https://mdsteiner.github.io/EFAtools/reference/OMEGA.md)
+  changes too.
 - The whole-scale omega subscale counts all group-factor loadings, so
   omega total is omega hierarchical plus omega subscale.
   [`OMEGA()`](https://mdsteiner.github.io/EFAtools/reference/OMEGA.md)
@@ -384,6 +408,16 @@ New errors and changed result elements:
 - With two first-order factors, the two second-order loadings have the
   same absolute value, and their product is the factor correlation, as
   in [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html).
+- A `lavaan` solution with observed covariates of the general factor
+  (for example, `g ~ age`) or observed outcomes of the factors is
+  transformed. Before, it gave a false Heywood error. An observed
+  variable that covaries only with an item is not part of the solution.
+  Other paths of observed variables give `efa_sl_covariate`.
+- In a `lavaan` solution, a residual variance that the model fixes at 0
+  (for example, of a single indicator) is not a Heywood case. Before, it
+  gave `efa_sl_heywood`. A negative factor variance gives
+  `efa_sl_heywood`, not `efa_sl_na_loadings`. A factor variance fixed at
+  0 gives `efa_sl_na_loadings`; before, it gave an unclassed error.
 
 ### efa_scores()
 
@@ -411,6 +445,17 @@ New errors and changed result elements:
   independent cases (Cario & Nelson, 1997). Before, the datasets varied
   less than samples do, so recovery looked too good. `n_factors` is
   deprecated.
+- With model error, the achieved RMSEA and CFI in `model_error` are
+  those of the best-fitting factor model (the minimum ML discrepancy,
+  Browne & Cudeck, 1992), which an ML EFA estimates. Before, `"TKL"` and
+  `"WB"` gave the misfit of the specified model, which is larger.
+  `"TKL"` now gives the target RMSEA or CFI for the best-fitting model.
+  Thus, the populations for a given seed change, and the results of
+  [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
+  change too. `"WB"` now gives values near the target.
+- The printed summary shows the number of categories of ordinal data.
+  The empty-category warning shows the number of datasets with an empty
+  category.
 
 ### Other changes
 
@@ -422,6 +467,10 @@ New errors and changed result elements:
   `u2` are red for a Heywood case (new argument `heywood` of
   [`format()`](https://rdrr.io/r/base/format.html)).
 - Spearman correlations of data without missing values are much faster.
+- If you give an
+  [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
+  result to a function that needs data, the error tells you to use its
+  `data` or `population` element.
 
 ## EFAtools 1.1.0
 

@@ -486,8 +486,10 @@ only the marginal SEs, not the underlying covariance.</p></dd>
 <ul><li><p><strong>PAF</strong> (principal axis factoring) iterates the communalities and makes no
 distributional assumption. This makes it robust and a good general-purpose default. A
 converged PAF solution is a stationary point of the ULS criterion (Jöreskog &amp; van
-Thillo, 1971), so PAF and ULS give practically the same solution and the same fit
-indices.</p></li>
+Thillo, 1971). The default convergence criterion uses the change in the sum of the
+communalities, so PAF can stop early. Its solution and fit indices can then differ from
+ULS (e.g., in the second decimal of the CFI). To prevent this, use ULS or set a smaller
+<code>criterion</code> in <code><a href="estimate_control.html">estimate_control()</a></code>.</p></li>
 <li><p><strong>ML</strong> (maximum likelihood) assumes multivariate normality. Except under
 <code>cor_method = "fiml"</code>, it is the only estimator with <code>se = "information"</code>. It is the
 most prone to Heywood (improper) cases. <code>start_method</code> sets its starting values.</p></li>
@@ -593,9 +595,10 @@ good coverage; use them with caution if CFI is below about .76 or RMSEA is above
 otherwise CFI and TLI print without an interval. The print method shows the analytic
 RMSEA interval; the bootstrap one is in <code>CI$fit_indices</code>. The other fit indices get no
 interval (SRMR had poor coverage).</p></li>
-</ul><p>The analytic methods are not available for PAF (use ULS, which converges to the same
-solution) or with promax or simplimax (use <code>"np-boot"</code>). Under <code>cor_method = "fiml"</code>,
-<code>"information"</code> and <code>"sandwich"</code> both need ML or ULS, and both return corrected
+</ul><p>The analytic methods are not available for PAF (use ULS, which gives practically the same
+solution as a converged PAF without Heywood cases) or with promax or simplimax (use
+<code>"np-boot"</code>). Under <code>cor_method = "fiml"</code>, <code>"information"</code> and <code>"sandwich"</code> both need ML
+or ULS, and both return corrected
 two-stage sandwich standard errors on all cases with an observed value (Yuan &amp; Bentler,
 2000; Savalei &amp; Bentler, 2009).</p>
 <p>If the orientation of the unrotated solution is not well defined (e.g., two factors of
@@ -1304,7 +1307,7 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> heaR_4    F5      <span style="font-weight: bold;"> .705</span>   .658   .752</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> heaR_5    F5      <span style="font-weight: bold;"> .463</span>   .414   .513</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> heaR_6    F5      <span style="font-weight: bold;"> .397</span>   .347   .448</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> recR_1    F5      <span style="font-weight: bold;"> .308</span>   .254   .362</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> recR_1    F5      <span style="font-weight: bold;"> .308</span>   .253   .362</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> recR_2    F5      <span style="font-weight: bold;"> .354</span>   .306   .402</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> recR_3    F5      <span style="font-weight: bold;"> .328</span>   .278   .378</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> finR_2    F6      <span style="font-weight: bold;"> .699</span>   .671   .727</span>

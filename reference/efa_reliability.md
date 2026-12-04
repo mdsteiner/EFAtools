@@ -372,7 +372,12 @@ does not compute it.
   solution if variables load on a factor named `g_name` and on other
   factors. Fit it with `orthogonal = TRUE`, because the coefficients
   need uncorrelated factors. A second-order solution is Schmid-Leiman
-  transformed. A multiple-group fit is scored per group.
+  transformed. A multiple-group fit is scored per group. Observed
+  covariates (for example, `g ~ age`) and outcomes of the factors are
+  not part of the solution. In a bifactor or second-order fit, a
+  covariate can have a path only to the general factor. The function
+  stops if an item has a regression path or a covariance with a
+  covariate.
 
 Without `factor_map`, each variable is assigned to the group factor with
 its largest absolute loading, and a variable without a group loading to

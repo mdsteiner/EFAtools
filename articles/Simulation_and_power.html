@@ -153,9 +153,10 @@ realistic, <code><a href="../reference/efa_simulate.html">efa_simulate()</a></co
 <em>model error</em> so the factor model fits it only approximately, at
 a misfit you control through <code>target_rmsea</code> and/or
 <code>target_cfi</code>. Supplying a target is what switches model error
-on; the achieved fit is computed with the same formulas
-<code><a href="../reference/efa_fit.html">efa_fit()</a></code> uses and returned in
-<code>$model_error</code>.</p>
+on. The achieved fit is that of the best-fitting factor model, the
+population value that an ML EFA of a large sample estimates.
+<code>$model_error</code> gives it, from the same formulas as
+<code><a href="../reference/efa_fit.html">efa_fit()</a></code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_me</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, Phi <span class="op">=</span> <span class="va">Phi</span>,</span>
 <span>                       target_rmsea <span class="op">=</span> <span class="fl">0.05</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
@@ -166,8 +167,8 @@ on; the achieved fit is computed with the same formulas
 <span><span class="co">#&gt; Marginals: normal.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model error: CB</span></span>
-<span><span class="co">#&gt; RMSEA: target .050, achieved .050</span></span>
-<span><span class="co">#&gt; CFI: target --, achieved .936</span></span></code></pre></div>
+<span><span class="co">#&gt;   RMSEA: target .050, achieved .050</span></span>
+<span><span class="co">#&gt;   CFI:   target --, achieved .936</span></span></code></pre></div>
 <p>Three methods are available through <code>model_error</code>.
 <code>"CB"</code> (Cudeck &amp; Browne, 1992; the default) matches the
 target RMSEA to numerical precision and keeps the factor model as the
@@ -186,19 +187,18 @@ two off:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, Phi <span class="op">=</span> <span class="va">Phi</span>, model_error <span class="op">=</span> <span class="st">"TKL"</span>,</span>
 <span>             target_rmsea <span class="op">=</span> <span class="fl">0.05</span>, target_cfi <span class="op">=</span> <span class="fl">0.95</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span><span class="op">$</span><span class="va">model_error</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rmsea"</span>, <span class="st">"cfi"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $rmsea</span></span>
-<span><span class="co">#&gt; [1] 0.04557289</span></span>
+<span><span class="co">#&gt; [1] 0.0478476</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $cfi</span></span>
-<span><span class="co">#&gt; [1] 0.9479113</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.9487029</span></span></code></pre></div>
 <p><code>"WB"</code> (Wu &amp; Browne, 2015) draws the population once
 from an inverse-Wishart distribution around the model-implied
 correlation. Being a single random draw, its realized RMSEA varies
-around the target (and tends to exceed it), so the value is reported
-rather than guaranteed:</p>
+around the target, so the value is reported rather than guaranteed:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, Phi <span class="op">=</span> <span class="va">Phi</span>, model_error <span class="op">=</span> <span class="st">"WB"</span>,</span>
 <span>             target_rmsea <span class="op">=</span> <span class="fl">0.05</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span><span class="op">$</span><span class="va">model_error</span><span class="op">$</span><span class="va">rmsea</span></span>
-<span><span class="co">#&gt; [1] 0.06530353</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.05405971</span></span></code></pre></div>
 <p>Model error needs a factor-model population – there is no model to
 misfit against a bare <code>R</code> – with degrees of freedom left over
 (a saturated model has none) and a diagonal <code>Psi</code>. It can be
@@ -520,14 +520,14 @@ fitted loadings the exact minimizer):</p>
 <span><span class="co">#&gt; Model error (TKL): RMSEA = .050 · CFI = .937</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Retention hit-rate</span> P(k-hat = 3)</span></span>
-<span><span class="co">#&gt; • EKC_BvA2017: .265</span></span>
+<span><span class="co">#&gt; • EKC_BvA2017: .230</span></span>
 <span><span class="co">#&gt; • MAP_TR2: 1.000</span></span>
-<span><span class="co">#&gt; • MAP_TR4: .930</span></span>
+<span><span class="co">#&gt; • MAP_TR4: .925</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Structure recovery</span> (Tucker congruence ≥ .950)</span></span>
-<span><span class="co">#&gt; • recovery rate (min congruence): 1.000</span></span>
+<span><span class="co">#&gt; • recovery rate (min congruence): .990</span></span>
 <span><span class="co">#&gt; • recovery rate (mean congruence): 1.000</span></span>
-<span><span class="co">#&gt; • median min congruence: .979</span></span>
+<span><span class="co">#&gt; • median min congruence: .981</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Convergence</span>: all 200 fits converged, without Heywood cases.</span></span>
 <span><span class="co">#&gt; </span></span>

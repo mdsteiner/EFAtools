@@ -286,14 +286,14 @@ if (requireNamespace("mice", quietly = TRUE)) {
 #> ── Unrotated Loadings ──────────────────────────────────────────────────────────
 #> 
 #>             F1    h2    u2
-#> fun        .787  .619  .381
+#> fun        .786  .619  .381
 #> friends    .843  .711  .289
-#> enjoy      .875  .765  .235
-#> hurt       .778  .606  .394
-#> part       .811  .658  .342
-#> commonly   .851  .724  .276
-#> chances    .784  .614  .386
-#> attracted  .844  .713  .287
+#> enjoy      .878  .770  .230
+#> hurt       .782  .612  .388
+#> part       .813  .660  .340
+#> commonly   .852  .726  .274
+#> chances    .777  .604  .396
+#> attracted  .842  .709  .291
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -303,15 +303,15 @@ if (requireNamespace("mice", quietly = TRUE)) {
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                 F1
-#> SS loadings   5.409
+#> SS loadings   5.411
 #> Prop Tot Var   .676
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> D4-pooled χ²(20) = 45.92, p = .001
+#> D4-pooled χ²(20) = 44.66, p = .002
 #> CFI (avg. over imputations): .99
 #> TLI (avg. over imputations): .98
-#> RMSEA [90% CI]: .04 [.02; .06]
+#> RMSEA [90% CI]: .04 [.02; .05]
 #> SRMR: .02
 #> 
 #> Pooled EFA across 5 imputations performed with estimator = 'ML' and
@@ -327,14 +327,14 @@ if (requireNamespace("mice", quietly = TRUE)) {
 #> ── Unrotated Loadings ──────────────────────────────────────────────────────────
 #> 
 #>             F1    h2    u2
-#> fun        .787  .619  .381
+#> fun        .786  .619  .381
 #> friends    .843  .711  .289
-#> enjoy      .875  .765  .235
-#> hurt       .778  .606  .394
-#> part       .811  .658  .342
-#> commonly   .851  .724  .276
-#> chances    .784  .614  .386
-#> attracted  .844  .713  .287
+#> enjoy      .878  .770  .230
+#> hurt       .782  .612  .388
+#> part       .813  .660  .340
+#> commonly   .852  .726  .274
+#> chances    .777  .604  .396
+#> attracted  .842  .709  .291
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -344,14 +344,14 @@ if (requireNamespace("mice", quietly = TRUE)) {
 #> ── 95% Wald/MI CIs for salient unrotated loadings ──────────────────────────────
 #> 
 #> Variable   Factor  est    lower  upper
-#> fun        F1       .787   .757   .816
-#> friends    F1       .843   .808   .878
-#> enjoy      F1       .875   .855   .895
-#> hurt       F1       .778   .746   .811
-#> part       F1       .811   .780   .843
-#> commonly   F1       .851   .828   .874
-#> chances    F1       .784   .751   .816
-#> attracted  F1       .844   .818   .870
+#> fun        F1       .786   .757   .816
+#> friends    F1       .843   .817   .869
+#> enjoy      F1       .878   .856   .899
+#> hurt       F1       .782   .750   .815
+#> part       F1       .813   .785   .841
+#> commonly   F1       .852   .830   .874
+#> chances    F1       .777   .746   .809
+#> attracted  F1       .842   .816   .868
 #> 
 #> ── Simple Structure Diagnostics ────────────────────────────────────────────────
 #> 
@@ -362,36 +362,36 @@ if (requireNamespace("mice", quietly = TRUE)) {
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                 F1
-#> SS loadings   5.409
+#> SS loadings   5.411
 #> Prop Tot Var   .676
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> D4-pooled χ²(20) = 45.92, p = .001
+#> D4-pooled χ²(20) = 44.66, p = .002
 #> CFI (avg. over imputations): .99
 #> TLI (avg. over imputations): .98
-#> RMSEA [90% CI]: .04 [.02; .06]
+#> RMSEA [90% CI]: .04 [.02; .05]
 #> SRMR: .02
-#> AIC: 5.92
-#> BIC: -88.02
-#> ECVI: 0.10
-#> Note: the p of the pooled χ² uses the reference F(20, 684.2).
+#> AIC: 4.66
+#> BIC: -89.28
+#> ECVI: 0.09
+#> Note: the p of the pooled χ² uses the reference F(20, 613.5).
 #> 
 #> Note: Wald CIs from the expected information matrix, Rubin-pooled across
 #> imputations (Rubin's 1987 degrees of freedom).
 #> 
 #> ── MI Uncertainty Summary ──────────────────────────────────────────────────────
 #> 
-#> Largest available FMI: .520
-#> Median available FMI: .169
-#> Largest available RIV: 1.082
-#> Median available RIV: .203
+#> Largest available FMI: .252
+#> Median available FMI: .164
+#> Largest available RIV: .336
+#> Median available RIV: .196
 #> 
 #> ── Residual Diagnostics ────────────────────────────────────────────────────────
 #> 
 #> Residual cutoff: |r| > .100
 #> Number of large residuals: 0
-#> Largest absolute residual: .045
+#> Largest absolute residual: .038
 #> 
 #> No absolute residuals > .100 occurred.
 #> 

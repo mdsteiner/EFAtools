@@ -89,7 +89,7 @@ A list of class `c("efa_schmid_leiman", "SL")`:
 - orig_R:
 
   The correlation matrix of the input solution. `NA` for a pattern
-  matrix.
+  matrix and for a `lavaan` fit with `conditional.x = TRUE`.
 
 - item_sd:
 
@@ -155,9 +155,14 @@ product is the factor intercorrelation, as in
 [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html).
 
 A `lavaan` solution must have one second-order factor and no other paths
-or covariances between the latent variables. Its general-factor loadings
-also include the direct loadings of the general factor on the items, if
-the model has them.
+or covariances between the latent variables. Observed covariates can be
+linked to the general factor (for example, `g ~ age`) and to each other,
+and the factors can predict observed outcomes (for example, `y ~ F1`).
+These variables are not part of the solution. The general-factor
+loadings also include the direct loadings of the general factor on the
+items, if the model has them. A residual variance that the model fixes
+at 0 (for example, of a single indicator without measurement error) is
+not a Heywood case.
 
 The group factors keep the column order and the names of the input
 solution. If the columns do not have unique names (or a name is `"g"`,
