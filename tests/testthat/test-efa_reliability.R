@@ -1776,7 +1776,9 @@ test_that("lavaan fits with observed covariates are scored without them", {
   omega <- direct$coefficient != "alpha"
   expect_identical(via_sl$coefficient, direct$coefficient)
   expect_equal(via_sl$value[omega], direct$value[omega], tolerance = 1e-6)
-  expect_identical(unique(efa_reliability(fit_with(so, "g ~ ageyr", group = "school"))$group),
+  # By school, `g ~ ageyr` gives Pasteur a Heywood case: with `std.lv = TRUE`, the g loading
+  # of textual increases without limit and lavaan convergence is not stable.
+  expect_identical(unique(efa_reliability(fit_with(so, "g ~ sex", group = "school"))$group),
                    c("Pasteur", "Grant-White"))
 
   # Links that can correlate the factors, and regression paths of items, are refused.
