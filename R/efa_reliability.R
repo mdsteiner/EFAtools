@@ -570,12 +570,12 @@ efa_reliability <- function(model = NULL,
     .rel_adapt_efa(model, factor_corres = factor_map,
                    cormat = cormat, fac_names = fac_names)
   } else if (is.matrix(model)) {
-    # Raw data in a matrix: more rows than columns, and values far outside [-1, 1] or whole
-    # numbers only. Loadings with uniquenesses or factor correlations can be unstandardized,
-    # so they pass.
+    # Raw data in a matrix: values far outside [-1, 1] or whole numbers only, also with fewer
+    # cases than items. A square symmetric matrix (a correlation matrix) is not raw data.
+    # Loadings with uniquenesses or factor correlations can be unstandardized, so they pass.
     vals <- if (is.numeric(model)) model[is.finite(model)]
     if (is.numeric(model) && is.null(u2) && is.null(Phi) && is.null(attr(model, "class")) &&
-        nrow(model) > ncol(model) && length(vals) > 0L &&
+        length(vals) > 0L && !isSymmetric(unname(model)) &&
         (any(abs(vals) > 1.5) || all(vals == round(vals)))) {
       cli::cli_abort(
         c("{.arg model} looks like raw data in a matrix, not a loading matrix.",

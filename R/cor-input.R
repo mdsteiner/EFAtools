@@ -14,8 +14,9 @@
 # this test -- .is_cormat(), which adds the symmetry requirement, and .assert_cor_input(),
 # which rejects an input that meets it but is asymmetric -- so it lives in one place and the
 # two cannot drift apart. Returns the matrix form of `x` when the shape matches and NULL
-# otherwise, so the caller neither re-tests nor re-coerces.
-.cormat_shape <- function(x) {
+# otherwise, so the caller neither re-tests nor re-coerces. `check_range = FALSE` skips the
+# [-1, 1] test, so .assert_cor_input() can recognise a correlation matrix with a bad entry.
+.cormat_shape <- function(x, check_range = TRUE) {
 
   # Cheapest test first, and before any coercion, for the reason .is_covmat() documents: raw
   # data is almost never square, and as.matrix() on a data frame copies the whole thing. The
@@ -35,8 +36,8 @@
   }
   if (!is.numeric(x)) return(NULL)
 
-  if (!all(x >= (-1 - .Machine$double.eps * 100), na.rm = TRUE) ||
-      !all(x <= (1 + .Machine$double.eps * 100), na.rm = TRUE)) return(NULL)
+  if (check_range && (!all(x >= (-1 - .Machine$double.eps * 100), na.rm = TRUE) ||
+                      !all(x <= (1 + .Machine$double.eps * 100), na.rm = TRUE))) return(NULL)
 
   if (!.has_unit_diag(x, na.rm = TRUE)) return(NULL)
 
@@ -169,7 +170,56 @@
       class = "efa_input_not_symmetric", call = error_call
     )
   }
+  # A symmetric, unit-diagonal matrix with an entry outside [-1, 1] is a correlation matrix
+  # with a typing error, not raw data. Passed on as raw data, its p rows would be read as p
+  # cases, and the resulting singularity would be reported as a sample-size or collinearity
+  # problem. Symmetry is required because a square raw-data matrix is almost never symmetric.
+  if (is.null(xm)) {
+    xr <- .cormat_shape(x, check_range = FALSE)
+    if (!is.null(xr) && isSymmetric(unclass(unname(xr)))) {
+      nms <- colnames(xr)
+      if (is.null(nms)) nms <- paste0("V", seq_len(ncol(xr)))
+      bad <- which(abs(xr) > 1 + .Machine$double.eps * 100 & upper.tri(xr), arr.ind = TRUE)
+      n_bad <- nrow(bad)
+      cap <- .cap_label_list(paste0(nms[bad[, "row"]], "-", nms[bad[, "col"]]))
+      cli::cli_abort(
+        c(if (raw_only) {
+          "{.arg x} looks like a correlation matrix with entries outside [-1, 1], not a data frame/matrix of raw data."
+        } else {
+          "{.arg x} looks like a correlation matrix but has entries outside [-1, 1]."
+        },
+          "x" = "{cli::qty(n_bad)}Variable pair{?s} out of range: {.val {cap$shown}}{cap$rest}.",
+          "i" = if (raw_only) {
+            "Supply the raw observations the correlation matrix was computed from."
+          } else {
+            "A correlation lies in [-1, 1]; correct the {cli::qty(n_bad)}entr{?y/ies}."
+          }),
+        class = "efa_cormat_out_of_range", call = error_call
+      )
+    }
+  }
   invisible(x)
+}
+
+# Abort when a numeric raw-data column holds an infinite value (NaN counts as missing).
+.assert_finite_data <- function(x, error_call = rlang::caller_env()) {
+  inf <- if (is.data.frame(x)) {
+    vapply(x, function(v) is.numeric(v) && any(is.infinite(v)), logical(1))
+  } else if (is.numeric(x)) {
+    colSums(is.infinite(x)) > 0
+  } else {
+    logical(ncol(x))
+  }
+  if (!any(inf)) return(invisible(x))
+  nms <- colnames(x)
+  if (is.null(nms)) nms <- paste0("V", seq_len(ncol(x)))
+  n_inf <- sum(inf)
+  cap <- .cap_label_list(nms[inf])
+  cli::cli_abort(
+    c("The raw data contain infinite values.",
+      "x" = "{cli::qty(n_inf)}Column{?s} {.val {cap$shown}}{cap$rest}{cli::qty(n_inf)} {?contains/contain} infinite values.",
+      "i" = "An infinite value has no correlation with anything; check for a division by zero or an out-of-range missing-value code."),
+    class = "efa_cor_uncomputable", call = error_call)
 }
 
 # Recognise a covariance matrix, which is neither a correlation matrix (its diagonal is not
@@ -501,6 +551,8 @@
   acov_listwise <- acov == "full" || (.is_poly_cor(cor_method) && acov != "none")
 
   is_cormat <- .is_cormat(x)
+  # Case count for the rank diagnosis of a singular matrix; for raw data it is set below.
+  n_rank <- N
 
   if (is_cormat) {
 
@@ -524,6 +576,10 @@
     }
 
   } else {
+
+    # Rank and polychoric correlations, and the FIML EM, would accept an infinite value
+    # without an error, so the check runs here for every cor_method.
+    .assert_finite_data(x, error_call = error_call)
 
     if (inform_from_data) {
       cli::cli_inform(
@@ -701,17 +757,16 @@
             class = "efa_cor_na", call = error_call)
         }
         # Name the columns rather than leaving the user to find them in a wide data set. The
-        # three causes have different remedies, so they are reported separately, and any of
-        # them can apply to several columns at once (a whole data set read in as character,
-        # say). Usability is the test stats::cor() itself applies, is.numeric() OR
-        # is.logical(), so dichotomous items stored as TRUE/FALSE -- which cor() correlates
-        # without complaint -- are not misreported as non-numeric.
+        # two causes (infinite values were refused above) have different remedies, so they
+        # are reported separately, and either can apply to several columns at once (a whole
+        # data set read in as character, say). Usability is the test stats::cor() itself
+        # applies, is.numeric() OR is.logical(), so dichotomous items stored as TRUE/FALSE --
+        # which cor() correlates without complaint -- are not misreported as non-numeric.
         #
-        # Both remaining tests are written to yield FALSE rather than NA on a column they
-        # cannot judge: sd() is NA for fewer than two values and NaN for a column carrying an
-        # infinity, and a single NA in `const` would make `any(const)` NA and abort with an
-        # unclassed base error in place of the classed condition below. Such a column falls
-        # through to the generic bullet instead.
+        # The constancy test is written to yield FALSE rather than NA on a column it cannot
+        # judge: sd() is NA for fewer than two values, and a single NA in `const` would make
+        # `any(const)` NA and abort with an unclassed base error in place of the classed
+        # condition below. Such a column falls through to the generic bullet instead.
         nms <- colnames(x)
         if (is.null(nms)) nms <- paste0("V", seq_len(ncol(x)))   # unnamed input: by position
         usable <- if (is.data.frame(x)) {
@@ -719,16 +774,11 @@
         } else {
           rep(is.numeric(x) || is.logical(x), ncol(x))
         }
-        nonfin <- logical(ncol(x))
         const <- logical(ncol(x))
         for (j in which(usable)) {
           col_j <- if (is.data.frame(x)) x[[j]] else x[, j]
-          if (!all(is.finite(col_j))) {
-            nonfin[j] <- TRUE
-          } else {
-            # The exact test stats::cor() applies internally: sd == 0, not a tolerance.
-            const[j] <- isTRUE(stats::sd(col_j) == 0)
-          }
+          # The exact test stats::cor() applies internally: sd == 0, not a tolerance.
+          const[j] <- isTRUE(stats::sd(col_j) == 0)
         }
 
         # The name lists are capped through the same helper as every other condition in this
@@ -743,15 +793,6 @@
             bullets,
             "x" = "{cli::qty(n_type)}Column{?s} {.val {cap_type$shown}}{cap_type$rest}{cli::qty(n_type)} {?is/are} not numeric.",
             "i" = non_numeric_hint
-          )
-        }
-        if (any(nonfin)) {
-          n_inf <- sum(nonfin)
-          cap_inf <- .cap_label_list(nms[nonfin])
-          bullets <- c(
-            bullets,
-            "x" = "{cli::qty(n_inf)}Column{?s} {.val {cap_inf$shown}}{cap_inf$rest}{cli::qty(n_inf)} {?contains/contain} infinite values.",
-            "i" = "An infinite value has no correlation with anything; check for a division by zero or an out-of-range missing-value code."
           )
         }
         if (any(const)) {
@@ -771,7 +812,7 @@
             "i" = const_remedy
           )
         }
-        # Derived from what was actually reported, so adding a fourth cause above cannot leave
+        # Derived from what was actually reported, so adding a third cause above cannot leave
         # the fallback firing alongside a named one.
         if (length(bullets) == 1L) {
           too_few_rows <- if (nrow(x) < 2L) {
@@ -798,25 +839,23 @@
 
     }
 
-    if (N_policy != "none") {
-      # Under listwise deletion stats::cor() drops incomplete rows, so N must be
-      # the number of complete cases rather than the raw row count. Requesting a
-      # polychoric ACOV (the DWLS path) likewise reduces to the listwise-complete rows
-      # inside .polychoric(), regardless of `use`, so N follows the complete cases there
-      # too. Under pairwise-complete estimation with missing data, N is the nominal row
-      # count: each correlation is estimated from its own pairwise-complete subset, which
-      # may be smaller, so fit statistics and analytic standard errors that scale with N
-      # treat the data as if complete.
-      N <- if (cor_method == "fiml") {
-        # FIML analyses every case that carries at least one observed value (the EM case
-        # count), independent of `use`.
-        em$n
-      } else if (.is_listwise_use(use) || acov_listwise) {
-        sum(stats::complete.cases(x))
-      } else {
-        nrow(x)
-      }
+    # Under listwise deletion stats::cor() drops incomplete rows, so N must be the number of
+    # complete cases rather than the raw row count. Requesting a polychoric ACOV (the DWLS
+    # path) likewise reduces to the listwise-complete rows inside .polychoric(), regardless of
+    # `use`, so N follows the complete cases there too. Under pairwise-complete estimation with
+    # missing data, N is the nominal row count: each correlation is estimated from its own
+    # pairwise-complete subset, which may be smaller, so fit statistics and analytic standard
+    # errors that scale with N treat the data as if complete.
+    n_rank <- if (cor_method == "fiml") {
+      # FIML analyses every case that carries at least one observed value (the EM case
+      # count), independent of `use`.
+      em$n
+    } else if (.is_listwise_use(use) || acov_listwise) {
+      sum(stats::complete.cases(x))
+    } else {
+      nrow(x)
     }
+    if (N_policy != "none") N <- n_rank
 
   }
 
@@ -837,19 +876,19 @@
     # For any larger N the deficiency is in the variables themselves, which is what
     # efa_screen() reads off this same matrix: it names the perfectly correlated pairs, and
     # says so when the redundancy is a combination of several variables instead.
-    # isTRUE() rather than a test on N: this abort is reached from every entry point, and
-    # several of them do not constrain N at all (N_policy = "none" leaves it NA). An absent,
-    # missing, or multi-valued N must fall through to the general hint rather than turn a
-    # classed condition into an unclassed comparison error.
+    # For raw data the count is that of the data, also when the caller does not want N
+    # (N_policy = "none"). isTRUE() because a correlation matrix entered without N leaves
+    # n_rank NA, which must fall through to the general hint rather than give an unclassed
+    # comparison error. The count travels with the condition for efa_screen().
     p_R <- ncol(R)
-    hint <- if (isTRUE(N <= p_R)) {
-      "With N = {N} and {p_R} variables the correlation matrix cannot have full rank.
+    hint <- if (isTRUE(n_rank <= p_R)) {
+      "With N = {n_rank} and {p_R} variables the correlation matrix cannot have full rank.
        N must be larger than the number of variables."
     } else {
       "Use {.fn efa_screen}, which reports the variables responsible."
     }
     cli::cli_abort(c("The correlation matrix is singular; {singular_tail}.", "i" = hint),
-                   class = "efa_cor_singular", R = R, call = error_call)
+                   class = "efa_cor_singular", R = R, N = n_rank, call = error_call)
   }
 
   if (screened$status == "not_posdef") {

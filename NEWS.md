@@ -25,6 +25,7 @@ New errors and changed result elements:
 * `efa_schmid_leiman()` refuses a `"bifactorQ"` solution, and a `lavaan` solution with more than one second-order factor, other paths between latent variables, or correlated disturbances; before, it ignored these parts. A multiple-group `lavaan` fit gives `efa_sl_multigroup`. `L2` is a plain matrix with the column `"g"`, and `settings` keeps only the second-order EFA settings.
 * `efa_screen()`: `normality$hz` and `settings$seed` were removed.
 * `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`. With `model_error = "CB"`, a target RMSEA that cannot be reached always gives the error `efa_simulate_model_error`; before, `force_pd = TRUE` gave a near-singular population with a smaller RMSEA. `force_pd = TRUE` now needs `marginals = "VM"` or `"empirical"`.
+* Input errors: a symmetric matrix with a unit diagonal and an entry outside [-1, 1] gives the error `efa_cormat_out_of_range`; before, it was read as raw data. An infinite value in raw data gives the error `efa_cor_uncomputable`. This applies to every `cor_method`, to `efa_reliability()`, and to `efa_item_analysis()`. Before, some of them accepted the value or gave an error with a wrong cause. `efa_cd()` with fewer than two complete rows gives the error `efa_cor_no_complete_cases`; before, it said that every variable was constant.
 * These warnings and messages were removed: `efa_caf_failed`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
 
 ## New functions
@@ -149,6 +150,7 @@ New errors and changed result elements:
 * Numbers show in fixed notation, also if `options(scipen)` is negative.
 * The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
 * Spearman correlations of data without missing values are much faster.
+* If the sample has no more cases than variables, the singular-matrix error now says so also in `efa_screen()`, `efa_kmo()`, and the retention criteria. `efa_reliability()` refuses raw data in a matrix also with no more rows than columns.
 * If you give an `efa_simulate()` result to a function that needs data, the error tells you to use its `data` or `population` element.
 
 # EFAtools 1.1.0

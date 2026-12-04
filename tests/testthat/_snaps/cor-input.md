@@ -57,7 +57,7 @@
       .prepare_cor_input(dat_inf, inform_from_data = FALSE)
     Condition
       Error:
-      ! The correlation matrix could not be computed from the raw data.
+      ! The raw data contain infinite values.
       x Column "item_2" contains infinite values.
       i An infinite value has no correlation with anything; check for a division by zero or an out-of-range missing-value code.
 

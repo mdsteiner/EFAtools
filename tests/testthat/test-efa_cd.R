@@ -78,6 +78,15 @@ test_that("errors etc. are thrown correctly", {
   grips_late[1, 3] <- NA
   expect_error(suppressWarnings(efa_cd(grips_late)),
                class = "efa_cd_constant_variable")
+  # Without two complete rows the missing values are the cause, not constant variables:
+  # an all-missing column, or missing values spread over every row.
+  grips_empty <- GRiPS_raw
+  grips_empty[, 3] <- NA
+  expect_error(efa_cd(grips_empty), class = "efa_cor_no_complete_cases")
+  grips_spread <- as.matrix(GRiPS_raw)
+  grips_spread[cbind(seq_len(nrow(grips_spread)), rep_len(1:8, nrow(grips_spread)))] <- NA
+  expect_error(efa_cd(grips_spread), class = "efa_cor_no_complete_cases")
+  expect_error(efa_cd(GRiPS_raw[1, ]), class = "efa_cor_no_complete_cases")
 
   # A comparison-data population too small to carry a correlation is reported under
   # efa_cd's own class, naming N_pop.

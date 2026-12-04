@@ -132,6 +132,29 @@ test_that("a non-symmetric correlation matrix is named rather than reported as s
   expect_silent(.assert_cor_input(GRiPS_raw))
 })
 
+test_that("a correlation matrix with an entry outside [-1, 1] is named, not read as raw data", {
+  Rb <- cormat
+  Rb[1, 2] <- Rb[2, 1] <- 1.2
+  expect_error(.assert_cor_input(Rb), class = "efa_cormat_out_of_range")
+  expect_error(.assert_cor_input(as.data.frame(Rb)), class = "efa_cormat_out_of_range")
+  expect_error(.assert_cor_input(Rb, raw_only = TRUE), class = "efa_cormat_out_of_range")
+  # the entry points stop before the raw-data route (no efa_n_from_data, no singular abort)
+  expect_error(efa_fit(Rb, n_factors = 2, N = 200), class = "efa_cormat_out_of_range")
+  expect_error(efa_kmo(Rb), class = "efa_cormat_out_of_range")
+  expect_error(efa_cd(Rb), class = "efa_cormat_out_of_range")
+
+  # an entry within the shared tolerance is still a correlation matrix
+  Rt <- cormat
+  Rt[1, 2] <- Rt[2, 1] <- 1 + 50 * .Machine$double.eps
+  expect_silent(.assert_cor_input(Rt))
+  expect_true(.is_cormat(Rt))
+
+  # an asymmetric matrix is not taken for a correlation matrix with a bad entry
+  Ra <- cormat
+  Ra[1, 2] <- 1.2
+  expect_silent(.assert_cor_input(Ra))
+})
+
 test_that("raw data is converted to a correlation matrix", {
   expect_message(prep <- .prepare_cor_input(GRiPS_raw), class = "efa_cor_from_data")
 
@@ -366,6 +389,23 @@ test_that("the uncomputable-correlation abort names the offending columns", {
                         item_3 = c(4, 3, 2, 1))
   expect_snapshot(error = TRUE,
                   .prepare_cor_input(dat_inf, inform_from_data = FALSE))
+  # rank and polychoric correlations and the FIML EM would accept it, so every method refuses
+  # it; -Inf too, while NaN counts as missing
+  grips_inf <- GRiPS_raw
+  grips_inf[3, 2] <- Inf
+  grips_inf[4, 5] <- -Inf
+  for (m in c("pearson", "spearman", "kendall", "poly", "fiml")) {
+    expect_error(.prepare_cor_input(grips_inf, cor_method = m, inform_from_data = FALSE),
+                 class = "efa_cor_uncomputable")
+  }
+  bin_inf <- matrix(rep(0:1, 40), 20, 4)
+  bin_inf[1, 1] <- Inf
+  expect_error(.prepare_cor_input(bin_inf, cor_method = "tetra", inform_from_data = FALSE),
+               class = "efa_cor_uncomputable")
+  grips_nan <- GRiPS_raw
+  grips_nan[3, 2] <- NaN
+  expect_no_error(suppressWarnings(
+    .prepare_cor_input(grips_nan, cor_method = "poly", inform_from_data = FALSE)))
 
   # fewer than two observations leaves no column judgeable, so the generic bullet stands
   expect_snapshot(error = TRUE,
@@ -470,6 +510,25 @@ test_that("a singular matrix aborts unless the check is disabled", {
                   suppressMessages(.prepare_cor_input(GRiPS_raw[1:4, ])))
   expect_snapshot(error = TRUE,
                   suppressMessages(.prepare_cor_input(GRiPS_raw[1:8, ])))
+
+  # The case count is that of the data also where the caller wants no N, and it travels with
+  # the condition: efa_kmo() and efa_screen() keep the sample-size diagnosis.
+  for (n in c(5L, 8L)) {
+    cnd <- tryCatch(.prepare_cor_input(GRiPS_raw[1:n, ], N_policy = "none",
+                                       inform_from_data = FALSE),
+                    efa_cor_singular = function(e) e)
+    expect_identical(cnd$N, n)
+    cnd <- tryCatch(suppressMessages(efa_kmo(GRiPS_raw[1:n, ])),
+                    efa_cor_singular = function(e) e)
+    expect_identical(cnd$N, n)
+    cnd <- tryCatch(efa_screen(GRiPS_raw[1:n, ]), efa_cor_singular = function(e) e)
+    expect_identical(cnd$N, n)
+    expect_null(cnd$pairs)
+    expect_identical(rlang::call_name(conditionCall(cnd)), "efa_screen")
+  }
+  # a correlation matrix keeps the N given
+  expect_identical(tryCatch(.prepare_cor_input(sing_cor, N = sing_N),
+                            efa_cor_singular = function(e) e)$N, sing_N)
 })
 
 test_that("a covariance matrix is rejected with a pointer to cov2cor()", {

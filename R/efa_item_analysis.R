@@ -333,6 +333,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
       class = "efa_reliability_not_raw", call = error_call
     )
   }
+  .assert_finite_data(data, error_call = error_call)
 
   # An identifier (a whole number that is different in every case) is not an item.
   id_like <- used[apply(data, 2L, function(v) {

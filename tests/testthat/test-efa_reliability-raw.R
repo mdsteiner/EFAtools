@@ -151,6 +151,18 @@ test_that("raw data in a matrix or a correlation data frame are refused", {
   expect_error(efa_reliability(as.matrix(x)), class = "efa_reliability_raw_matrix")
   binary <- matrix(rep(0:1, 200), 100, 4)
   expect_error(efa_reliability(binary), class = "efa_reliability_raw_matrix")
+  # also with no more cases than items (square or wide)
+  expect_error(efa_reliability(as.matrix(GRiPS_raw)[1:5, ]),
+               class = "efa_reliability_raw_matrix")
+  expect_error(efa_reliability(as.matrix(GRiPS_raw)[1:8, ]),
+               class = "efa_reliability_raw_matrix")
+  # a square correlation matrix is still named as such, not taken for raw data
+  expect_error(efa_reliability(diag(4)), class = "efa_reliability_cormat_as_model")
+  # an infinite value is named, not taken for a constant item
+  x_inf <- x
+  x_inf[3, 2] <- Inf
+  expect_error(efa_reliability(x_inf), class = "efa_cor_uncomputable")
+  expect_error(efa_item_analysis(x_inf), class = "efa_cor_uncomputable")
   expect_error(efa_reliability(data.frame(F1 = c(.7, .6, .5, .55), F2 = c(.1, .2, .3, .05))),
                class = "efa_reliability_not_raw")
   expect_error(efa_reliability(as.data.frame(stats::cor(x))),

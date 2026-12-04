@@ -392,9 +392,11 @@ efa_screen <- function(x, N = NA,
 # Re-raise a singular-correlation-matrix condition with the perfectly correlated pairs
 # ("first-second", as .polychoric() labels pairs), read off the matrix the condition
 # carries and attached as `$pairs`. Without such a pair, one or more variables are an
-# exact linear combination of the others.
+# exact linear combination of the others. With no more cases than variables (`cnd$N`), the
+# sample size alone explains the singularity, so the original condition is re-signalled.
 .screen_singular_abort <- function(cnd, call = rlang::caller_env()) {
   R0 <- cnd$R
+  if (is.matrix(R0) && isTRUE(cnd$N <= ncol(R0))) rlang::cnd_signal(cnd)
   if (!is.matrix(R0)) {
     cli::cli_abort(conditionMessage(cnd), class = "efa_cor_singular", call = call)
   }

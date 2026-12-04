@@ -123,6 +123,26 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
     )
   }
 
+  # CD deletes incomplete rows. With fewer than two complete rows every variable would look
+  # constant below, so say what is wrong.
+  n_complete <- sum(stats::complete.cases(x))
+  if (n_complete < 2L) {
+    nms <- colnames(x)
+    if (is.null(nms)) nms <- paste0("V", seq_len(ncol(x)))
+    empty <- nms[colSums(!is.na(x)) == 0]
+    cli::cli_abort(
+      c("Comparison data need at least two complete rows.",
+        "x" = "{n_complete} row{?s} {?is/are} complete across all variables.",
+        if (length(empty)) c("x" = "{cli::qty(empty)}Variable{?s} {.val {empty}} {?has/have} no observed values."),
+        "i" = if (anyNA(x)) {
+          "Remove variables with many missing values, or impute the missing values."
+        } else {
+          "Supply data with at least two cases."
+        }),
+      class = "efa_cor_no_complete_cases"
+    )
+  }
+
   if (any(is.na(x))) {
     n_row_complete <- nrow(x)
     x <- stats::na.omit(x)
@@ -185,7 +205,7 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
   # column or a singular matrix aborts with a classed error. x has no missing values at
   # this point (incomplete rows were removed above), so use = "everything" is exact.
   R <- .prepare_cor_input(
-    x, N = n_cases, use = "everything", cor_method = cor_method, N_policy = "none",
+    x, use = "everything", cor_method = cor_method, N_policy = "none",
     inform_from_data = FALSE,
     non_numeric_hint = "Convert ordinal items to their numeric codes, e.g. with {.fn data.matrix}; comparison data use the observed values.")$R
 
