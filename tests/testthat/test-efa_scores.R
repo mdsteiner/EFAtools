@@ -149,6 +149,9 @@ test_that("Phi supplied alongside an efa object is ignored with a warning", {
 
 test_that("classed conditions fire as expected", {
   expect_error(efa_scores(1:5), class = "efa_input_not_matrix")
+  # A fit given first gets a hint on the order of the arguments.
+  expect_error(efa_scores(efa_ob, GRiPS_raw), class = "efa_input_not_matrix")
+  expect_snapshot(error = TRUE, efa_scores(efa_ob, GRiPS_raw))
   expect_error(efa_scores(GRiPS_raw, f = 1:5), class = "efa_scores_bad_f")
   expect_message(efa_scores(test_models$baseline$cormat, f = efa_ob),
                  class = "efa_scores_needs_raw")

@@ -471,6 +471,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   .assert_args(checkmate::assert_count(n_vars, positive = TRUE, null.ok = TRUE),
                call = rlang::caller_env())
   if (have_lambda) {
+    .assert_not_efa_lambda(Lambda, class = "efa_power_input", call = rlang::caller_env())
     Lambda <- as.matrix(Lambda)
     k_true <- ncol(Lambda)
     if (!is.null(n_factors) && n_factors != k_true) {

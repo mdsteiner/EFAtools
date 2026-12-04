@@ -410,11 +410,16 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
     # The fit of a scale with three items is just identified (df = 0), which is expected
     # here and does not need a warning.
     fit <- if (k >= 3L) {
-      withCallingHandlers(
-        efa_fit(m, n_factors = 1, estimator = "ML",
-                cor_method = if (method == "fiml") "fiml" else "pearson",
-                use = if (method == "listwise") "complete.obs" else "pairwise.complete.obs"),
-        efa_just_identified = function(w) invokeRestart("muffleWarning"))
+      tryCatch(
+        withCallingHandlers(
+          efa_fit(m, n_factors = 1, estimator = "ML",
+                  cor_method = if (method == "fiml") "fiml" else "pearson",
+                  use = if (method == "listwise") "complete.obs" else "pairwise.complete.obs"),
+          efa_just_identified = function(w) invokeRestart("muffleWarning")),
+        error = function(e) {
+          cli::cli_abort("The one-factor model of the scale {.val {label}} cannot be fitted.",
+                         parent = e, class = "efa_reliability_scale_fit", call = error_call)
+        })
     }
 
     list(label = label, items = items, S = S, mu = mu, n = as.numeric(n),

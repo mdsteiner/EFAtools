@@ -777,6 +777,19 @@ test_that("information SEs are rejected for non-Pearson correlation methods", {
 })
 
 
+test_that("a refused information request names a supported route", {
+  x <- DOSPERT_raw[1:300, 1:8]
+  # Spearman and Kendall have no analytic SEs, so the hint is the bootstrap.
+  expect_snapshot(error = TRUE,
+    efa_fit(x, 2, estimator = "ML", se = "information", cor_method = "spearman"))
+  expect_snapshot(error = TRUE,
+    efa_fit(stats::cor(x, method = "kendall"), 2, N = 300, estimator = "ML",
+            se = "information", cor_method = "kendall"))
+  # The alias is reported as given.
+  expect_snapshot(error = TRUE, efa_fit(x, 2, estimator = "MINRES", se = "information"))
+})
+
+
 test_that("an analytic-SE fit prints and summarises without error", {
   fit <- .info_fit_unrot()
 

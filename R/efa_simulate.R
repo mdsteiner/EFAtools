@@ -581,6 +581,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 
   if (have_lambda) {
 
+    .assert_not_efa_lambda(Lambda, class = "efa_simulate_input")
     Lambda <- as.matrix(Lambda)
     .assert_args(checkmate::assert_matrix(Lambda, mode = "numeric", any.missing = FALSE,
                                           min.rows = 1, min.cols = 1))
@@ -2041,4 +2042,17 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   CA <- C %*% A
   Sig <- solve(tcrossprod(CA))
   (Sig + t(Sig)) / 2
+}
+
+# Abort when a fitted efa object is given as `Lambda`, and name its loadings and factor
+# intercorrelations.
+.assert_not_efa_lambda <- function(Lambda, class, call = rlang::caller_env()) {
+  if (!inherits(Lambda, c("efa", "EFA"))) return(invisible())
+  loadings <- if (is.null(Lambda$rot_loadings)) "unrot_loadings" else "rot_loadings"
+  phi <- if (is.null(Lambda$Phi)) "" else ", Phi = fit$Phi"
+  cli::cli_abort(
+    c("{.arg Lambda} must be a loading matrix, not an {.cls efa} object.",
+      "i" = paste0("Use its loadings, for example {.code Lambda = fit$", loadings, phi, "}.")),
+    class = class, call = call
+  )
 }

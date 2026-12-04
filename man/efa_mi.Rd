@@ -19,7 +19,8 @@ efa_mi(
 }
 \arguments{
 \item{data_list}{A list of two or more imputed datasets: data frames or matrices of
-raw data, or correlation matrices (see argument \code{x} of \code{\link[=efa_fit]{efa_fit()}}). Convert a
+raw data, or correlation matrices (see argument \code{x} of \code{\link[=efa_fit]{efa_fit()}}). Raw data
+must not contain missing values, except with \code{cor_method = "fiml"}. Convert a
 \code{mids} object from \pkg{mice} with \code{mice::complete(x, "all")}.}
 
 \item{p}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{ci} instead (through \code{...}), which

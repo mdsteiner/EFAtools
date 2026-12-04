@@ -212,6 +212,25 @@ lav_fit_bifactor <- suppressWarnings(lavaan::cfa(lav_mod_bifactor,
                                            orthogonal = TRUE))
 }
 
+test_that("an unusable Phi gives the efa_sl_phi classes", {
+  L <- matrix(unclass(EFA_mod$rot_loadings), ncol = 3,
+              dimnames = list(NULL, c("F1", "F2", "F3")))
+  P <- unname(EFA_mod$Phi)
+  expect_error(efa_schmid_leiman(L, Phi = diag(2)), class = "efa_sl_phi_dim")
+  P_na <- P
+  P_na[1, 2] <- P_na[2, 1] <- NA
+  expect_error(efa_schmid_leiman(L, Phi = P_na), class = "efa_sl_phi_nonfinite")
+  P_names <- P
+  dimnames(P_names) <- list(letters[1:3], letters[1:3])
+  expect_error(efa_schmid_leiman(L, Phi = P_names), class = "efa_sl_phi_names")
+  P_asym <- P
+  P_asym[1, 2] <- 0.9
+  expect_error(efa_schmid_leiman(L, Phi = P_asym), class = "efa_sl_phi_symmetric")
+  P_range <- P
+  P_range[1, 2] <- P_range[2, 1] <- 1.2
+  expect_error(efa_schmid_leiman(L, Phi = P_range), class = "efa_sl_phi_correlation")
+})
+
 test_that("errors are thrown correctly", {
   skip_if_not_installed("lavaan")
   expect_error(efa_schmid_leiman(1:5), class = "efa_sl_bad_input")

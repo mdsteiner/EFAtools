@@ -323,7 +323,8 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     }
 
     labels <- .sl_group_names(colnames(L1), k)
-    Phi <- .align_correlation_axis(Phi, n = k, target_names = colnames(L1), arg = "Phi")
+    Phi <- .align_correlation_axis(Phi, n = k, target_names = colnames(L1), arg = "Phi",
+                                  class_prefix = "efa_sl_phi")
     # so that the messages of the second-order EFA name the first-order factors
     dimnames(Phi) <- list(labels, labels)
 

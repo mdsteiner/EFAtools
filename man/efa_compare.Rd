@@ -67,7 +67,9 @@ printed or not. Default is TRUE.}
 
 \item{na.rm}{logical. Whether NAs should be removed from the difference
 summaries and factor-correspondence classifications. With \code{FALSE}, a missing
-loading makes the correspondence counts undefined (\code{NA}). Default is FALSE.}
+loading makes the correspondence counts undefined (\code{NA}). With \code{TRUE},
+\code{reorder = "congruence"} uses only the rows without missing values to match
+the columns; there must be more such rows than columns. Default is FALSE.}
 
 \item{x_labels}{character. A vector of length two containing identifying
 labels for the two objects x and y that will be compared. These will be used

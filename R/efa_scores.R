@@ -171,6 +171,15 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
                                   "tenBerge", "Harman", "components")) {
   .local_fixed_notation()
 
+  # A fitted model as `x` most likely means the arguments were given in the wrong order.
+  if (inherits(x, c("efa", "EFA"))) {
+    cli::cli_abort(
+      c("{.arg x} must be a correlation matrix or a data frame/matrix of raw data.",
+        "x" = "You supplied an {.cls efa} object.",
+        "i" = "Give the data first and the model second: {.code efa_scores(data, f = fit)}."),
+      class = "efa_input_not_matrix"
+    )
+  }
   .assert_cor_input(x)
 
   # A correlation matrix carries no cases, so scores cannot be formed; only the
@@ -516,18 +525,21 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
 # Validate a factor- or variable-correlation matrix and, when both dimensions and
 # the corresponding model axis carry unique names, align it to the model by name.
 # A wholly unnamed matrix keeps the documented positional semantics; partially
-# named or duplicate-named input cannot be aligned safely and is rejected.
-.align_correlation_axis <- function(x, n, target_names, arg) {
+# named or duplicate-named input cannot be aligned safely and is rejected. The error
+# classes are `class_prefix` followed by the problem (e.g. "_dim").
+.align_correlation_axis <- function(x, n, target_names, arg,
+                                    class_prefix = "efa_scores_matrix",
+                                    call = rlang::caller_env()) {
   if (!is.matrix(x) || !is.numeric(x) || !identical(dim(x), c(n, n))) {
     cli::cli_abort(
       "{.arg {arg}} must be a numeric {n} by {n} correlation matrix.",
-      class = "efa_scores_matrix_dim"
+      class = paste0(class_prefix, "_dim"), call = call
     )
   }
   if (any(!is.finite(x))) {
     cli::cli_abort(
       "{.arg {arg}} must contain only finite values.",
-      class = "efa_scores_matrix_nonfinite"
+      class = paste0(class_prefix, "_nonfinite"), call = call
     )
   }
 
@@ -548,7 +560,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
         cli::cli_abort(
           c("The row and column names of {.arg {arg}} do not identify the model axis unambiguously.",
             "i" = "Use the same unique names as the corresponding loading matrix dimension, or remove both sets of names to match by position."),
-          class = "efa_scores_matrix_names"
+          class = paste0(class_prefix, "_names"), call = call
         )
       }
       x <- x[target_names, target_names, drop = FALSE]
@@ -562,7 +574,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   if (max(abs(x - t(x))) > tol * max(1, max(abs(x)))) {
     cli::cli_abort(
       "{.arg {arg}} must be symmetric.",
-      class = "efa_scores_matrix_symmetric"
+      class = paste0(class_prefix, "_symmetric"), call = call
     )
   }
   # Canonicalize accepted round-off asymmetry so symmetric eigensolvers and general
@@ -572,7 +584,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   if (max(abs(diag(x) - 1)) > range_tol || any(abs(x) > 1 + range_tol)) {
     cli::cli_abort(
       "{.arg {arg}} must have a unit diagonal and entries between -1 and 1.",
-      class = "efa_scores_matrix_correlation"
+      class = paste0(class_prefix, "_correlation"), call = call
     )
   }
   diag(x) <- 1

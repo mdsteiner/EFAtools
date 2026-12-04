@@ -597,6 +597,26 @@ test_that("efa_mi validates its arguments with classed conditions", {
   )
 })
 
+test_that("an imputed data set with missing values is refused", {
+  x <- as.matrix(GRiPS_raw)
+  x_na <- x
+  x_na[1, 1] <- NA
+  expect_error(efa_mi(list(x, x_na), n_factors = 1), class = "efa_pooled_incomplete_data")
+  expect_snapshot(error = TRUE, efa_mi(list(x, x_na), n_factors = 1))
+  expect_snapshot(error = TRUE, efa_mi(list(x_na, x_na), n_factors = 1))
+  # A correlation matrix with a missing value is refused the same way.
+  R <- stats::cor(x)
+  R_na <- R
+  R_na[1, 2] <- R_na[2, 1] <- NA
+  expect_error(efa_mi(list(R, R_na), n_factors = 1, N = nrow(x)),
+               class = "efa_pooled_incomplete_data")
+  # FIML fits incomplete data; the value is matched as in efa_fit(), abbreviation included.
+  x_small <- x_na[1:200, 1:4]
+  expect_no_error(suppressWarnings(suppressMessages(
+    efa_mi(list(x_small, x_small), n_factors = 1, cor_method = "FI"))),
+    class = "efa_pooled_incomplete_data")
+})
+
 test_that("efa_mi uses efa_fit()'s oblimin default and refuses a bare rotation extra", {
   pooled <- suppressWarnings(efa_mi(grips_list, n_factors = 2, estimator = "ML", seed = 1))
   expect_identical(pooled$settings$rotation, "oblimin")

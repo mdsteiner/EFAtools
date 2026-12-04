@@ -71,7 +71,8 @@
 #' gave it.
 #'
 #' @param data_list A list of two or more imputed datasets: data frames or matrices of
-#'   raw data, or correlation matrices (see argument `x` of [efa_fit()]). Convert a
+#'   raw data, or correlation matrices (see argument `x` of [efa_fit()]). Raw data
+#'   must not contain missing values, except with `cor_method = "fiml"`. Convert a
 #'   `mids` object from \pkg{mice} with `mice::complete(x, "all")`.
 #' @param p `r lifecycle::badge("deprecated")` Use `ci` instead (through `...`), which
 #'   is the confidence level, as in [efa_fit()].
@@ -232,6 +233,26 @@ efa_mi <- function(data_list,
     checkmate::assert_list(procrustes_args, null.ok = FALSE)
   })
   .efa_pooled_check_procrustes_args(procrustes_args)
+  # Except with FIML, a missing value left in an imputed data set is deleted pairwise or
+  # listwise inside the fit, which the pooled variances do not take into account. The
+  # value is matched as efa_fit() matches it, so an abbreviation of "fiml" counts too; an
+  # invalid value (NA) is left to the error of efa_fit().
+  cor_request <- if (is.character(efa_args$cor_method) && length(efa_args$cor_method) == 1L) {
+    tryCatch(.match_arg_ci(efa_args$cor_method, eval(formals(efa_fit)$cor_method)),
+             efa_bad_choice = function(e) NA_character_)
+  }
+  if (!identical(cor_request, "fiml") && !identical(cor_request, NA_character_)) {
+    # As character, so that cli takes the count, not the values, for the plurals.
+    incomplete <- as.character(which(vapply(data_list, anyNA, logical(1))))
+    if (length(incomplete) > 0L) {
+      cli::cli_abort(
+        c("The data sets in {.arg data_list} must not contain missing values.",
+          "x" = "Imputation{?s} {incomplete} contain{?s/} missing values.",
+          "i" = "Impute the data again, or use {.code cor_method = \"fiml\"}."),
+        class = "efa_pooled_incomplete_data"
+      )
+    }
+  }
 
   # `rmsr_upper` is deprecated and ignored; warn the caller.
   if (lifecycle::is_present(rmsr_upper)) {

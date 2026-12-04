@@ -45,7 +45,9 @@
 #'  printed or not. Default is TRUE.
 #' @param na.rm logical. Whether NAs should be removed from the difference
 #'  summaries and factor-correspondence classifications. With `FALSE`, a missing
-#'  loading makes the correspondence counts undefined (`NA`). Default is FALSE.
+#'  loading makes the correspondence counts undefined (`NA`). With `TRUE`,
+#'  `reorder = "congruence"` uses only the rows without missing values to match
+#'  the columns; there must be more such rows than columns. Default is FALSE.
 #' @param x_labels character. A vector of length two containing identifying
 #'  labels for the two objects x and y that will be compared. These will be used
 #'  as labels on the x-axis of the plot, and to name the direction of the signed
@@ -228,9 +230,30 @@ efa_compare <- function(x,
       # Tucker's congruence is undefined for missing or non-finite inputs and for
       # zero/near-zero or non-finite congruences. Reject the former up front; map
       # the alignment's classed aborts for the latter to the same reorder error.
-      if (!all(is.finite(x)) || !all(is.finite(y))) {
+      # With `na.rm = TRUE`, the order and signs come from the rows that are complete
+      # in both matrices, and are then applied to all rows of y. An infinite value
+      # stops the reordering also in a row that is not used.
+      rows <- if (na.rm) stats::complete.cases(x, y) else rep(TRUE, nrow(x))
+      if (!any(rows) || any(is.infinite(x)) || any(is.infinite(y)) ||
+          anyNA(x[rows, ]) || anyNA(y[rows, ])) {
         cli::cli_abort(
           c("{.arg x} or {.arg y} contains missing or non-finite values; cannot reorder columns by congruence.",
+            "i" = if (!na.rm && (anyNA(x) || anyNA(y))) {
+              "Use {.code na.rm = TRUE} to match the columns on the rows without missing values, or use another reordering method."
+            } else {
+              "Try another reordering method."
+            }),
+          class = "efa_compare_congruence_na"
+        )
+      }
+
+      compare_env <- environment()
+      # Columns matched on no more rows than columns can get an arbitrary order.
+      n_used <- sum(rows)
+      if (!all(rows) && n_used <= n_factors) {
+        cli::cli_abort(
+          c("Too few rows without missing values to reorder columns by congruence.",
+            "x" = "{n_used} row{?s} {?has/have} no missing values. The match needs more rows than the {n_factors} column{?s}.",
             "i" = "Try another reordering method."),
           class = "efa_compare_congruence_na"
         )
@@ -240,14 +263,18 @@ efa_compare <- function(x,
         cli::cli_abort(
           c("Tucker's congruence is undefined for a zero, near-zero, or non-finite column; cannot reorder columns by congruence.",
             "i" = "Try another reordering method."),
-          class = "efa_compare_congruence_na"
+          class = "efa_compare_congruence_na", call = compare_env
         )
       }
-      y <- tryCatch(
-        .align_solution(L_target = x, L = y)$loadings,
+      aligned <- tryCatch(
+        .align_solution(L_target = x[rows, , drop = FALSE], L = y[rows, , drop = FALSE]),
         efa_zero_column = congruence_undefined,
         efa_undefined_congruence = congruence_undefined
       )
+      # Column-wise sign flip: a matrix product would spread a missing value over its row.
+      y <- y[, aligned$factor_order, drop = FALSE] *
+        rep(aligned$factor_sign, each = nrow(y))
+      dimnames(y) <- dimnames(x)
     } else if (reorder == "names" && n_factors > 1) {
 
       if (!is.null(colnames(x)) && !is.null(colnames(y))) {

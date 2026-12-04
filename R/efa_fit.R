@@ -600,7 +600,9 @@ efa_fit <- function(x, n_factors, N = NA,
   }
 
   estimator <- .match_arg_ci(estimator)
-  # "MINRES" is an alias of "ULS"; the settings report the canonical name.
+  # "MINRES" is an alias of "ULS"; the settings report the canonical name, and the errors
+  # repeat the name that was given.
+  estimator_requested <- estimator
   if (estimator == "MINRES") estimator <- "ULS"
   # A single factor cannot be rotated, so the default rotation becomes "none" there without
   # the warning that an explicit rotation request gives.
@@ -716,7 +718,8 @@ efa_fit <- function(x, n_factors, N = NA,
   }
 
   is_cormat <- .is_cormat(x)
-  .check_fit_support(estimator, rotation, se, cor_method, is_cormat)
+  .check_fit_support(estimator, rotation, se, cor_method, is_cormat,
+                     requested = estimator_requested)
   # Analytic standard errors scale with N, which a correlation matrix does not carry.
   if (se == "information" && is_cormat && is.na(N)) {
     cli::cli_abort(
@@ -877,7 +880,7 @@ efa_fit <- function(x, n_factors, N = NA,
 # analytic method has a rotation Jacobian for promax (a two-step target rotation) or simplimax
 # (a non-smooth criterion).
 .check_fit_support <- function(estimator, rotation, se, cor_method, is_cormat,
-                               call = rlang::caller_env()) {
+                               requested = estimator, call = rlang::caller_env()) {
   stop_fit <- function(msg, class = "efa_se_unsupported") {
     cli::cli_abort(msg, class = class, call = call, .envir = parent.frame())
   }
@@ -915,7 +918,7 @@ efa_fit <- function(x, n_factors, N = NA,
   if (se == "information" && cor_method != "fiml") {
     if (estimator != "ML") {
       stop_fit(c("{.code se = \"information\"} is only available for {.code estimator = \"ML\"}.",
-                 "x" = "You requested {.code estimator = {.val {estimator}}}.",
+                 "x" = "You requested {.code estimator = {.val {requested}}}.",
                  "i" = boot_hint))
     }
     if (cor_method != "pearson") {
@@ -923,10 +926,15 @@ efa_fit <- function(x, n_factors, N = NA,
                  "x" = "You requested {.code cor_method = {.val {cor_method}}}.",
                  "i" = "The expected information assumes the normal-theory sampling behaviour of
                         Pearson correlations.",
-                 "i" = if (is_cormat) {
+                 # Spearman and Kendall have no analytic SEs; only the bootstrap remains.
+                 "i" = if (.is_poly_cor(cor_method) && is_cormat) {
                    "Supply the raw data and use {.code se = \"sandwich\"}."
-                 } else {
+                 } else if (.is_poly_cor(cor_method)) {
                    "Use {.code se = \"sandwich\"} for {.val {cor_method}}."
+                 } else if (is_cormat) {
+                   "Supply the raw data and use {.code se = \"np-boot\"}."
+                 } else {
+                   boot_hint
                  }))
     }
   }
@@ -938,7 +946,7 @@ efa_fit <- function(x, n_factors, N = NA,
     if (!.is_poly_cor(cor_method) && !(cor_method == "pearson" && estimator %in% c("ML", "ULS"))) {
       stop_fit(c("{.code se = \"sandwich\"} is not available for this correlation and estimator.",
                  "x" = "You requested {.code cor_method = {.val {cor_method}}} with
-                        {.code estimator = {.val {estimator}}}.",
+                        {.code estimator = {.val {requested}}}.",
                  "i" = "Use {.code cor_method = \"poly\"} or {.val tetra} (any estimator but PAF),
                         or {.code cor_method = \"pearson\"} with {.val ML} or {.val ULS}.
                         Otherwise, use {.code se = \"np-boot\"}."))

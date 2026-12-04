@@ -1,3 +1,13 @@
+# classed conditions fire as expected
+
+    Code
+      efa_scores(efa_ob, GRiPS_raw)
+    Condition
+      Error in `efa_scores()`:
+      ! `x` must be a correlation matrix or a data frame/matrix of raw data.
+      x You supplied an <efa> object.
+      i Give the data first and the model second: `efa_scores(data, f = fit)`.
+
 # print and summary output are stable
 
     Code

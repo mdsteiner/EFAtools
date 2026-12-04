@@ -1,3 +1,20 @@
+# na.rm = TRUE reorders by congruence on the rows without missing values
+
+    Code
+      efa_compare(x, y_few, na.rm = TRUE, plot = FALSE)
+    Condition
+      Error in `efa_compare()`:
+      ! Too few rows without missing values to reorder columns by congruence.
+      x 3 rows have no missing values. The match needs more rows than the 3 columns.
+      i Try another reordering method.
+    Code
+      efa_compare(x[, 1:2], y_one, na.rm = TRUE, plot = FALSE)
+    Condition
+      Error in `efa_compare()`:
+      ! Too few rows without missing values to reorder columns by congruence.
+      x 1 row has no missing values. The match needs more rows than the 2 columns.
+      i Try another reordering method.
+
 # the input error names where a fitted solution keeps its loadings
 
     Code

@@ -118,6 +118,9 @@ test_that("invalid population specifications raise a classed error", {
   R_asym <- R_pop
   R_asym[1, 2] <- R_asym[1, 2] + 0.1
   expect_error(efa_simulate(N = 10, R = R_asym), class = "efa_simulate_input")
+  # A fitted model instead of its loadings.
+  fit <- efa_fit(test_models$baseline$cormat, 3, N = 500)
+  expect_error(efa_simulate(N = 10, Lambda = fit), class = "efa_simulate_input")
 })
 
 test_that("a covariance matrix supplied as R is rejected", {

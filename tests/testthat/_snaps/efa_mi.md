@@ -1,3 +1,23 @@
+# an imputed data set with missing values is refused
+
+    Code
+      efa_mi(list(x, x_na), n_factors = 1)
+    Condition
+      Error in `efa_mi()`:
+      ! The data sets in `data_list` must not contain missing values.
+      x Imputation 2 contains missing values.
+      i Impute the data again, or use `cor_method = "fiml"`.
+
+---
+
+    Code
+      efa_mi(list(x_na, x_na), n_factors = 1)
+    Condition
+      Error in `efa_mi()`:
+      ! The data sets in `data_list` must not contain missing values.
+      x Imputations 1 and 2 contain missing values.
+      i Impute the data again, or use `cor_method = "fiml"`.
+
 # a failing component fit names its imputation and keeps the original condition
 
     Code

@@ -202,6 +202,14 @@ test_that("invalid input is refused with a classed error", {
   expect_error(efa_item_analysis(x[1:4, ]), class = "efa_reliability_too_few_cases")
 })
 
+test_that("a failed one-factor fit names the scale", {
+  x <- ia_data()
+  x$i3 <- x$i1
+  cnd <- expect_error(efa_item_analysis(x), class = "efa_reliability_scale_fit")
+  expect_s3_class(cnd$parent, "efa_cor_singular")
+  expect_error(efa_reliability(x), class = "efa_reliability_scale_fit")
+})
+
 test_that("an identifier column gives a warning", {
   x <- ia_data()
   x$id <- seq_len(nrow(x))

@@ -525,6 +525,9 @@ test_that("simulation-mode classed conditions fire as expected", {
                class = "efa_power_input")
   expect_error(efa_power("simulation", Lambda = sim_Lambda, R = R_pop, N = 200,
                          n_datasets = 2), class = "efa_power_input")
+  fit <- efa_fit(test_models$baseline$cormat, 3, N = 500)
+  expect_error(efa_power("simulation", Lambda = fit, N = 200, n_datasets = 2),
+               class = "efa_power_input")
   # n_factors is required with a bare R, and must agree with Lambda otherwise.
   expect_error(efa_power("simulation", R = R_pop, N = 200, n_datasets = 2),
                class = "efa_power_missing_k")

@@ -309,6 +309,41 @@ test_that("errors etc. are thrown correctly", {
 
 })
 
+test_that("na.rm = TRUE reorders by congruence on the rows without missing values", {
+  x <- population_models$loadings$baseline
+  # y has the columns of x in another order, with reflected signs and one missing value.
+  y <- -x[, c(2, 3, 1)]
+  y[1, 2] <- NA
+  expect_error(efa_compare(x, y, plot = FALSE), class = "efa_compare_congruence_na")
+  cmp <- efa_compare(x, y, na.rm = TRUE, plot = FALSE)
+  expected <- x * 0
+  expected[1, 3] <- NA
+  expect_equal(cmp$diff, expected, tolerance = 1e-12)
+  # The match needs more complete rows than columns. Rows 1, 7, and 13 load on
+  # different factors, so the congruence itself is defined on them.
+  y_few <- -x[, c(2, 3, 1)]
+  y_few[-c(1, 7, 13), 1] <- NA
+  expect_error(efa_compare(x, y_few, na.rm = TRUE, plot = FALSE),
+               class = "efa_compare_congruence_na")
+  y_one <- y_few[, c(3, 1)]
+  y_one[c(7, 13), 2] <- NA
+  expect_snapshot(error = TRUE, {
+    efa_compare(x, y_few, na.rm = TRUE, plot = FALSE)
+    efa_compare(x[, 1:2], y_one, na.rm = TRUE, plot = FALSE)
+  })
+  y_few[2, 1] <- -x[2, 2]
+  expect_s3_class(efa_compare(x, y_few, na.rm = TRUE, plot = FALSE), "efa_compare")
+  # Inf is not a missing value, so it still stops the reordering, also in a row that
+  # has a missing value and is not used for the match.
+  y_inf <- y
+  y_inf[1, 1] <- Inf
+  expect_error(efa_compare(x, y_inf, na.rm = TRUE, plot = FALSE),
+               class = "efa_compare_congruence_na")
+  y[2, 2] <- Inf
+  expect_error(efa_compare(x, y, na.rm = TRUE, plot = FALSE),
+               class = "efa_compare_congruence_na")
+})
+
 test_that("the input error names where a fitted solution keeps its loadings", {
   # A whole efa_fit() object is the commonest thing to hand over here. The error listed the
   # classes it accepts and left the reader to find the loading table inside the object.
