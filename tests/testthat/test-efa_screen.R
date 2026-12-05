@@ -1153,6 +1153,21 @@ test_that("the report tracks a narrow console", {
   local_reproducible_output(width = 60)
 
   expect_snapshot(print(scr_cor), transform = scrub_num)
+
+  # The Bartlett and Mardia lines wrap, but never inside a statistic or its p-value.
+  local_reproducible_output(width = 40)
+  out <- format(scr_raw)
+  test_lines <- grep("Bartlett|Mardia|= [0-9.]+, p|^p ", out, value = TRUE)
+  expect_true(all(cli::ansi_nchar(test_lines) <= 40))
+  expect_length(grep("\u03c7\u00b2\\([0-9]+\\) = [0-9.]+,", out), 2L)
+  expect_length(grep("z = [0-9.]+,", out), 1L)
+  expect_length(grep("p < \\.001", out), 3L)
+
+  # The same holds in the recommendations: "p = value" stays on one line.
+  R <- matrix(.3, 6, 6)
+  diag(R) <- 1
+  out <- format(efa_screen(R, N = 12))
+  expect_length(grep("p = [0-9.]+\\)", out), 1L)
 })
 
 rm(scr_cor, scr_raw, scr_iris, scr_nona, scr_non, dat_nonames, scr_out, X_out, Sig_out,

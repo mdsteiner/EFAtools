@@ -77,7 +77,8 @@ format.efa_bartlett <- function(x, ...) {
     # render the statistic and p-value defensively when they are NA/NULL (.screen_p_str()
     # handles the p-value tail, shared with the screening report). It is a fixed-format
     # statistic line, emitted verbatim so cli never reflows it mid-token.
-    chisq_str <- if (is.null(x$chisq) || is.na(x$chisq)) "NA" else round(x$chisq, 2)
+    chisq_str <- if (is.null(x$chisq) || is.na(x$chisq)) "NA" else
+      .efa_num(x$chisq, digits = 2, print_zero = TRUE, pad = FALSE)
     p_str <- .screen_p_str(pval)
 
     cli::cli_text("")

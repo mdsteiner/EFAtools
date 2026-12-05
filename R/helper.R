@@ -131,11 +131,19 @@
   )
 }
 
-# Raise options(scipen) to at least 5 until the caller returns, so that cli, paste0() and
-# format() show counts up to 1e9 in fixed notation ("3", not "3e+00"; "100000", not "1e+05").
-# Called first in every export and S3 method, except print methods and one-call forwarders.
+# Set the number display until the caller returns, so that cli, paste0(), format() and print()
+# give the same text for all users: scipen at least 5 (counts up to 1e9 in fixed notation, "3",
+# not "3e+00"), OutDec "." (the fixed text also uses ".", e.g. "p < .001"), and digits 7 (print()
+# of a rounded table shows fewer decimals below 7 and binary noise such as 0.90000000000000002
+# from 16). Text that an export builds and keeps in its result also follows these options.
+# Options that are already correct stay as they are. Called first in every export and S3
+# method, except print methods and one-call forwarders.
 .local_fixed_notation <- function(frame = parent.frame()) {
-  if (getOption("scipen", 0L) < 5L) rlang::local_options(scipen = 5L, .frame = frame)
+  opts <- list()
+  if (getOption("scipen", 0L) < 5L) opts$scipen <- 5L
+  if (!identical(getOption("OutDec"), ".")) opts$OutDec <- "."
+  if (!identical(getOption("digits"), 7L)) opts$digits <- 7L
+  if (length(opts)) rlang::local_options(!!!opts, .frame = frame)
 }
 
 # Second-order Schmid-Leiman group-factor loadings: scale the first-order factor

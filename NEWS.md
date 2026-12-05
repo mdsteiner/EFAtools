@@ -151,7 +151,8 @@ New errors and changed result elements:
 ## Other changes
 
 * Argument errors have the class `efa_invalid_argument`. `rotate_control()` checks `gam`, `delta`, and `maxit` (error `efa_rotation_arg`).
-* Numbers show in fixed notation, also if `options(scipen)` is negative.
+* Printed output uses fixed notation, a "." decimal mark, and the usual number of decimals, also if `options(scipen)` is negative, `options(OutDec)` is not ".", or `options(digits)` is not 7.
+* The line with Bartlett's test (`efa_screen()`, `efa_retain()`) and the lines with Mardia's tests (`efa_screen()`) wrap on a narrow console. A line break does not occur in a statistic or a p-value. A p-value below .05 that rounds to .05 shows as "< .05".
 * The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
 * Spearman correlations of data without missing values are much faster.
 * If the sample has no more cases than variables, the singular-matrix error now says so also in `efa_screen()`, `efa_kmo()`, and the retention criteria. `efa_reliability()` refuses raw data in a matrix also with no more rows than columns.

@@ -92,16 +92,17 @@ format.efa_screen <- function(x, digits = 3, ...) {
       } else {
         md <- nm$mardia
         .screen_mvn_line(.screen_is_sig(md$skewness_p),
-                         paste0("Mardia's skewness: \U03C7\U00B2(", md$skewness_df, ") = ",
-                                round(md$skewness, 2), ", p", .screen_p_str(md$skewness_p), "."))
+                         paste0("Mardia's skewness: ",
+                                .screen_stat_str(paste0("\U03C7\U00B2(", md$skewness_df, ")"),
+                                                 md$skewness, md$skewness_p), "."))
         # An undefined kurtosis statistic is neither a pass nor a rejection.
         if (is.na(md$kurtosis)) {
           cli::cli_alert_info(
             "Mardia's kurtosis: not available at this number of complete cases.")
         } else {
           .screen_mvn_line(.screen_is_sig(md$kurtosis_p),
-                           paste0("Mardia's kurtosis: z = ", round(md$kurtosis, 2),
-                                  ", p", .screen_p_str(md$kurtosis_p), "."))
+                           paste0("Mardia's kurtosis: ",
+                                  .screen_stat_str("z", md$kurtosis, md$kurtosis_p), "."))
         }
         both <- mvn_n_avail == 2L
         cli::cli_text(if (mvn_nonnormal) {
@@ -150,7 +151,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
           nf, " of ", .screen_case_base(o$n_complete, x$settings$n_obs), " ",
           .screen_plural(nf, "was", "were"), " flagged as ",
           .screen_plural(nf, "a multivariate outlier", "multivariate outliers"),
-          " (", dist_label, " > ", cstr_o, ")."), wrap = TRUE)
+          " (", dist_label, "\u00a0>\u00a0", cstr_o, ")."), wrap = TRUE)
       }
     }
 
@@ -169,8 +170,8 @@ format.efa_screen <- function(x, digits = 3, ...) {
 .print_kmo_line <- function(kmo, digits) {
   if (!is.null(kmo) && !is.na(kmo)) {
     band <- .kmo_band(kmo)
-    kval <- round(kmo, digits)
-    band$alert("Overall KMO = {kval}: {band$label} (Kaiser & Rice, 1974).", wrap = TRUE)
+    kval <- .efa_num(kmo, digits, print_zero = TRUE, pad = FALSE)
+    band$alert("Overall KMO\u00a0=\u00a0{kval}: {band$label} (Kaiser & Rice, 1974).", wrap = TRUE)
   } else {
     cli::cli_alert_warning("The overall KMO value is not available.", wrap = TRUE)
   }
@@ -185,13 +186,12 @@ format.efa_screen <- function(x, digits = 3, ...) {
       "Bartlett's test of sphericity was not computed; no sample size (N) was supplied.",
       wrap = TRUE)
   } else if (!is.na(bart$p_value)) {
-    # A fixed-format statistic line, so it is not wrapped.
     sig <- bart$p_value < .05
-    text <- paste0("Bartlett's test of sphericity: \U03C7\U00B2(", bart$df, ") = ",
-                   round(bart$chisq, 2), ", ", cli::style_italic("p"),
-                   .screen_p_str(bart$p_value),
+    text <- paste0("Bartlett's test of sphericity: ",
+                   .screen_stat_str(paste0("\U03C7\U00B2(", bart$df, ")"), bart$chisq,
+                                    bart$p_value),
                    if (sig) " (significant)." else " (not significant).")
-    if (sig) cli::cli_alert_success(text) else cli::cli_alert_danger(text)
+    if (sig) cli::cli_alert_success(text, wrap = TRUE) else cli::cli_alert_danger(text, wrap = TRUE)
   } else {
     .print_bartlett_no_result()
   }
@@ -254,19 +254,32 @@ format.efa_screen <- function(x, digits = 3, ...) {
 # TRUE when a p-value is present and below .05 (guards NA / NULL p-values).
 .screen_is_sig <- function(p) !is.null(p) && !is.na(p) && p < .05
 
-# p-value tail formatting shared by the Bartlett and MVN lines and by format.efa_bartlett.
+# p-value tail formatting shared by the Bartlett and MVN lines and by format.efa_bartlett. It has
+# non-breaking spaces, so that cli does not wrap a line between "p" and its value; cli prints
+# them as spaces. A p-value below .05 that rounds to .05 shows as "< .05", so that the value
+# agrees with the verdict "significant".
 .screen_p_str <- function(p) {
-  if (is.null(p) || is.na(p)) " = NA" else if (p < .001) " < .001" else paste0(" = ", round(p, 3))
+  if (is.null(p) || is.na(p)) return("\u00a0=\u00a0NA")
+  if (p < .001) return("\u00a0<\u00a0.001")
+  if (p < .05 && round(p, 3) >= .05) return("\u00a0<\u00a0.05")
+  paste0("\u00a0=\u00a0", round(p, 3))
+}
+
+# A test statistic and its p-value, "label = value, p < .001". The statistic part has
+# non-breaking spaces (as the p-value part has), so that cli can wrap the line after the comma,
+# but not in a part; cli prints them as spaces.
+.screen_stat_str <- function(label, value, p) {
+  value <- .efa_num(value, digits = 2, print_zero = TRUE, pad = FALSE)
+  paste0(label, "\u00a0=\u00a0", value, ", ", cli::style_italic("p"), .screen_p_str(p))
 }
 
 # Singular/plural picker for a scalar count (avoids cli's numeric pluralizer).
 .screen_plural <- function(n, singular, plural) if (n == 1L) singular else plural
 
 # One multivariate-normality test line: a danger alert when significant, a success alert
-# otherwise. `text` carries the statistic and p-value (no cli braces) and is not wrapped, so
-# a break cannot fall inside the statistic.
+# otherwise. `text` carries the statistic and p-value (no cli braces) from .screen_stat_str().
 .screen_mvn_line <- function(sig, text) {
-  if (sig) cli::cli_alert_danger(text) else cli::cli_alert_success(text)
+  if (sig) cli::cli_alert_danger(text, wrap = TRUE) else cli::cli_alert_success(text, wrap = TRUE)
 }
 
 # Oxford-comma list of names ("a", "a and b", "a, b, and c").
@@ -323,7 +336,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
   # Low overall sampling adequacy (KMO < .6): the set may not be factorable.
   if (!is.null(kmo) && !is.na(kmo) && kmo < .6) {
     push("!", paste0("Overall sampling adequacy is ", .kmo_band(kmo)$label,
-                     " (KMO = ", round(kmo, digits),
+                     " (KMO\u00a0=\u00a0", .efa_num(kmo, digits, print_zero = TRUE, pad = FALSE),
                      "); the variables may not form a factorable set."))
   }
 
@@ -346,7 +359,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
   low <- make.unique(names(msa))[!is.na(msa) & msa < .5]
   if (length(low)) {
     push("!", paste0(length(low), " ", .screen_plural(length(low), "variable has", "variables have"),
-                     " a low individual MSA (< .5): ", .screen_and_list(low),
+                     " a low individual MSA (<\u00a0.5): ", .screen_and_list(low),
                      "; consider removing ", .screen_plural(length(low), "it", "them"),
                      " (little shared variance)."))
   }
@@ -386,7 +399,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
     sparse <- items[!is.na(flags) & grepl("sparse", flags)]
     if (length(sparse)) {
       push("!", paste0(length(sparse), " ", .screen_plural(length(sparse), "variable has", "variables have"),
-                       " a sparse response category (< 5 responses): ", .screen_and_list(sparse),
+                       " a sparse response category (<\u00a05 responses): ", .screen_and_list(sparse),
                        "; a low-frequency category can destabilise polychoric estimates",
                        " - consider collapsing it into an adjacent category."))
     }

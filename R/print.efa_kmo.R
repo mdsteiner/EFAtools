@@ -55,7 +55,7 @@ format.efa_kmo <- function(x, ...) {
       cli::cli_text("These data are {band$suitability} suitable for factor analysis.")
 
       cli::cli_text("")
-      overall <- cli::style_bold(as.character(round(KMO, 3)))
+      overall <- cli::style_bold(.efa_num(KMO, 3, print_zero = TRUE, pad = FALSE))
       cli::cli_text("Overall: {overall}")
 
       cli::cli_text("")

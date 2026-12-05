@@ -145,7 +145,8 @@
       -- Sampling adequacy and sphericity ------------------------
       
       v Overall KMO = <num>: marvellous (Kaiser & Rice, 1974).
-      v Bartlett's test of sphericity: χ²(153) = <num>, p < <num> (significant).
+      v Bartlett's test of sphericity: χ²(153) = <num>,
+      p < <num> (significant).
       
       -- Multicollinearity ---------------------------------------
       

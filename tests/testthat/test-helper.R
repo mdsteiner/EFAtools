@@ -264,3 +264,21 @@ test_that("numbers in messages and printed output ignore a negative options(scip
   # the caller's option is restored
   expect_equal(getOption("scipen"), -5)
 })
+
+test_that("printed output ignores options(OutDec) and options(digits)", {
+  R <- test_models$baseline$cormat
+  X <- DOSPERT_raw[1:200, 1:6]
+  # Build the fixtures under the options too: some strings are built with the object.
+  report <- function() {
+    c(format(efa_kmo(R)), format(efa_bartlett(R, N = 500)), format(efa_screen(X)),
+      format(rotate_control()))
+  }
+  plain <- report()
+  for (digits in c(1L, 17L)) {
+    changed <- withr::with_options(list(OutDec = ",", digits = digits),
+                                   list(report(), getOption("OutDec"), getOption("digits")))
+    expect_identical(changed[[1]], plain)
+    # the caller's options are restored
+    expect_identical(changed[2:3], list(",", digits))
+  }
+})
