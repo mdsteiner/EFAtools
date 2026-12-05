@@ -66,7 +66,7 @@ efa_screen(iris[, 1:4])
 #> 
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
-#> ✖ Overall KMO = 0.54: miserable (Kaiser & Rice, 1974).
+#> ✖ Overall KMO = 0.540: miserable (Kaiser & Rice, 1974).
 #> ✔ Bartlett's test of sphericity: χ²(6) = 706.96, p < .001 (significant).
 #> 
 #> ── Multicollinearity ───────────────────────────────────────────────────────────
@@ -90,12 +90,12 @@ efa_screen(iris[, 1:4])
 #> 
 #> ── Outliers ────────────────────────────────────────────────────────────────────
 #> 
-#> ℹ 9 of 150 observations were flagged as multivariate outliers (robust distance
-#> > 3.34).
+#> ℹ 9 of 150 observations were flagged as multivariate outliers (robust
+#> distance > 3.34).
 #> 
 #> ── Recommendations ─────────────────────────────────────────────────────────────
 #> 
-#> ! Overall sampling adequacy is miserable (KMO = 0.54); the variables may not
+#> ! Overall sampling adequacy is miserable (KMO = 0.540); the variables may not
 #>   form a factorable set.
 #> ! 1 variable has a low individual MSA (< .5): Sepal.Width; consider removing it
 #>   (little shared variance).

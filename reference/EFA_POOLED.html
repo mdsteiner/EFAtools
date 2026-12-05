@@ -78,7 +78,8 @@ keeps working.</p>
 
 <dl><dt id="arg-data-list">data_list<a class="anchor" aria-label="anchor" href="#arg-data-list"></a></dt>
 <dd><p>A list of two or more imputed datasets: data frames or matrices of
-raw data, or correlation matrices (see argument <code>x</code> of <code><a href="efa_fit.html">efa_fit()</a></code>). Convert a
+raw data, or correlation matrices (see argument <code>x</code> of <code><a href="efa_fit.html">efa_fit()</a></code>). Raw data
+must not contain missing values, except with <code>cor_method = "fiml"</code>. Convert a
 <code>mids</code> object from <span class="pkg">mice</span> with <code>mice::complete(x, "all")</code>.</p></dd>
 
 

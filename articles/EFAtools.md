@@ -79,7 +79,7 @@ efa_screen(DOSPERT_sub)
 #> 
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
-#> ✔ Overall KMO = 0.87: meritorious (Kaiser & Rice, 1974).
+#> ✔ Overall KMO = 0.870: meritorious (Kaiser & Rice, 1974).
 #> ✔ Bartlett's test of sphericity: χ²(435) = 5843.05, p < .001 (significant).
 #> 
 #> ── Multicollinearity ───────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ efa_screen(DOSPERT_sub)
 #> ── Multivariate normality ──────────────────────────────────────────────────────
 #> 
 #> ✖ Mardia's skewness: χ²(4960) = 11659.84, p < .001.
-#> ✖ Mardia's kurtosis: z = 48.3, p < .001.
+#> ✖ Mardia's kurtosis: z = 48.30, p < .001.
 #> These data depart from multivariate normality: both tests reject it.
 #> 
 #> ── Outliers ────────────────────────────────────────────────────────────────────
@@ -191,7 +191,7 @@ efa_kmo(DOSPERT_sub)
 #> ✔ The overall KMO value for your data is meritorious.
 #> These data are probably suitable for factor analysis.
 #> 
-#> Overall: 0.87
+#> Overall: 0.870
 #> 
 #> For each variable:
 #> ethR_1 ethR_2 ethR_3 ethR_4 ethR_5 ethR_6 finR_1 finR_2 finR_3 finR_4 finR_5 
@@ -309,7 +309,7 @@ ret <- efa_retain(DOSPERT_sub,
 ret
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
-#> ✔ Overall KMO = 0.87: meritorious (Kaiser & Rice, 1974).
+#> ✔ Overall KMO = 0.870: meritorious (Kaiser & Rice, 1974).
 #> ✔ Bartlett's test of sphericity: χ²(435) = 5843.05, p < .001 (significant).
 #> 
 #> ── Suggested number of factors ─────────────────────────────────────────────────

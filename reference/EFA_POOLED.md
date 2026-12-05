@@ -31,7 +31,9 @@ EFA_POOLED(
   A list of two or more imputed datasets: data frames or matrices of raw
   data, or correlation matrices (see argument `x` of
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  Convert a `mids` object from mice with `mice::complete(x, "all")`.
+  Raw data must not contain missing values, except with
+  `cor_method = "fiml"`. Convert a `mids` object from mice with
+  `mice::complete(x, "all")`.
 
 - p:
 

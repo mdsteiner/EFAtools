@@ -101,7 +101,7 @@ efa_screen(d_ord)
 #> 
 #> ── Multivariate normality ──────────────────────────────────────────────────────
 #> 
-#> ✔ Mardia's skewness: χ²(1140) = 1016.6, p = 0.996.
+#> ✔ Mardia's skewness: χ²(1140) = 1016.60, p = 0.996.
 #> ✖ Mardia's kurtosis: z = -5.79, p < .001.
 #> These data depart from multivariate normality: one of the two tests rejects it.
 #> 
