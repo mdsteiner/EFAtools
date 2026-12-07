@@ -474,6 +474,73 @@ test_that("component scores stay raw-scale while their diagnostics are standardi
                tolerance = 1e-8)
 })
 
+test_that("FIML fits give regression scores from the observed variables of a case", {
+  withr::local_seed(11)
+  L2 <- cbind(c(.7, .6, .7, 0, 0, 0), c(0, 0, 0, .6, .7, .6))
+  S2 <- L2 %*% matrix(c(1, .3, .3, 1), 2) %*% t(L2)
+  diag(S2) <- 1
+  x <- matrix(stats::rnorm(300 * 6), 300, 6) %*% chol(S2)
+  x <- sweep(x, 2L, c(1, 2, 3, 1, 2, 3), "*") + 5
+  colnames(x) <- paste0("V", 1:6)
+  x[matrix(stats::runif(length(x)) < .05, nrow(x))] <- NA
+  x[1, ] <- NA                                      # nothing observed
+  x[2, 1:3] <- NA; x[2, 4:6] <- c(5, 6, 7)          # only the second factor observed
+  fit <- efa_fit(x, n_factors = 2, cor_method = "fiml", estimator = "ML")
+
+  # No warning other than the one for the case with nothing observed.
+  expect_no_warning(fs <- withCallingHandlers(
+    efa_scores(x, f = fit),
+    efa_scores_incomplete_cases = function(w) invokeRestart("muffleWarning")))
+  cc <- stats::complete.cases(x)
+  n_inc <- sum(!cc) - 1L
+  expect_identical(fs$settings$n_partial, n_inc)
+  expect_identical(fs$settings$n_scored, nrow(x) - 1L)
+  expect_true(all(is.na(fs$scores[1, ])))
+  expect_false(anyNA(fs$scores[-1, ]))
+
+  # Complete cases: the full weights on data standardized with the FIML moments.
+  em <- .fiml_em_moments(x)
+  z <- sweep(sweep(x, 2L, em$mu), 2L, sqrt(diag(em$sigma)), "/")
+  expect_equal(fs$scores[cc, ], z[cc, ] %*% fs$weights, tolerance = 1e-10,
+               ignore_attr = TRUE)
+
+  # Only the case with nothing observed is not scored, and a warning is given.
+  expect_warning(efa_scores(x, f = fit), class = "efa_scores_incomplete_cases")
+
+  # Other methods keep NA for every incomplete case.
+  fs_b <- suppressWarnings(efa_scores(x, f = fit, method = "Bartlett"))
+  expect_identical(fs_b$settings$n_partial, 0L)
+  expect_identical(fs_b$settings$n_scored, sum(cc))
+  expect_warning(efa_scores(x, f = fit, method = "Bartlett"),
+                 class = "efa_scores_incomplete_cases")
+
+  expect_snapshot(print(fs), transform = scrub_num)
+  fs1 <- fs
+  fs1$settings$n_partial <- 1L   # the singular branch of the print line
+  expect_snapshot(print(fs1), transform = scrub_num)
+
+  # Oracle: lavaan's lavPredict() with missing = "ml" on a model with every parameter
+  # fixed at the fitted values (covariance metric), scored against the model-implied
+  # matrix that lavaan uses.
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+  fs_imp <- suppressWarnings(efa_scores(x, f = fit, rho = fit$model_implied_R))
+  sdv <- sqrt(diag(em$sigma))
+  Lam <- unclass(fit$rot_loadings)
+  mod <- c(
+    vapply(1:2, function(j) paste0("F", j, " =~ ", paste0(
+      sprintf("%.15g", Lam[, j] * sdv), "*", colnames(x), collapse = " + ")),
+      character(1)),
+    "F1 ~~ 1*F1", "F2 ~~ 1*F2", sprintf("F1 ~~ %.15g*F2", fit$Phi[1, 2]),
+    sprintf("%s ~~ %.15g*%s", colnames(x), (1 - fit$h2) * sdv^2, colnames(x)),
+    sprintf("%s ~ %.15g*1", colnames(x), em$mu))
+  lf <- suppressWarnings(lavaan::lavaan(paste(mod, collapse = "\n"),
+                                        data = as.data.frame(x), missing = "ml"))
+  idx <- lavaan::lavInspect(lf, "case.idx")
+  expect_equal(unname(fs_imp$scores[idx, ]), unname(lavaan::lavPredict(lf)),
+               tolerance = 1e-6)
+})
+
 test_that("print and summary output are stable", {
   skip_on_cran()
 

@@ -136,6 +136,7 @@ New errors and changed result elements:
 
 ## efa_scores()
 
+* For a fit with `cor_method = "fiml"`, regression scores are also given for cases with missing values, from their observed variables. The data are standardized with the FIML means and maximum-likelihood standard deviations, so the scores of complete cases also change a little, and the warning `efa_scores_cor_method` no longer occurs for such a fit. `settings$n_partial` counts the cases scored from their observed variables only. `FACTOR_SCORES()` changes too.
 * `method = "Harman"` uses Harman's (1976) weights, `Lambda (Lambda' Lambda)^-1`, not `Sigma^-1 Lambda` (as in `psych::factor.scores()`), which can give negative score correlations for correlated factors. The `guttman` index uses the regression determinacy for every `method`. `FACTOR_SCORES()` changes too.
 
 ## efa_screen()

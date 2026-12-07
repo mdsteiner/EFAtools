@@ -8,6 +8,41 @@
       x You supplied an <efa> object.
       i Give the data first and the model second: `efa_scores(data, f = fit)`.
 
+# FIML fits give regression scores from the observed variables of a case
+
+    Code
+      print(fs)
+    Output
+      
+      -- Factor scores (regression) --------------------------------------------------
+      
+      Scored 299 of 300 observations on 2 factors (see `$scores`).
+      80 of them have missing values and were scored from the observed variables
+      only.
+      
+      -- Score determinacy -----------------------------------------------------------
+      
+           rho  rho2  guttman
+      F1 <num> <num> <num>
+      F2 <num> <num> <num>
+
+---
+
+    Code
+      print(fs1)
+    Output
+      
+      -- Factor scores (regression) --------------------------------------------------
+      
+      Scored 299 of 300 observations on 2 factors (see `$scores`).
+      1 of them has missing values and was scored from the observed variables only.
+      
+      -- Score determinacy -----------------------------------------------------------
+      
+           rho  rho2  guttman
+      F1 <num> <num> <num>
+      F2 <num> <num> <num>
+
 # print and summary output are stable
 
     Code

@@ -61,6 +61,17 @@
 #' themselves are orthogonal. `"components"` is a weighted sum of the observed
 #' variables rather than an estimate of a common factor.
 #'
+#' For an [efa_fit()] solution with `cor_method = "fiml"`, the raw data are
+#' standardized (for every method except `"components"`) with the FIML means and (maximum-likelihood) standard deviations of
+#' `x`, estimated with the default EM settings of [estimate_control()]. Regression
+#' scores are then also given for a case with missing values: the factors are
+#' regressed on the observed variables `o` of the case alone, with the weights
+#' `R_oo^-1 Lambda_o Phi`, where `R` is the scoring correlation matrix (see `rho`).
+#' This is the rule of `lavaan::lavPredict()` with `missing = "ml"`, which uses the
+#' model-implied correlation matrix as `R`: with `rho = f$model_implied_R`, the
+#' scores are equal. The determinacy of a score from fewer variables is not higher
+#' than the reported value, which applies to cases with no missing values.
+#'
 #' @param x data.frame or matrix. Raw data (needed to obtain factor scores) or a
 #'   correlation matrix (yields weights and diagnostics only). When `f` is a
 #'   directly supplied loading matrix, a correlation-matrix `x` also supplies the
@@ -76,8 +87,12 @@
 #'
 #'   Raw data are scored as supplied: no imputation is performed, so a case with a
 #'   missing value on any model variable receives `NA` scores (and is reported as
-#'   not scored). A model variable that carries no usable spread in `x` -- constant,
-#'   infinite, or observed fewer than twice -- is an error.
+#'   not scored). The exception is `method = "regression"` with a fit from
+#'   `cor_method = "fiml"`: then a case is scored from its observed model variables
+#'   (see Details). A model variable that carries no usable spread in `x` -- constant,
+#'   infinite, or observed fewer than twice -- is an error. For a FIML fit (except with
+#'   `method = "components"`), the FIML moments of `x` must also be estimable: more cases than variables, and each pair
+#'   of variables observed together in at least one case.
 #' @param f object of class [efa_fit()], an `efa_loadings` object, or a matrix of factor
 #'   loadings.
 #' @param Phi matrix. Factor intercorrelations. Only used when a loading matrix is
@@ -100,8 +115,8 @@
 #'
 #' \item{weights}{The `p` by `m` factor-score weight matrix.}
 #' \item{scores}{The factor scores (`n` by `m`), or `NULL` when a correlation
-#'   matrix was supplied. A case with a missing value on any model variable is not
-#'   scored and keeps `NA` in every column.}
+#'   matrix was supplied. A case that cannot be scored (see `x`) keeps `NA` in
+#'   every column.}
 #' \item{r.scores}{The `m` by `m` correlations of the factor-score estimates (see
 #'   Details for the `"components"`-method scale caveat).}
 #' \item{score_cor}{The `m` by `m` score-factor correlation matrix; its diagonal
@@ -111,7 +126,8 @@
 #'   returned scores, the squared determinacy `rho2`, and Guttman's indeterminacy
 #'   index `guttman` of the model.}
 #' \item{settings}{A list of the settings used, including the number of supplied
-#'   observations `n_obs` and the number of them that could be scored `n_scored`.}
+#'   observations `n_obs`, the number of them that could be scored `n_scored`, and
+#'   the number scored from their observed variables only `n_partial`.}
 #'
 #' @source Thurstone, L. L. (1935). *The vectors of mind*. University of Chicago
 #'   Press.
@@ -454,7 +470,10 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   # formed from the Pearson-standardised raw data, so realised score properties can
   # differ from the reported diagnostics. Warn (and point to `rho`) unless the fit
   # is Pearson, a matrix was supplied via `rho`, or `x` is a correlation matrix.
-  if (!is.null(cor_method) && !identical(cor_method, "pearson") &&
+  # A FIML fit is exempt: its correlation is the normal-theory correlation, and its scores
+  # are standardised with the FIML means and standard deviations below.
+  fiml <- !is_cmat && identical(cor_method, "fiml")
+  if (!is.null(cor_method) && !identical(cor_method, "pearson") && !fiml &&
       is.null(rho) && !is_cmat) {
     cli::cli_warn(
       c("{.arg f} was fit with {.code cor_method = {.val {cor_method}}}; the weights and diagnostics use that fitted correlation ({.code f$orig_R}).",
@@ -464,7 +483,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
     )
   }
 
-  # psych's components path multiplies `x %*% W` without coercing; coerce a raw
+  # The components and FIML paths use matrix algebra on `x` directly; coerce a raw
   # data.frame up front (a no-op for the scale()-based methods).
   if (is.data.frame(x)) {
     x <- as.matrix(x)
@@ -475,22 +494,55 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   diag_out <- .factor_score_diagnostics(W, R, S)
 
   # Factor scores only from raw data. Component scores are the raw (uncentered)
-  # data times the loadings; the other methods use the standardized data. A case with
-  # a missing value on any model variable cannot be scored (no imputation is
-  # performed), so its score row is NA -- count those cases and say so, rather than
-  # returning NA rows the caller only discovers downstream.
+  # data times the loadings; the other methods use the standardized data. No imputation
+  # is performed, so a case that cannot be scored keeps an NA row -- count those cases
+  # and say so, rather than returning NA rows the caller only discovers downstream.
   scores <- NULL
   n_scored <- NA_integer_
+  n_partial <- NA_integer_
   if (!is_cmat) {
-    scores <- if (method == "components") x %*% W else scale(x) %*% W
+    if (method == "components") {
+      scores <- x %*% W
+    } else if (fiml) {
+      # A FIML fit standardises with the FIML (EM) means and standard deviations of `x`,
+      # which, unlike the available-case moments of scale(), stay consistent when values
+      # are missing at random.
+      em <- .fiml_em_moments(x)
+      z <- sweep(sweep(x, 2L, em$mu), 2L, sqrt(diag(em$sigma)), "/")
+      scores <- z %*% W
+    } else {
+      scores <- scale(x) %*% W
+    }
+    n_partial <- 0L
+    # Regression scores of a FIML fit for a case with missing values: the regression of
+    # the factors on the observed variables alone, weights R_oo^-1 Lambda_o Phi (Thurstone,
+    # 1935). This is the rule of lavaan's lavPredict() with missing = "ml", which uses the
+    # model-implied matrix as R. A case with no observed model variable stays NA.
+    partial_fiml <- fiml && method == "regression"
+    if (partial_fiml && anyNA(x)) {
+      for (pat in .fiml_patterns(!is.na(x))) {
+        if (length(pat$m) == 0L || length(pat$o) == 0L) next
+        o <- pat$o
+        W_o <- .solve_or_pinv(R[o, o, drop = FALSE], S[o, , drop = FALSE])
+        scores[pat$rows, ] <- z[pat$rows, o, drop = FALSE] %*% W_o
+        n_partial <- n_partial + pat$freq
+      }
+    }
     n_na <- sum(!stats::complete.cases(scores))
     n_scored <- nrow(scores) - n_na
     if (n_na > 0L) {
-      cli::cli_warn(
+      msg <- if (partial_fiml) {
+        c("{n_na} case{?s} {?has/have} no observed model variable, so {?its/their} factor score{?s} {?is/are} {.code NA}.")
+      } else {
         c("{n_na} case{?s} {?has/have} a missing value on at least one model variable, so {?its/their} factor score{?s} {?is/are} {.code NA}.",
-          "i" = "No imputation is performed: handle the missing values before scoring, or drop the affected cases."),
-        class = "efa_scores_incomplete_cases"
-      )
+          "i" = "No imputation is performed: handle the missing values before scoring, or drop the affected cases.",
+          "i" = if (fiml) {
+            "For a FIML fit, {.code method = \"regression\"} scores a case from its observed variables."
+          } else if (identical(cor_method, "pearson")) {
+            "With {.code cor_method = \"fiml\"} in {.fn efa_fit}, regression scores use the observed variables of each case."
+          })
+      }
+      cli::cli_warn(msg, class = "efa_scores_incomplete_cases")
     }
   }
 
@@ -512,7 +564,8 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
       cor_method = cor_method,
       n_factors = ncol(Lambda),
       n_obs = if (is.null(scores)) NA_integer_ else nrow(scores),
-      n_scored = n_scored
+      n_scored = n_scored,
+      n_partial = n_partial
     )
   )
 
@@ -708,6 +761,10 @@ format.summary.efa_scores <- function(x, digits = x$opts$digits, ...) {
         cli::cli_text("Scored {n_scored} of {n_obs} observation{?s} on {n_fac} factor{?s}.")
       } else {
         cli::cli_text("Scored {n_scored} of {n_obs} observation{?s} on {n_fac} factor{?s} (see {.code $scores}).")
+      }
+      n_partial <- x$settings$n_partial
+      if (isTRUE(n_partial > 0L)) {
+        cli::cli_text("{n_partial} of them {?has/have} missing values and {?was/were} scored from the observed variables only.")
       }
     }
 

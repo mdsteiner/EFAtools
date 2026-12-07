@@ -59,8 +59,12 @@ position.
 
 Raw data are scored as supplied: no imputation is performed, so a case with a
 missing value on any model variable receives \code{NA} scores (and is reported as
-not scored). A model variable that carries no usable spread in \code{x} -- constant,
-infinite, or observed fewer than twice -- is an error.}
+not scored). The exception is \code{method = "regression"} with a fit from
+\code{cor_method = "fiml"}: then a case is scored from its observed model variables
+(see Details). A model variable that carries no usable spread in \code{x} -- constant,
+infinite, or observed fewer than twice -- is an error. For a FIML fit (except with
+\code{method = "components"}), the FIML moments of \code{x} must also be estimable: more cases than variables, and each pair
+of variables observed together in at least one case.}
 
 \item{f}{object of class \code{\link[=efa_fit]{efa_fit()}}, an \code{efa_loadings} object, or a matrix of factor
 loadings.}
@@ -88,8 +92,8 @@ An object of class \code{efa_scores}, a list containing:
 
 \item{weights}{The \code{p} by \code{m} factor-score weight matrix.}
 \item{scores}{The factor scores (\code{n} by \code{m}), or \code{NULL} when a correlation
-matrix was supplied. A case with a missing value on any model variable is not
-scored and keeps \code{NA} in every column.}
+matrix was supplied. A case that cannot be scored (see \code{x}) keeps \code{NA} in
+every column.}
 \item{r.scores}{The \code{m} by \code{m} correlations of the factor-score estimates (see
 Details for the \code{"components"}-method scale caveat).}
 \item{score_cor}{The \code{m} by \code{m} score-factor correlation matrix; its diagonal
@@ -99,7 +103,8 @@ univocality.}
 returned scores, the squared determinacy \code{rho2}, and Guttman's indeterminacy
 index \code{guttman} of the model.}
 \item{settings}{A list of the settings used, including the number of supplied
-observations \code{n_obs} and the number of them that could be scored \code{n_scored}.}
+observations \code{n_obs}, the number of them that could be scored \code{n_scored}, and
+the number scored from their observed variables only \code{n_partial}.}
 }
 \description{
 Computes factor-score weights, and (from raw data) the factor scores
@@ -162,6 +167,17 @@ with each other or with external variables. \code{"Anderson"} forces the scores 
 be uncorrelated with unit variance and is appropriate only when the factors
 themselves are orthogonal. \code{"components"} is a weighted sum of the observed
 variables rather than an estimate of a common factor.
+
+For an \code{\link[=efa_fit]{efa_fit()}} solution with \code{cor_method = "fiml"}, the raw data are
+standardized (for every method except \code{"components"}) with the FIML means and (maximum-likelihood) standard deviations of
+\code{x}, estimated with the default EM settings of \code{\link[=estimate_control]{estimate_control()}}. Regression
+scores are then also given for a case with missing values: the factors are
+regressed on the observed variables \code{o} of the case alone, with the weights
+\verb{R_oo^-1 Lambda_o Phi}, where \code{R} is the scoring correlation matrix (see \code{rho}).
+This is the rule of \code{lavaan::lavPredict()} with \code{missing = "ml"}, which uses the
+model-implied correlation matrix as \code{R}: with \code{rho = f$model_implied_R}, the
+scores are equal. The determinacy of a score from fewer variables is not higher
+than the reported value, which applies to cases with no missing values.
 }
 \examples{
 # Weights and score diagnostics from an EFA on a correlation matrix
