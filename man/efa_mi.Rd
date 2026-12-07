@@ -150,8 +150,8 @@ other estimators have no likelihood, so their chi-square is pooled with D2 (Li e
 1991), which can be inaccurate when much information is missing. The p-value comes
 from the reference F distribution of the pooling method. RMSEA comes from the pooled
 chi-square, CFI and TLI are the means of the per-imputation values, and SRMR comes
-from the pooled residuals. If the component fits use \code{cor_method = "fiml"}, RMSEA is
-also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
+from the pooled residuals. If the component fits use \code{cor_method = "fiml"} or DWLS, RMSEA
+is also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
 descriptive values from the pooled chi-square; they are \code{NA} when the component fits do
 not give them. With
 \code{se = "sandwich"}, all fit indices come from the one fit to the pooled values.

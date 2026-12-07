@@ -648,9 +648,9 @@ format.summary.efa <- function(x, ...) {
 
 # The model-fit block: the chi-square test, CFI, TLI, RMSEA, and SRMR, and in the full view
 # the information criteria AIC, BIC, and ECVI, which only compare models. A fit without a
-# finite chi-square (no N, DWLS without the sandwich, an undefined discrepancy) or with
-# df = 0 shows SRMR and df only. `show_ci = FALSE` (summary(ci = "none")) omits the bootstrap
-# intervals of CFI and TLI.
+# finite chi-square (no N, a scaled chi-square that could not be formed, an undefined
+# discrepancy) or with df = 0 shows SRMR and df only. `show_ci = FALSE`
+# (summary(ci = "none")) omits the bootstrap intervals of CFI and TLI.
 .print_efa_model_fit_section <- function(x, spec, full = FALSE, show_ci = TRUE) {
   fit <- spec$fit
 
@@ -670,16 +670,9 @@ format.summary.efa <- function(x, ...) {
   if (!is_finite_fit("chi") || !is.finite(df) || df == 0 || .efa_is_missing_number(spec$N)) {
     df_note <- if (isTRUE(df == 0)) " (just identified; no test of fit is possible)" else ""
     .efa_emit_lines(c(srmr_line, paste0("df: ", df_text, df_note)))
-    # DWLS has no unscaled chi-square: the statistic exists only in the scaled form the robust
-    # covariance supplies, so say what is missing and how to get it.
-    if (identical(spec$estimator, "DWLS") && !identical(spec$se, "sandwich") &&
-        is.finite(df) && df > 0) {
-      chisq_block <- .fit_unavailable_text("chisq_block")
-      cli::cli_text("")
-      cli::cli_text("{.emph Note:} With {.code estimator = \"DWLS\"}, {chisq_block}; refit
-                     with {.code se = \"sandwich\"} for the scaled chi-square.")
-    } else if (identical(spec$se, "sandwich") && is.null(spec$fiml) && is.finite(df) && df > 0 &&
-               !.efa_is_missing_number(spec$N)) {
+    # The sandwich and DWLS report only a scaled chi-square, so say why it is missing.
+    if ((identical(spec$se, "sandwich") || identical(spec$estimator, "DWLS")) &&
+        is.null(spec$fiml) && is.finite(df) && df > 0 && !.efa_is_missing_number(spec$N)) {
       chisq_block <- .fit_unavailable_text("chisq_block")
       cli::cli_text("")
       cli::cli_text("{.emph Note:} The scaled chi-square could not be formed, so {chisq_block}.")
@@ -702,10 +695,25 @@ format.summary.efa <- function(x, ...) {
   pool_method <- .efa_setting_text(fit[["pool_method"]])
   is_rubin_pool <- isTRUE(spec$is_pooled) && pool_method %in% c("D2", "D4")
   scaled_type <- fit[["chi_scaled_type"]]
+  # Indices from a scaled statistic are the robust ones (see efa_fit()); mark them so that they
+  # are not compared with the ordinary or the `.scaled` indices of other software. A pool averages
+  # the indices of its component fits, so they are robust only if every component that gives a
+  # chi-square is scaled (a component without one adds nothing to the averages).
+  robust <- if (is_rubin_pool) {
+    scaled <- lapply(x$fits, function(f) {
+      fi <- f$fit_indices
+      if (isTRUE(is.finite(fi[["chi"]]))) identical(fi[["chi_scaled_type"]], "scaled.shifted")
+    })
+    scaled <- unlist(scaled)
+    length(scaled) > 0L && all(scaled)
+  } else {
+    identical(scaled_type, "scaled.shifted")
+  }
   chi_prefix <- if (!is.null(scaled_type) && !is.na(scaled_type)) {
     if (identical(scaled_type, "uncorrected.lrt")) "uncorrected " else "scaled "
   } else if (is_rubin_pool) {
-    paste0(pool_method, "-pooled ")
+    # A pool of scaled component statistics is itself a scaled statistic.
+    paste0(pool_method, "-pooled ", if (robust) "scaled ")
   } else {
     ""
   }
@@ -720,20 +728,6 @@ format.summary.efa <- function(x, ...) {
     c("CFI", "TLI")[c(is_finite_fit("CFI"), is_finite_fit("TLI"))]
   } else {
     character(0)
-  }
-  # Indices from a scaled statistic are the robust ones (see efa_fit()); mark them so that they
-  # are not compared with the ordinary or the `.scaled` indices of other software. A pool averages
-  # the indices of its component fits, so they are robust only if every component that gives a
-  # chi-square is scaled (a component without one adds nothing to the averages).
-  robust <- if (is_rubin_pool) {
-    scaled <- lapply(x$fits, function(f) {
-      fi <- f$fit_indices
-      if (isTRUE(is.finite(fi[["chi"]]))) identical(fi[["chi_scaled_type"]], "scaled.shifted")
-    })
-    scaled <- unlist(scaled)
-    length(scaled) > 0L && all(scaled)
-  } else {
-    identical(scaled_type, "scaled.shifted")
   }
   label <- function(averaged) {
     tags <- c(if (robust) "robust", if (averaged) "avg. over imputations")

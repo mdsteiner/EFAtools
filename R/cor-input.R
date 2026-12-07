@@ -534,8 +534,8 @@
   # an asymptotic covariance is requested, NULL otherwise.
   weights <- NULL
   # Full p(p-1)/2 x p(p-1)/2 asymptotic covariance of the off-diagonal correlations
-  # (Var(rho-hat) scale); populated only when acov = "full" (the sandwich-SE path), NULL
-  # otherwise. It is the meat of the robust/sandwich standard errors.
+  # (Var(rho-hat) scale); populated only when acov = "full" (the sandwich and DWLS paths), NULL
+  # otherwise. It is the meat of the sandwich standard errors and of the scaled chi-square.
   Gamma <- NULL
   # The EM-estimated saturated mean/covariance and saturated log-likelihood; populated only
   # on the two-stage FIML raw-data path (cor_method = "fiml"), NULL otherwise.
@@ -623,14 +623,21 @@
 
     # An asymptotic covariance (the DWLS weights or the sandwich meat) must describe a single
     # set of complete cases, so incomplete rows are listwise-deleted below even though `use`
-    # asks for pairwise-complete estimation. Surface that override rather than letting it change
-    # the estimates silently.
+    # asks for pairwise-complete estimation. Warn, because the dropped cases change the
+    # estimates, and the result is unbiased only if the data are missing completely at random.
     if (acov_listwise && use == "pairwise.complete.obs" && anyNA(x)) {
       n_complete <- sum(stats::complete.cases(x))
-      cli::cli_inform(
-        c("i" = "An asymptotic covariance requires complete cases, so {nrow(x) - n_complete}
-                 of {nrow(x)} rows with missing values were dropped (listwise; N =
-                 {n_complete}). This overrides {.code use = \"pairwise.complete.obs\"}."),
+      cli::cli_warn(
+        c("{nrow(x) - n_complete} of {nrow(x)} rows have missing values and were removed
+           (listwise; N = {n_complete}).",
+          "i" = "DWLS and {.code se = \"sandwich\"} need the covariance of the correlations,
+                 which needs complete cases. This overrides
+                 {.code use = \"pairwise.complete.obs\"}.",
+          "i" = if (.is_poly_cor(cor_method)) {
+            "For ordinal data with missing values, use multiple imputation with {.fn efa_mi}."
+          } else {
+            "For data with missing values, use {.code cor_method = \"fiml\"}."
+          }),
         class = "efa_acov_listwise"
       )
     }

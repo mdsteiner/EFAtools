@@ -9,7 +9,7 @@
   if (is.null(weights)) {
     cli::cli_abort(
       c("DWLS estimation requires a per-element weight matrix.",
-        "i" = "Weights are produced by {.fn .prepare_cor_input} with {.code acov = \"diag\"} on raw ordinal data."),
+        "i" = "Weights are produced by {.fn .prepare_cor_input} with {.code acov = \"diag\"} or {.code \"full\"} on raw ordinal data."),
       class = "efa_dwls_no_weights"
     )
   }

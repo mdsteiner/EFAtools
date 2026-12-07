@@ -230,16 +230,18 @@
 #' sampling noise), so read it as a relative measure. RMSR and SRMR are `NA` if a residual
 #' is unavailable; CAF is `NA` where that KMO is undefined.
 #'
-#' - **DWLS** returns only RMSR, SRMR, CAF, and df, because the ML discrepancy is not its fit
-#'   function. With `se = "sandwich"` it also returns a scaled chi-square (Browne, 1984) and
-#'   robust CFI, TLI, and RMSEA (see below).
+#' - **DWLS** returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and RMSEA (see
+#'   below), with or without `se = "sandwich"`. It has no unscaled chi-square, because the ML
+#'   discrepancy is not its fit function. The scaled chi-square needs the full covariance of
+#'   the polychoric correlations. Its size increases with the fourth power of the number of
+#'   variables, so with many variables (e.g., 90) the fit takes minutes and much memory.
 #' - **`cor_method = "fiml"`** returns two-stage corrected statistics (Yuan, Marshall, &
 #'   Bentler, 2002). If the correction is degenerate (typically a small sample, many missing
 #'   values, or near-collinear variables), an uncorrected statistic replaces it with a
 #'   warning and prints as `uncorrected`; read its p-value and the indices from it as
 #'   indicative only.
 #'
-#' With a scaled chi-square (`se = "sandwich"`, or `cor_method = "fiml"`), CFI, TLI, and RMSEA
+#' With a scaled chi-square (`se = "sandwich"`, DWLS, or `cor_method = "fiml"`), CFI, TLI, and RMSEA
 #' are robust indices (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014).
 #' If you put a scaled chi-square into the usual formulas, the result changes with the
 #' non-normality of the data and does not estimate the population value. The robust indices
@@ -251,7 +253,7 @@
 #' (Savalei, 2018). These indices are not the scaled indices of Mplus or the `.scaled` indices
 #' of \pkg{lavaan}. They are `NA` if the ML discrepancy is not defined, that is, if the analysed
 #' or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are `NA` (see `fit_indices` in
-#' Value). If `se = "sandwich"` cannot form the scaled chi-square (e.g., an unusable
+#' Value). If `se = "sandwich"` or DWLS cannot form the scaled chi-square (e.g., an unusable
 #' covariance of the correlations), the chi-square and the indices built on it are `NA` with a
 #' warning, except under `cor_method = "fiml"` (see above). The normal-theory statistic is not a
 #' substitute: it is valid only for multivariate normal data. The chi-square and the fit
@@ -747,10 +749,11 @@ efa_fit <- function(x, n_factors, N = NA,
   posdef_abort <- ec$type == "SPSS"
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
                              N_policy = "optional", inform_from_data = FALSE,
-                             # The sandwich needs the full asymptotic covariance of the
-                             # correlations; DWLS needs its diagonal for the weights.
-                             acov = if (se == "sandwich" && cor_method != "fiml") "full"
-                                    else if (estimator == "DWLS") "diag" else "none",
+                             # The sandwich and the DWLS scaled chi-square need the full
+                             # asymptotic covariance of the correlations; its diagonal gives
+                             # the DWLS weights.
+                             acov = if ((se == "sandwich" && cor_method != "fiml") ||
+                                        estimator == "DWLS") "full" else "none",
                              dwls = estimator == "DWLS",
                              fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol,
                              check_singular = check_singular, posdef_abort = posdef_abort)
@@ -1162,7 +1165,15 @@ efa_fit <- function(x, n_factors, N = NA,
   # the correlations (sandwich only) stay present-but-NULL elsewhere, for efa_mi(); efa_fit()
   # drops `Gamma` unless efa_mi() asks for it.
   output["vcov_unrot_loadings"] <- list(NULL)
-  output["Gamma"] <- list(Gamma)
+  output["Gamma"] <- list(if (se == "sandwich") Gamma)
+
+  # The sandwich returns the robust scaled chi-square with its SEs; a DWLS fit without the
+  # sandwich forms the same statistic from the full covariance of the correlations.
+  scaled_test <- NULL
+  scaled_fit <- se == "sandwich" || estimator == "DWLS"
+  if (scaled_fit && se != "sandwich") {
+    scaled_test <- .scaled_test_only(fit_out, N, Gamma, estimator)
+  }
 
   if (se != "none") {
     if (rotation == "none") {
@@ -1194,7 +1205,7 @@ efa_fit <- function(x, n_factors, N = NA,
                                gamma = Gamma, method = estimator, fiml = fiml)
     # The sandwich also returns the robust scaled chi-square block; it is patched into the
     # fit indices below rather than carried in the SE schema, so strip it before merging.
-    scaled_test <- boot_out$scaled_test
+    if (se == "sandwich") scaled_test <- boot_out$scaled_test
     boot_out$scaled_test <- NULL
     output$SE <- boot_out$SE
     output$CI <- boot_out$CI
@@ -1208,36 +1219,37 @@ efa_fit <- function(x, n_factors, N = NA,
       diag(std_resid) <- 0
       output$standardized_residuals <- std_resid
     }
-    # Fill the chi-square block of the fit indices with the robust scaled chi-square
-    # (Satorra-Bentler / scaled-shifted): .gof() leaves it undefined for DWLS, and for
-    # ML/ULS the unscaled discrepancy chi-square is not robust to non-normal or ordinal data.
-    if (se == "sandwich" && !is.null(scaled_test)) {
-      output$fit_indices <- .apply_scaled_test(output$fit_indices, scaled_test, N)
-    } else if (se == "sandwich" && is.null(fiml) && isTRUE(output$fit_indices$df >= 0) &&
-               !is.na(N)) {
-      # No scaled test: the model is just identified (df = 0), or the test could not be formed
-      # (an unusable Gamma or bordered information matrix, or degenerate trace coefficients). The
-      # normal-theory statistics that .gof() gives (model and baseline) assume the sample
-      # correlations have the Wishart covariance, which `se = "sandwich"` does not assume, so
-      # they are not a valid substitute: report the chi-square block as NA. The FIML fallback
-      # (.gof()) differs: its plain statistic is the likelihood ratio of the fitted estimator.
-      fi <- output$fit_indices
-      fi[c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
-           "ECVI", "chi_null", "p_null")] <- NA_real_
-      output$fit_indices <- fi
-      # A just-identified model has no test of fit to lose, so it gets no warning.
-      if (fi$df > 0) {
-        chisq_block <- .fit_unavailable_text("chisq_block")
-        cli::cli_warn(
-          c("The scaled chi-square could not be formed, so {chisq_block}.",
-            "i" = .fit_unavailable_text("residuals_kept"),
-            "i" = if (cor_method == "pearson") {
-              "For multivariate normal data, refit without {.code se = \"sandwich\"} to get the
-               normal-theory chi-square."
-            }),
-          class = "efa_scaled_chisq_unavailable"
-        )
-      }
+  }
+
+  # Fill the chi-square block of the fit indices with the robust scaled chi-square
+  # (Satorra-Bentler / scaled-shifted): .gof() leaves it undefined for DWLS, and for
+  # ML/ULS the unscaled discrepancy chi-square is not robust to non-normal or ordinal data.
+  if (scaled_fit && !is.null(scaled_test)) {
+    output$fit_indices <- .apply_scaled_test(output$fit_indices, scaled_test, N)
+  } else if (scaled_fit && is.null(fiml) && isTRUE(output$fit_indices$df >= 0) &&
+             !is.na(N)) {
+    # No scaled test: the model is just identified (df = 0), or the test could not be formed
+    # (an unusable Gamma or bordered information matrix, or degenerate trace coefficients). The
+    # normal-theory statistics that .gof() gives (model and baseline) assume the sample
+    # correlations have the Wishart covariance, which `se = "sandwich"` does not assume, so
+    # they are not a valid substitute: report the chi-square block as NA. The FIML fallback
+    # (.gof()) differs: its plain statistic is the likelihood ratio of the fitted estimator.
+    fi <- output$fit_indices
+    fi[c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
+         "ECVI", "chi_null", "p_null")] <- NA_real_
+    output$fit_indices <- fi
+    # A just-identified model has no test of fit to lose, so it gets no warning.
+    if (fi$df > 0) {
+      chisq_block <- .fit_unavailable_text("chisq_block")
+      cli::cli_warn(
+        c("The scaled chi-square could not be formed, so {chisq_block}.",
+          "i" = .fit_unavailable_text("residuals_kept"),
+          "i" = if (cor_method == "pearson") {
+            "For multivariate normal data, refit without {.code se = \"sandwich\"} to get the
+             normal-theory chi-square."
+          }),
+        class = "efa_scaled_chisq_unavailable"
+      )
     }
   }
 

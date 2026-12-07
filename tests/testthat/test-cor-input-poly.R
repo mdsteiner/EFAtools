@@ -383,14 +383,14 @@ test_that("an asymptotic covariance over pairwise data reports the listwise over
   gm <- g; gm[1:5, 1] <- NA
 
   # With missing data, an asymptotic covariance (here the DWLS weights) forces listwise
-  # deletion even though `use` asks for pairwise-complete estimation; that override is reported.
-  expect_message(
+  # deletion even though `use` asks for pairwise-complete estimation; that override warns.
+  expect_warning(
     .prepare_cor_input(gm, cor_method = "poly", acov = "diag",
                        use = "pairwise.complete.obs", inform_from_data = FALSE),
     class = "efa_acov_listwise"
   )
   # Complete data needs no override, so nothing is reported.
-  expect_no_message(
+  expect_no_warning(
     .prepare_cor_input(g, cor_method = "poly", acov = "diag",
                        use = "pairwise.complete.obs", inform_from_data = FALSE),
     class = "efa_acov_listwise"

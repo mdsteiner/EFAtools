@@ -232,7 +232,7 @@ other programs. Check these points before you compare numbers:
 - **RMSR and SRMR.** RMSR is the root mean square of the off-diagonal residuals; SRMR
   rescales it by a factor that depends only on the number of variables. The `rms` of psych
   uses a different divisor and equals RMSR / sqrt(2).
-- **DWLS scaled chi-square.** With `se = "sandwich"`, it is a two-stage correction applied to
+- **DWLS scaled chi-square.** It is a two-stage correction applied to
   the polychoric correlation residuals ([Browne, 1984](https://doi.org/10.1111/j.2044-8317.1984.tb00789.x)).
   It is not identical to the WLSMV test of lavaan or Mplus, which also corrects for the
   response thresholds.

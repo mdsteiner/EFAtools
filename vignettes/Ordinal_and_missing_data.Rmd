@@ -84,8 +84,8 @@ versions.
 `efa_fit()` computes the polychoric correlation when `cor_method = "poly"` and fits it with
 diagonally weighted least squares when `estimator = "DWLS"` — the estimator recommended for
 ordinal data because it accounts for how precisely each polychoric correlation is estimated.
-Requesting `se = "sandwich"` adds robust standard errors and a scaled (Satorra-Bentler)
-chi-square that stay valid under the non-normality these data show.
+A DWLS fit reports a scaled-shifted chi-square, which stays valid under the
+non-normality these data show. Requesting `se = "sandwich"` adds robust standard errors.
 
 ```{r}
 efa_poly <- efa_fit(d_ord, n_factors = 3, cor_method = "poly", estimator = "dwls",
@@ -276,7 +276,7 @@ Polychoric correlations can be estimated pair by pair, using every respondent wh
 a given pair of items. Their asymptotic covariance cannot: the DWLS weights and the
 sandwich standard errors describe *one* set of estimates from *one* set of cases, so
 whenever they are requested the correlations and the covariance are both computed on the
-listwise-complete rows. `efa_fit()` announces that override rather than applying it
+listwise-complete rows. `efa_fit()` warns about that override rather than applying it
 silently.
 
 ```{r}
@@ -295,8 +295,8 @@ Two adjustments avoid it, each with a cost:
 - Ask for no asymptotic covariance. With `estimator = "ULS"` or `"ML"` and no sandwich
   standard errors, nothing needs the weight matrix, so the polychoric matrix stays
   pairwise-complete and every case contributes to the pairs it answered. In exchange you
-  give up the DWLS weighting and the robust standard errors, and the reported `N` is the
-  nominal row count while each correlation rests on its own smaller subset — so fit
+  give up the DWLS weighting, the scaled chi-square, and the robust standard errors, and the
+  reported `N` is the nominal row count while each correlation rests on its own smaller subset — so fit
   statistics and analytic standard errors treat the data as more complete than they are,
   and `efa_fit()` warns about this.
 - Switch to FIML — but only as a continuous analysis. `cor_method = "fiml"` estimates a

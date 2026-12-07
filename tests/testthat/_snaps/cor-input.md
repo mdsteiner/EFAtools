@@ -74,9 +74,11 @@
 
     Code
       .prepare_cor_input(dat_lw, acov = "full", inform_from_data = FALSE)
-    Message
-      i An asymptotic covariance requires complete cases, so 56 of 60 rows with missing values were dropped (listwise; N = 4). This overrides `use = "pairwise.complete.obs"`.
     Condition
+      Warning:
+      56 of 60 rows have missing values and were removed (listwise; N = 4).
+      i DWLS and `se = "sandwich"` need the covariance of the correlations, which needs complete cases. This overrides `use = "pairwise.complete.obs"`.
+      i For data with missing values, use `cor_method = "fiml"`.
       Error:
       ! The correlation matrix could not be computed from the raw data.
       x Column "c" has zero variance.

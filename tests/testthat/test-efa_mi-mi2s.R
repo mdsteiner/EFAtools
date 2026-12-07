@@ -278,6 +278,25 @@ test_that("the two-stage pool reports its own fit's Heywood cases", {
 })
 
 
+test_that("DWLS components without the sandwich pool their scaled chi-square with D2", {
+  # Each DWLS fit reports a scaled chi-square and robust indices, so the Rubin route pools the
+  # chi-square with D2 and averages RMSEA over the imputations, without an interval.
+  imps <- .mi2s_ord_imps(m = 3L)
+  args <- list(n_factors = 2L, estimator = "DWLS", rotation = "none", cor_method = "poly")
+  pooled <- suppressMessages(suppressWarnings(do.call(efa_mi, c(list(imps), args))))
+  fits <- lapply(imps, function(d) suppressWarnings(do.call(efa_fit, c(list(d), args))))
+
+  expect_identical(pooled$fit_indices$pool_method, "D2")
+  expect_true(is.finite(pooled$fit_indices$chi))
+  rmseas <- vapply(fits, function(f) f$fit_indices$RMSEA, numeric(1))
+  expect_equal(pooled$fit_indices$RMSEA, mean(rmseas), tolerance = 1e-8)
+  expect_true(is.na(pooled$fit_indices$RMSEA_LB))
+  # The print names the pooled statistic as scaled.
+  shown <- cli::ansi_strip(format(pooled))
+  expect_true(any(startsWith(trimws(shown), "D2-pooled scaled")))
+})
+
+
 test_that("the pooled fit indices share one schema and order across routes", {
   # Code that reads names(fit_indices) must not have to branch on the pooling route:
   # the common indices are reported under the same names, in the same order, with the

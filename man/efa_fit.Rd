@@ -532,9 +532,11 @@ printed: a correct model gives a CAF near 0.5 (the KMO of residuals that hold on
 sampling noise), so read it as a relative measure. RMSR and SRMR are \code{NA} if a residual
 is unavailable; CAF is \code{NA} where that KMO is undefined.
 \itemize{
-\item \strong{DWLS} returns only RMSR, SRMR, CAF, and df, because the ML discrepancy is not its fit
-function. With \code{se = "sandwich"} it also returns a scaled chi-square (Browne, 1984) and
-robust CFI, TLI, and RMSEA (see below).
+\item \strong{DWLS} returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and RMSEA (see
+below), with or without \code{se = "sandwich"}. It has no unscaled chi-square, because the ML
+discrepancy is not its fit function. The scaled chi-square needs the full covariance of
+the polychoric correlations. Its size increases with the fourth power of the number of
+variables, so with many variables (e.g., 90) the fit takes minutes and much memory.
 \item \strong{\code{cor_method = "fiml"}} returns two-stage corrected statistics (Yuan, Marshall, &
 Bentler, 2002). If the correction is degenerate (typically a small sample, many missing
 values, or near-collinear variables), an uncorrected statistic replaces it with a
@@ -542,7 +544,7 @@ warning and prints as \code{uncorrected}; read its p-value and the indices from 
 indicative only.
 }
 
-With a scaled chi-square (\code{se = "sandwich"}, or \code{cor_method = "fiml"}), CFI, TLI, and RMSEA
+With a scaled chi-square (\code{se = "sandwich"}, DWLS, or \code{cor_method = "fiml"}), CFI, TLI, and RMSEA
 are robust indices (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014).
 If you put a scaled chi-square into the usual formulas, the result changes with the
 non-normality of the data and does not estimate the population value. The robust indices
@@ -554,7 +556,7 @@ can have a slightly larger ML discrepancy than at the ML solution. RMSEA uses \e
 (Savalei, 2018). These indices are not the scaled indices of Mplus or the \code{.scaled} indices
 of \pkg{lavaan}. They are \code{NA} if the ML discrepancy is not defined, that is, if the analysed
 or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are \code{NA} (see \code{fit_indices} in
-Value). If \code{se = "sandwich"} cannot form the scaled chi-square (e.g., an unusable
+Value). If \code{se = "sandwich"} or DWLS cannot form the scaled chi-square (e.g., an unusable
 covariance of the correlations), the chi-square and the indices built on it are \code{NA} with a
 warning, except under \code{cor_method = "fiml"} (see above). The normal-theory statistic is not a
 substitute: it is valid only for multivariate normal data. The chi-square and the fit

@@ -850,6 +850,19 @@
   )
 }
 
+# The scaled chi-square alone, without the standard errors that .se_sandwich_core() also builds
+# (a DWLS fit without the sandwich). NULL where that core would give no test.
+.scaled_test_only <- function(fit_out, N, Gamma, method) {
+  L <- unclass(fit_out$unrot_loadings)
+  p <- nrow(L)
+  if (is.null(Gamma) || anyNA(Gamma) || nrow(Gamma) != p * (p - 1L) / 2L) return(NULL)
+  Gamma <- N * Gamma
+  pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma, gauge = FALSE)
+  if (is.null(pieces)) return(NULL)
+  .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$Delta, pieces$VD, pieces$vdiag, pieces$Vmat,
+                pieces$Abread, N, method)
+}
+
 # Scaled chi-square test statistics (Satorra & Bentler, 1994; Asparouhov & Muthen, 2010) for the
 # weighted off-diagonal fit. The unscaled statistic T is N times the estimator's fit function: the
 # quadratic form N * (s - sigma)' V (s - sigma) for ULS and DWLS, and the likelihood-ratio statistic

@@ -51,37 +51,52 @@ test_that("the chi-square block is NA but the descriptive indices are reported",
   expect_type(DWLS_test$fit_indices$Fm, "double")
 })
 
-test_that("the reduced Model Fit block says why the chi-square block is missing", {
-  # Without se = "sandwich" a DWLS report ends at CAF, SRMR and df, with nothing saying that
-  # the statistic exists in scaled form and how to get it. Six items and one factor keep the
-  # polychoric matrix small; df = 9 keeps the model overidentified, which is the case the note
-  # is held to.
+test_that("a DWLS fit reports the scaled chi-square without the sandwich", {
+  # The scaled chi-square and the robust CFI, TLI and RMSEA need only the full covariance of
+  # the correlations, not the standard errors, so se = "none" gives the same statistics as
+  # se = "sandwich" (whose DWLS test is checked against lavaan in test-se-analytic-sandwich.R).
+  # Six items and one factor keep the polychoric matrix small; df = 9.
   x <- DOSPERT_raw[stats::complete.cases(DOSPERT_raw), 1:6][1:500, ]
   fit_dwls <- function(...) {
-    suppressWarnings(suppressMessages(
-      efa_fit(x, n_factors = 1, cor_method = "poly", estimator = "dwls",
-              rotation = "none", ...)))
+    efa_fit(x, n_factors = 1, cor_method = "poly", estimator = "dwls", rotation = "none", ...)
   }
+  plain <- fit_dwls()
+  robust <- fit_dwls(se = "sandwich")
+
+  expect_identical(plain$fit_indices$chi_scaled_type, "scaled.shifted")
+  expect_true(all(is.finite(unlist(plain$fit_indices[c("chi", "CFI", "TLI", "RMSEA",
+                                                       "RMSEA_LB", "RMSEA_UB")]))))
+  expect_true(is.na(plain$fit_indices$AIC))
+  expect_equal(plain$fit_indices, robust$fit_indices, tolerance = 1e-8)
+  # No standard errors were asked for, and the covariance of the correlations is not kept.
+  expect_null(plain$SE)
+  expect_null(plain$Gamma)
+})
+
+test_that("the reduced Model Fit block says why the scaled chi-square is missing", {
+  # When the scaled test cannot be formed, the report ends at SRMR and df and says why, for a
+  # DWLS fit with or without the sandwich.
+  x <- DOSPERT_raw[stats::complete.cases(DOSPERT_raw), 1:6][1:500, ]
+  local_mocked_bindings(.scaled_chisq = function(...) NULL)
   # Collapsed, because the note wraps to the console width and the fragment spans the break.
   shown <- function(obj, fun = print) {
     paste(cli::ansi_strip(utils::capture.output(fun(obj))), collapse = " ")
   }
-  note <- "refit with `se = \"sandwich\"` for the scaled chi-square"
+  note <- "The scaled chi-square could not be formed"
 
-  plain <- fit_dwls()
+  expect_warning(
+    plain <- efa_fit(x, n_factors = 1, cor_method = "poly", estimator = "dwls",
+                     rotation = "none"),
+    class = "efa_scaled_chisq_unavailable"
+  )
   expect_true(is.na(plain$fit_indices$chi))
   expect_true(grepl(note, shown(plain), fixed = TRUE))
   # summary() renders the same section, so the note reaches both reports.
   expect_true(grepl(note, shown(summary(plain)), fixed = TRUE))
 
-  # With the robust covariance the statistic is there, so the note must not appear.
-  robust <- fit_dwls(se = "sandwich")
-  expect_false(is.na(robust$fit_indices$chi))
-  expect_false(grepl(note, shown(robust), fixed = TRUE))
-
-  # PAF reaches the same reduced block, but no setting restores a chi-square for it.
+  # PAF reaches the same reduced block without N, but it has no scaled test to miss.
   paf <- suppressWarnings(suppressMessages(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "PAF",
             rotation = "none")))
   expect_false(grepl(note, shown(paf), fixed = TRUE))
 })
