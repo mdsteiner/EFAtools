@@ -19,7 +19,7 @@ Behavioral Research, 51(5), 698–717. doi:10.1080/00273171.2016.1215898
 efa_schmid_leiman(
   x,
   Phi = NULL,
-  estimator = c("PAF", "ML", "ULS", "MINRES"),
+  estimator = NULL,
   g_name = NULL,
   estimate_control = NULL,
   ...
@@ -33,9 +33,15 @@ factor intercorrelations in \code{Phi}), or a second-order CFA solution from \co
 \code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution in \code{x}, \code{Phi} replaces the fitted factor
 intercorrelations. Not used for a \code{lavaan} solution.}
 
-\item{estimator}{character. The estimator of the second-order \code{\link[=efa_fit]{efa_fit()}}: \code{"PAF"}
-(default), \code{"ML"}, or \code{"ULS"}. \code{"MINRES"} is a synonym for \code{"ULS"}. Not used for a
-\code{lavaan} solution and for two first-order factors, for which no second-order EFA is done.}
+\item{estimator}{character. The estimator of the second-order \code{\link[=efa_fit]{efa_fit()}}: \code{"PAF"},
+\code{"ML"}, or \code{"ULS"}. \code{"MINRES"} is a synonym for \code{"ULS"}. If \code{NULL} (default), the
+estimator of the first-order solution in \code{x} is used. A \code{"DWLS"} fit gives \code{"ULS"},
+because the factor intercorrelations have no weight matrix. A \code{\link[psych:fa]{psych::fa()}} solution
+gives \code{"PAF"} for \code{fm = "pa"}, \code{"ML"} for \code{"ml"}, \code{"ULS"} for the least-squares
+methods (\code{"minres"}, \code{"uls"}, \code{"ols"}, \code{"old.min"}), and \code{"PAF"} for all other
+methods. A pattern matrix, or an \code{estimate_control(type = "SPSS")}, gives \code{"PAF"}. Not
+used for a \code{lavaan} solution and for two first-order factors, for which no second-order
+EFA is done.}
 
 \item{g_name}{character. The name of the general factor in a \code{lavaan} solution. If
 \code{NULL} (default), the latent variable that loads on the other latent variables is used.}

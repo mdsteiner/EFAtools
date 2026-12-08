@@ -447,6 +447,17 @@ test_that("repairing a collision never warns about non-ASCII names", {
   expect_true(all(nchar(out) <= 10))
 })
 
+test_that("max_name_length = NULL uses a third of the console width, at least 10", {
+  L <- matrix(c(.7, .6, .1, .2), ncol = 2,
+              dimnames = list(c("a_rather_long_item_name_1", "a_rather_long_item_name_2"),
+                              c("F1", "F2")))
+  class(L) <- "efa_loadings"
+  local_reproducible_output(width = 150)
+  expect_true(any(grepl("^a_rather_long_item_name_1 ", format(L))))
+  local_reproducible_output(width = 30)
+  expect_identical(format(L), format(L, max_name_length = 10))
+})
+
 test_that("format.efa_sl_loadings honours the sibling display controls", {
   sl <- make_sl(heywood = FALSE)
   rownames(sl) <- c("premeditation_1", "premeditation_2", "perseverance_1")

@@ -758,6 +758,14 @@ test_that("the print banner reports optimiser non-convergence", {
                         format(paf), fixed = TRUE)))
 })
 
+test_that("coef() gives the loadings and plot() a classed error", {
+  fit_obl <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "promax")
+  fit_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "none")
+  expect_identical(coef(fit_obl), unclass(fit_obl$rot_loadings))
+  expect_identical(coef(fit_none), unclass(fit_none$unrot_loadings))
+  expect_error(plot(fit_obl), class = "efa_plot_unsupported")
+})
+
 rm(efa_cor, efa_raw, efa_psych, efa_spss, efa_ml, efa_uls, efa_equa, efa_quart,
    efa_none, efa_fits, cormat_zero, cormat_moderate, efa_paf_zero, efa_ml_zero, efa_uls_zero,
    efa_paf_moderate, efa_ml_moderate, efa_uls_moderate)

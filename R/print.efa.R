@@ -30,11 +30,13 @@
 #' @param x,object An object of class `efa` (from [efa_fit()]) or `efa_mi` (from [efa_mi()]); for
 #'   the `summary.efa` methods, the object returned by `summary()`.
 #' @param cutoff numeric. The absolute value at or above which loadings are
-#'   emphasised in the loading table. Default is .3.
+#'   emphasised in the loading table. Default is .3. The emphasis is a console style:
+#'   in plain output (for example, R Markdown or a log file), all loadings look the same.
 #' @param digits numeric. Number of decimal places for the printed tables.
 #'   Default is 3.
-#' @param max_name_length numeric. Maximum length of the variable names to
-#'   display; longer names are cut from the right, or abbreviated where cutting
+#' @param max_name_length numeric or `NULL`. Maximum length of the variable names to
+#'   display. If `NULL` (default), a third of the console width, but at least 10
+#'   characters. Longer names are cut from the right, or abbreviated where cutting
 #'   would give two variables the same label. Applies to every table that names
 #'   variables. `name_style` (see [print.efa_loadings()]) can be passed through
 #'   `...` to choose the shortening explicitly, but it reaches the loading table
@@ -104,10 +106,47 @@ print.efa_mi <- function(x, ...) {
   print.efa(x, ...)
 }
 
+#' Loadings of an efa solution
+#'
+#' `coef()` gives the loading matrix of an [efa_fit()] or [efa_mi()] solution: the rotated
+#' loadings, or the unrotated loadings if the solution has no rotation. There is no plot of
+#' an `efa` solution; `plot()` gives an error.
+#'
+#' @param object,x An object of class `efa` (from [efa_fit()] or [efa_mi()]).
+#' @param ... Not used.
+#'
+#' @returns `coef()` returns the loadings as a numeric matrix (variables by factors).
+#'   `plot()` returns nothing: it gives an error of class `efa_plot_unsupported`.
+#'
+#' @family factor analysis
+#' @importFrom stats coef
+#' @export
+#' @method coef efa
+#'
+#' @examples
+#' mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+#' coef(mod)
+coef.efa <- function(object, ...) {
+  .local_fixed_notation()
+  .efa_loadings_of(object)$Lambda
+}
+
+#' @rdname coef.efa
+#' @export
+#' @method plot efa
+plot.efa <- function(x, ...) {
+  .local_fixed_notation()
+  cli::cli_abort(
+    c("There is no plot of an {.cls efa} solution.",
+      "i" = "Print it to see the loadings, or use {.code coef()} to get them as a matrix."),
+    class = "efa_plot_unsupported"
+  )
+}
+
 #' @rdname print.efa
 #' @export
 #' @method format efa
-format.efa <- function(x, cutoff = .3, digits = 3, max_name_length = 10,
+format.efa <- function(x, cutoff = .3, digits = 3, max_name_length = NULL,
                        sort_loadings = c("none", "primary", "clustered"),
                        show_loading_legend = TRUE,
                        max_factors_per_block = NULL, ...) {
@@ -136,7 +175,7 @@ format.efa_mi <- function(x, ...) {
 #' @rdname print.efa
 #' @export
 #' @method summary efa
-summary.efa <- function(object, cutoff = .3, digits = 3, max_name_length = 10,
+summary.efa <- function(object, cutoff = .3, digits = 3, max_name_length = NULL,
                         ci = c("auto", "none"),
                         ci_filter = c("salient", "all", "nonzero"),
                         diagnostics_top_n = 10,
@@ -221,7 +260,7 @@ format.summary.efa <- function(x, ...) {
 # "full" (summary) additionally shows model and simple-structure diagnostics, the
 # CI tables, the structure matrix, MI uncertainty, and residual diagnostics.
 .render_efa <- function(x, view = c("brief", "full"),
-                        cutoff = .3, digits = 3, max_name_length = 10,
+                        cutoff = .3, digits = 3, max_name_length = NULL,
                         ci = c("auto", "none"),
                         ci_filter = c("salient", "all", "nonzero"),
                         diagnostics_top_n = 10,
@@ -1441,8 +1480,8 @@ format.summary.efa <- function(x, ...) {
                                         show_mi_diagnostics) {
   .efa_check_nonneg_number(cutoff, "cutoff", "efa_print_invalid_cutoff")
   .efa_check_nonneg_int(digits, "digits", "efa_print_invalid_digits")
-  .efa_check_pos_int(max_name_length, "max_name_length",
-                     "efa_print_invalid_max_name_length")
+  .efa_check_opt_pos_int(max_name_length, "max_name_length",
+                         "efa_print_invalid_max_name_length")
 
   if (!.efa_is_top_n(diagnostics_top_n)) {
     cli::cli_abort("{.arg diagnostics_top_n} must be a positive integer or {.val Inf}.",

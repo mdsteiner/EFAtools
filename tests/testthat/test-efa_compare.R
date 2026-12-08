@@ -344,21 +344,19 @@ test_that("na.rm = TRUE reorders by congruence on the rows without missing value
                class = "efa_compare_congruence_na")
 })
 
-test_that("the input error names where a fitted solution keeps its loadings", {
-  # A whole efa_fit() object is the commonest thing to hand over here. The error listed the
-  # classes it accepts and left the reader to find the loading table inside the object.
-  fit <- suppressWarnings(suppressMessages(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
-            rotation = "promax")))
-
-  e <- tryCatch(efa_compare(fit, fit), efa_compare_bad_input = function(e) e)
-  expect_s3_class(e, "efa_compare_bad_input")
-
-  # The component the message names is accepted.
-  expect_s3_class(efa_compare(fit$rot_loadings, fit$rot_loadings, plot = FALSE),
-                  "efa_compare")
-
-  expect_snapshot(cat(conditionMessage(e)))
+test_that("efa_fit() solutions are compared by their loadings", {
+  fit_paf <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+                     rotation = "promax")
+  fit_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+                    rotation = "promax")
+  expect_equal(efa_compare(fit_paf, fit_ml, plot = FALSE)$diff,
+               efa_compare(fit_paf$rot_loadings, fit_ml$rot_loadings, plot = FALSE)$diff,
+               tolerance = 1e-12)
+  # A fit and a matrix mix; without a rotation, the unrotated loadings are used.
+  fit_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "none")
+  expect_equal(efa_compare(fit_none, fit_ml$rot_loadings, plot = FALSE)$diff,
+               efa_compare(fit_none$unrot_loadings, fit_ml$rot_loadings, plot = FALSE)$diff,
+               tolerance = 1e-12)
 })
 
 test_that("efa_compare is NA-safe and honours na.rm (vector and matrix)", {

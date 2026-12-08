@@ -660,6 +660,35 @@ test_that("the second-order header follows the console width", {
   expect_length(header(60L), 2L)
 })
 
+test_that("the second-order fit uses the first-order estimator by default", {
+  # With 4 or more first-order factors the second-order fit is over-identified, so the
+  # estimator changes the general-factor loadings.
+  fit_ml <- efa_fit(DOSPERT_raw, n_factors = 4, estimator = "ML", rotation = "promax")
+  sl_ml <- efa_schmid_leiman(fit_ml)
+  expect_identical(sl_ml$settings$estimator, "ML")
+  expect_equal(sl_ml$sl, efa_schmid_leiman(fit_ml, estimator = "ML")$sl, tolerance = 1e-12)
+  # An explicit estimator wins; here PAF moves the general-factor loadings by about .02.
+  sl_paf <- efa_schmid_leiman(fit_ml, estimator = "PAF")
+  expect_identical(sl_paf$settings$estimator, "PAF")
+  expect_gt(max(abs(sl_paf$sl[, 1] - sl_ml$sl[, 1])), .005)
+  # An SPSS control keeps PAF, the only estimator validated against SPSS.
+  sl_spss <- expect_no_warning(
+    efa_schmid_leiman(fit_ml, estimate_control = estimate_control(type = "SPSS")))
+  expect_identical(sl_spss$settings$estimator, "PAF")
+  # psych::fa() methods, DWLS, and a pattern matrix.
+  expect_identical(efa_schmid_leiman(fa_mod)$settings$estimator, "PAF")
+  fit_dwls <- structure(list(settings = list(estimator = "DWLS")), class = c("efa", "EFA"))
+  expect_identical(.sl_first_order_estimator(fit_dwls), "ULS")
+  expect_identical(.sl_first_order_estimator(structure(list(fm = "minres"), class = "fa")),
+                   "ULS")
+  expect_identical(.sl_first_order_estimator(structure(list(fm = "ols"), class = "fa")),
+                   "ULS")
+  expect_identical(.sl_first_order_estimator(structure(list(fm = "alpha"), class = "fa")),
+                   "PAF")
+  expect_identical(efa_schmid_leiman(EFA_mod$rot_loadings, Phi = EFA_mod$Phi)$settings$estimator,
+                   "PAF")
+})
+
 rm(EFA_mod, SL_EFAtools, SL_SPSS, fa_mod, SL_psych, SL_flex, EFA_mod_unrot,
    EFA_mod_orth, fa_mod_unrot, fa_mod_orth)
 if (requireNamespace("lavaan", quietly = TRUE)) {

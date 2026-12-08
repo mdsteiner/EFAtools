@@ -372,8 +372,7 @@ test_that(".prepare_cor_input rejects a full ADF covariance for non-Pearson corr
   # The fourth-moment ADF covariance is Pearson-specific; a rank correlation with acov = "full"
   # would mismatch R and Gamma. EFA() gates this earlier, but the helper guards its own contract.
   expect_error(
-    EFAtools:::.prepare_cor_input(as.matrix(dat), cor_method = "spearman", acov = "full",
-                                  inform_from_data = FALSE),
+    EFAtools:::.prepare_cor_input(as.matrix(dat), cor_method = "spearman", acov = "full"),
     class = "efa_acov_unsupported"
   )
 })

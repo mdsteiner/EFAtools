@@ -258,7 +258,7 @@ efa_screen <- function(x, N = NA,
   screen_call <- rlang::current_env()
   prep <- tryCatch(
     .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
-                       N_policy = "optional", inform_from_data = FALSE),
+                       N_policy = "optional"),
     efa_cor_singular = function(cnd) .screen_singular_abort(cnd, call = screen_call))
   R <- prep$R
   N <- prep$N

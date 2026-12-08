@@ -588,13 +588,18 @@ test_that("efa_mi validates its arguments with classed conditions", {
     efa_mi(list(), n_factors = 3, N = 500, estimator = "PAF", rotation = "none"),
     class = "efa_pooled_min_fits"
   )
-  # A mids object is itself a list, so without the dedicated check it would fail deep
-  # inside the per-dataset assertion instead of naming the conversion.
-  expect_error(
-    efa_mi(structure(list(data = cormat, m = 2L), class = "mids"),
-               n_factors = 3, N = 500, estimator = "PAF", rotation = "none"),
-    class = "efa_pooled_mids_input"
-  )
+})
+
+test_that("a mids object gives its completed data sets", {
+  skip_if_not_installed("mice")
+  withr::local_seed(2)
+  d <- as.data.frame(GRiPS_raw[1:300, ])
+  for (j in seq_along(d)) d[sample(nrow(d), 15), j] <- NA
+  imp <- mice::mice(d, m = 2, printFlag = FALSE, seed = 4)
+  from_mids <- efa_mi(imp, n_factors = 1)
+  from_list <- efa_mi(mice::complete(imp, "all"), n_factors = 1)
+  expect_equal(from_mids$unrot_loadings, from_list$unrot_loadings, tolerance = 1e-12)
+  expect_length(from_mids$fits, 2L)
 })
 
 test_that("an imputed data set with missing values is refused", {

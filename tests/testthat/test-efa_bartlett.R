@@ -1,9 +1,8 @@
 bart_cor <- efa_bartlett(test_models$baseline$cormat, N = 500)
-bart_raw <- suppressMessages(efa_bartlett(GRiPS_raw), classes = "efa_cor_from_data")
+bart_raw <- efa_bartlett(GRiPS_raw)
 
 set.seed(500)
-bart_rand <- suppressMessages(efa_bartlett(matrix(rnorm(100), ncol = 4)),
-                              classes = "efa_cor_from_data")
+bart_rand <- efa_bartlett(matrix(rnorm(100), ncol = 4))
 
 test_that("output class and dimensions are correct", {
   expect_identical(class(bart_cor), c("efa_bartlett", "BARTLETT"))
@@ -77,11 +76,9 @@ test_that("the chi-square is NA when N is too small for the Bartlett correction"
 test_that("errors are thrown correctly", {
   expect_error(efa_bartlett(1:5), class = "efa_input_not_matrix")
   expect_error(efa_bartlett(test_models$baseline$cormat), class = "efa_n_required")
-  expect_message(efa_bartlett(GRiPS_raw), class = "efa_cor_from_data")
-  expect_warning(suppressMessages(efa_bartlett(GRiPS_raw, N = 20), classes = "efa_cor_from_data"),
-                 class = "efa_n_from_data")
-  expect_error(suppressMessages(efa_bartlett(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_no_message(efa_bartlett(GRiPS_raw))
+  expect_warning(efa_bartlett(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_error(efa_bartlett(sing_raw), class = "efa_cor_singular")
   expect_error(efa_bartlett(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_bartlett(cor_nposdef, N = 10), class = "efa_cor_smoothed")
 })

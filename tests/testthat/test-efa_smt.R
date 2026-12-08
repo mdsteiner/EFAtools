@@ -1,6 +1,6 @@
 smt_cor <- efa_smt(test_models$baseline$cormat, N = 500)
 smt_zero <- efa_smt(diag(nrow = 5, ncol = 5), N = 500)
-smt_raw <- suppressMessages(efa_smt(GRiPS_raw), classes = "efa_cor_from_data")
+smt_raw <- efa_smt(GRiPS_raw)
 
 test_that("output class and dimensions are correct", {
   expect_s3_class(smt_cor, "efa_retention")
@@ -207,18 +207,13 @@ test_that("settings are returned correctly", {
 test_that("errors are thrown correctly", {
   expect_error(efa_smt(1:5), class = "efa_input_not_matrix")
   expect_error(efa_smt(test_models$baseline$cormat), class = "efa_n_required")
-  expect_message(efa_smt(GRiPS_raw), class = "efa_cor_from_data")
-  expect_warning(suppressMessages(efa_smt(GRiPS_raw, N = 20), classes = "efa_cor_from_data"),
-                 class = "efa_n_from_data")
-  expect_error(suppressMessages(efa_smt(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_warning(efa_smt(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_error(efa_smt(sing_raw), class = "efa_cor_singular")
   expect_error(efa_smt(sing_cor, N = sing_N), class = "efa_cor_singular")
   # underidentified case, then just identified case
-  expect_error(suppressMessages(efa_smt(matrix(rnorm(50), ncol = 2)),
-                                classes = "efa_cor_from_data"),
+  expect_error(efa_smt(matrix(rnorm(50), ncol = 2)),
                class = "efa_smt_underidentified")
-  expect_error(suppressMessages(efa_smt(matrix(rnorm(60), ncol = 3)),
-                                classes = "efa_cor_from_data"),
+  expect_error(efa_smt(matrix(rnorm(60), ncol = 3)),
                class = "efa_smt_underidentified")
 
   # SMT's sequential tests rest on a normal-theory chi-square that is not valid for

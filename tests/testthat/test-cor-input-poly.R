@@ -136,8 +136,7 @@ test_that("a Frechet-bound polychoric pair refuses DWLS and withholds the sandwi
   # Clean ordinal data raises no degeneracy warning.
   cl_clean <- .warn_classes(suppressMessages(
     .prepare_cor_input(DOSPERT_raw[stats::complete.cases(DOSPERT_raw), 1:6],
-                       cor_method = "poly", acov = "diag", dwls = TRUE,
-                       inform_from_data = FALSE)))
+                       cor_method = "poly", acov = "diag", dwls = TRUE)))
   expect_false("efa_acov_degenerate" %in% cl_clean)
 })
 
@@ -228,10 +227,8 @@ test_that("both acov requests screen the same pair-labelled asymptotic variances
   x <- DOSPERT_raw[stats::complete.cases(DOSPERT_raw), 1:5]
   labels <- apply(utils::combn(colnames(x), 2L), 2L, paste, collapse = "-")
 
-  suppressMessages(.prepare_cor_input(x, cor_method = "poly", acov = "diag", dwls = TRUE,
-                                      inform_from_data = FALSE))
-  suppressMessages(.prepare_cor_input(x, cor_method = "poly", acov = "full", dwls = TRUE,
-                                      inform_from_data = FALSE))
+  suppressMessages(.prepare_cor_input(x, cor_method = "poly", acov = "diag", dwls = TRUE))
+  suppressMessages(.prepare_cor_input(x, cor_method = "poly", acov = "full", dwls = TRUE))
 
   expect_length(seen, 2L)
   expect_named(seen[[1L]], labels)
@@ -279,9 +276,9 @@ test_that("KMO() and BARTLETT() honour cor_method = 'poly'", {
   # cor_method = "poly" must produce exactly the result of passing that polychoric
   # matrix in directly: this pins the routing through .prepare_cor_input(). The raw
   # call infers N = nrow(x), the same N supplied with the matrix.
-  expect_message(kmo <- KMO(x, cor_method = "poly"), class = "efa_cor_from_data")
+  kmo <- KMO(x, cor_method = "poly")
   expect_equal(kmo$KMO, KMO(Rp)$KMO)
-  expect_message(bart <- BARTLETT(x, cor_method = "poly"), class = "efa_cor_from_data")
+  bart <- BARTLETT(x, cor_method = "poly")
   expect_equal(bart$chisq, BARTLETT(Rp, N = N)$chisq)
 })
 
@@ -295,9 +292,9 @@ test_that("KMO() and BARTLETT() with cor_method = 'poly' match an external polyc
 
   # The two polychoric matrices agree to ~1e-4, so the suitability statistics agree
   # to well within 1e-2.
-  expect_message(kmo <- KMO(x, cor_method = "poly"), class = "efa_cor_from_data")
+  kmo <- KMO(x, cor_method = "poly")
   expect_equal(kmo$KMO, psych::KMO(Rp)$MSA, tolerance = 1e-2)
-  expect_message(bart <- BARTLETT(x, cor_method = "poly"), class = "efa_cor_from_data")
+  bart <- BARTLETT(x, cor_method = "poly")
   expect_equal(bart$chisq, psych::cortest.bartlett(Rp, n = N)$chisq,
                tolerance = 1e-2, ignore_attr = TRUE)
 })
@@ -322,8 +319,6 @@ test_that("the poly rejection does not steer an ordinal analysis to Kendall's ta
   # attenuated of the three and must not be offered here. The message is rendered from
   # every caller of the shared helper, so two of the five are checked: one continuous
   # reference criterion and efa_smt(), which reaches it with its own reason text.
-  # `error =`, not `condition =`: these functions also emit an informational message about
-  # computing correlations from raw data, which a condition handler would catch instead.
   remedy <- function(expr) {
     cnd <- tryCatch(expr, error = function(e) e)
     expect_s3_class(cnd, "efa_cor_method_unsupported")
@@ -345,16 +340,13 @@ test_that("cor_method = 'poly' honours `use` for missing data", {
   # all.obs and everything do not delete missing data, so they error on it,
   # matching the outcome of stats::cor() for the Pearson path.
   for (u in c("all.obs", "everything")) {
-    expect_message(
-      expect_error(KMO(gm, cor_method = "poly", use = u), class = "efa_cor_na", info = u),
-      class = "efa_cor_from_data")
+    expect_error(KMO(gm, cor_method = "poly", use = u), class = "efa_cor_na", info = u)
   }
 
   # complete.obs listwise-deletes first, so the matrix equals the polychoric of
   # the complete-case data.
   R_listwise <- .polychoric(gm[stats::complete.cases(gm), ])$R
-  expect_message(kmo <- KMO(gm, cor_method = "poly", use = "complete.obs"),
-                 class = "efa_cor_from_data")
+  kmo <- KMO(gm, cor_method = "poly", use = "complete.obs")
   expect_equal(kmo$KMO, KMO(R_listwise)$KMO)
 })
 
@@ -386,20 +378,20 @@ test_that("an asymptotic covariance over pairwise data reports the listwise over
   # deletion even though `use` asks for pairwise-complete estimation; that override warns.
   expect_warning(
     .prepare_cor_input(gm, cor_method = "poly", acov = "diag",
-                       use = "pairwise.complete.obs", inform_from_data = FALSE),
+                       use = "pairwise.complete.obs"),
     class = "efa_acov_listwise"
   )
   # Complete data needs no override, so nothing is reported.
   expect_no_warning(
     .prepare_cor_input(g, cor_method = "poly", acov = "diag",
-                       use = "pairwise.complete.obs", inform_from_data = FALSE),
+                       use = "pairwise.complete.obs"),
     class = "efa_acov_listwise"
   )
   # A diagonal (DWLS-weight) covariance is an ordinal construct; requesting it for a Pearson
   # correlation is rejected rather than silently producing no weights.
   expect_error(
     .prepare_cor_input(gm, cor_method = "pearson", acov = "diag",
-                       use = "pairwise.complete.obs", inform_from_data = FALSE),
+                       use = "pairwise.complete.obs"),
     class = "efa_acov_unsupported"
   )
 })
@@ -408,7 +400,7 @@ test_that("an acov requested for a correlation matrix is ignored with a warning"
   set.seed(1)
   R <- stats::cor(matrix(stats::rnorm(200L), ncol = 4L))
   expect_warning(
-    .prepare_cor_input(R, N = 50, acov = "full", inform_from_data = FALSE),
+    .prepare_cor_input(R, N = 50, acov = "full"),
     class = "efa_acov_ignored"
   )
 })
@@ -421,7 +413,7 @@ test_that("an unsupported acov/cor_method is rejected before any listwise notice
   # replace) the listwise-override notice rather than follow it.
   expect_error(
     .prepare_cor_input(dat, cor_method = "spearman", acov = "full",
-                       use = "pairwise.complete.obs", inform_from_data = FALSE),
+                       use = "pairwise.complete.obs"),
     class = "efa_acov_unsupported"
   )
 })

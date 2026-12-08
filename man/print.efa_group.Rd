@@ -42,6 +42,7 @@ writeLines(format(mg))
 }
 \seealso{
 Other factor analysis:
+\code{\link[=coef.efa]{coef.efa()}},
 \code{\link[=efa_average]{efa_average()}},
 \code{\link[=efa_fit]{efa_fit()}},
 \code{\link[=efa_group]{efa_group()}},

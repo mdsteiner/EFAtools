@@ -206,7 +206,6 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
   # this point (incomplete rows were removed above), so use = "everything" is exact.
   R <- .prepare_cor_input(
     x, use = "everything", cor_method = cor_method, N_policy = "none",
-    inform_from_data = FALSE,
     non_numeric_hint = "Convert ordinal items to their numeric codes, e.g. with {.fn data.matrix}; comparison data use the observed values.")$R
 
   eigvals_real <- eigen(R, symmetric = TRUE, only.values = TRUE)$values

@@ -517,7 +517,6 @@
                                # Both are evaluated lazily, inside the FIML branch only.
                                fiml_max_iter = estimate_control()$fiml_max_iter,
                                fiml_tol = estimate_control()$fiml_tol,
-                               inform_from_data = TRUE,
                                check_singular = TRUE,
                                posdef_abort = FALSE,
                                singular_tail = "no further analyses are performed",
@@ -580,13 +579,6 @@
     # Rank and polychoric correlations, and the FIML EM, would accept an infinite value
     # without an error, so the check runs here for every cor_method.
     .assert_finite_data(x, error_call = error_call)
-
-    if (inform_from_data) {
-      cli::cli_inform(
-        c("i" = "{.arg x} is not a correlation matrix; computing correlations from the raw data."),
-        class = "efa_cor_from_data"
-      )
-    }
 
     if (N_policy != "none" && !is.na(N)) {
       cli::cli_warn(

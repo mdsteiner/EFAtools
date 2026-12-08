@@ -423,6 +423,8 @@ CD <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .3
 #' keeps working.
 #'
 #' @inheritParams efa_retain
+#' @param show_progress logical. Whether the name of each criterion is shown in the
+#'   console while it runs. Default is FALSE.
 #' @param criteria character. A vector with the factor retention methods to
 #'   perform. Possible inputs are: `"CD"`, `"EKC"`, `"HULL"`, `"KGC"`, `"MAP"`,
 #'   `"NEST"`, `"PARALLEL"`, `"SCREE"`, and `"SMT"` (see the details in

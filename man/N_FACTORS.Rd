@@ -129,8 +129,8 @@ correlation matrices to simulate. Default is 1000.}
 The reference values are the eigenvalues at the (1 - alpha_nest)
 percentile. Default is .05.}
 
-\item{show_progress}{logical. Whether a progress bar should be shown in the
-console. Default is FALSE.}
+\item{show_progress}{logical. Whether the name of each criterion is shown in the
+console while it runs. Default is FALSE.}
 
 \item{...}{Further arguments passed on to the \code{\link[=efa_fit]{efa_fit()}} fits, including the
 estimation tuning knobs (\code{type}, \code{init_comm}, \code{criterion}, \code{criterion_type},

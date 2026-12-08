@@ -10,9 +10,10 @@
 #'  `digits`, `m_red`, `range_red`, `round_red`, and `print_diff` in a call to
 #'  [print.efa_compare()], and `plot_red` in a call to [plot.efa_compare()].
 #'
-#' @param x matrix, or vector. Loadings or communalities of a factor
-#'  analysis output.
-#' @param y matrix, or vector. Loadings or communalities of another
+#' @param x matrix, vector, or [efa_fit()] solution. Loadings or communalities of a factor
+#'  analysis output. An [efa_fit()] solution gives its rotated loadings (the unrotated
+#'  loadings if it has no rotation).
+#' @param y matrix, vector, or [efa_fit()] solution. Loadings or communalities of another
 #'  factor analysis output to compare to x.
 #' @param reorder character. Whether and how elements / columns should be
 #' reordered. If "congruence" (default), the columns of `y` are matched to those of
@@ -108,9 +109,8 @@
 #'                      estimate_control = estimate_control(type = "psych"),
 #'                      rotate_control = rotate_control(type = "psych"))
 #'
-#' # compare the two
-#' efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
-#'             x_labels = c("SPSS", "psych"))
+#' # compare their loadings
+#' efa_compare(EFA_SPSS, EFA_psych, x_labels = c("SPSS", "psych"))
 efa_compare <- function(x,
                         y,
                         reorder = c("congruence", "names", "none"),
@@ -141,6 +141,10 @@ efa_compare <- function(x,
     checkmate::assert_flag(plot)
     checkmate::assert_number(plot_red)
   })
+
+  # An efa solution gives its loadings (rotated, else unrotated).
+  if (inherits(x, c("efa", "EFA"))) x <- .efa_loadings_of(x)$Lambda
+  if (inherits(y, c("efa", "EFA"))) y <- .efa_loadings_of(y)$Lambda
 
   # reclass data.frames and tibbles to matrices so the stats functions afterwards
   # work
@@ -182,12 +186,8 @@ efa_compare <- function(x,
 
   } else {
 
-    # A fitted solution is the commonest thing to hand over here, so name the component that
-    # holds its loadings rather than leaving the reader to find it.
     cli::cli_abort(
-      c("{.arg x} ({.cls {class(x)}}) and {.arg y} ({.cls {class(y)}}) must be numeric vectors or matrices.",
-        "i" = "From an {.cls efa} solution, use {.code $rot_loadings}, or {.code $unrot_loadings}
-               if it was fitted without a rotation."),
+      "{.arg x} ({.cls {class(x)}}) and {.arg y} ({.cls {class(y)}}) must both be matrices or {.cls efa} solutions, or both be numeric vectors.",
       class = "efa_compare_bad_input")
 
   }

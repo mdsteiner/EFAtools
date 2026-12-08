@@ -22,10 +22,11 @@ COMPARE(
 )
 }
 \arguments{
-\item{x}{matrix, or vector. Loadings or communalities of a factor
-analysis output.}
+\item{x}{matrix, vector, or \code{\link[=efa_fit]{efa_fit()}} solution. Loadings or communalities of a factor
+analysis output. An \code{\link[=efa_fit]{efa_fit()}} solution gives its rotated loadings (the unrotated
+loadings if it has no rotation).}
 
-\item{y}{matrix, or vector. Loadings or communalities of another
+\item{y}{matrix, vector, or \code{\link[=efa_fit]{efa_fit()}} solution. Loadings or communalities of another
 factor analysis output to compare to x.}
 
 \item{reorder}{character. Whether and how elements / columns should be

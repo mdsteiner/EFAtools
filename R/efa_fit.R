@@ -749,7 +749,7 @@ efa_fit <- function(x, n_factors, N = NA,
   check_singular <- !(ec$type == "psych" && estimator == "PAF")
   posdef_abort <- ec$type == "SPSS"
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
-                             N_policy = "optional", inform_from_data = FALSE,
+                             N_policy = "optional",
                              # The sandwich and the DWLS scaled chi-square need the full
                              # asymptotic covariance of the correlations; its diagonal gives
                              # the DWLS weights.

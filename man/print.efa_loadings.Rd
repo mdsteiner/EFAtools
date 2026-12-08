@@ -11,7 +11,7 @@
   x,
   cutoff = 0.3,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   h2 = NULL,
   color = TRUE,
   name_style = c("truncate", "abbreviate", "full"),
@@ -29,13 +29,15 @@
 \item{...}{additional arguments passed to print or format}
 
 \item{cutoff}{numeric. The value at or above which loadings are emphasized;
-default is .3.}
+default is .3. The emphasis is a console style: in plain output (for example,
+R Markdown or a log file), all loadings look the same.}
 
 \item{digits}{numeric. Passed to \code{\link[base:Round]{round}}. Number of digits
 to round the loadings to (default is 3).}
 
-\item{max_name_length}{numeric. The maximum length of the variable names to
-display. Everything beyond this will be cut from the right unless
+\item{max_name_length}{numeric or \code{NULL}. The maximum length of the variable names to
+display. If \code{NULL} (default), a third of the console width, but at least 10
+characters. Everything beyond this will be cut from the right unless
 \code{name_style = "abbreviate"} or \code{name_style = "full"} is used. Cutting never
 leaves two variables sharing a row label: if it would (as for items with a
 long common prefix), the names are abbreviated instead, and numbered if

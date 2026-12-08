@@ -18,8 +18,7 @@ if (is_slow_test()) {
 set.seed(42)
 pa_cor <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = c("PCA", "SMC", "EFA"))
 pa_cor_pca <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA")
-pa_raw <- suppressMessages(efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA")),
-                           classes = "efa_cor_from_data")
+pa_raw <- efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
 pa_nodat <- efa_parallel(N = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
 pa_craw <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA",
                     decision_rule = "crawford")
@@ -145,13 +144,11 @@ test_that("errors are thrown correctly", {
   expect_warning(suppressMessages(efa_parallel(GRiPS_raw, n_vars = 5)), class = "efa_nvars_from_data")
   expect_warning(suppressMessages(efa_parallel(GRiPS_raw, N = 20, eigen_type = "PCA")), class = "efa_n_from_data")
   expect_error(suppressMessages(efa_parallel(N = 500)), class = "efa_nvars_required")
-  expect_message(efa_parallel(GRiPS_raw, eigen_type = "PCA"), class = "efa_cor_from_data")
   expect_error(efa_parallel(test_models$baseline$cormat, eigen_type = "PCA"), class = "efa_n_required")
   expect_warning(efa_parallel(test_models$baseline$cormat, N = 500,
                           eigen_type = "PCA", decision_rule = "crawford",
                           percent = 80), class = "efa_parallel_crawford")
-  expect_error(suppressMessages(efa_parallel(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_error(efa_parallel(sing_raw), class = "efa_cor_singular")
   expect_error(efa_parallel(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_parallel(burt, N = 100, eigen_type = "PCA"), class = "efa_cor_smoothed")
   expect_error(efa_parallel(test_models$baseline$cormat, N = 15), class = "efa_n_too_small")

@@ -1,5 +1,5 @@
 kmo_cor <- efa_kmo(test_models$baseline$cormat)
-kmo_raw <- suppressMessages(efa_kmo(GRiPS_raw), classes = "efa_cor_from_data")
+kmo_raw <- efa_kmo(GRiPS_raw)
 dat_nonames <- test_models$baseline$cormat
 colnames(dat_nonames) <- NULL
 kmo_nona <- efa_kmo(dat_nonames)
@@ -43,9 +43,8 @@ test_that("settings are returned correctly", {
 
 test_that("errors are thrown correctly", {
   expect_error(efa_kmo(1:5), class = "efa_input_not_matrix")
-  expect_message(efa_kmo(GRiPS_raw), class = "efa_cor_from_data")
-  expect_error(suppressMessages(efa_kmo(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_no_message(efa_kmo(GRiPS_raw))
+  expect_error(efa_kmo(sing_raw), class = "efa_cor_singular")
   expect_error(efa_kmo(sing_cor), class = "efa_cor_singular")
   expect_warning(efa_kmo(cor_nposdef), class = "efa_cor_smoothed")
 })

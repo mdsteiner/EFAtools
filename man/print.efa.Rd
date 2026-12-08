@@ -19,7 +19,7 @@
   x,
   cutoff = 0.3,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   sort_loadings = c("none", "primary", "clustered"),
   show_loading_legend = TRUE,
   max_factors_per_block = NULL,
@@ -32,7 +32,7 @@
   object,
   cutoff = 0.3,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   ci = c("auto", "none"),
   ci_filter = c("salient", "all", "nonzero"),
   diagnostics_top_n = 10,
@@ -62,13 +62,15 @@ the \code{summary.efa} methods, the object returned by \code{summary()}.}
 \item{...}{Further arguments passed to \code{\link[=print.efa_loadings]{print.efa_loadings()}}.}
 
 \item{cutoff}{numeric. The absolute value at or above which loadings are
-emphasised in the loading table. Default is .3.}
+emphasised in the loading table. Default is .3. The emphasis is a console style:
+in plain output (for example, R Markdown or a log file), all loadings look the same.}
 
 \item{digits}{numeric. Number of decimal places for the printed tables.
 Default is 3.}
 
-\item{max_name_length}{numeric. Maximum length of the variable names to
-display; longer names are cut from the right, or abbreviated where cutting
+\item{max_name_length}{numeric or \code{NULL}. Maximum length of the variable names to
+display. If \code{NULL} (default), a third of the console width, but at least 10
+characters. Longer names are cut from the right, or abbreviated where cutting
 would give two variables the same label. Applies to every table that names
 variables. \code{name_style} (see \code{\link[=print.efa_loadings]{print.efa_loadings()}}) can be passed through
 \code{...} to choose the shortening explicitly, but it reaches the loading table

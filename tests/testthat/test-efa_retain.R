@@ -275,7 +275,7 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
   # Bartlett's test uses the Pearson correlations of the raw data, the KMO the polychoric ones
   expect_identical(nf$suitability$bartlett$settings$cor_method, "pearson")
   expect_equal(nf$suitability$bartlett$chisq,
-               suppressMessages(efa_bartlett(GRiPS_raw))$chisq)
+               efa_bartlett(GRiPS_raw)$chisq)
   expect_identical(nf$suitability$kmo$settings$cor_method, "poly")
 
   # ordered factors are coded by their levels, as for the polychoric correlations

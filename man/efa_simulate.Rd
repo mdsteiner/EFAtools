@@ -35,13 +35,15 @@ efa_simulate(
 \item{N}{numeric. Number of cases (rows) to draw per dataset. Required unless
 \code{return_pop = TRUE}.}
 
-\item{Lambda}{matrix. A \code{p} by \code{m} matrix of factor loadings. Supply this
+\item{Lambda}{matrix or \code{\link[=efa_fit]{efa_fit()}} solution. A \code{p} by \code{m} matrix of factor loadings. Supply this
 (optionally with \code{Phi} and \code{Psi}) instead of \code{R} to build the population
-from a factor model.}
+from a factor model. An \code{\link[=efa_fit]{efa_fit()}} solution gives its rotated loadings (the
+unrotated loadings if it has no rotation) and its factor intercorrelations.}
 
 \item{Phi}{matrix. The \code{m} by \code{m} factor intercorrelation matrix. Only used
 with \code{Lambda}. Default is \code{NULL}, in which case the factors are orthogonal
-(an identity matrix).}
+(an identity matrix), or have the factor intercorrelations of an \code{\link[=efa_fit]{efa_fit()}}
+solution in \code{Lambda}.}
 
 \item{Psi}{numeric vector or matrix. The unique variances: either a length-\code{p}
 vector or a \code{p} by \code{p} matrix (added as the residual covariance). Only used

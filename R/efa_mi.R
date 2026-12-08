@@ -72,8 +72,8 @@
 #'
 #' @param data_list A list of two or more imputed datasets: data frames or matrices of
 #'   raw data, or correlation matrices (see argument `x` of [efa_fit()]). Raw data
-#'   must not contain missing values, except with `cor_method = "fiml"`. Convert a
-#'   `mids` object from \pkg{mice} with `mice::complete(x, "all")`.
+#'   must not contain missing values, except with `cor_method = "fiml"`. A `mids` object
+#'   from \pkg{mice} gives its completed data sets.
 #' @param p `r lifecycle::badge("deprecated")` Use `ci` instead (through `...`), which
 #'   is the confidence level, as in [efa_fit()].
 #' @param align_unrotated How the unrotated solutions are aligned:
@@ -162,7 +162,7 @@
 #'   set.seed(1)
 #'   dat <- GRiPS_raw
 #'   dat[matrix(runif(prod(dim(dat))) < .1, nrow(dat))] <- NA
-#'   imp <- mice::complete(mice::mice(dat, m = 5, printFlag = FALSE), "all")
+#'   imp <- mice::mice(dat, m = 5, printFlag = FALSE)
 #'
 #'   mod <- efa_mi(imp, n_factors = 1, estimator = "ML", se = "information")
 #'   print(mod)
@@ -206,15 +206,10 @@ efa_mi <- function(data_list,
   # fit; reject it here so the message names efa_mi().
   .reject_unknown_fit_dots(names(efa_args), fn = "efa_mi")
 
-  # A mids object is itself a list, so it passes the checks below and only fails deep in
-  # the per-dataset assertion with a message naming the lapply variable. It is the most
-  # likely wrong input here, so name it and give the conversion.
+  # A mids object from mice holds the imputations; take the completed data sets from it.
   if (inherits(data_list, "mids")) {
-    cli::cli_abort(
-      c("{.arg data_list} must be a list of completed datasets, not a {.cls mids} object.",
-        "i" = "Convert it first with {.code mice::complete(x, \"all\")}."),
-      class = "efa_pooled_mids_input"
-    )
+    rlang::check_installed("mice", reason = "to use a `mids` object.")
+    data_list <- mice::complete(data_list, "all")
   }
 
   .assert_args(checkmate::assert_list(data_list, null.ok = FALSE))

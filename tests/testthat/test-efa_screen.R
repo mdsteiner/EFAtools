@@ -52,7 +52,7 @@ test_that("KMO, Bartlett, determinant, condition, and SMC match the standalone t
   expect_equal(scr_cor$bartlett$p_value, b$p_value, tolerance = 1e-8)
 
   # raw-data branch: N recovered from the data
-  expect_equal(scr_raw$bartlett$chisq, suppressMessages(BARTLETT(GRiPS_raw))$chisq,
+  expect_equal(scr_raw$bartlett$chisq, BARTLETT(GRiPS_raw)$chisq,
                tolerance = 1e-8)
   expect_equal(scr_raw$settings$N, nrow(GRiPS_raw))
 
@@ -84,13 +84,11 @@ test_that("KMO, Bartlett, and SMC match psych", {
 })
 
 test_that("the raw-data path is silent and matches the standalone tools", {
-  # inform_from_data = FALSE: the "computing correlations from the raw data" note
-  # is suppressed here (unlike the standalone suitability tools)
   expect_silent(efa_screen(GRiPS_raw))
 
   # the correlation-side diagnostics on the raw path go through the same pipeline
   # as the standalone KMO(), including the per-variable naming
-  km <- suppressMessages(KMO(GRiPS_raw))
+  km <- KMO(GRiPS_raw)
   expect_equal(scr_raw$kmo$KMO, km$KMO, tolerance = 1e-10)
   expect_equal(unname(scr_raw$kmo$KMO_i), unname(km$KMO_i), tolerance = 1e-10)
   expect_equal(names(scr_raw$kmo$KMO_i), colnames(GRiPS_raw))

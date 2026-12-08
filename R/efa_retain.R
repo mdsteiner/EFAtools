@@ -90,8 +90,9 @@
 #' @param alpha_nest numeric. Passed to [efa_nest()]. The alpha level to use.
 #'   The reference values are the eigenvalues at the (1 - alpha_nest)
 #'   percentile. Default is .05.
-#' @param show_progress logical. Whether a progress bar should be shown in the
-#'   console. Default is FALSE.
+#' @param show_progress logical. Whether the name of each criterion is shown in the
+#'   console while it runs. Default is `rlang::is_interactive()`: shown in an interactive
+#'   session, not in a non-interactive session, R Markdown, or tests.
 #' @param estimate_control an [estimate_control()] object with the estimation settings
 #'   for the unrotated [efa_fit()] fits of the criteria that fit a model (all except
 #'   [efa_cd()], [efa_ekc()], and [efa_map()]). `NULL` (default) uses the [efa_fit()]
@@ -233,7 +234,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                        decision_rule = c("means", "percentile", "crawford"),
                        ekc_type = lifecycle::deprecated(),
                        n_datasets_nest = 1000, alpha_nest = .05,
-                       show_progress = FALSE,
+                       show_progress = rlang::is_interactive(),
                        estimate_control = NULL){
   .local_fixed_notation()
 
@@ -294,7 +295,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
-                             N_policy = "optional", inform_from_data = FALSE)
+                             N_policy = "optional")
   R <- prep$R
   N <- prep$N
 
@@ -309,7 +310,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
     } else if (.is_poly_cor(cor_method) && !prep$is_cormat) {
       # a smoothing of this auxiliary matrix is not a smoothing of the analysed one
       pearson <- withCallingHandlers(
-        .prepare_cor_input(data.matrix(x), use = use, inform_from_data = FALSE),
+        .prepare_cor_input(data.matrix(x), use = use),
         efa_cor_smoothed = function(w) invokeRestart("muffleWarning"))
       efa_bartlett(pearson$R, N = pearson$N, use = use, cor_method = "pearson")
     } else {

@@ -1,7 +1,6 @@
 kgc_cor <- efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
 kgc_cor_smc <- efa_kgc(test_models$baseline$cormat, eigen_type = "SMC")
-kgc_raw <- suppressMessages(efa_kgc(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA")),
-                            classes = "efa_cor_from_data")
+kgc_raw <- efa_kgc(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
 # Check with an argument passed to "EFA"
 kgc_efa_ml<- efa_kgc(test_models$baseline$cormat, eigen_type = "EFA", estimator = "ML")
 
@@ -97,9 +96,7 @@ test_that("the PCA suggestion matches nFactors::nScree", {
 
 test_that("errors are thrown correctly", {
   expect_error(efa_kgc(1:5), class = "efa_input_not_matrix")
-  expect_message(efa_kgc(GRiPS_raw, eigen_type = "PCA"), class = "efa_cor_from_data")
-  expect_error(suppressMessages(efa_kgc(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_error(efa_kgc(sing_raw), class = "efa_cor_singular")
   expect_error(efa_kgc(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_kgc(cor_nposdef, N = 10), class = "efa_cor_smoothed")
 })

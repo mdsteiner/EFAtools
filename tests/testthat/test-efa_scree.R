@@ -1,7 +1,6 @@
 scree_cor <- efa_scree(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
 scree_cor_smc <- efa_scree(test_models$baseline$cormat, eigen_type = "SMC")
-scree_raw <- suppressMessages(efa_scree(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA")),
-                              classes = "efa_cor_from_data")
+scree_raw <- efa_scree(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
 # Check with an argument passed to "EFA"
 scree_efa_ml<- efa_scree(test_models$baseline$cormat, eigen_type = "EFA", estimator = "ML")
 
@@ -43,9 +42,7 @@ test_that("found eigenvalues are correct", {
 
 test_that("errors are thrown correctly", {
   expect_error(efa_scree(1:5), class = "efa_input_not_matrix")
-  expect_message(efa_scree(GRiPS_raw, eigen_type = "PCA"), class = "efa_cor_from_data")
-  expect_error(suppressMessages(efa_scree(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_error(efa_scree(sing_raw), class = "efa_cor_singular")
   expect_error(efa_scree(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_warning(efa_scree(cor_nposdef, N = 10), class = "efa_cor_smoothed")
 })

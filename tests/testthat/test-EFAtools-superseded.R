@@ -249,9 +249,9 @@ test_that("BARTLETT() adds no condition and stays transparent", {
   # no deprecation signal (or any other condition) on a clean path
   expect_no_condition(BARTLETT(test_models$baseline$cormat, N = 500))
 
-  # but it neither swallows nor adds to the conditions efa_bartlett() itself
-  # raises: the raw-data path still signals that the correlations were computed
-  expect_message(BARTLETT(GRiPS_raw), class = "efa_cor_from_data")
+  # but it neither swallows nor adds to the conditions efa_bartlett() itself raises
+  expect_no_message(BARTLETT(GRiPS_raw))
+  expect_warning(BARTLETT(GRiPS_raw, N = 20), class = "efa_n_from_data")
 })
 
 test_that("KMO() forwards to efa_kmo() identically", {
@@ -265,7 +265,7 @@ test_that("KMO() forwards to efa_kmo() identically", {
 
 test_that("KMO() adds no condition and stays transparent", {
   expect_no_condition(KMO(test_models$baseline$cormat))
-  expect_message(KMO(GRiPS_raw), class = "efa_cor_from_data")
+  expect_no_message(KMO(GRiPS_raw))
 })
 
 # The retention criteria share the lowercase `efa_retention` class and gain no
@@ -283,7 +283,8 @@ test_that("EKC() forwards to efa_ekc() identically", {
 
 test_that("EKC() adds no condition and stays transparent", {
   expect_no_condition(EKC(test_models$baseline$cormat, N = 500))
-  expect_message(EKC(GRiPS_raw), class = "efa_cor_from_data")
+  expect_no_message(EKC(GRiPS_raw))
+  expect_warning(EKC(GRiPS_raw, N = 20), class = "efa_n_from_data")
 })
 
 test_that("MAP() forwards to efa_map() identically", {
@@ -296,7 +297,7 @@ test_that("MAP() forwards to efa_map() identically", {
 
 test_that("MAP() adds no condition and stays transparent", {
   expect_no_condition(MAP(test_models$baseline$cormat))
-  expect_message(MAP(GRiPS_raw), class = "efa_cor_from_data")
+  expect_no_message(MAP(GRiPS_raw))
 })
 
 # The retention orchestrator keeps the dual class its efa_retain() successor

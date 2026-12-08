@@ -295,7 +295,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
   })
 
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
-                             N_policy = "optional", inform_from_data = FALSE)
+                             N_policy = "optional")
   R <- prep$R
   N <- prep$N
 

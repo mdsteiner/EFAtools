@@ -68,11 +68,13 @@ EFA in each group).}
 
 \item{group}{numeric. The number of groups of equal size. Default is \code{1}. See \emph{Details}.}
 
-\item{Lambda}{matrix. Simulation mode. The population loadings (variables by factors) of a
-factor-model population. Structure recovery is available only with \code{Lambda}.}
+\item{Lambda}{matrix or \code{\link[=efa_fit]{efa_fit()}} solution. Simulation mode. The population loadings (variables by factors) of a
+factor-model population. Structure recovery is available only with \code{Lambda}. An
+\code{\link[=efa_fit]{efa_fit()}} solution gives its loadings and factor correlations (see \code{\link[=efa_simulate]{efa_simulate()}}).}
 
 \item{Phi}{matrix. Simulation mode. The population factor correlations. Only used with
-\code{Lambda}. Default is orthogonal factors.}
+\code{Lambda}. Default is orthogonal factors, or the factor correlations of an \code{\link[=efa_fit]{efa_fit()}}
+solution in \code{Lambda}.}
 
 \item{Psi}{numeric or matrix. Simulation mode. The population unique variances. Only used with
 \code{Lambda}. See \code{\link[=efa_simulate]{efa_simulate()}}.}

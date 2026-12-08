@@ -188,7 +188,6 @@ burt <- .burt_cormat()
 test_that("errors etc are thrown correctly", {
   skip_if_not_slow()
   expect_error(efa_hull(1:5), class = "efa_input_not_matrix")
-  expect_message(suppressWarnings(efa_hull(GRiPS_raw)), class = "efa_cor_from_data")
   # parallel analysis suggests one factor for GRiPS, so the search range widens to the
   # floor of three factors; that is a rule of the method and raises no warning
   expect_no_warning(hull_grips <- suppressMessages(efa_hull(GRiPS_raw)))
@@ -201,17 +200,15 @@ test_that("errors etc are thrown correctly", {
   expect_error(efa_hull(test_models$baseline$cormat, estimator = "PAF"), class = "efa_n_required")
   expect_error(efa_hull(test_models$baseline$cormat, estimator = "ULS"), class = "efa_n_required")
 
-  expect_error(suppressMessages(efa_hull(sing_raw, estimator = "ML"),
-                                classes = "efa_cor_from_data"),
+  expect_error(efa_hull(sing_raw, estimator = "ML"),
                class = "efa_cor_singular")
   expect_error(efa_hull(sing_cor, N = sing_N, estimator = "ML"),
                class = "efa_cor_singular")
 
   expect_error(efa_hull(matrix(rnorm(50), ncol = 5)), class = "efa_hull_min_indicators")
 
-  expect_message(suppressMessages(suppressWarnings(efa_hull(GRiPS_raw, estimator = "PAF",
-                                                            gof = c("CAF", "CFI", "RMSEA"))),
-                                  classes = "efa_cor_from_data"),
+  expect_message(suppressWarnings(efa_hull(GRiPS_raw, estimator = "PAF",
+                                           gof = c("CAF", "CFI", "RMSEA"))),
                  class = "efa_hull_gof_caf")
 
   expect_warning(efa_hull(test_models$baseline$cormat, n_fac_theor = 13, N = 500), class = "efa_hull_max_factors")

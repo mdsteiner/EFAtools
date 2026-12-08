@@ -11,6 +11,7 @@ New defaults:
 * `efa_retain()` uses PCA eigenvalues for parallel analysis, the Hull method, the Kaiser-Guttman criterion, and the scree plot, not SMC, which often retains too many factors (Lim & Jahng, 2019). Its Hull method uses only the CAF and the 95th percentile of the parallel analysis (new argument `decision_rule_HULL`; Lorenzo-Seva et al., 2011), and `decision_rule` applies only to `PARALLEL`. `efa_hull()` has the same defaults and the ML estimator. `N_FACTORS()` and `HULL()` keep the earlier defaults.
 * `efa_reliability()`: the coefficients describe the sum of the raw scores when the input gives the standard deviations of the variables (`metric = "raw"`). Use `metric = "standardized"` for the earlier values.
 * `efa_screen()` uses `mcd_alpha = 0.75`, not 0.5.
+* `efa_schmid_leiman()` fits the second-order factor with the estimator of the first-order solution, as `psych::schmid()` does (`estimator = NULL`). Before, it always used PAF. With four or more first-order factors from ML or ULS, the general-factor loadings change (up to .05 in the package data). `SL()` and `estimate_control(type = "SPSS")` keep PAF.
 
 New errors and changed result elements:
 
@@ -29,8 +30,7 @@ New errors and changed result elements:
 * `efa_mi()` and `EFA_POOLED()`: a data set with missing values gives the error `efa_pooled_incomplete_data`, except with `cor_method = "fiml"`. Before, the fit deleted the missing values (pairwise by default).
 * `efa_schmid_leiman()`: an invalid `Phi` gives the errors `efa_sl_phi_dim`, `efa_sl_phi_nonfinite`, `efa_sl_phi_names`, `efa_sl_phi_symmetric`, and `efa_sl_phi_correlation`, not `efa_scores_matrix_*`.
 * `efa_item_analysis()` and `efa_reliability()` with raw data: a one-factor fit that fails gives the error `efa_reliability_scale_fit`, which names the scale. The error of `efa_fit()` is its parent.
-* `efa_simulate()` and `efa_power()`: an `efa_fit()` result as `Lambda` gives the error `efa_simulate_input` or `efa_power_input`, not `efa_invalid_argument`.
-* These warnings and messages were removed: `efa_caf_failed`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
+* These warnings and messages were removed: `efa_caf_failed`, `efa_cor_from_data`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
 
 ## New functions
 
@@ -85,6 +85,7 @@ New errors and changed result elements:
 * `seed` seeds the whole call once. Before, all imputations drew the same bootstrap samples. With `se = "np-boot"`, each imputation draws 200 bootstrap samples unless `b_boot` is given.
 * With FIML component fits, RMSEA is the mean of the robust values of the imputations, without an interval, and `print()` marks the averaged indices as robust.
 * A warning from the component fits is given once, with the imputations that gave it.
+* `data_list` can be a `mids` object from `mice`. Before, it gave the error `efa_pooled_mids_input`.
 
 ## efa_nest()
 
@@ -97,6 +98,7 @@ New errors and changed result elements:
 ## efa_power()
 
 * `p` and `k` are deprecated; use `n_vars` and `n_factors`. `Lambda` or `R` without `mode` selects simulation mode.
+* `Lambda` can be an `efa_fit()` solution, as in `efa_simulate()`.
 * With `group > 1`, the noncentrality parameter uses N - group (Steiger, 1998), not N - 1, and the `df` from `n_vars` and `n_factors` is `group` times the single-group value. Before, the power was too large or too small.
 * Above a noncentrality of 1e5, the approximation of Pearson (1959) is used, because `stats::qchisq()` is not accurate there.
 * The warning `efa_power_small_n` shows when `N` per group is not larger than `n_vars` (MacCallum, Browne, & Sugawara, 1996).
@@ -124,6 +126,7 @@ New errors and changed result elements:
 * With `cor_method = "poly"` or `"tetra"`, `CD` and Bartlett's test use Pearson correlations (Ruscio & Roche, 2012).
 * All skipped criteria share one warning, and all failed criteria share one more.
 * `alpha` is deprecated; use `alpha_CD`.
+* `show_progress` defaults to `rlang::is_interactive()`, so the running criterion shows in an interactive session.
 
 ## efa_schmid_leiman()
 
@@ -150,6 +153,7 @@ New errors and changed result elements:
 * With `marginals = "empirical"`, each dataset is a new draw of independent cases (Cario & Nelson, 1997). Before, the datasets varied less than samples do, so recovery looked too good. `n_factors` is deprecated.
 * With model error, the achieved RMSEA and CFI in `model_error` are those of the best-fitting factor model (the minimum ML discrepancy, Browne & Cudeck, 1992), which an ML EFA estimates. Before, `"TKL"` and `"WB"` gave the misfit of the specified model, which is larger. `"TKL"` now gives the target RMSEA or CFI for the best-fitting model. Thus, the populations for a given seed change, and the results of `efa_power()` change too. `"WB"` now gives values near the target.
 * The printed summary shows the number of categories of ordinal data. The empty-category warning shows the number of datasets with an empty category.
+* `Lambda` can be an `efa_fit()` solution: its rotated loadings (unrotated without a rotation), and its factor correlations unless `Phi` is given.
 
 ## Other changes
 
@@ -158,6 +162,9 @@ New errors and changed result elements:
 * The line with Bartlett's test (`efa_screen()`, `efa_retain()`) and the lines with Mardia's tests (`efa_screen()`) wrap on a narrow console. A line break does not occur in a statistic or a p-value. A p-value below .05 that rounds to .05 shows as "< .05".
 * The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
 * Spearman correlations of data without missing values are much faster.
+* `efa_compare()` accepts `efa_fit()` solutions and compares their loadings. `coef()` gives the loadings of an `efa_fit()` solution; `plot()` gives the error `efa_plot_unsupported`.
+* Raw data no longer give the message that the correlations are computed from them (`efa_kmo()`, `efa_bartlett()`, and the retention criteria).
+* Loading tables show variable names up to a third of the console width, at least 10 characters (`max_name_length = NULL`); before, 10 characters.
 * If the sample has no more cases than variables, the singular-matrix error now says so also in `efa_screen()`, `efa_kmo()`, and the retention criteria. `efa_reliability()` refuses raw data in a matrix also with no more rows than columns.
 * `efa_compare(na.rm = TRUE)` matches the columns by congruence on the rows without missing values, if there are more such rows than columns; before, a missing value gave an error.
 * Clearer errors: `efa_fit()` with `se = "information"` and Spearman or Kendall correlations tells you to use `se = "np-boot"`, and names `"MINRES"` if you gave it. `efa_scores()` with a fit as the first argument tells you the order of the arguments.

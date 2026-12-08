@@ -15,11 +15,13 @@
 #'
 #' @param x a loading matrix of class `efa_loadings` (or the legacy `LOADINGS`).
 #' @param cutoff numeric. The value at or above which loadings are emphasized;
-#'  default is .3.
+#'  default is .3. The emphasis is a console style: in plain output (for example,
+#'  R Markdown or a log file), all loadings look the same.
 #' @param digits numeric. Passed to \code{\link[base:Round]{round}}. Number of digits
 #'  to round the loadings to (default is 3).
-#' @param max_name_length numeric. The maximum length of the variable names to
-#'  display. Everything beyond this will be cut from the right unless
+#' @param max_name_length numeric or `NULL`. The maximum length of the variable names to
+#'  display. If `NULL` (default), a third of the console width, but at least 10
+#'  characters. Everything beyond this will be cut from the right unless
 #'  `name_style = "abbreviate"` or `name_style = "full"` is used. Cutting never
 #'  leaves two variables sharing a row label: if it would (as for items with a
 #'  long common prefix), the names are abbreviated instead, and numbered if
@@ -80,7 +82,7 @@ print.efa_loadings <- function(x, ...) {
 #' @rdname print.efa_loadings
 #' @method format efa_loadings
 #' @export
-format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10,
+format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = NULL,
                            h2 = NULL, color = TRUE,
                            name_style = c("truncate", "abbreviate", "full"),
                            max_factor_name_length = NULL,
@@ -157,8 +159,8 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
 
   .efa_check_nonneg_number(cutoff, "cutoff", "efa_print_invalid_cutoff")
   .efa_check_nonneg_int(digits, "digits", "efa_print_invalid_digits")
-  .efa_check_pos_int(max_name_length, "max_name_length",
-                     "efa_print_invalid_max_name_length")
+  .efa_check_opt_pos_int(max_name_length, "max_name_length",
+                         "efa_print_invalid_max_name_length")
   .efa_check_opt_pos_int(max_factor_name_length, "max_factor_name_length",
                          "efa_print_invalid_max_factor_name_length")
   .efa_check_opt_pos_int(max_factors_per_block, "max_factors_per_block",
@@ -287,6 +289,10 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = 10
 # supplied as duplicates are left as they are; those collisions are not the shortening's doing.
 .shorten_loadings_names <- function(x, max_length, name_style) {
   x <- as.character(x)
+  # NULL: up to a third of the console width, but at least 10 characters.
+  if (is.null(max_length)) {
+    max_length <- max(10L, cli::console_width() %/% 3L)
+  }
 
   if (identical(name_style, "full")) {
     return(x)

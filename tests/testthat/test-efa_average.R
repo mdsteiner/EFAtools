@@ -258,11 +258,6 @@ test_that("errors are thrown correctly", {
   # 50-iteration cap now stops that solution short of convergence, so it is
   # excluded with a warning; suppress that incidental warning to assert the target
   # condition (as the n_factors = 1 cases below already do).
-  # Raw data give no message that the correlations are computed (as in efa_fit()).
-  expect_no_message(suppressWarnings(
-    efa_average(GRiPS_raw, n_factors = 2, estimator = "PAF", type = c("EFAtools", "psych"), show_progress = FALSE),
-    classes = "efa_avg_excluded_solutions"),
-                 class = "efa_cor_from_data")
   expect_warning(suppressWarnings(
     efa_average(GRiPS_raw, n_factors = 2, estimator = "PAF", type = c("EFAtools", "psych"),
                 N = 20, show_progress = FALSE),

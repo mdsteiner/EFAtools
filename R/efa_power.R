@@ -87,10 +87,12 @@
 #' @param power numeric. The target power for the required `N`. Default is `NULL`, which uses
 #'   `0.80` if `N` is also `NULL`. Give only one of `N` and `power`.
 #' @param group numeric. The number of groups of equal size. Default is `1`. See *Details*.
-#' @param Lambda matrix. Simulation mode. The population loadings (variables by factors) of a
-#'   factor-model population. Structure recovery is available only with `Lambda`.
+#' @param Lambda matrix or [efa_fit()] solution. Simulation mode. The population loadings (variables by factors) of a
+#'   factor-model population. Structure recovery is available only with `Lambda`. An
+#'   [efa_fit()] solution gives its loadings and factor correlations (see [efa_simulate()]).
 #' @param Phi matrix. Simulation mode. The population factor correlations. Only used with
-#'   `Lambda`. Default is orthogonal factors.
+#'   `Lambda`. Default is orthogonal factors, or the factor correlations of an [efa_fit()]
+#'   solution in `Lambda`.
 #' @param Psi numeric or matrix. Simulation mode. The population unique variances. Only used with
 #'   `Lambda`. See [efa_simulate()].
 #' @param R matrix. Simulation mode. A population correlation matrix, instead of `Lambda`. It
@@ -471,7 +473,11 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   .assert_args(checkmate::assert_count(n_vars, positive = TRUE, null.ok = TRUE),
                call = rlang::caller_env())
   if (have_lambda) {
-    .assert_not_efa_lambda(Lambda, class = "efa_power_input", call = rlang::caller_env())
+    if (inherits(Lambda, c("efa", "EFA"))) {
+      fit <- .efa_loadings_of(Lambda)
+      Lambda <- fit$Lambda
+      if (is.null(Phi)) Phi <- fit$Phi
+    }
     Lambda <- as.matrix(Lambda)
     k_true <- ncol(Lambda)
     if (!is.null(n_factors) && n_factors != k_true) {

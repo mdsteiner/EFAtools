@@ -51,7 +51,7 @@ efa_retain(
   ekc_type = lifecycle::deprecated(),
   n_datasets_nest = 1000,
   alpha_nest = 0.05,
-  show_progress = FALSE,
+  show_progress = rlang::is_interactive(),
   estimate_control = NULL
 )
 }
@@ -171,8 +171,9 @@ correlation matrices to simulate. Default is 1000.}
 The reference values are the eigenvalues at the (1 - alpha_nest)
 percentile. Default is .05.}
 
-\item{show_progress}{logical. Whether a progress bar should be shown in the
-console. Default is FALSE.}
+\item{show_progress}{logical. Whether the name of each criterion is shown in the
+console while it runs. Default is \code{rlang::is_interactive()}: shown in an interactive
+session, not in a non-interactive session, R Markdown, or tests.}
 
 \item{estimate_control}{an \code{\link[=estimate_control]{estimate_control()}} object with the estimation settings
 for the unrotated \code{\link[=efa_fit]{efa_fit()}} fits of the criteria that fit a model (all except

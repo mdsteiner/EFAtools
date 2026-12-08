@@ -434,7 +434,7 @@ test_that("a replicate matrix is screened and smoothed as the point estimate", {
   x <- boot_tetra_data()
   cls <- character()
   prep <- withCallingHandlers(
-    .prepare_cor_input(x, cor_method = "tetra", inform_from_data = FALSE),
+    .prepare_cor_input(x, cor_method = "tetra"),
     warning = function(w) {
       cls <<- c(cls, class(w)[1])
       invokeRestart("muffleWarning")

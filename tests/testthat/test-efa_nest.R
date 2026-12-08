@@ -5,7 +5,7 @@ if (is_slow_test()) {
 # seed the reference-data simulation so the retained-factor counts are reproducible
 set.seed(42)
 nest_cor <- efa_nest(test_models$baseline$cormat, N = 500)
-nest_raw <- suppressMessages(efa_nest(GRiPS_raw), classes = "efa_cor_from_data")
+nest_raw <- efa_nest(GRiPS_raw)
 }  # is_slow_test()
 
 test_that("output class and dimensions are correct", {
@@ -59,11 +59,8 @@ test_that("errors are thrown correctly", {
   skip_if_not_slow()
   expect_error(efa_nest(1:5), class = "efa_input_not_matrix")
   expect_error(efa_nest(test_models$baseline$cormat), class = "efa_n_required")
-  expect_message(efa_nest(GRiPS_raw), class = "efa_cor_from_data")
-  expect_warning(suppressMessages(efa_nest(GRiPS_raw, N = 20), classes = "efa_cor_from_data"),
-                 class = "efa_n_from_data")
-  expect_error(suppressMessages(efa_nest(sing_raw), classes = "efa_cor_from_data"),
-               class = "efa_cor_singular")
+  expect_warning(efa_nest(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_error(efa_nest(sing_raw), class = "efa_cor_singular")
   expect_error(efa_nest(sing_cor, N = sing_N), class = "efa_cor_singular")
 })
 

@@ -156,7 +156,7 @@ test_that("a correlation matrix with an entry outside [-1, 1] is named, not read
 })
 
 test_that("raw data is converted to a correlation matrix", {
-  expect_message(prep <- .prepare_cor_input(GRiPS_raw), class = "efa_cor_from_data")
+  prep <- .prepare_cor_input(GRiPS_raw)
 
   expect_false(prep$is_cormat)
   expect_equal(prep$R,
@@ -165,8 +165,8 @@ test_that("raw data is converted to a correlation matrix", {
   expect_equal(colnames(prep$R), colnames(GRiPS_raw))
   expect_equal(prep$N, nrow(GRiPS_raw))
 
-  # inform_from_data = FALSE silences the "computed from raw data" message
-  expect_no_message(.prepare_cor_input(GRiPS_raw, inform_from_data = FALSE))
+  # Raw data are the normal input, so computing the correlations gives no message.
+  expect_no_message(.prepare_cor_input(GRiPS_raw))
 })
 
 test_that("N_policy governs how N is handled", {
@@ -362,69 +362,68 @@ test_that("the uncomputable-correlation abort names the offending columns", {
   dat_fct <-data.frame(item_1 = factor(c("x", "y", "z")), item_2 = c(1, 2, 3),
                         item_3 = c(3, 1, 2))
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_fct, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_fct))
 
   # a constant column has a different remedy, and both causes can be present at once
   dat_const <- data.frame(item_1 = c(1, 2, 3, 4), item_2 = rep(2, 4), item_3 = c(4, 1, 3, 2))
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_const, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_const))
 
   dat_both <- data.frame(item_1 = letters[1:4], item_2 = rep(2, 4), item_3 = c(4, 1, 3, 2))
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_both, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_both))
 
   # an unnamed matrix falls back to positional labels
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(cbind(c(1, 2, 3, 4), rep(2, 4), c(4, 1, 3, 2)),
-                                     inform_from_data = FALSE))
+                  .prepare_cor_input(cbind(c(1, 2, 3, 4), rep(2, 4), c(4, 1, 3, 2))))
 
   # a logical column is usable, so only the constant column is named and the polychoric hint
   # is not offered for a column that needs nothing done to it
   dat_lgl <- data.frame(a = c(TRUE, FALSE, TRUE, FALSE), b = rep(1, 4), d = c(4, 1, 3, 2))
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_lgl, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_lgl))
 
   # an infinite value is its own cause, with its own remedy
   dat_inf <- data.frame(item_1 = c(1, 2, 3, 4), item_2 = c(Inf, 1, 2, 3),
                         item_3 = c(4, 3, 2, 1))
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_inf, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_inf))
   # rank and polychoric correlations and the FIML EM would accept it, so every method refuses
   # it; -Inf too, while NaN counts as missing
   grips_inf <- GRiPS_raw
   grips_inf[3, 2] <- Inf
   grips_inf[4, 5] <- -Inf
   for (m in c("pearson", "spearman", "kendall", "poly", "fiml")) {
-    expect_error(.prepare_cor_input(grips_inf, cor_method = m, inform_from_data = FALSE),
+    expect_error(.prepare_cor_input(grips_inf, cor_method = m),
                  class = "efa_cor_uncomputable")
   }
   bin_inf <- matrix(rep(0:1, 40), 20, 4)
   bin_inf[1, 1] <- Inf
-  expect_error(.prepare_cor_input(bin_inf, cor_method = "tetra", inform_from_data = FALSE),
+  expect_error(.prepare_cor_input(bin_inf, cor_method = "tetra"),
                class = "efa_cor_uncomputable")
   grips_nan <- GRiPS_raw
   grips_nan[3, 2] <- NaN
   expect_no_error(suppressWarnings(
-    .prepare_cor_input(grips_nan, cor_method = "poly", inform_from_data = FALSE)))
+    .prepare_cor_input(grips_nan, cor_method = "poly")))
 
   # fewer than two observations leaves no column judgeable, so the generic bullet stands
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(matrix(c(1, 2, 3), nrow = 1), inform_from_data = FALSE))
+                  .prepare_cor_input(matrix(c(1, 2, 3), nrow = 1)))
 
   # the column that is constant only among the listwise-complete rows (built above)
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_lw, acov = "full", inform_from_data = FALSE))
+                  .prepare_cor_input(dat_lw, acov = "full"))
 
   # the plural forms of both bullets, and the five-name cap on the list
   dat_many <- data.frame(a = letters[1:4], b = LETTERS[1:4],
                          c1 = rep(2, 4), c2 = rep(3, 4), ok = 1:4)
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_many, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_many))
 
   dat_wide <- as.data.frame(matrix(rep(1, 35), nrow = 5))
   dat_wide$ok <- 1:5
   expect_snapshot(error = TRUE,
-                  .prepare_cor_input(dat_wide, inform_from_data = FALSE))
+                  .prepare_cor_input(dat_wide))
 })
 
 test_that("the non-symmetric abort names the triangle that is actually empty", {
@@ -514,11 +513,10 @@ test_that("a singular matrix aborts unless the check is disabled", {
   # The case count is that of the data also where the caller wants no N, and it travels with
   # the condition: efa_kmo() and efa_screen() keep the sample-size diagnosis.
   for (n in c(5L, 8L)) {
-    cnd <- tryCatch(.prepare_cor_input(GRiPS_raw[1:n, ], N_policy = "none",
-                                       inform_from_data = FALSE),
+    cnd <- tryCatch(.prepare_cor_input(GRiPS_raw[1:n, ], N_policy = "none"),
                     efa_cor_singular = function(e) e)
     expect_identical(cnd$N, n)
-    cnd <- tryCatch(suppressMessages(efa_kmo(GRiPS_raw[1:n, ])),
+    cnd <- tryCatch(efa_kmo(GRiPS_raw[1:n, ]),
                     efa_cor_singular = function(e) e)
     expect_identical(cnd$N, n)
     cnd <- tryCatch(efa_screen(GRiPS_raw[1:n, ]), efa_cor_singular = function(e) e)

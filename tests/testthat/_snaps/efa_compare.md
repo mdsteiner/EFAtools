@@ -15,14 +15,6 @@
       x 1 row has no missing values. The match needs more rows than the 2 columns.
       i Try another reordering method.
 
-# the input error names where a fitted solution keeps its loadings
-
-    Code
-      cat(conditionMessage(e))
-    Output
-      `x` (<efa/EFA>) and `y` (<efa/EFA>) must be numeric vectors or matrices.
-      i From an <efa> solution, use `$rot_loadings`, or `$unrot_loadings` if it was fitted without a rotation.
-
 # print output is stable
 
     Code

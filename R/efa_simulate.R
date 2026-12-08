@@ -121,12 +121,14 @@
 #'
 #' @param N numeric. Number of cases (rows) to draw per dataset. Required unless
 #'   `return_pop = TRUE`.
-#' @param Lambda matrix. A `p` by `m` matrix of factor loadings. Supply this
+#' @param Lambda matrix or [efa_fit()] solution. A `p` by `m` matrix of factor loadings. Supply this
 #'   (optionally with `Phi` and `Psi`) instead of `R` to build the population
-#'   from a factor model.
+#'   from a factor model. An [efa_fit()] solution gives its rotated loadings (the
+#'   unrotated loadings if it has no rotation) and its factor intercorrelations.
 #' @param Phi matrix. The `m` by `m` factor intercorrelation matrix. Only used
 #'   with `Lambda`. Default is `NULL`, in which case the factors are orthogonal
-#'   (an identity matrix).
+#'   (an identity matrix), or have the factor intercorrelations of an [efa_fit()]
+#'   solution in `Lambda`.
 #' @param Psi numeric vector or matrix. The unique variances: either a length-`p`
 #'   vector or a `p` by `p` matrix (added as the residual covariance). Only used
 #'   with `Lambda`. Default is `NULL`, in which case the unique variances that
@@ -581,7 +583,11 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 
   if (have_lambda) {
 
-    .assert_not_efa_lambda(Lambda, class = "efa_simulate_input")
+    if (inherits(Lambda, c("efa", "EFA"))) {
+      fit <- .efa_loadings_of(Lambda)
+      Lambda <- fit$Lambda
+      if (is.null(Phi)) Phi <- fit$Phi
+    }
     Lambda <- as.matrix(Lambda)
     .assert_args(checkmate::assert_matrix(Lambda, mode = "numeric", any.missing = FALSE,
                                           min.rows = 1, min.cols = 1))
@@ -2042,17 +2048,4 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   CA <- C %*% A
   Sig <- solve(tcrossprod(CA))
   (Sig + t(Sig)) / 2
-}
-
-# Abort when a fitted efa object is given as `Lambda`, and name its loadings and factor
-# intercorrelations.
-.assert_not_efa_lambda <- function(Lambda, class, call = rlang::caller_env()) {
-  if (!inherits(Lambda, c("efa", "EFA"))) return(invisible())
-  loadings <- if (is.null(Lambda$rot_loadings)) "unrot_loadings" else "rot_loadings"
-  phi <- if (is.null(Lambda$Phi)) "" else ", Phi = fit$Phi"
-  cli::cli_abort(
-    c("{.arg Lambda} must be a loading matrix, not an {.cls efa} object.",
-      "i" = paste0("Use its loadings, for example {.code Lambda = fit$", loadings, phi, "}.")),
-    class = class, call = call
-  )
 }

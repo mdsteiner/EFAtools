@@ -256,6 +256,7 @@ Aver_fiml <- efa_average(x_miss, n_factors = 1, estimator = c("PAF", "ML"),
 }
 \seealso{
 Other factor analysis:
+\code{\link[=coef.efa]{coef.efa()}},
 \code{\link[=efa_fit]{efa_fit()}},
 \code{\link[=efa_group]{efa_group()}},
 \code{\link[=efa_mi]{efa_mi()}},

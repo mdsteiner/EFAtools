@@ -82,6 +82,8 @@ Hull method uses the CAF and the 95th percentile in its parallel analysis by def
 its results can differ from those of `N_FACTORS()`, which keeps its own defaults. In the same
 way, `efa_hull()` uses ML, the CAF, and PCA eigenvalues with the 95th percentile by default,
 but `HULL()` keeps PAF, all three indices, and SMC eigenvalues with the mean rule.
+`efa_schmid_leiman()` fits the second-order factor with the estimator of the first-order
+solution, but `SL()` keeps PAF.
 
 Alongside the renamed functions, the package ships tools that have **no uppercase
 predecessor** — they are new, and available only under the `efa_*` interface (and the two

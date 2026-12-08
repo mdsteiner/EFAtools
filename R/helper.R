@@ -76,6 +76,13 @@
   }
 }
 
+# The loadings of a fitted efa object as a plain matrix (rotated, else unrotated), with its
+# factor intercorrelations (NULL for an orthogonal or unrotated solution).
+.efa_loadings_of <- function(x) {
+  L <- if (is.null(x$rot_loadings)) x$unrot_loadings else x$rot_loadings
+  list(Lambda = unclass(L), Phi = x$Phi)
+}
+
 # One deprecation warning for the retired option of the empirical Kaiser criterion reference
 # values. The two arguments that selected it (`efa_ekc(type)` and `efa_retain(ekc_type)`) share
 # it, so their wording cannot drift apart.

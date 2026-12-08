@@ -1,7 +1,7 @@
 # the uncomputable-correlation abort names the offending columns
 
     Code
-      .prepare_cor_input(dat_fct, inform_from_data = FALSE)
+      .prepare_cor_input(dat_fct)
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -11,7 +11,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_const, inform_from_data = FALSE)
+      .prepare_cor_input(dat_const)
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -21,7 +21,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_both, inform_from_data = FALSE)
+      .prepare_cor_input(dat_both)
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -33,8 +33,7 @@
 ---
 
     Code
-      .prepare_cor_input(cbind(c(1, 2, 3, 4), rep(2, 4), c(4, 1, 3, 2)),
-      inform_from_data = FALSE)
+      .prepare_cor_input(cbind(c(1, 2, 3, 4), rep(2, 4), c(4, 1, 3, 2)))
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -44,7 +43,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_lgl, inform_from_data = FALSE)
+      .prepare_cor_input(dat_lgl)
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -54,7 +53,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_inf, inform_from_data = FALSE)
+      .prepare_cor_input(dat_inf)
     Condition
       Error:
       ! The raw data contain infinite values.
@@ -64,7 +63,7 @@
 ---
 
     Code
-      .prepare_cor_input(matrix(c(1, 2, 3), nrow = 1), inform_from_data = FALSE)
+      .prepare_cor_input(matrix(c(1, 2, 3), nrow = 1))
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -73,7 +72,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_lw, acov = "full", inform_from_data = FALSE)
+      .prepare_cor_input(dat_lw, acov = "full")
     Condition
       Warning:
       56 of 60 rows have missing values and were removed (listwise; N = 4).
@@ -87,7 +86,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_many, inform_from_data = FALSE)
+      .prepare_cor_input(dat_many)
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.
@@ -99,7 +98,7 @@
 ---
 
     Code
-      .prepare_cor_input(dat_wide, inform_from_data = FALSE)
+      .prepare_cor_input(dat_wide)
     Condition
       Error:
       ! The correlation matrix could not be computed from the raw data.

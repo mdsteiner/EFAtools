@@ -3,11 +3,11 @@
     Code
       print(make_loadings())
     Output
-                    F1     F2     F3
-      fun          .820  -.110   .050
-      friends_lo   .450   .600  -.020
-      enjoy       -.300   .710   .123
-      hurt         .040  -.050  1.080
+                           F1     F2     F3
+      fun                 .820  -.110   .050
+      friends_long_name   .450   .600  -.020
+      enjoy              -.300   .710   .123
+      hurt                .040  -.050  1.080
       
 
 # format.efa_loadings prints communalities
@@ -15,11 +15,11 @@
     Code
       print(make_loadings(), h2 = h2, legend = TRUE)
     Output
-                    F1     F2     F3     h2     u2
-      fun          .820  -.110   .050   .700   .300
-      friends_lo   .450   .600  -.020   .580   .420
-      enjoy       -.300   .710   .123   .630   .370
-      hurt         .040  -.050  1.080  1.180  -.180
+                           F1     F2     F3     h2     u2
+      fun                 .820  -.110   .050   .700   .300
+      friends_long_name   .450   .600  -.020   .580   .420
+      enjoy              -.300   .710   .123   .630   .370
+      hurt                .040  -.050  1.080  1.180  -.180
       
 
 # format.efa_loadings sorts rows when requested
@@ -27,11 +27,11 @@
     Code
       print(make_loadings(), sort_loadings = "clustered")
     Output
-                    F1     F2     F3
-      fun          .820  -.110   .050
-      enjoy       -.300   .710   .123
-      friends_lo   .450   .600  -.020
-      hurt         .040  -.050  1.080
+                           F1     F2     F3
+      fun                 .820  -.110   .050
+      enjoy              -.300   .710   .123
+      friends_long_name   .450   .600  -.020
+      hurt                .040  -.050  1.080
       
 
 # wide matrices wrap into stacked blocks via max_factors_per_block

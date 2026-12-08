@@ -644,6 +644,7 @@ tuning knobs. \code{\link[=efa_retain]{efa_retain()}} for choosing \code{n_facto
 fitted solution.
 
 Other factor analysis:
+\code{\link[=coef.efa]{coef.efa()}},
 \code{\link[=efa_average]{efa_average()}},
 \code{\link[=efa_group]{efa_group()}},
 \code{\link[=efa_mi]{efa_mi()}},

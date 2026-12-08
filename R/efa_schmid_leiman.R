@@ -10,9 +10,15 @@
 #' @param Phi matrix. The factor intercorrelations of the pattern matrix in `x`. With an
 #'   [efa_fit()] or [psych::fa()] solution in `x`, `Phi` replaces the fitted factor
 #'   intercorrelations. Not used for a `lavaan` solution.
-#' @param estimator character. The estimator of the second-order [efa_fit()]: `"PAF"`
-#'   (default), `"ML"`, or `"ULS"`. `"MINRES"` is a synonym for `"ULS"`. Not used for a
-#'   `lavaan` solution and for two first-order factors, for which no second-order EFA is done.
+#' @param estimator character. The estimator of the second-order [efa_fit()]: `"PAF"`,
+#'   `"ML"`, or `"ULS"`. `"MINRES"` is a synonym for `"ULS"`. If `NULL` (default), the
+#'   estimator of the first-order solution in `x` is used. A `"DWLS"` fit gives `"ULS"`,
+#'   because the factor intercorrelations have no weight matrix. A [psych::fa()] solution
+#'   gives `"PAF"` for `fm = "pa"`, `"ML"` for `"ml"`, `"ULS"` for the least-squares
+#'   methods (`"minres"`, `"uls"`, `"ols"`, `"old.min"`), and `"PAF"` for all other
+#'   methods. A pattern matrix, or an `estimate_control(type = "SPSS")`, gives `"PAF"`. Not
+#'   used for a `lavaan` solution and for two first-order factors, for which no second-order
+#'   EFA is done.
 #' @param g_name character. The name of the general factor in a `lavaan` solution. If
 #'   `NULL` (default), the latent variable that loads on the other latent variables is used.
 #' @param estimate_control An [estimate_control()] object with the settings of the
@@ -111,7 +117,7 @@
 #' }
 #' }
 efa_schmid_leiman <- function(x, Phi = NULL,
-                              estimator = c("PAF", "ML", "ULS", "MINRES"),
+                              estimator = NULL,
                               g_name = NULL, estimate_control = NULL, ...) {
   .local_fixed_notation()
 
@@ -137,7 +143,12 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     checkmate::assert_string(g_name, null.ok = TRUE)
   })
   .assert_estimate_control(estimate_control)
-  estimator <- .match_arg_ci(estimator)
+  # SPSS has only PAF validated, so an SPSS control keeps PAF as the default.
+  estimator <- if (is.null(estimator)) {
+    if (identical(estimate_control$type, "SPSS")) "PAF" else .sl_first_order_estimator(x)
+  } else {
+    .match_arg_ci(estimator, c("PAF", "ML", "ULS", "MINRES"))
+  }
   # "MINRES" is a synonym for "ULS" (same estimator); resolve to the canonical name.
   if (estimator == "MINRES") estimator <- "ULS"
 
@@ -411,4 +422,17 @@ efa_schmid_leiman <- function(x, Phi = NULL,
   usable <- length(nms) == k && !anyNA(nms) && all(nzchar(nms)) &&
     anyDuplicated(nms) == 0L && !any(nms %in% c("g", "h2", "u2"))
   if (usable) nms else paste0("F", seq_len(k))
+}
+
+# The default estimator of the second-order fit: that of the first-order solution, as in
+# psych::schmid(), which uses one `fm` for both levels. DWLS has no weight matrix for the
+# factor intercorrelations, so its unweighted form (ULS) is used.
+.sl_first_order_estimator <- function(x) {
+  est <- if (inherits(x, "fa")) {
+    c(pa = "PAF", ml = "ML", minres = "ULS", uls = "ULS", ols = "ULS",
+      old.min = "ULS")[x$fm]
+  } else if (inherits(x, "EFA")) {
+    c(PAF = "PAF", ML = "ML", ULS = "ULS", DWLS = "ULS")[x$settings$estimator]
+  }
+  if (length(est) == 1L && !is.na(est)) unname(est) else "PAF"
 }

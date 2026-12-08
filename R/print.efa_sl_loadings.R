@@ -10,14 +10,15 @@
 #'
 #' @param x class efa_sl_loadings matrix.
 #' @param cutoff numeric. The value at or above which loadings are emphasized
-#'  (default is .2). The default is lower than the .3 of an ordinary loading
+#'  (default is .2). The emphasis is a console style: in plain output (for example,
+#'  R Markdown or a log file), all loadings look the same. The default is lower than the .3 of an ordinary loading
 #'  table ([print.efa_loadings()]): the group-factor loadings are residualized,
 #'  that is, they carry only the variance left once the general factor has been
 #'  partialled out, and are therefore smaller than the corresponding first-order
 #'  loadings.
 #' @param digits numeric. Passed to \code{\link[base:Round]{round}}. Number of digits
 #'  to round the loadings to (default is 3).
-#' @param max_name_length numeric. The maximum length of the variable names to
+#' @param max_name_length numeric or `NULL`. The maximum length of the variable names to
 #'  display; see [print.efa_loadings()].
 #' @param color logical. Whether to apply console styling using \pkg{cli}.
 #'  Default is `TRUE`.
@@ -59,7 +60,7 @@ print.efa_sl_loadings <- function(x, ...) {
 #' @rdname print.efa_sl_loadings
 #' @method format efa_sl_loadings
 #' @export
-format.efa_sl_loadings <- function(x, cutoff = .2, digits = 3, max_name_length = 10,
+format.efa_sl_loadings <- function(x, cutoff = .2, digits = 3, max_name_length = NULL,
                                    color = TRUE,
                                    name_style = c("truncate", "abbreviate", "full"),
                                    max_factors_per_block = NULL,

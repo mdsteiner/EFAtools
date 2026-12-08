@@ -20,8 +20,8 @@ efa_mi(
 \arguments{
 \item{data_list}{A list of two or more imputed datasets: data frames or matrices of
 raw data, or correlation matrices (see argument \code{x} of \code{\link[=efa_fit]{efa_fit()}}). Raw data
-must not contain missing values, except with \code{cor_method = "fiml"}. Convert a
-\code{mids} object from \pkg{mice} with \code{mice::complete(x, "all")}.}
+must not contain missing values, except with \code{cor_method = "fiml"}. A \code{mids} object
+from \pkg{mice} gives its completed data sets.}
 
 \item{p}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{ci} instead (through \code{...}), which
 is the confidence level, as in \code{\link[=efa_fit]{efa_fit()}}.}
@@ -167,7 +167,7 @@ if (requireNamespace("mice", quietly = TRUE)) {
   set.seed(1)
   dat <- GRiPS_raw
   dat[matrix(runif(prod(dim(dat))) < .1, nrow(dat))] <- NA
-  imp <- mice::complete(mice::mice(dat, m = 5, printFlag = FALSE), "all")
+  imp <- mice::mice(dat, m = 5, printFlag = FALSE)
 
   mod <- efa_mi(imp, n_factors = 1, estimator = "ML", se = "information")
   print(mod)
@@ -198,6 +198,7 @@ data: The MI2S approach. \emph{Educational and Psychological Measurement}, 85(1)
 }
 \seealso{
 Other factor analysis:
+\code{\link[=coef.efa]{coef.efa()}},
 \code{\link[=efa_average]{efa_average()}},
 \code{\link[=efa_fit]{efa_fit()}},
 \code{\link[=efa_group]{efa_group()}},
