@@ -62,9 +62,10 @@ missing value on any model variable receives \code{NA} scores (and is reported a
 not scored). The exception is \code{method = "regression"} with a fit from
 \code{cor_method = "fiml"}: then a case is scored from its observed model variables
 (see Details). A model variable that carries no usable spread in \code{x} -- constant,
-infinite, or observed fewer than twice -- is an error. For a FIML fit (except with
-\code{method = "components"}), the FIML moments of \code{x} must also be estimable: more cases than variables, and each pair
-of variables observed together in at least one case.}
+infinite, or observed fewer than twice -- is an error. If a FIML solution does not keep
+its moments (for example from \code{\link[=efa_mi]{efa_mi()}}), the FIML moments of \code{x} must also be estimable
+for every method except \code{"components"}: more cases than variables, and each pair of
+variables observed together in at least one case.}
 
 \item{f}{object of class \code{\link[=efa_fit]{efa_fit()}}, an \code{efa_loadings} object, or a matrix of factor
 loadings.}
@@ -169,8 +170,11 @@ themselves are orthogonal. \code{"components"} is a weighted sum of the observed
 variables rather than an estimate of a common factor.
 
 For an \code{\link[=efa_fit]{efa_fit()}} solution with \code{cor_method = "fiml"}, the raw data are
-standardized (for every method except \code{"components"}) with the FIML means and (maximum-likelihood) standard deviations of
-\code{x}, estimated with the default EM settings of \code{\link[=estimate_control]{estimate_control()}}. Regression
+standardized (for every method except \code{"components"}) with the FIML means and
+(maximum-likelihood) standard deviations of the fit (\code{f$fiml$mu} and \code{f$item_sd}). So new
+data are scored in the metric of the fitted sample, as with \code{lavaan::lavPredict(newdata)}.
+For a solution without these moments (for example from \code{\link[=efa_mi]{efa_mi()}}), the EM estimates them
+from \code{x} with the default settings of \code{\link[=estimate_control]{estimate_control()}}. Regression
 scores are then also given for a case with missing values: the factors are
 regressed on the observed variables \code{o} of the case alone, with the weights
 \verb{R_oo^-1 Lambda_o Phi}, where \code{R} is the scoring correlation matrix (see \code{rho}).

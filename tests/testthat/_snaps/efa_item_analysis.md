@@ -99,8 +99,9 @@
       i5 <num> <num> <num> <num> <num> <num>
       
       opposite: the item correlates negatively with most other items. Find the
-      reverse-keyed items in the manual of the scale. Recode them (for example 6 - x
-      on a 1-to-5 scale) and run the analysis again.
+      reverse-keyed items in the manual of the scale. Recode them: subtract each
+      value from the sum of the lowest and the highest response option (for example,
+      on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4). Then run the analysis again.
       omega_del, alpha_del: omega and alpha of the scale without the item.
 
 ---
@@ -122,4 +123,53 @@
       i2  400 <num> <num> <num>
       
       item-rest: the correlation of the item with the sum of the other items.
+
+---
+
+    Code
+      print(id)
+    Output
+      
+      -- Item analysis ---------------------------------------------------------------
+      
+      5 items, N = 400. Missing values: 0% to <1% per item, handled with FIML.
+      One-factor model (ML): CFI <num>, RMSEA <num>, SRMR <num>.
+      Heywood case (i1): a loading is at its bound, so omega and the item statistics
+      can be wrong.
+      
+      Reliability of the sum of raw scores: omega <num>, alpha <num>
+      
+          mean   sd   loading  item-rest  omega_del  alpha_del
+      i1 <num> <num> <num> <num> <num> <num>
+      i2 <num> <num> <num> <num> <num> <num>
+      i3 <num> <num> <num> <num> <num> <num>
+      i4 <num> <num> <num> <num> <num> <num>
+      i5 <num> <num> <num> <num> <num> <num>
+      
+      omega_del, alpha_del: omega and alpha of the scale without the item.
+
+---
+
+    Code
+      print(efa_item_analysis(two))
+    Output
+      
+      -- Item analysis ---------------------------------------------------------------
+      
+      6 items, N = 400. No missing values.
+      One-factor model (ML): CFI <num>, RMSEA <num>, SRMR <num>.
+      The model fits poorly, so omega can be wrong. Check if the scale has more than
+      one factor, for example with efa_retain().
+      
+      Reliability of the sum of raw scores: omega <num>, alpha <num>
+      
+          mean   sd   loading  item-rest  omega_del  alpha_del
+      i1 <num> <num> <num> <num> <num> <num>
+      i2 <num> <num> <num> <num> <num> <num>
+      i3 <num> <num> <num> <num> <num> <num>
+      i4 <num> <num> <num> <num> <num> <num>
+      i5 <num> <num> <num> <num> <num> <num>
+      i6 <num> <num> <num> <num> <num> <num>
+      
+      omega_del, alpha_del: omega and alpha of the scale without the item.
 

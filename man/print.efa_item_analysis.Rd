@@ -22,7 +22,8 @@
 \item{x}{An \code{efa_item_analysis} object (a \code{summary.efa_item_analysis} object for the
 methods of the summary).}
 
-\item{digits}{Integer. The number of decimal places. Default is 2.}
+\item{digits}{Integer. The number of decimal places. Default is 2. Omega, alpha, and their
+values if an item is deleted get one more decimal place, so that small differences show.}
 
 \item{...}{Not used; for consistency with the generic.}
 

@@ -160,10 +160,7 @@
       W * stats::cov2cor(common0 + diag(u20, nrow = length(u20)))
     }
     alpha <- vapply(c(list(all_idx), members), function(idx) {
-      k <- length(idx)
-      if (k < 2L) return(NA_real_)
-      Rk <- R_rel[idx, idx, drop = FALSE]
-      k / (k - 1) * (1 - sum(diag(Rk)) / sum(Rk))
+      if (length(idx) < 2L) NA_real_ else .alpha_coef(R_rel[idx, idx, drop = FALSE])
     }, numeric(1))
   }
 

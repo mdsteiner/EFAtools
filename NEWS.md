@@ -60,7 +60,7 @@ New errors and changed result elements:
 * With `se = "np-boot"`, each resample gets the checks and smoothing of the sample, and a resample that the sample analysis would refuse is dropped. Before, polychoric or pairwise correlations made ML stop or keep few replicates. The parallel workers also compute the resample correlations.
 * With `cor_method = "fiml"`, the results no longer depend on the units or the means of the variables. Before, very different units gave `NA` standard errors. Correlations can change in about the fifth decimal.
 * Pairwise deletion gives the warning `efa_pairwise_n`, because `N` overstates the cases behind each correlation.
-* Raw data with FIML or complete-case Pearson correlations give the new element `item_sd`.
+* Raw data with FIML or complete-case Pearson correlations give the new element `item_sd`. With FIML, `fiml$mu` gives the EM means.
 * The messages of `psych::smc()` have the class `efa_smc_adjusted`; the bootstrap and `efa_average()` give one summary message.
 * `...` is deprecated; give `gam`, `delta`, and `maxit` to `rotate_control()`. `summary(ci = "separate")` is deprecated; it does the same as `"auto"`.
 * `print()` shows chi-square, CFI, TLI, RMSEA, and SRMR; `summary()` adds AIC, BIC, and ECVI. CAF is not printed, because a correct model gives about 0.5, and is `NA` when it cannot be computed. The Heywood warning states the rule for ML and ULS (a uniqueness at its lower bound).
@@ -136,7 +136,7 @@ New errors and changed result elements:
 
 ## efa_scores()
 
-* For a fit with `cor_method = "fiml"`, regression scores are also given for cases with missing values, from their observed variables. The data are standardized with the FIML means and maximum-likelihood standard deviations, so the scores of complete cases also change a little, and the warning `efa_scores_cor_method` no longer occurs for such a fit. `settings$n_partial` counts the cases scored from their observed variables only. `FACTOR_SCORES()` changes too.
+* For a fit with `cor_method = "fiml"`, regression scores are also given for cases with missing values, from their observed variables. The data (also new data) are standardized with the FIML means and maximum-likelihood standard deviations of the fit, as in `lavaan::lavPredict(newdata)`, so the scores of complete cases also change a little, and the warning `efa_scores_cor_method` no longer occurs for such a fit. `settings$n_partial` counts the cases scored from their observed variables only. `FACTOR_SCORES()` changes too.
 * `method = "Harman"` uses Harman's (1976) weights, `Lambda (Lambda' Lambda)^-1`, not `Sigma^-1 Lambda` (as in `psych::factor.scores()`), which can give negative score correlations for correlated factors. The `guttman` index uses the regression determinacy for every `method`. `FACTOR_SCORES()` changes too.
 
 ## efa_screen()

@@ -22,9 +22,6 @@ Raykov, T. (2007). Reliability if deleted, not 'alpha if deleted': Evaluation of
 scale reliability following component deletion. British Journal of Mathematical and
 Statistical Psychology, 60, 201-216.
 
-Rodriguez, A., Reise, S. P., & Haviland, M. G. (2016). Evaluating bifactor models:
-Calculating and interpreting statistical indices. Psychological Methods, 21, 137-150.
-
 Savalei, V., & Reise, S. P. (2019). Don't forget the model: A commentary on
 McNeish (2018). Collabra: Psychology, 5, 36.
 
@@ -64,8 +61,10 @@ An object of class \code{efa_item_analysis}, a list with:
 \item{reliability}{The reliability coefficients of each scale, an \code{\link[=efa_reliability]{efa_reliability()}}
 object.}
 \item{items}{A data frame with one row per item and scale: \code{scale}, \code{item}, \code{n} (the
-number of values), \code{mean}, \code{sd}, \code{missing} (the share of missing values), \code{loading},
-\code{item_rest}, \code{omega_if_deleted}, \code{alpha_if_deleted}, and \code{opposite}.}
+number of values of the item; with \code{missing = "listwise"}, the number of complete
+cases), \code{mean}, \code{sd}, \code{missing} (the share of missing values among the cases with a
+value on at least one item of the scale), \code{loading}, \code{item_rest}, \code{omega_if_deleted},
+\code{alpha_if_deleted}, and \code{opposite} (see Details).}
 \item{scales}{A data frame with one row per scale: \code{scale}, \code{n_items}, \code{n} (the number of
 cases used), \code{n_complete} (the number of cases with values on all items), \code{missing}
 (\code{"none"}, \code{"fiml"}, or \code{"listwise"}), and \code{alpha_standardized} (the alpha of the sum
@@ -106,14 +105,9 @@ general factor (\code{"bifactorT"} or \code{"bifactorQ"} rotation) or an unrotat
 or more factors. For these, give the scales in \code{scales}.
 
 The omega of a scale is then the omega of its own one-factor model. \code{\link[=efa_reliability]{efa_reliability()}}
-with the same solution computes the omega of each factor from the whole model. It also
-counts the variance that the items get from their loadings on the other factors. When each
-item loads on its own factor only, the two are the same coefficient (Flora, 2020,
-supplemental material), and the estimates differ only a little. When items have
-cross-loadings, the omega of \code{\link[=efa_reliability]{efa_reliability()}} is usually higher. A subscale score can
-also measure mostly a general factor of all items. For the share of its variance that its
-own factor explains in addition to the general factor (omega hierarchical subscale;
-Rodriguez et al., 2016), use \code{\link[=efa_reliability]{efa_reliability()}} with an \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution.
+with the same solution computes omega from the whole model and also counts the variance from
+the loadings on the other factors, so its omega is usually higher when items have
+cross-loadings.
 }
 
 \subsection{Model fit}{
@@ -141,12 +135,14 @@ a scale are not used for that scale.
 other items of the scale (the corrected item-total correlation).
 \item \strong{Loading}: the standardized loading of the item on the factor. The function changes the
 signs of the loadings so that their sum is positive.
-\item \strong{Opposite}: the item has a negative loading, so it correlates negatively with most
-other items. Most often, it is a reverse-keyed item that is not recoded yet. Find the
-reverse-keyed items in the manual of the scale. Recode them (for example \code{6 - x} on a
-1-to-5 response scale) before you compute the scale score and its reliability (Flora,
-2020). The item-rest correlations do not always show these items. When many items are
-reversed, all item-rest correlations can be negative.
+\item \strong{Opposite}: the loading of the item is below -.10, so the item correlates negatively
+with most other items. In a scale of two items, both items are opposite when their
+correlation is below -.10. Most often, it is a reverse-keyed item that is not recoded yet.
+Find the reverse-keyed items in the manual of the scale. Recode them before you compute
+the scale score and its reliability (Flora, 2020): subtract each value from the sum of the
+lowest and the highest response option (for example \code{6 - x} on a 1-to-5 response scale).
+The item-rest correlations do not always show these items. When many items are reversed,
+all item-rest correlations can be negative.
 \item \strong{Omega if deleted} (\code{omega_del}): the omega of the scale without the
 item. It uses the loadings of the whole scale. The function does not fit the model again
 (Raykov, 2007). Thus, it is also available for a scale of three items. Its denominator is

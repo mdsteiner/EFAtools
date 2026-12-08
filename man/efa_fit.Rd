@@ -333,7 +333,8 @@ the returned loadings.}
 \item{fiml}{Diagnostics of the FIML correlation's EM estimation, present only for
 \code{cor_method = "fiml"}: whether it \code{converged} before \code{fiml_max_iter}, how many
 iterations it took (\code{iter}), the number of distinct missingness patterns
-(\code{n_patterns}), and the number of cases used (\code{n}, the reported \code{N}). A \code{converged}
+(\code{n_patterns}), the number of cases used (\code{n}, the reported \code{N}), and the EM means of the
+variables (\code{mu}; \code{\link[=efa_scores]{efa_scores()}} standardizes the data with them). A \code{converged}
 of \code{FALSE} means the analysed correlation is the EM's last iterate, not the true
 FIML estimate; this is flagged in the printed output. Set
 \code{fiml_max_iter} and \code{fiml_tol} through \code{\link[=estimate_control]{estimate_control()}}.}

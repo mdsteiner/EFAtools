@@ -367,7 +367,8 @@
 #' \item{fiml}{Diagnostics of the FIML correlation's EM estimation, present only for
 #' `cor_method = "fiml"`: whether it `converged` before `fiml_max_iter`, how many
 #' iterations it took (`iter`), the number of distinct missingness patterns
-#' (`n_patterns`), and the number of cases used (`n`, the reported `N`). A `converged`
+#' (`n_patterns`), the number of cases used (`n`, the reported `N`), and the EM means of the
+#' variables (`mu`; [efa_scores()] standardizes the data with them). A `converged`
 #' of `FALSE` means the analysed correlation is the EM's last iterate, not the true
 #' FIML estimate; this is flagged in the printed output. Set
 #' `fiml_max_iter` and `fiml_tol` through [estimate_control()].}
@@ -863,6 +864,7 @@ efa_fit <- function(x, n_factors, N = NA,
     }
   }
   if (!is.null(out$item_sd)) names(out$item_sd) <- colnames(out$orig_R)
+  if (!is.null(out$fiml$mu)) names(out$fiml$mu) <- colnames(out$orig_R)
   # The asymptotic covariance of the correlations is large (about 11 MB at p = 50) and only
   # efa_mi() reads it, so it is kept only on request (see .efa_state).
   if (!isTRUE(.efa_state$keep_gamma)) out$Gamma <- NULL
@@ -1158,7 +1160,7 @@ efa_fit <- function(x, n_factors, N = NA,
   # suppress per-fit warnings would otherwise lose the EM's non-convergence.
   if (!is.null(fiml)) {
     output$fiml <- list(converged = fiml$converged, iter = fiml$iter,
-                        n_patterns = fiml$n_patterns, n = fiml$n)
+                        n_patterns = fiml$n_patterns, n = fiml$n, mu = fiml$mu)
   }
 
   # The unrotated loading covariance (filled below for the analytic SEs) and the covariance of

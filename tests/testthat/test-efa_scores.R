@@ -503,6 +503,21 @@ test_that("FIML fits give regression scores from the observed variables of a cas
   z <- sweep(sweep(x, 2L, em$mu), 2L, sqrt(diag(em$sigma)), "/")
   expect_equal(fs$scores[cc, ], z[cc, ] %*% fs$weights, tolerance = 1e-10,
                ignore_attr = TRUE)
+  expect_equal(fit$fiml$mu, em$mu)
+
+  # New data are standardized with the moments of the fit, so a case gets the same score as in
+  # the fitted sample. Three cases are fewer than the variables: an EM of their own would fail.
+  rows <- c(2L, which(cc)[1:2])
+  fs_new <- efa_scores(x[rows, ], f = fit)
+  expect_equal(fs_new$scores, fs$scores[rows, ], tolerance = 1e-12, ignore_attr = TRUE)
+  expect_identical(fs_new$settings$n_partial, 1L)
+
+  # A pooled efa_mi() solution keeps no moments: the EM of `x` gives them.
+  mi <- efa_mi(list(x, x), n_factors = 2, cor_method = "fiml", estimator = "ML")
+  fs_mi <- suppressWarnings(efa_scores(x, f = mi))
+  expect_equal(fs_mi$scores[cc, ], z[cc, ] %*% fs_mi$weights, tolerance = 1e-10,
+               ignore_attr = TRUE)
+  expect_identical(fs_mi$settings$n_partial, n_inc)
 
   # Only the case with nothing observed is not scored, and a warning is given.
   expect_warning(efa_scores(x, f = fit), class = "efa_scores_incomplete_cases")

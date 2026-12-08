@@ -8,7 +8,8 @@
 #' @param x An `efa_item_analysis` object (a `summary.efa_item_analysis` object for the
 #'   methods of the summary).
 #' @param object An object of class `efa_item_analysis`.
-#' @param digits Integer. The number of decimal places. Default is 2.
+#' @param digits Integer. The number of decimal places. Default is 2. Omega, alpha, and their
+#'   values if an item is deleted get one more decimal place, so that small differences show.
 #' @param ... Not used; for consistency with the generic.
 #'
 #' @returns `print()` returns its argument `x` invisibly. `format()` returns a character
@@ -70,6 +71,8 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
 # The report lines of an item analysis: brief for print(), full for summary().
 .ia_format <- function(x, digits = 2, full = FALSE) {
   num <- function(v) .efa_num(v, digits = digits, pad = FALSE, na = "")
+  # Omega and alpha are compared with their values if an item is deleted: one more decimal.
+  num_rel <- function(v) .efa_num(v, digits = digits + 1L, pad = FALSE, na = "")
   # Text lines are wrapped to the console; table lines are not.
   wrap <- function(x) {
     unlist(lapply(x, function(l) if (nzchar(l)) strwrap(l, .efa_console_width()) else ""))
@@ -88,7 +91,7 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
       single <- nrow(x$scales) == 1L && lab == "scale"
       .print_efa_rule(if (single) "Item analysis" else paste0("Item analysis: ", lab))
 
-      pct <- sprintf("%.0f%%", 100 * range(items$missing))
+      pct <- .ia_pct(range(items$missing))
       miss_text <- switch(
         info$missing,
         none = "No missing values.",
@@ -112,13 +115,13 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
 
       rel_line <- paste0("Reliability of the sum of raw scores: ",
                          if (!is.na(coef["omega_total"])) {
-                           paste0("omega ", num(coef[["omega_total"]]), ", ")
+                           paste0("omega ", num_rel(coef[["omega_total"]]), ", ")
                          },
-                         "alpha ", num(coef[["alpha"]]))
+                         "alpha ", num_rel(coef[["alpha"]]))
       lines <- c(lines, rel_line)
       if (full) {
         lines <- c(lines, paste0("Alpha of the sum of standardized scores: ",
-                                 num(info$alpha_standardized)))
+                                 num_rel(info$alpha_standardized)))
       }
       lines <- c(lines, "")
 
@@ -130,11 +133,11 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
         n = if (full) as.character(items$n),
         mean = .efa_num(items$mean, digits = digits, print_zero = TRUE, pad = FALSE),
         sd = .efa_num(items$sd, digits = digits, print_zero = TRUE, pad = FALSE),
-        missing = if (full && info$missing != "none") sprintf("%.0f%%", 100 * items$missing),
+        missing = if (full && info$missing != "none") .ia_pct(items$missing),
         loading = if (model_cols) num(items$loading),
         `item-rest` = num(items$item_rest),
-        omega_del = if (model_cols) num(items$omega_if_deleted),
-        alpha_del = if (model_cols) num(items$alpha_if_deleted),
+        omega_del = if (model_cols) num_rel(items$omega_if_deleted),
+        alpha_del = if (model_cols) num_rel(items$alpha_if_deleted),
         flag = if (any(items$opposite)) ifelse(items$opposite, "opposite", "")
       )
       headers <- colnames(cells)
@@ -147,8 +150,10 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
             "opposite: the two items correlate negatively."
           } else {
             "opposite: the item correlates negatively with most other items."
-          }, "Find the reverse-keyed items in the manual of the scale. Recode them (for",
-          "example 6 - x on a 1-to-5 scale) and run the analysis again.")
+          }, "Find the reverse-keyed items in the manual of the scale. Recode them: subtract",
+          "each value from the sum of the lowest and the highest response option (for",
+          "example, on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4). Then run the analysis",
+          "again.")
         },
         if (full) "item-rest: the correlation of the item with the sum of the other items.",
         if (k >= 3L) "omega_del, alpha_del: omega and alpha of the scale without the item."
@@ -158,6 +163,14 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
       .efa_emit_lines(lines)
     }
   })
+}
+
+# Shares as whole percentages; a share that is not 0 or 1 never prints as "0%" or "100%".
+.ia_pct <- function(p) {
+  out <- sprintf("%.0f%%", 100 * p)
+  out[out == "0%" & p > 0] <- "<1%"
+  out[out == "100%" & p < 1] <- ">99%"
+  out
 }
 
 # The model line(s) of one scale: the identification status, or the fit indices.

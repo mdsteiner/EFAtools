@@ -48,7 +48,7 @@ test_that("the item statistics follow their definitions", {
   ia <- efa_item_analysis(x)
   it <- ia$items
   S <- stats::cov(x)
-  lam <- as.numeric(ia$fit$scale$unrot_loadings)
+  lam <- as.numeric(efa_fit(x, n_factors = 1, estimator = "ML")$unrot_loadings)
 
   expect_equal(it$mean, unname(colMeans(x)))
   expect_equal(it$sd, unname(apply(x, 2, stats::sd)))
@@ -95,10 +95,9 @@ test_that("omega matches semTools for complete data and for FIML", {
   x <- ia_data()
   expect_equal(get(efa_item_analysis(x)), omega_sem(x), tolerance = 1e-5)
 
-  # With three items the model is just identified, so the two-stage FIML estimate equals
-  # the direct one.
-  x3 <- ia_holes(ia_data()[1:3])
-  expect_equal(get(efa_item_analysis(x3)), omega_sem(x3, missing = "ml"),
+  # Two-stage FIML: lavaan also fits the model to the EM moments (direct FIML differs).
+  xm <- ia_holes(ia_data())
+  expect_equal(get(efa_item_analysis(xm)), omega_sem(xm, missing = "two.stage"),
                tolerance = 1e-5)
 })
 
@@ -111,11 +110,44 @@ test_that("a reverse-keyed item is flagged", {
   x[["i2"]] <- 6 - x[["i2"]]
   expect_no_warning(ia <- efa_item_analysis(x))
   expect_false(any(ia$items$opposite))
+
+  # A loading near zero (above -.10) is no evidence of a reverse-keyed item.
+  x <- ia_data(lambda = c(.8, .7, .6, .5, -.05), seed = 8)
+  expect_no_warning(ia <- efa_item_analysis(x))
+  expect_gt(ia$items$loading[5], -.10)
+  expect_lt(ia$items$loading[5], 0)
+  expect_false(any(ia$items$opposite))
+
+  # Small negative loadings that cancel the positive ones: the warning names no item. The
+  # data have exactly this one-factor correlation matrix.
+  lam <- c(.45, .45, .45, -.09, -.09, -.09, -.09)
+  sig <- tcrossprod(lam)
+  diag(sig) <- 1
+  z <- withr::with_seed(6, scale(matrix(stats::rnorm(300 * 7), 300)))
+  z <- as.data.frame(z %*% solve(chol(stats::cor(z))) %*% chol(sig))
+  expect_warning(ia <- efa_item_analysis(z), class = "efa_reliability_mixed_keying")
+  expect_false(any(ia$items$opposite))
+
+  # Two items: the same limit for their correlation (exactly -.05 here).
+  withr::local_seed(4)
+  a <- as.numeric(scale(stats::rnorm(200)))
+  b <- as.numeric(scale(stats::residuals(stats::lm(stats::rnorm(200) ~ a))))
+  two <- data.frame(a = a, b = -.05 * a + sqrt(1 - .05^2) * b)
+  expect_no_warning(ia <- efa_item_analysis(two))
+  expect_false(any(ia$items$opposite))
 })
 
 test_that("three items with missing values give no warning", {
   x <- ia_holes(ia_data()[1:3])
+  # The EM runs once per scale: the moments come from the FIML fit.
+  n_em <- 0L
+  em_fun <- .fiml_em_moments
+  local_mocked_bindings(.fiml_em_moments = function(...) {
+    n_em <<- n_em + 1L
+    em_fun(...)
+  })
   expect_no_warning(ia <- efa_item_analysis(x))
+  expect_identical(n_em, 1L)
   expect_identical(ia$scales$missing, "fiml")
   expect_identical(ia$scales$n_complete, as.numeric(sum(stats::complete.cases(x))))
   expect_equal(ia$items$missing, unname(colMeans(is.na(x))))
@@ -274,6 +306,17 @@ test_that("a factor solution needs the data and a usable structure", {
   expect_error(efa_item_analysis(bif, dospert), class = "efa_reliability_bifactor_scales")
 })
 
+test_that("an efa_mi() solution gives the scales by its pooled loadings", {
+  dospert <- DOSPERT_raw[1:600, 1:12]
+  mi <- efa_mi(list(dospert, dospert[600:1, ]), n_factors = 2, rotation = "promax")
+  L <- unclass(mi$rot_loadings)
+  primary <- apply(abs(L), 1, which.max)
+  by_hand <- stats::setNames(lapply(1:2, function(j) rownames(L)[primary == j]),
+                             colnames(L))
+  expect_equal(efa_item_analysis(mi, dospert),
+               efa_item_analysis(dospert, scales = by_hand))
+})
+
 test_that("a factor with fewer than two items is refused", {
   L <- matrix(c(.7, .6, .7, .1, .1, .1, .1, .6), 4, 2,
               dimnames = list(c("a", "b", "c", "d"), c("F1", "F2")))
@@ -302,4 +345,31 @@ test_that("print and summary output is stable", {
   expect_snapshot(print(ib), transform = scrub_num)
   ic <- suppressMessages(efa_item_analysis(ia_data()[1:2]))
   expect_snapshot(print(summary(ic)), transform = scrub_num)
+
+  # Omega, alpha, and their values if an item is deleted get one more decimal place.
+  x <- ia_data()
+  ia <- efa_item_analysis(x)
+  out <- format(ia, digits = 2)
+  i1 <- strsplit(out[startsWith(out, "i1 ")], " +")[[1]]
+  expect_identical(utils::tail(i1, 2),
+                   .efa_num(unname(unlist(ia$items[1, c("omega_if_deleted", "alpha_if_deleted")])),
+                            3, pad = FALSE))
+
+  # One missing value in 400 cases is not "0%"; a Heywood case gets a line.
+  x <- ia_data()
+  x[1, 2] <- NA
+  id <- efa_item_analysis(x)
+  id$fit$scale$heywood <- c(i1 = 1L)
+  expect_snapshot(print(id), transform = scrub_num)
+
+  # Two correlated factors as one scale: the note of a poor fit.
+  two <- withr::with_seed(5, {
+    f <- matrix(stats::rnorm(800), 400)
+    f[, 2] <- .4 * f[, 1] + sqrt(.84) * f[, 2]
+    x <- cbind(f[, 1] %*% t(c(.8, .7, .7)), f[, 2] %*% t(c(.8, .7, .7))) +
+      matrix(stats::rnorm(2400, sd = .6), 400)
+    colnames(x) <- paste0("i", 1:6)
+    as.data.frame(x)
+  })
+  expect_snapshot(print(efa_item_analysis(two)), transform = scrub_num)
 })

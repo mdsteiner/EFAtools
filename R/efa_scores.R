@@ -62,8 +62,11 @@
 #' variables rather than an estimate of a common factor.
 #'
 #' For an [efa_fit()] solution with `cor_method = "fiml"`, the raw data are
-#' standardized (for every method except `"components"`) with the FIML means and (maximum-likelihood) standard deviations of
-#' `x`, estimated with the default EM settings of [estimate_control()]. Regression
+#' standardized (for every method except `"components"`) with the FIML means and
+#' (maximum-likelihood) standard deviations of the fit (`f$fiml$mu` and `f$item_sd`). So new
+#' data are scored in the metric of the fitted sample, as with `lavaan::lavPredict(newdata)`.
+#' For a solution without these moments (for example from [efa_mi()]), the EM estimates them
+#' from `x` with the default settings of [estimate_control()]. Regression
 #' scores are then also given for a case with missing values: the factors are
 #' regressed on the observed variables `o` of the case alone, with the weights
 #' `R_oo^-1 Lambda_o Phi`, where `R` is the scoring correlation matrix (see `rho`).
@@ -90,9 +93,10 @@
 #'   not scored). The exception is `method = "regression"` with a fit from
 #'   `cor_method = "fiml"`: then a case is scored from its observed model variables
 #'   (see Details). A model variable that carries no usable spread in `x` -- constant,
-#'   infinite, or observed fewer than twice -- is an error. For a FIML fit (except with
-#'   `method = "components"`), the FIML moments of `x` must also be estimable: more cases than variables, and each pair
-#'   of variables observed together in at least one case.
+#'   infinite, or observed fewer than twice -- is an error. If a FIML solution does not keep
+#'   its moments (for example from [efa_mi()]), the FIML moments of `x` must also be estimable
+#'   for every method except `"components"`: more cases than variables, and each pair of
+#'   variables observed together in at least one case.
 #' @param f object of class [efa_fit()], an `efa_loadings` object, or a matrix of factor
 #'   loadings.
 #' @param Phi matrix. Factor intercorrelations. Only used when a loading matrix is
@@ -224,6 +228,8 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   cor_method <- NULL
   rotation <- NULL
   orig_R <- NULL
+  fiml_mu <- NULL
+  fiml_sd <- NULL
 
   if (inherits(f, "EFA")) {
 
@@ -252,6 +258,8 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
     }
     h2 <- f$h2
     orig_R <- unclass(f$orig_R)
+    fiml_mu <- f$fiml$mu
+    fiml_sd <- f$item_sd
 
   } else {
 
@@ -504,11 +512,17 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
     if (method == "components") {
       scores <- x %*% W
     } else if (fiml) {
-      # A FIML fit standardises with the FIML (EM) means and standard deviations of `x`,
-      # which, unlike the available-case moments of scale(), stay consistent when values
-      # are missing at random.
-      em <- .fiml_em_moments(x)
-      z <- sweep(sweep(x, 2L, em$mu), 2L, sqrt(diag(em$sigma)), "/")
+      # A FIML fit standardises with its FIML (EM) means and standard deviations, which,
+      # unlike the available-case moments of scale(), stay consistent when values are
+      # missing at random. So new data are scored in the metric of the fitted sample, as with
+      # lavaan::lavPredict(newdata). A solution without these moments (for example a pooled
+      # efa_mi() solution) uses the EM moments of `x`.
+      if (is.null(fiml_mu) || is.null(fiml_sd)) {
+        em <- .fiml_em_moments(x)
+        fiml_mu <- em$mu
+        fiml_sd <- sqrt(diag(em$sigma))
+      }
+      z <- sweep(sweep(x, 2L, unname(fiml_mu)), 2L, unname(fiml_sd), "/")
       scores <- z %*% W
     } else {
       scores <- scale(x) %*% W

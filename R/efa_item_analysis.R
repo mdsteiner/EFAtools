@@ -30,14 +30,9 @@
 #' or more factors. For these, give the scales in `scales`.
 #'
 #' The omega of a scale is then the omega of its own one-factor model. [efa_reliability()]
-#' with the same solution computes the omega of each factor from the whole model. It also
-#' counts the variance that the items get from their loadings on the other factors. When each
-#' item loads on its own factor only, the two are the same coefficient (Flora, 2020,
-#' supplemental material), and the estimates differ only a little. When items have
-#' cross-loadings, the omega of [efa_reliability()] is usually higher. A subscale score can
-#' also measure mostly a general factor of all items. For the share of its variance that its
-#' own factor explains in addition to the general factor (omega hierarchical subscale;
-#' Rodriguez et al., 2016), use [efa_reliability()] with an [efa_schmid_leiman()] solution.
+#' with the same solution computes omega from the whole model and also counts the variance from
+#' the loadings on the other factors, so its omega is usually higher when items have
+#' cross-loadings.
 #'
 #' ## Model fit
 #'
@@ -62,12 +57,14 @@
 #'   other items of the scale (the corrected item-total correlation).
 #' - **Loading**: the standardized loading of the item on the factor. The function changes the
 #'   signs of the loadings so that their sum is positive.
-#' - **Opposite**: the item has a negative loading, so it correlates negatively with most
-#'   other items. Most often, it is a reverse-keyed item that is not recoded yet. Find the
-#'   reverse-keyed items in the manual of the scale. Recode them (for example `6 - x` on a
-#'   1-to-5 response scale) before you compute the scale score and its reliability (Flora,
-#'   2020). The item-rest correlations do not always show these items. When many items are
-#'   reversed, all item-rest correlations can be negative.
+#' - **Opposite**: the loading of the item is below -.10, so the item correlates negatively
+#'   with most other items. In a scale of two items, both items are opposite when their
+#'   correlation is below -.10. Most often, it is a reverse-keyed item that is not recoded yet.
+#'   Find the reverse-keyed items in the manual of the scale. Recode them before you compute
+#'   the scale score and its reliability (Flora, 2020): subtract each value from the sum of the
+#'   lowest and the highest response option (for example `6 - x` on a 1-to-5 response scale).
+#'   The item-rest correlations do not always show these items. When many items are reversed,
+#'   all item-rest correlations can be negative.
 #' - **Omega if deleted** (`omega_del`): the omega of the scale without the
 #'   item. It uses the loadings of the whole scale. The function does not fit the model again
 #'   (Raykov, 2007). Thus, it is also available for a scale of three items. Its denominator is
@@ -99,8 +96,10 @@
 #'   \item{reliability}{The reliability coefficients of each scale, an [efa_reliability()]
 #'     object.}
 #'   \item{items}{A data frame with one row per item and scale: `scale`, `item`, `n` (the
-#'     number of values), `mean`, `sd`, `missing` (the share of missing values), `loading`,
-#'     `item_rest`, `omega_if_deleted`, `alpha_if_deleted`, and `opposite`.}
+#'     number of values of the item; with `missing = "listwise"`, the number of complete
+#'     cases), `mean`, `sd`, `missing` (the share of missing values among the cases with a
+#'     value on at least one item of the scale), `loading`, `item_rest`, `omega_if_deleted`,
+#'     `alpha_if_deleted`, and `opposite` (see Details).}
 #'   \item{scales}{A data frame with one row per scale: `scale`, `n_items`, `n` (the number of
 #'     cases used), `n_complete` (the number of cases with values on all items), `missing`
 #'     (`"none"`, `"fiml"`, or `"listwise"`), and `alpha_standardized` (the alpha of the sum
@@ -121,8 +120,6 @@
 #' @source Raykov, T. (2007). Reliability if deleted, not 'alpha if deleted': Evaluation of
 #'   scale reliability following component deletion. British Journal of Mathematical and
 #'   Statistical Psychology, 60, 201-216.
-#' @source Rodriguez, A., Reise, S. P., & Haviland, M. G. (2016). Evaluating bifactor models:
-#'   Calculating and interpreting statistical indices. Psychological Methods, 21, 137-150.
 #' @source Savalei, V., & Reise, S. P. (2019). Don't forget the model: A commentary on
 #'   McNeish (2018). Collabra: Psychology, 5, 36.
 #' @source Yuan, K.-H., Marshall, L. L., & Bentler, P. M. (2002). A unified approach to
@@ -289,6 +286,11 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 }
 
 
+# An item is "opposite" when its loading (in a scale of two items: their correlation) is
+# below -.10. A loading near zero is no evidence of a reverse-keyed item.
+.ia_opposite <- function(v) v < -0.10
+
+
 # Read raw item data for efa_reliability() and efa_item_analysis(). Check the items; then, for
 # each scale, estimate the covariance matrix and the means (EM, or the complete cases) and fit
 # a one-factor ML model (none for two items). Returns one list per scale.
@@ -390,23 +392,6 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
       )
     }
 
-    if (method == "fiml") {
-      # Muffled for k >= 3: the EM of the efa_fit() call below gives the same warning. The
-      # fit does not return the EM means, so the EM runs here as well.
-      em <- withCallingHandlers(
-        .fiml_em_moments(m, max_iter = ec$fiml_max_iter, tol = ec$fiml_tol),
-        efa_fiml_em_nonconvergence = function(w) if (k >= 3L) invokeRestart("muffleWarning"))
-      # The EM covariance has the divisor n; rescaled to n - 1 as for complete data. All
-      # coefficients are ratios and do not change.
-      S <- em$sigma * n / (n - 1)
-      mu <- em$mu
-    } else {
-      S <- stats::cov(m[complete, , drop = FALSE])
-      mu <- colMeans(m[complete, , drop = FALSE])
-    }
-    dimnames(S) <- list(items, items)
-    names(mu) <- items
-
     # The fit of a scale with three items is just identified (df = 0), which is expected
     # here and does not need a warning.
     fit <- if (k >= 3L) {
@@ -421,6 +406,26 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
                          parent = e, class = "efa_reliability_scale_fit", call = error_call)
         })
     }
+
+    if (method == "fiml") {
+      # The EM moments: from the FIML fit (k >= 3), else estimated here. The EM covariance has
+      # the divisor n; rescaled to n - 1 as for complete data. All coefficients are ratios and
+      # do not change.
+      if (is.null(fit)) {
+        em <- .fiml_em_moments(m, max_iter = ec$fiml_max_iter, tol = ec$fiml_tol)
+        sigma <- em$sigma
+        mu <- em$mu
+      } else {
+        sigma <- unclass(fit$orig_R) * tcrossprod(fit$item_sd)
+        mu <- fit$fiml$mu
+      }
+      S <- sigma * n / (n - 1)
+    } else {
+      S <- stats::cov(m[complete, , drop = FALSE])
+      mu <- colMeans(m[complete, , drop = FALSE])
+    }
+    dimnames(S) <- list(items, items)
+    mu <- stats::setNames(as.numeric(mu), items)
 
     list(label = label, items = items, S = S, mu = mu, n = as.numeric(n),
          n_complete = as.numeric(sum(complete)), n_obs = n_obs, prop_missing = prop_missing,
@@ -490,7 +495,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 
 # The efa_reliability result of the scales from .rel_raw_scales(). A scale with a fit is
 # scored as its one-factor solution; a scale of two items has alpha only. The keying warning
-# names the items of the scale with a negative loading.
+# names the "opposite" items of the scale, or no item when no loading is below -.10.
 .rel_raw_result <- function(raw, variance, metric) {
 
   parts <- lapply(raw, function(s) {
@@ -504,16 +509,25 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
           invokeRestart("muffleWarning")
         })
       if (keyed) {
-        neg <- s$items[s$fit$unrot_loadings[, 1] < 0]
+        neg <- s$items[.ia_opposite(s$fit$unrot_loadings[, 1])]
         where <- if (length(raw) > 1L) paste0("In the scale \"", s$label, "\", ") else ""
-        cli::cli_warn(
+        # The negative loadings can cancel the positive ones while all are near zero: then
+        # no item is named as reverse-keyed.
+        msg <- if (length(neg) > 0L) {
           c("{where}{.val {neg}} {?has a/have} negative loading{?s}:
              {?it correlates/they correlate} negatively with most other items.",
-            "i" = "Find the reverse-keyed items in the manual of the scale. Recode them (for
-                   example {.code 6 - x} on a 1-to-5 scale), then compute the coefficients
-                   again (Flora, 2020)."),
-          class = "efa_reliability_mixed_keying"
-        )
+            "i" = "Find the reverse-keyed items in the manual of the scale. Recode them:
+                   subtract each value from the sum of the lowest and the highest response
+                   option (for example, on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4).
+                   Then compute the coefficients again (Flora, 2020).")
+        } else {
+          lead <- if (nzchar(where)) paste0(where, "the") else "The"
+          c("{lead} negative loadings cancel a large part of the positive ones, but no
+             loading is below -.10.",
+            "i" = "The items do not measure one construct well. Check the content of the
+                   scale before you use its sum.")
+        }
+        cli::cli_warn(msg, class = "efa_reliability_mixed_keying")
       }
       return(res)
     }
@@ -525,7 +539,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
                scores, it equals the Spearman-Brown coefficient."),
       class = "efa_reliability_two_items"
     )
-    if (s$S[1L, 2L] < 0) {
+    if (.ia_opposite(stats::cov2cor(s$S)[1L, 2L])) {
       cli::cli_warn(
         c("The two items of the scale {.val {s$label}} correlate negatively.",
           "i" = "One of them is probably reverse-keyed. Recode it, then compute the
@@ -568,7 +582,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 
   if (is.null(s$fit)) {
     loading <- omega_del <- alpha_del <- rep(NA_real_, k)
-    opposite <- rep(S[1L, 2L] < 0, k)
+    opposite <- rep(.ia_opposite(stats::cov2cor(S)[1L, 2L]), k)
   } else {
     loading <- as.numeric(s$fit$unrot_loadings[, 1])
     lam_raw <- loading * sds
@@ -577,7 +591,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
     }, numeric(1))
     alpha_del <- vapply(seq_len(k), function(i) .alpha_coef(S[-i, -i, drop = FALSE]),
                         numeric(1))
-    opposite <- loading < 0
+    opposite <- .ia_opposite(loading)
   }
 
   data.frame(scale = s$label, item = s$items, n = as.numeric(s$n_obs),

@@ -407,7 +407,8 @@ test_that("a converged FIML fit reports its Stage-1 EM diagnostics", {
   X <- fiml_mar_data()
   fit <- efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml")
 
-  expect_named(fit$fiml, c("converged", "iter", "n_patterns", "n"))
+  expect_named(fit$fiml, c("converged", "iter", "n_patterns", "n", "mu"))
+  expect_identical(names(fit$fiml$mu), colnames(fit$orig_R))
   expect_true(fit$fiml$converged)
   expect_true(fit$fiml$iter >= 1L && fit$fiml$iter < 500L)
   # The pattern count and the informative-row count are the EM's own, so they must match a
