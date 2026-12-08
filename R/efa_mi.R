@@ -1168,7 +1168,8 @@ efa_mi <- function(data_list,
                     start_method = ec$start_method, normalize = rc$normalize,
                     precision = rc$precision, order_type = rc$order_type,
                     varimax_type = rc$varimax_type, P_type = rc$p_type, k = rc$k,
-                    randomStarts = rc$random_starts)
+                    randomStarts = rc$random_starts,
+                    sandwich_bread = ec$sandwich_bread %||% "observed")
   mi_fit <- do.call(.efa_core, c(core_args, rc$extra_args))
 
   # The pooled fit indices are the single fit's, reported under the same names and in

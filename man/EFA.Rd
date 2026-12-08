@@ -23,7 +23,7 @@ EFA(
     "na.or.complete"),
   varimax_type = NA,
   k = NA,
-  normalize = TRUE,
+  normalize = NA,
   p_type = NA,
   precision = 1e-05,
   order_type = NA,
@@ -138,7 +138,8 @@ For simplimax, \code{nrow(L)}, where L is the matrix of unrotated loadings,
 is used by default.}
 
 \item{normalize}{logical. If \code{TRUE}, a kaiser normalization is
-performed before the specified rotation. Default is \code{TRUE}.}
+performed before the specified rotation. If left to \code{NA} (default), the value
+depends on the specified type (see \code{\link[=rotate_control]{rotate_control()}}).}
 
 \item{p_type}{character. This specifies how the target
 matrix P is computed in promax rotation. If "unnorm" it will use the

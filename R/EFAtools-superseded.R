@@ -767,7 +767,8 @@ EFA_AVERAGE <- function(x, n_factors, N = NA, method = "PAF", rotation = "promax
 #' For simplimax, `nrow(L)`, where L is the matrix of unrotated loadings,
 #' is used by default.
 #' @param normalize logical. If `TRUE`, a kaiser normalization is
-#' performed before the specified rotation. Default is `TRUE`.
+#' performed before the specified rotation. If left to `NA` (default), the value
+#' depends on the specified type (see [rotate_control()]).
 #' @param p_type character. This specifies how the target
 #' matrix P is computed in promax rotation. If "unnorm" it will use the
 #' unnormalized target matrix as originally done in Hendrickson and White (1964).
@@ -812,7 +813,7 @@ EFA <- function(x, n_factors, N = NA, method = c("PAF", "ML", "ULS", "MINRES", "
                                           "complete.obs", "everything",
                                           "na.or.complete"),
                 varimax_type = NA,
-                k = NA, normalize = TRUE, p_type = NA, precision = 1e-5,
+                k = NA, normalize = NA, p_type = NA, precision = 1e-5,
                 order_type = NA, start_method = "psych",
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra",
                                "fiml"),

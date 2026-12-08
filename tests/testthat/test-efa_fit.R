@@ -83,7 +83,8 @@ test_that("output class and dimensions are correct", {
 
 test_that("settings are returned correctly", {
   common <- c("estimator", "method", "rotation", "type", "n_factors", "N", "use",
-              "cor_method", "input_type", "cor_method_used", "se", "b_boot", "ci", "seed")
+              "cor_method", "input_type", "cor_method_used", "se", "sandwich_bread",
+              "b_boot", "ci", "seed")
   paf <- c("max_iter", "init_comm", "criterion", "criterion_type", "abs_eigen")
   promax <- c("normalize", "P_type", "precision", "order_type", "varimax_type", "k")
   gpa <- c("normalize", "precision", "order_type")

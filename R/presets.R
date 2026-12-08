@@ -34,14 +34,15 @@
     SPSS     = list(normalize = TRUE, order_type = "ss_factors",
                     varimax_type = "kaiser")
   ),
+  # psych calls the GPArotation criterion rotations, which do not normalize by default.
   ROTATE_OBLQ = list(
     EFAtools = list(normalize = TRUE, order_type = "eigen"),
-    psych    = list(normalize = TRUE, order_type = "eigen"),
+    psych    = list(normalize = FALSE, order_type = "eigen"),
     SPSS     = list(normalize = TRUE, order_type = "ss_factors")
   ),
   ROTATE_ORTH = list(
     EFAtools = list(normalize = TRUE, order_type = "eigen"),
-    psych    = list(normalize = TRUE, order_type = "eigen"),
+    psych    = list(normalize = FALSE, order_type = "eigen"),
     SPSS     = list(normalize = TRUE, order_type = "ss_factors")
   )
 )
@@ -58,8 +59,8 @@
 # Resolve a preset block into the final settings list. `type` is the chosen
 # preset (or "none"); `user` holds the user-supplied values (NA where unset);
 # `preset` is the `.efa_presets` slice for the calling function. Every setting
-# uses NA to signal "unset" except `normalize`, the one on/off toggle whose
-# preset value is always TRUE, so the user only overrides it by passing FALSE.
+# uses NA to signal "unset". `normalize` is not required with type "none": unset,
+# it is TRUE there.
 .resolve_settings <- function(type, user, preset) {
 
   setting_names <- names(preset[[1]])
@@ -85,7 +86,9 @@
       )
     }
 
-    return(user[setting_names])
+    resolved <- user[setting_names]
+    if ("normalize" %in% setting_names && is.na(resolved$normalize)) resolved$normalize <- TRUE
+    return(resolved)
   }
 
   # A `type` that names no block of this preset slice would fill the unset settings with
@@ -103,7 +106,7 @@
 
   # A supplied value wins over the preset value.
   resolved <- user[setting_names]
-  unset <- setdiff(setting_names[vapply(user[setting_names], is.na, logical(1))], "normalize")
+  unset <- setting_names[vapply(user[setting_names], is.na, logical(1))]
   resolved[unset] <- preset[[type]][unset]
   resolved
 }

@@ -384,7 +384,7 @@
 # Resolve the preset, run the named engine, and post-process. The field set and
 # order of the returned list differ per rotation family.
 .rotate_model <- function(x, rotation, type = c("EFAtools", "psych", "SPSS", "none"),
-                          normalize = TRUE, precision = 1e-5, order_type = NA,
+                          normalize = NA, precision = 1e-5, order_type = NA,
                           varimax_type = NA, P_type = NA, k = NA,
                           randomStarts = 100, ...) {
 

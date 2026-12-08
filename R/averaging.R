@@ -623,7 +623,7 @@
           preset = .efa_presets$PAF)
         pro <- .resolve_settings(
           type = t,
-          user = list(normalize = TRUE, P_type = NA, order_type = NA,
+          user = list(normalize = NA, P_type = NA, order_type = NA,
                       varimax_type = NA, k = NA),
           preset = .efa_presets$PROMAX)
         ma   <- estimator_args(m, from_user = FALSE, paf = paf)
@@ -632,13 +632,22 @@
                      varimax_type = pro$varimax_type)
       }
 
-      grid_list[[paste0(type_tag[[t]], "_", estimator_tag[[m]])]] <- .type_grid(
+      g <- .type_grid(
         estimator = m, init_comm = ma$init_comm, criterion = ma$criterion,
         criterion_type = ma$criterion_type, abs_eigen = ma$abs_eigen,
         max_iter = ma$max_iter, start_method = ma$start_method, rotation = rotation,
         k_promax = rest$k_promax, normalize = rest$normalize,
         P_type = rest$P_type, precision = rest$precision,
         varimax_type = rest$varimax_type, k_simplimax = k_simplimax)
+      if (t != "none") {
+        # The criterion rotations take the normalization of their own preset, which can differ
+        # from the varimax/promax value (psych).
+        crit <- !(g$rotation %in% c("none", "varimax", "promax"))
+        fam <- ifelse(g$rotation[crit] %in% .oblq_rotations, "ROTATE_OBLQ", "ROTATE_ORTH")
+        g$normalize[crit] <- vapply(fam, function(f) .efa_presets[[f]][[t]]$normalize,
+                                    logical(1), USE.NAMES = FALSE)
+      }
+      grid_list[[paste0(type_tag[[t]], "_", estimator_tag[[m]])]] <- g
     }
   }
 

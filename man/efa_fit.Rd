@@ -67,6 +67,13 @@ doi: 10.1080/10705510903008238
 Little, R. J. A., & Rubin, D. B. (2002). Statistical analysis with missing data
 (2nd ed.). Wiley.
 
+White, H. (1982). Maximum likelihood estimation of misspecified models.
+Econometrica, 50, 1–25. doi: 10.2307/1912526
+
+Yuan, K.-H., & Hayashi, K. (2006). Standard errors in covariance structure models:
+Asymptotics versus bootstrap. British Journal of Mathematical and Statistical Psychology,
+59, 397–417. doi: 10.1348/000711005X85896
+
 Bartlett, M. S. (1951). The effect of standardization on a Chi-square
 approximation in factor analysis. Biometrika, 38, 337–344.
 
@@ -472,8 +479,12 @@ normality and a correct model; under heavy tails or misfit they can be too small
 \item \strong{"sandwich"}: robust standard errors from raw data, valid under non-normality and a
 misspecified estimator weight (Browne, 1984; Satorra & Bentler, 1994). It needs
 \code{cor_method = "poly"} or \code{"tetra"} with ML, ULS, or DWLS, \code{cor_method = "pearson"}
-with ML or ULS, or \code{cor_method = "fiml"} (see below). It also gives a scaled chi-square: \code{chi} is the scaled-and-shifted
-statistic (see \code{chi_scaled_type}), \code{chi_mean_adjusted} the mean-adjusted one. Except
+with ML or ULS, or \code{cor_method = "fiml"} (see below). By default, the outer part of the
+sandwich is the observed information (the Hessian of the discrepancy function). Thus,
+for ML and ULS the standard errors also stay valid when the model does not fit exactly
+(White, 1982; Yuan & Hayashi, 2006). For the expected information, use
+\code{estimate_control(sandwich_bread = "expected")}. The sandwich also gives a scaled chi-square:
+\code{chi} is the scaled-and-shifted statistic (see \code{chi_scaled_type}), \code{chi_mean_adjusted} the mean-adjusted one. Except
 under \code{"fiml"}, it uses the listwise-complete cases, so \code{N}, the correlation matrix,
 and the estimate come from the complete cases whatever \code{use} is.
 \item \strong{"np-boot"}: a non-parametric case bootstrap with percentile intervals. It needs raw
@@ -504,7 +515,7 @@ solution as a converged PAF without Heywood cases) or with promax or simplimax (
 \code{"np-boot"}). Under \code{cor_method = "fiml"}, \code{"information"} and \code{"sandwich"} both need ML
 or ULS, and both return corrected
 two-stage sandwich standard errors on all cases with an observed value (Yuan & Bentler,
-2000; Savalei & Bentler, 2009).
+2000; Savalei & Bentler, 2009), with the same outer part as \code{"sandwich"}.
 
 If the orientation of the unrotated solution is not well defined (e.g., two factors of
 near-equal strength), the analytic unrotated loading standard errors are \code{NA} with a

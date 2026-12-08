@@ -388,15 +388,18 @@ test_that("estimate_control and rotate_control reach the pooled MI2S fit", {
            se = "sandwich", cor_method = "poly", rotate_control = rc, gam = 0.7),
     class = "efa_unused_dots")
 
-  # estimate_control side: the ML start method must reach the pooled fit (it is
-  # recorded in the single fit's settings; .efa_core()'s own default is "psych").
+  # estimate_control side: the ML start method and the sandwich bread must reach the
+  # pooled fit (they are recorded in the single fit's settings; .efa_core()'s own
+  # defaults are "psych" and "observed").
   imps_cont <- .mi2s_cont_imps(m = 2L)
   pooled_ml <- quiet(
     efa_mi(imps_cont, n_factors = 1L, estimator = "ML", rotation = "none",
            se = "sandwich", cor_method = "pearson",
-           estimate_control = estimate_control(start_method = "factanal"))
+           estimate_control = estimate_control(start_method = "factanal",
+                                               sandwich_bread = "expected"))
   )
   expect_identical(pooled_ml$mi_fit$settings$start_method, "factanal")
+  expect_identical(pooled_ml$mi_fit$settings$sandwich_bread, "expected")
 })
 
 

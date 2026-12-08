@@ -6,17 +6,18 @@
 # strips off and folds into the fit indices. `gamma` (the polychoric ACOV meat) and `method`
 # are used only by the sandwich. `fiml` (the two-stage EM moments + raw data) is non-NULL only
 # for cor_method = "fiml", where both analytic settings route to the corrected two-stage sandwich.
+# `bread` ("observed" or "expected") is the sandwich bread of both sandwich paths.
 .compute_se_ci <- function(fit_out, L_rot, se_method, boot_fits = NULL,
                            boot_rot = "none", ci = .95, b = NULL, N = NULL,
                            rot_info = NULL, gamma = NULL, method = NULL,
-                           fiml = NULL) {
+                           fiml = NULL, bread = "observed") {
 
   # cor_method = "fiml": the EM correlation is a two-stage estimate, so both analytic settings
   # ("information"/"sandwich") return the corrected two-stage sandwich SE built on the saturated
   # FIML covariance. The naive Stage-2 information SE (treating the EM correlation as complete data)
   # is inconsistent under missingness and is never shipped.
   if (!is.null(fiml) && se_method %in% c("information", "sandwich")) {
-    return(.se_fiml(fit_out, rot_info, N, ci, fiml, method))
+    return(.se_fiml(fit_out, rot_info, N, ci, fiml, method, bread))
   }
 
   switch(se_method,
@@ -24,7 +25,7 @@
     # rot_info is non-NULL exactly for an analytic-SE fit under a real rotation; the unrotated
     # path (rotation = "none") leaves it NULL. Both are handled inside .se_information().
     "information" = .se_information(fit_out, rot_info, N, ci, method),
-    "sandwich" = .se_sandwich_dispatch(fit_out, rot_info, N, ci, gamma, method),
+    "sandwich" = .se_sandwich_dispatch(fit_out, rot_info, N, ci, gamma, method, bread = bread),
     NULL
   )
 }
@@ -123,6 +124,15 @@
 .se_boundary_hint_applies <- function(L) {
   all(is.finite(L)) && .at_uniqueness_boundary(L)
 }
+
+# The hint for a withholding by `.observed_bread()`: the Hessian is not positive definite (the
+# solution is not a minimum) or cannot be inverted. The expected bread is not suggested, because it
+# would hide that.
+.se_bread_hint <- paste0(
+  "The Hessian of the discrepancy function is not positive definite or cannot be inverted, so ",
+  "the solution may not be a minimum. Make sure that the estimation converged, or use ",
+  "{.code se = \"np-boot\"}."
+)
 
 # Apply the boundary policy to a core's standard errors: at a solution on the parameter-space
 # boundary the Wald approximation fails for every parameter however the covariance was estimated,
@@ -413,6 +423,8 @@
           # fires on a non-finite solution that is at no boundary at all. Both fall to the last
           # clause instead.
           .se_boundary_hint
+        } else if (!info_reliable && isFALSE(se0$bread_pd)) {
+          .se_bread_hint
         } else {
           "This occurs when the parameter covariance is singular, or when the rotation could not be reproduced for the standard-error Jacobian."
         }),
@@ -441,17 +453,20 @@
 # inverse asymptotic variances; ULS: identity; ML: the normal-theory GLS weight). When V is not
 # the inverse of the true asymptotic covariance of s (which it never is for ordinal data), the
 # naive inverse-information SEs are biased, and the Godambe sandwich
-#   Var(theta) = (1/(N-1)) A^- (Delta' V Gamma V Delta) A^-,   A = Delta' V Delta,
+#   Var(theta) = (1/(N-1)) H^- (Delta' V Gamma V Delta) H^-,
 # with Gamma the (threshold-adjusted) asymptotic covariance of s, gives consistent SEs (Browne,
-# 1984; Muthen, 1984; Satorra & Bentler, 1994). This mirrors lavaan's se = "robust.sem". The
-# rotational over-parameterisation of A is handled by bordering it with the identification-
+# 1984; Muthen, 1984; Satorra & Bentler, 1994). The bread H is by default the full Hessian of F/2
+# (`.observed_bread()`), which stays consistent when the model does not fit exactly; `bread =
+# "expected"` uses A = Delta' V Delta, which is consistent only when it does. This mirrors lavaan's
+# se = "robust.sem" (from version 0.7-3, the observed bread for categorical data). The
+# rotational over-parameterisation of the bread is handled by bordering it with the identification-
 # constraint Jacobian, exactly as the expected-information path does. The bordered loading
 # covariance is propagated through a rotation by the same Jacobian machinery as the information
 # SEs (.se_information_rotated), so promax/simplimax stay bootstrap-only.
 .se_sandwich_dispatch <- function(fit_out, rot_info, N, ci, Gamma, method,
-                                  optimal_weight = FALSE, scaled = TRUE) {
+                                  optimal_weight = FALSE, scaled = TRUE, bread = "observed") {
 
-  core <- .se_sandwich_core(fit_out, N, Gamma, method, optimal_weight, scaled)
+  core <- .se_sandwich_core(fit_out, N, Gamma, method, optimal_weight, scaled, bread)
 
   # The gate sits here rather than inside the core because the core's own `psi <= 0` test asks a
   # different question -- whether Psi^-1 exists for the gauge constraint -- and must not be moved to
@@ -469,7 +484,8 @@
     se0 <- list(vcov = core$V_AA,
                 loadings_se = core$loadings_se,
                 uniquenesses_se = core$uniquenesses_se,
-                gauge_reliable = core$gauge_reliable)
+                gauge_reliable = core$gauge_reliable,
+                bread_pd = core$bread_pd)
     .se_information_rotated(fit_out, rot_info, N, ci, se0 = se0)
   }
 
@@ -747,7 +763,86 @@
   }
 
   list(vdiag = vdiag, Vmat = Vmat, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
-       gauge_reliable = gauge_reliable)
+       Cmat = Cmat, gauge_reliable = gauge_reliable)
+}
+
+# Bordered inverse of the observed-information bread H: the full Hessian, in vec(Lambda), of half the
+# Stage-2 discrepancy at the solution. The expected bread A = Delta' V Delta drops the terms that
+# carry the residuals r = R - Sigma-hat. It is therefore consistent only when the model fits
+# exactly, while H keeps them and gives the M-estimator sandwich H^- (Delta' V Gamma V Delta) H^-,
+# which stays consistent for the pseudo-true value when the model does not fit (White, 1982; Yuan
+# & Hayashi, 2006). At r = 0, H = A. The meat needs no change for ML and ULS: their gradient is
+# linear in R, so its derivative with respect to R stays -Delta' V(Sigma-hat). The DWLS weights are
+# estimated from the same data; the meat ignores their variability, which adds a term proportional
+# to r. lavaan ignores it as well, so for DWLS the observed bread is exact only as r -> 0.
+#
+# With sigma_ab = sum_f Lambda[a, f] Lambda[b, f], d2 sigma_ab / dLambda[a, f] dLambda[b, f] = 1, so
+# the residual term is the block-diagonal kronecker(I_k, W) with W[a, b] = W[b, a] = w_ab:
+#   DWLS/ULS: H = Delta' V Delta + kron(I_k, W), w_ab = -V_ab r_ab;
+#   ML:       H = Delta' K Delta + kron(I_k, W), w_ab = E_ab, E = P - M, P = Sigma^-1, M = P R P,
+#             K[(a,b), (c,d)] = -(P_ac P_bd + P_ad P_bc) + P_ac M_bd + M_ac P_bd + P_ad M_bc + M_ad P_bc,
+# which is the second derivative of F_ML/2 = (log|Sigma| + tr(R Sigma^-1))/2 in the off-diagonal
+# sigma and reduces to the weight of `.ml_offdiag_weight()` at R = Sigma.
+#
+# A Wald covariance needs a minimum: H must be positive definite on the subspace the gauge
+# constraint leaves free (the null space of `Cmat`). Returns NULL when it is not (the solution is
+# not a local minimum, so no standard error is valid there) or when the bordered system is singular.
+.observed_bread <- function(L, R, pieces, method) {
+
+  L <- unclass(L)
+  p <- nrow(L)
+  k <- ncol(L)
+  pk <- p * k
+  pairs <- pieces$pairs
+  ab <- t(pairs)
+
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  R <- unclass(R)
+
+  if (method == "ML") {
+    P <- tryCatch(solve(Sigma), error = function(e) NULL)
+    if (is.null(P)) return(NULL)
+    M <- P %*% R %*% P
+    # K x for a pair vector x is offdiag(-P X P + P X M + M X P), with X the symmetric matrix
+    # that holds x off the diagonal. Apply it to each column of Delta, so that no n x n matrix
+    # is formed.
+    KD <- pieces$Delta
+    MP <- M - P
+    X <- matrix(0, p, p)
+    ba <- ab[, 2:1, drop = FALSE]
+    for (j in seq_len(pk)) {
+      X[ab] <- X[ba] <- pieces$Delta[, j]
+      KD[, j] <- (P %*% X %*% MP + M %*% X %*% P)[ab]
+    }
+    H <- crossprod(pieces$Delta, KD)
+    w <- (P - M)[ab]
+  } else {
+    H <- crossprod(pieces$Delta, pieces$VD)
+    w <- -pieces$vdiag * (R - Sigma)[ab]
+  }
+  W <- matrix(0, p, p)
+  W[ab] <- w
+  W <- W + t(W)
+  H <- H + kronecker(diag(k), W)
+  H <- (H + t(H)) / 2
+
+  # Positive definiteness on the null space of the constraint; the tolerance is the rank tolerance
+  # (dimension times machine epsilon, relative to the largest eigenvalue).
+  Cmat <- pieces$Cmat
+  if (!all(is.finite(H)) || !all(is.finite(Cmat))) return(NULL)
+  nc <- nrow(Cmat)
+  Z <- if (nc > 0L) {
+    qr.Q(qr(t(Cmat)), complete = TRUE)[, -seq_len(nc), drop = FALSE]
+  } else {
+    diag(pk)
+  }
+  ev <- eigen(crossprod(Z, H %*% Z), symmetric = TRUE, only.values = TRUE)$values
+  if (!all(is.finite(ev)) || min(ev) <= ncol(Z) * .Machine$double.eps * max(abs(ev))) {
+    return(NULL)
+  }
+
+  .bordered_inverse_block(H, Cmat, pk)
 }
 
 # Normal-theory (ML) weight on the unique off-diagonal correlations at the model-implied
@@ -794,9 +889,10 @@
 # `optimal_weight = TRUE` replaces the estimator weight with V = Gamma^-1, at which the sandwich
 # collapses onto its bread and returns the Fisher information of the correlation structure (the
 # se = "information" path; see `.se_information()`). `scaled = FALSE` skips the scaled chi-square,
-# which only the robust paths report.
+# which only the robust paths report. `bread` selects the observed (`.observed_bread()`) or the
+# expected bread; the efficient-weight path always uses the expected one.
 .se_sandwich_core <- function(fit_out, N, Gamma, method,
-                              optimal_weight = FALSE, scaled = TRUE) {
+                              optimal_weight = FALSE, scaled = TRUE, bread = "observed") {
 
   L <- unclass(fit_out$unrot_loadings)
   p <- nrow(L)
@@ -818,10 +914,19 @@
   if (is.null(pieces)) return(.se_na_core(p, k))
   VD <- pieces$VD
   Abread <- pieces$Abread
+  Sbread <- if (optimal_weight || bread == "expected") {
+    Abread
+  } else {
+    .observed_bread(L, fit_out$orig_R, pieces, method)
+  }
 
-  # Meat Delta' V Gamma V Delta = (V Delta)' Gamma (V Delta); robust covariance A^- meat A^- /(N-1).
-  Gamma_theta <- crossprod(VD, Gamma %*% VD)
-  V_AA <- (Abread %*% Gamma_theta %*% Abread) / (N - 1)
+  # Meat Delta' V Gamma V Delta = (V Delta)' Gamma (V Delta); robust covariance
+  # bread^- meat bread^- / (N - 1). An observed bread that is not positive definite gives NA.
+  V_AA <- if (is.null(Sbread)) {
+    matrix(NA_real_, pk, pk)
+  } else {
+    (Sbread %*% crossprod(VD, Gamma %*% VD) %*% Sbread) / (N - 1)
+  }
 
   # The covariance must be positive semidefinite: a non-finite entry or a negative eigenvalue (even
   # with a still-positive diagonal) would otherwise corrupt the marginal, uniqueness, and rotated
@@ -846,7 +951,10 @@
     uniquenesses_se = uniq_se,
     scaled_test = scaled_test,
     reliable = reliable,
-    gauge_reliable = pieces$gauge_reliable
+    # A withheld bread removes every standard error, so the gauge is not what withheld them (as in
+    # `.withhold_at_boundary()`).
+    gauge_reliable = is.null(Sbread) || pieces$gauge_reliable,
+    bread_pd = !is.null(Sbread)
   )
 }
 
@@ -1026,6 +1134,8 @@
           # non-finite solution -- which the gate withholds on too, at no boundary -- takes the
           # general clause below rather than this one.
           .se_boundary_hint
+        } else if (isFALSE(core$bread_pd)) {
+          .se_bread_hint
         } else {
           "This occurs when the bordered information matrix is singular, or when the asymptotic covariance is not usable."
         }),

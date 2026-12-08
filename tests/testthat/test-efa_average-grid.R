@@ -1,10 +1,16 @@
 # Guards .build_avg_grid() against the previous explicit, per-(estimator, type)
 # construction of the efa_average implementation grid. `ref_build_avg_grid()` is
-# the earlier construction kept verbatim; the test asserts the current builder
+# the earlier construction (with the psych normalization below); the test asserts the current builder
 # produces a byte-identical grid (values, column types, and row names) for every
 # combination of estimators, types, and rotations, including vector-valued
 # user arguments. Both implementations call the same .type_grid() helper, so any
 # difference can only come from the arguments assembled per cell.
+
+# psych normalizes only varimax and promax, so its other rotations carry normalize = FALSE.
+psych_norm <- function(g) {
+  g$normalize[!(g$rotation %in% c("none", "varimax", "promax"))] <- FALSE
+  g
+}
 
 ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
                                criterion_type, abs_eigen, max_iter, start_method,
@@ -28,7 +34,7 @@ ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
     }
 
     if ("psych" %in% type) {
-      grid_list[["psch_pf"]] <- .type_grid(estimator = "PAF", init_comm = "smc",
+      grid_list[["psch_pf"]] <- psych_norm(.type_grid(estimator = "PAF", init_comm = "smc",
                                            criterion = 1e-3, criterion_type = "sum",
                                            abs_eigen = FALSE, max_iter = 50,
                                            start_method = NA,
@@ -36,7 +42,7 @@ ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
                                            normalize = TRUE, P_type = "unnorm",
                                            precision = 1e-5,
                                            varimax_type = "svd",
-                                           k_simplimax = k_simplimax)
+                                           k_simplimax = k_simplimax))
     }
 
     if ("SPSS" %in% type) {
@@ -80,7 +86,7 @@ ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
       }
 
       if ("psych" %in% type) {
-        grid_list[["psch_ml"]] <- .type_grid(estimator = "ML", init_comm = NA,
+        grid_list[["psch_ml"]] <- psych_norm(.type_grid(estimator = "ML", init_comm = NA,
                                              criterion = NA, criterion_type = NA,
                                              abs_eigen = NA, max_iter = NA,
                                              start_method = "psych",
@@ -88,7 +94,7 @@ ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
                                              normalize = TRUE, P_type = "unnorm",
                                              precision = 1e-5,
                                              varimax_type = "svd",
-                                             k_simplimax = k_simplimax)
+                                             k_simplimax = k_simplimax))
       }
 
       if ("SPSS" %in% type) {
@@ -132,7 +138,7 @@ ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
         }
 
         if ("psych" %in% type) {
-          grid_list[["psch_ls"]] <- .type_grid(estimator = "ULS", init_comm = NA,
+          grid_list[["psch_ls"]] <- psych_norm(.type_grid(estimator = "ULS", init_comm = NA,
                                                criterion = NA, criterion_type = NA,
                                                abs_eigen = NA, max_iter = NA,
                                                start_method = NA,
@@ -140,7 +146,7 @@ ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
                                                normalize = TRUE, P_type = "unnorm",
                                                precision = 1e-5,
                                                varimax_type = "svd",
-                                               k_simplimax = k_simplimax)
+                                               k_simplimax = k_simplimax))
         }
 
         if ("SPSS" %in% type) {

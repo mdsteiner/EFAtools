@@ -290,13 +290,13 @@ test_that("KMO() and BARTLETT() with cor_method = 'poly' match an external polyc
   N <- nrow(x)
   Rp <- suppressWarnings(psych::polychoric(x, correct = FALSE, global = FALSE)$rho)
 
-  # The two polychoric matrices agree to ~1e-4, so the suitability statistics agree
-  # to well within 1e-2.
+  # The two polychoric matrices agree to 3e-5, so the suitability statistics agree to 1e-6
+  # (KMO) and 1.4e-5 (Bartlett).
   kmo <- KMO(x, cor_method = "poly")
-  expect_equal(kmo$KMO, psych::KMO(Rp)$MSA, tolerance = 1e-2)
+  expect_equal(kmo$KMO, psych::KMO(Rp)$MSA, tolerance = 1e-4)
   bart <- BARTLETT(x, cor_method = "poly")
   expect_equal(bart$chisq, psych::cortest.bartlett(Rp, n = N)$chisq,
-               tolerance = 1e-2, ignore_attr = TRUE)
+               tolerance = 1e-4, ignore_attr = TRUE)
 })
 
 test_that("the simulation-based criteria reject poly / tetra with a classed condition", {

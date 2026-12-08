@@ -366,7 +366,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
       settings <- fit$settings[setdiff(
         names(fit$settings),
         c("method", "rotation", "n_factors", "N", "use", "cor_method", "input_type",
-          "cor_method_used", .fit_inference_args))]
+          "cor_method_used", "sandwich_bread", .fit_inference_args))]
       L2 <- unclass(fit$unrot_loadings)
 
     }

@@ -45,15 +45,24 @@ test_that("arguments supplied with a preset are used without a warning", {
   expect_false(res$abs_eigen)
 })
 
-test_that("normalize keeps the supplied value and never takes the preset", {
-  for (norm in c(TRUE, FALSE)) {
-    expect_no_warning(res <- .resolve_settings(
-      type = "EFAtools",
-      user = list(normalize = norm, order_type = NA, varimax_type = NA),
-      preset = .efa_presets$VARIMAX
-    ))
-    expect_identical(res$normalize, norm)
+test_that("normalize takes the preset when NA and keeps a supplied value", {
+  norm_of <- function(type, preset, normalize = NA) {
+    user <- lapply(preset[[1]], function(x) NA)
+    user$normalize <- normalize
+    .resolve_settings(type = type, user = user, preset = preset)$normalize
   }
+  # psych normalizes only varimax and promax, as psych::fa() does.
+  expect_true(norm_of("psych", .efa_presets$VARIMAX))
+  expect_true(norm_of("psych", .efa_presets$PROMAX))
+  expect_false(norm_of("psych", .efa_presets$ROTATE_OBLQ))
+  expect_false(norm_of("psych", .efa_presets$ROTATE_ORTH))
+  for (tp in c("EFAtools", "SPSS")) {
+    expect_true(norm_of(tp, .efa_presets$ROTATE_OBLQ))
+    expect_true(norm_of(tp, .efa_presets$ROTATE_ORTH))
+  }
+  # A supplied value wins over the preset.
+  expect_true(norm_of("psych", .efa_presets$ROTATE_OBLQ, TRUE))
+  expect_false(norm_of("EFAtools", .efa_presets$VARIMAX, FALSE))
 })
 
 test_that("type = 'none' passes the user values through without a condition", {
@@ -76,12 +85,13 @@ test_that("type = 'none' errors when a required argument is missing", {
     class = "efa_type_none"
   )
 
-  # normalize has no NA state, so leaving it at its default must not error.
-  expect_silent(.resolve_settings(
+  # normalize is not required with type "none": an unset value gives TRUE.
+  expect_silent(res <- .resolve_settings(
     type = "none",
-    user = list(normalize = TRUE, order_type = "eigen"),
+    user = list(normalize = NA, order_type = "eigen"),
     preset = .efa_presets$ROTATE_ORTH
   ))
+  expect_true(res$normalize)
 })
 
 test_that("a type that names no preset block errors instead of dropping settings", {

@@ -275,10 +275,10 @@
     Output
       
       Averaging method: median. Varied settings: estimator, init_comm,
-      criterion_type, abs_eigen, max_iter, start_method, rotation, k_promax, p_type,
-      and varimax_type.
+      criterion_type, abs_eigen, max_iter, start_method, rotation, k_promax,
+      normalize, p_type, and varimax_type.
       
-      All 171 EFAs were averaged. Admissible (at least two salient loadings on each
+      All 181 EFAs were averaged. Admissible (at least two salient loadings on each
       factor): <n>.
       
       == Indicator-to-Factor Correspondences =========================================

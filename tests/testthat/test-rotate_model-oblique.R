@@ -106,7 +106,8 @@ test_that("settings are returned correctly", {
     expect_true(is.finite(obj$settings$rotation_diagnostics$criterion_best))
   }
 
-  expect_equal(setting("normalize", TRUE), per_fit(TRUE))
+  # the psych preset does not normalize the criterion rotations, as in psych::fa()
+  expect_equal(setting("normalize", TRUE), replace(per_fit(TRUE), "quarti", FALSE))
   expect_equal(setting("precision", 1), per_fit(1e-5))
   expect_equal(setting("order_type", ""), replace(per_fit("eigen"), "simpli", "ss_factors"))
   expect_equal(setting("k", 1), replace(per_fit(NA_real_), "simpli", 18))

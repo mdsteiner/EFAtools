@@ -12,14 +12,15 @@ test_that("constructors return classed lists with the documented fields", {
   # than the NA "resolve from the type preset" sentinel.
   expect_equal(ec$fiml_max_iter, 500)
   expect_equal(ec$fiml_tol, 1e-5)
+  expect_equal(ec$sandwich_bread, "observed")
   expect_named(ec, c("type", "init_comm", "criterion", "criterion_type",
                      "max_iter", "abs_eigen", "start_method",
-                     "fiml_max_iter", "fiml_tol"))
+                     "fiml_max_iter", "fiml_tol", "sandwich_bread"))
 
   rc <- rotate_control()
   expect_s3_class(rc, "efa_rotate_control")
   expect_equal(rc$type, "EFAtools")
-  expect_true(rc$normalize)
+  expect_true(is.na(rc$normalize))
   expect_equal(rc$precision, 1e-5)
   expect_true(is.na(rc$p_type))
   expect_equal(rc$random_starts, 100)
@@ -47,6 +48,9 @@ test_that("rotate_control rejects a misplaced tuning knob among its extras", {
 
 test_that("bad estimate_control inputs abort with a classed condition", {
   expect_error(estimate_control(init_comm = "xyz"), class = "efa_control_input")
+  expect_error(estimate_control(sandwich_bread = "hessian"), class = "efa_control_input")
+  expect_error(estimate_control(sandwich_bread = NA), class = "efa_control_input")
+  expect_equal(estimate_control(sandwich_bread = "EXP")$sandwich_bread, "expected")
   expect_error(estimate_control(criterion = -1), class = "efa_control_input")
   expect_error(estimate_control(criterion = 0), class = "efa_control_input")
   expect_error(estimate_control(criterion_type = "foo"), class = "efa_control_input")
@@ -178,8 +182,8 @@ test_that("bad rotate_control inputs abort with a classed condition", {
   expect_error(rotate_control(p_type = NaN), class = "efa_control_input")
   # a rotation tolerance above 1 is not a tolerance; the bound matches the fit's.
   expect_error(rotate_control(precision = 2), class = "efa_control_input")
-  # normalize, precision and random_starts have no NA state.
-  expect_error(rotate_control(normalize = NA), class = "efa_control_input")
+  # precision and random_starts have no NA state; normalize must be a single logical.
+  expect_error(rotate_control(normalize = "yes"), class = "efa_control_input")
   expect_error(rotate_control(precision = NA), class = "efa_control_input")
 })
 

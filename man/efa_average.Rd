@@ -75,7 +75,8 @@ factor structure. Do not mix orthogonal and oblique rotations. Default is
 \item{type}{character vector. Any combination of "none" (default), "EFAtools",
 "psych", and "SPSS". "none" uses the settings from the arguments below. The other
 types use the settings of that implementation (see \code{\link[=efa_fit]{efa_fit()}}). These differ for
-PAF, varimax, and promax only.}
+PAF, varimax, and promax, and in the Kaiser normalization of the other rotations
+("psych" does not normalize them).}
 
 \item{averaging}{character. "mean" (default) or "median".}
 
@@ -111,7 +112,8 @@ the absolute eigenvalues (as SPSS does); if FALSE, the eigenvalues (as
 Used for varimax and promax. Default is both.}
 
 \item{normalize}{logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
-normalization is done before the rotation. Default is TRUE.}
+normalization is done before the rotation. Used for type "none" only. Default is
+TRUE.}
 
 \item{k_promax}{numeric vector. The power for the promax target matrix. Default is
 \code{2:4}.}

@@ -281,10 +281,10 @@ test_that("the theta-scale asymptotic covariance matches lavaan's saturated vcov
 
   # Split tolerance as the polychoric ACOV tests do: variances relatively, the tiny off-diagonal
   # covariances absolutely (scaled to the variance magnitude). The residual is our EM vs
-  # lavaan's optimiser plus the finite-difference Jacobian; measured agreement is far tighter.
-  expect_lt(max(abs(diag(ours) - diag(lav)) / diag(lav)), 0.05)
+  # lavaan's optimiser (measured: 9e-5 and 6e-5).
+  expect_lt(max(abs(diag(ours) - diag(lav)) / diag(lav)), 1e-3)
   off <- upper.tri(ours)
-  expect_lt(max(abs(ours[off] - lav[off])), 0.05 * max(diag(lav)))
+  expect_lt(max(abs(ours[off] - lav[off])), 1e-3 * max(diag(lav)))
 })
 
 test_that("the correlation-scale ACOV equals a finite-difference standardisation", {

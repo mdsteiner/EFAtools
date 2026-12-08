@@ -195,10 +195,11 @@ The `type` presets are more than shorthand for a bundle of defaults. `"SPSS"` an
 follow how SPSS's FACTOR procedure and `psych::fa()` implement principal axis factoring and
 promax rotation, and `"EFAtools"`, the default, combines the settings that performed best in
 a systematic comparison of the three
-([Grieder and Steiner, 2022](https://doi.org/10.3758/s13428-021-01581-x)). There is one place a
-preset alone is not enough: because every preset keeps EFAtools' Kaiser normalization, `"psych"`
-also needs `normalize = FALSE` to reproduce `psych::fa()`'s promax — and even then a small
-residual difference remains, from ordinary convergence slack between the two implementations.
+([Grieder and Steiner, 2022](https://doi.org/10.3758/s13428-021-01581-x)). Like `psych::fa()`,
+`"psych"` applies a Kaiser normalization only to varimax and promax. For promax, a preset alone
+is not enough: `psych::fa(rotate = "promax")` uses a different algorithm. With
+`normalize = FALSE`, `"psych"` reproduces `psych::fa(rotate = "Promax")`, with a small
+difference from the convergence tolerances of the two implementations.
 
 ## Comparing Results with Other Software
 

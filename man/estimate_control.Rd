@@ -4,6 +4,22 @@
 \alias{estimate_control}
 \alias{rotate_control}
 \title{Control objects for estimation and rotation settings}
+\source{
+Muthén, B., du Toit, S. H. C., & Spisic, D. (1997). Robust inference using
+weighted least squares and quadratic estimating equations in latent variable modeling
+with categorical and continuous outcomes. Unpublished manuscript.
+
+Savalei, V., & Bentler, P. M. (2009). A two-stage approach to missing data:
+Theory and application to auxiliary variables. Structural Equation Modeling, 16, 477–497.
+doi: 10.1080/10705510903008238
+
+White, H. (1982). Maximum likelihood estimation of misspecified models.
+Econometrica, 50, 1–25. doi: 10.2307/1912526
+
+Yuan, K.-H., & Hayashi, K. (2006). Standard errors in covariance structure models:
+Asymptotics versus bootstrap. British Journal of Mathematical and Statistical Psychology,
+59, 397–417. doi: 10.1348/000711005X85896
+}
 \usage{
 estimate_control(
   type = c("EFAtools", "psych", "SPSS", "none"),
@@ -14,12 +30,13 @@ estimate_control(
   abs_eigen = NA,
   start_method = "psych",
   fiml_max_iter = 500,
-  fiml_tol = 1e-05
+  fiml_tol = 1e-05,
+  sandwich_bread = c("observed", "expected")
 )
 
 rotate_control(
   type = c("EFAtools", "psych", "SPSS", "none"),
-  normalize = TRUE,
+  normalize = NA,
   precision = 1e-05,
   order_type = NA,
   varimax_type = NA,
@@ -78,9 +95,25 @@ greater than 0 and smaller than 1 (at or above 1 the criterion is met immediatel
 starting moments would be returned as converged); default \code{1e-5}.
 Not governed by \code{type}.}
 
-\item{normalize}{logical. If \code{TRUE} (default), a Kaiser normalization is
-performed before the rotation. The one knob that is always on unless you turn
-it off with \code{FALSE}.}
+\item{sandwich_bread}{character. The information matrix in the outer part ("bread") of
+the sandwich standard errors: \code{se = "sandwich"}, and both analytic \code{se} methods with
+\code{cor_method = "fiml"}. \code{"observed"} (default) uses the full Hessian of the
+discrepancy function. For ML and ULS, these standard errors stay valid when the model
+does not fit exactly (White, 1982; Yuan & Hayashi, 2006). For DWLS, they ignore the
+variability of the estimated weights, as lavaan does. If the Hessian is not positive
+definite, the standard errors are \code{NA}, with a warning of class \code{efa_se_unreliable}.
+\code{"expected"} uses the expected information (Muthén, du Toit, & Spisic, 1997; Savalei
+& Bentler, 2009). These standard errors are valid only when the model fits exactly.
+The two options give the same standard errors when the residual correlations are
+zero. The difference increases with the misfit. Not governed by \code{type}. No effect on
+the point estimates or the test statistics.}
+
+\item{normalize}{logical. If \code{TRUE}, a Kaiser normalization is done before the
+rotation. \code{NA} (default) resolves from \code{type}: \code{TRUE} for \code{"EFAtools"} and
+\code{"SPSS"}; for \code{"psych"}, \code{TRUE} for varimax and promax and \code{FALSE} for the other
+rotations (as in \code{\link[psych:fa]{psych::fa()}}); \code{TRUE} for \code{"none"}. Normalized and unnormalized
+rotations give different solutions. To compare with lavaan, which does not
+normalize geomin or oblimin, set \code{FALSE}.}
 
 \item{precision}{numeric. The convergence tolerance of the rotation procedure. A
 single number greater than 0 and at most 1; default \code{1e-5}. Each rotation stage
@@ -143,7 +176,7 @@ fit would silently drop it.}
 \value{
 \code{estimate_control()} returns a list of class \code{efa_estimate_control} with
 the components \code{type}, \code{init_comm}, \code{criterion}, \code{criterion_type}, \code{max_iter},
-\code{abs_eigen}, \code{start_method}, \code{fiml_max_iter}, and \code{fiml_tol}.
+\code{abs_eigen}, \code{start_method}, \code{fiml_max_iter}, \code{fiml_tol}, and \code{sandwich_bread}.
 \code{rotate_control()} returns a list of class
 \code{efa_rotate_control} with the components \code{type}, \code{normalize}, \code{precision},
 \code{order_type}, \code{varimax_type}, \code{p_type}, \code{k}, \code{random_starts}, and \code{extra_args}

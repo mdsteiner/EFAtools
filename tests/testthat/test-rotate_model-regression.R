@@ -580,4 +580,21 @@ test_that("promax with normalize = FALSE reproduces psych's Promax", {
   expect_equal(phi_fingerprint(efa$Phi), phi_fingerprint(ref$Phi), tolerance = 1e-4)
 })
 
+test_that("type = 'psych' reproduces psych::fa() for the criterion rotations", {
+  skip_on_cran()
+  skip_if_not_installed("psych")
+  skip_if_not_installed("GPArotation")
+
+  # psych::fa() calls GPArotation without a Kaiser normalization (the GPArotation default), so
+  # the psych preset must not normalize these rotations. With the normalization the loadings
+  # differ by up to 0.3 (quartimax); without it they agree to 1e-4.
+  R <- test_models$baseline$cormat
+  for (rot in c("quartimax", "oblimin", "geominQ")) {
+    ref <- suppressWarnings(psych::fa(R, nfactors = 3, n.obs = 500, fm = "ml", rotate = rot))
+    efa <- suppressWarnings(efa_fit(R, n_factors = 3, N = 500, estimator = "ML", rotation = rot,
+                                    rotate_control = rotate_control(type = "psych"), seed = 1))
+    expect_lt(aligned_max_diff(efa$rot_loadings, unclass(ref$loadings)), 1e-3)
+  }
+})
+
 rm(aligned_max_diff, phi_fingerprint, unrot, L, seed, fixtures, unrot_fixture)

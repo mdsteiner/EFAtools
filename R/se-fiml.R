@@ -2,11 +2,15 @@
 # cor_method = "fiml". The factor model is fitted to the EM-estimated saturated correlation R
 # (Stage 1), so the naive Stage-2 standard errors -- which treat R as if it were complete raw data
 # -- are inconsistent under missingness. The corrected covariance is the two-stage sandwich
-#   Omega_tilde = (D' H D)^- D' H Omega_delta H D (D' H D)^-,
+#   Omega_tilde = B^- D' H Omega_delta H D B^-,
 # with D = d sigma_offdiag / d vec(Lambda) the model derivative, H the Stage-2 weight at the
-# solution (the normal-theory ML weight for ML, the identity for ULS), and Omega_delta the
+# solution (the normal-theory ML weight for ML, the identity for ULS), Omega_delta the
 # correlation-scale asymptotic covariance of the saturated FIML estimates
-# (.fiml_saturated_acov()$cor). Likewise the plain two-stage
+# (.fiml_saturated_acov()$cor), and B the bread: by default the full Hessian of the Stage-2
+# discrepancy (`.observed_bread()`), which stays consistent when the model does not fit exactly,
+# or the expected bread D' H D of Savalei & Bentler (2009). H is evaluated at the model-implied
+# Sigma-hat, as in Savalei & Bentler (2009); lavaan's missing = "two.stage" evaluates it at the EM
+# covariance instead, so its standard errors differ by a small amount. Likewise the plain two-stage
 # likelihood-ratio chi-square is not asymptotically chi-square(df) under the two-stage estimator;
 # it is rescaled by the Satorra-Bentler correction built from the same H and Omega_delta.
 # Two-stage standard errors / rescaled statistic: Yuan & Bentler (2000); Savalei & Bentler (2009,
@@ -20,8 +24,9 @@
 # Stage-2 weight (the normal-theory ML weight for ML, the identity for ULS), the bordered bread and
 # the gauge constraint come from `.offdiag_sandwich_pieces()`, shared with the polychoric/ADF and
 # expected-information sandwiches; only the meat differs. Returns NA SEs (reliable = FALSE) at a
-# singular bordered system, a degenerate saturated covariance, or a non-PSD V_AA.
-.se_fiml_core <- function(fit_out, fiml, N, method) {
+# singular bordered system, a degenerate saturated covariance, a non-PSD V_AA, or an observed bread
+# that is not positive definite. `bread` is "observed" or "expected".
+.se_fiml_core <- function(fit_out, fiml, N, method, bread = "observed") {
 
   L <- unclass(fit_out$unrot_loadings)
   p <- nrow(L)
@@ -34,7 +39,7 @@
   Omega <- .fiml_omega(fiml, p)
   if (is.null(Omega)) return(.se_na_core(p, k))
 
-  # Two-stage sandwich V = A^- (V D)' Omega_delta (V D) A^- / (N - 1). Omega_delta is the covariance
+  # Two-stage sandwich V = B^- (V D)' Omega_delta (V D) B^- / (N - 1). Omega_delta is the covariance
   # of the saturated estimates (the inverse observed information, so on the variance scale
   # Var(r-hat)); it is put on the unit asymptotic-variance scale by N and the covariance divided by
   # N - 1, exactly as the polychoric/ADF sandwich and the expected information do. That N - 1 is the
@@ -42,9 +47,14 @@
   # work on), and it makes the complete-data limit of this sandwich agree with the Pearson path
   # instead of differing from it by a systematic factor of N / (N - 1).
   VD <- pieces$VD
-  Abread <- pieces$Abread
+  Sbread <- if (bread == "expected") {
+    pieces$Abread
+  } else {
+    .observed_bread(L, fit_out$orig_R, pieces, method)
+  }
+  if (is.null(Sbread)) return(c(.se_na_core(p, k), list(bread_pd = FALSE)))
   meat <- crossprod(VD, (N * Omega) %*% VD)
-  V_AA <- Abread %*% meat %*% Abread / (N - 1)
+  V_AA <- Sbread %*% meat %*% Sbread / (N - 1)
   V_AA <- (V_AA + t(V_AA)) / 2
 
   # The covariance must be positive semidefinite; a non-finite entry or negative eigenvalue would
@@ -85,9 +95,9 @@
 # information-SE rotation propagation by supplying the robust covariance through its `se0` contract
 # (so promax/simplimax stay bootstrap-only, exactly as elsewhere). NA-fills with the classed
 # efa_se_unreliable warning at a Heywood case / non-PSD covariance.
-.se_fiml <- function(fit_out, rot_info, N, ci, fiml, method) {
+.se_fiml <- function(fit_out, rot_info, N, ci, fiml, method, bread = "observed") {
 
-  core <- .se_fiml_core(fit_out, fiml, N, method)
+  core <- .se_fiml_core(fit_out, fiml, N, method, bread)
 
   # The two-stage sandwich withholds at a boundary solution on the same test, and through the same
   # shared policy, as every other analytic path. The corrected chi-square is untouched: it is built
@@ -101,7 +111,8 @@
     se0 <- list(vcov = core$V_AA,
                 loadings_se = core$loadings_se,
                 uniquenesses_se = core$uniquenesses_se,
-                gauge_reliable = core$gauge_reliable)
+                gauge_reliable = core$gauge_reliable,
+                bread_pd = core$bread_pd)
     .se_information_rotated(fit_out, rot_info, N, ci, se0 = se0)
   }
 }

@@ -151,38 +151,27 @@ test_that("information uniqueness and loading SEs agree with the robust sandwich
 })
 
 
-test_that("single-factor information loading SEs match lavaan's correlation structure", {
+test_that("single-factor information loading SEs match lavaan's standardized solution", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
 
   # With one factor there is no rotational indeterminacy, so the loadings are identified (up to
-  # sign) the same way in both packages and their SEs are directly comparable. lavaan must be
-  # asked for a CORRELATION structure (`correlation = TRUE`): its default fits a covariance
-  # structure, which treats the analysed diagonal as carrying sampling variability and returns
-  # loading SEs roughly twice as large. The residual gap is the N vs N - 1 scaling plus, before
-  # lavaan 0.7-3, its default GLS estimator here, which takes the weight at the sample matrix.
-  R <- stats::cor(GRiPS_raw)
-  N <- nrow(GRiPS_raw)
-  fit <- EFA(GRiPS_raw, n_factors = 1, method = "ML", rotation = "none", se = "information")
+  # sign) the same way in both packages and their SEs are directly comparable. The oracle is the
+  # covariance-structure ML fit with the Wishart likelihood (divisor N - 1) and the expected
+  # information; the delta-method SEs of its standardized loadings are the correlation-structure
+  # SEs. (lavaan 0.7-2 runs GLS under `correlation = TRUE`, so that fit is no oracle.)
+  fit <- efa_fit(GRiPS_raw, n_factors = 1, estimator = "ML", rotation = "none",
+                 se = "information")
 
-  mod <- paste0("f =~ ", paste(colnames(R), collapse = " + "))
+  vn <- colnames(GRiPS_raw)
+  mod <- paste0("f =~ ", paste(vn, collapse = " + "))
   lav_fit <- lavaan::cfa(mod, data = as.data.frame(GRiPS_raw), std.lv = TRUE,
-                         correlation = TRUE)
-  pe <- lavaan::parameterEstimates(lav_fit)
-  ld <- pe[pe$op == "=~", ]; ld <- ld[match(colnames(R), ld$rhs), ]
+                         likelihood = "wishart", information = "expected")
+  ss <- lavaan::standardizedSolution(lav_fit)
+  ss <- ss[ss$op == "=~", ]; ss <- ss[match(vn, ss$rhs), ]
 
-  # The residual few percent is the evaluation point: EFAtools uses the EXPECTED information, so
-  # Gamma is taken at the model-implied Sigma, whereas lavaan before 0.7-3 (GLS by default with
-  # `correlation = TRUE`) takes it at the sample matrix.
-  expect_equal(as.vector(fit$SE$unrot_loadings), ld$se, tolerance = 0.08)
-
-  # ... and NOT lavaan's covariance-structure SEs, which are materially larger. Pinned as a
-  # direction so a regression back to the covariance-structure information cannot pass silently.
-  lav_cov <- lavaan::cfa(mod, data = as.data.frame(GRiPS_raw), std.lv = TRUE)
-  se_cov <- lavaan::parameterEstimates(lav_cov)
-  se_cov <- se_cov[se_cov$op == "=~", ]
-  se_cov <- se_cov[match(colnames(R), se_cov$rhs), "se"]
-  expect_gt(stats::median(se_cov / as.vector(fit$SE$unrot_loadings)), 1.2)
+  # observed agreement: 1e-6 (relative)
+  expect_equal(as.vector(fit$SE$unrot_loadings), ss$se, tolerance = 1e-4)
 })
 
 
@@ -376,7 +365,7 @@ test_that("bifactor rotated SEs survive a general-factor reorder", {
 })
 
 
-test_that("rotated information loading and Phi SEs match lavaan's delta method", {
+test_that("rotated information SEs match lavaan and a numerical delta method", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
 
@@ -412,19 +401,11 @@ test_that("rotated information loading and Phi SEs match lavaan's delta method",
 
   # Both packages reach the same (identification-invariant) rotated solution.
   expect_equal(max(abs(Lt_a - Ll)), 0, tolerance = 0.01)
-  # Their delta-method loading SEs agree closely overall -- the same rotation Jacobian applied to
-  # the same solution -- but not exactly, because `lavaan::efa()` propagates a COVARIANCE-structure
-  # unrotated covariance (it has no correlation-structure EFA path) while EFAtools propagates the
-  # correlation-structure one.
+  # Their delta-method loading SEs agree closely. The band is loose because lavaan 0.7-2
+  # propagates a covariance-structure unrotated covariance (larger SEs on the salient loadings);
+  # lavaan 0.7-4 agrees to 3e-4 (mean relative difference).
   expect_gt(stats::cor(c(SEt_a), c(SEl)), 0.93)
   expect_lt(mean(abs(SEt_a - SEl)), 0.004)
-
-  # That difference has a signature, and it is the one that would disappear if the unrotated
-  # covariance regressed to a covariance structure: it is confined to the SALIENT loadings (where
-  # the spurious standardisation variance accumulates) and leaves the near-zero loadings alone.
-  salient <- abs(Ll) > 0.4
-  expect_lt(max((SEt_a / SEl)[salient]), 0.98)
-  expect_lt(abs(stats::median((SEt_a / SEl)[!salient]) - 1), 0.05)
 
   # Factor-correlation SEs, matched by correlation value (the two packages order factors differently
   # so the off-diagonal positions do not line up).
@@ -436,11 +417,34 @@ test_that("rotated information loading and Phi SEs match lavaan's delta method",
   fc <- fc[order(fc$est), ]
   expect_lt(max(abs(ours$se - fc$se)), 0.01)
 
-  # TODO: `SE$Structure` has no external oracle here. `lavaan::efa()` reports no standard error
-  # for the structure matrix, so validating it against lavaan would mean re-deriving
-  # J_S = (Phi' (x) I_p) J_L + (I_k (x) L) J_Phi from lavaan's own parameter covariance inside the
-  # test -- i.e. re-implementing the code under test. It is currently checked for magnitude
-  # against a 300-replicate bootstrap in the block below (slow-gated) only.
+  # Delta-method oracle for the rotated loadings, Phi and the structure matrix, on the same
+  # unrotated covariance: GPArotation re-rotates vec(A) +- h from the reported transformation to
+  # its own tolerance, and central differences give the Jacobian J of vec(L, Phi, L Phi). Its
+  # residual is the finite-difference Jacobian of the package (step 1e-4, re-rotation tolerance
+  # 1e-7): mean relative difference 3e-4 (L), 1.2e-3 (Phi), 9e-4 (structure).
+  skip_if_not_installed("GPArotation")
+  A <- unclass(fit$unrot_loadings)
+  p <- nrow(A); k <- ncol(A)
+  stack <- function(a) {
+    r <- GPArotation::oblimin(matrix(a, p, k), Tmat = fit$rotmat, gam = 0, normalize = FALSE,
+                              eps = 1e-12, maxit = 1e5)
+    L <- unclass(r$loadings)
+    c(L, r$Phi, L %*% r$Phi)
+  }
+  base <- stack(as.vector(A))
+  expect_equal(base[seq_len(p * k)], as.vector(Lt), tolerance = 1e-5)
+  h <- 1e-5
+  J <- vapply(seq_len(p * k), function(j) {
+    e <- replace(numeric(p * k), j, h)
+    (stack(as.vector(A) + e) - stack(as.vector(A) - e)) / (2 * h)
+  }, numeric(length(base)))
+  se_ref <- sqrt(pmax(rowSums((J %*% fit$vcov_unrot_loadings) * J), 0))
+  i_phi <- p * k + seq_len(k * k)
+  low <- which(lower.tri(fit$Phi))
+  expect_equal(as.vector(fit$SE$rot_loadings), se_ref[seq_len(p * k)], tolerance = 5e-3)
+  expect_equal(fit$SE$Phi[low], se_ref[i_phi][low], tolerance = 5e-3)
+  expect_equal(as.vector(fit$SE$Structure), se_ref[p * k + k * k + seq_len(p * k)],
+               tolerance = 5e-3)
 })
 
 

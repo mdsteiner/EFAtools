@@ -248,14 +248,38 @@
 #'   greater than 0 and smaller than 1 (at or above 1 the criterion is met immediately and the
 #'   starting moments would be returned as converged); default `1e-5`.
 #'   Not governed by `type`.
+#' @param sandwich_bread character. The information matrix in the outer part ("bread") of
+#'   the sandwich standard errors: `se = "sandwich"`, and both analytic `se` methods with
+#'   `cor_method = "fiml"`. `"observed"` (default) uses the full Hessian of the
+#'   discrepancy function. For ML and ULS, these standard errors stay valid when the model
+#'   does not fit exactly (White, 1982; Yuan & Hayashi, 2006). For DWLS, they ignore the
+#'   variability of the estimated weights, as lavaan does. If the Hessian is not positive
+#'   definite, the standard errors are `NA`, with a warning of class `efa_se_unreliable`.
+#'   `"expected"` uses the expected information (Muthén, du Toit, & Spisic, 1997; Savalei
+#'   & Bentler, 2009). These standard errors are valid only when the model fits exactly.
+#'   The two options give the same standard errors when the residual correlations are
+#'   zero. The difference increases with the misfit. Not governed by `type`. No effect on
+#'   the point estimates or the test statistics.
 #'
 #' @returns `estimate_control()` returns a list of class `efa_estimate_control` with
 #'   the components `type`, `init_comm`, `criterion`, `criterion_type`, `max_iter`,
-#'   `abs_eigen`, `start_method`, `fiml_max_iter`, and `fiml_tol`.
+#'   `abs_eigen`, `start_method`, `fiml_max_iter`, `fiml_tol`, and `sandwich_bread`.
 #'   `rotate_control()` returns a list of class
 #'   `efa_rotate_control` with the components `type`, `normalize`, `precision`,
 #'   `order_type`, `varimax_type`, `p_type`, `k`, `random_starts`, and `extra_args`
 #'   (a named list of any additional arguments forwarded to the rotation engine).
+#'
+#' @source Muthén, B., du Toit, S. H. C., & Spisic, D. (1997). Robust inference using
+#' weighted least squares and quadratic estimating equations in latent variable modeling
+#' with categorical and continuous outcomes. Unpublished manuscript.
+#' @source Savalei, V., & Bentler, P. M. (2009). A two-stage approach to missing data:
+#' Theory and application to auxiliary variables. Structural Equation Modeling, 16, 477–497.
+#' doi: 10.1080/10705510903008238
+#' @source White, H. (1982). Maximum likelihood estimation of misspecified models.
+#' Econometrica, 50, 1–25. doi: 10.2307/1912526
+#' @source Yuan, K.-H., & Hayashi, K. (2006). Standard errors in covariance structure models:
+#' Asymptotics versus bootstrap. British Journal of Mathematical and Statistical Psychology,
+#' 59, 397–417. doi: 10.1348/000711005X85896
 #'
 #' @seealso [efa_fit()], which takes both controls; [efa_retain()], the retention
 #'   criteria, and [efa_schmid_leiman()], which take an `estimate_control` for the
@@ -278,7 +302,8 @@
 estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
                              init_comm = NA, criterion = NA, criterion_type = NA,
                              max_iter = NA, abs_eigen = NA, start_method = "psych",
-                             fiml_max_iter = 500, fiml_tol = 1e-5) {
+                             fiml_max_iter = 500, fiml_tol = 1e-5,
+                             sandwich_bread = c("observed", "expected")) {
   .local_fixed_notation()
 
   # Match `type` case-insensitively, but keep the constructor's own condition class so a bad
@@ -306,21 +331,27 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   # to be enforced here or not at all.
   .assert_control_number(fiml_max_iter, "fiml_max_iter", int = TRUE, na_ok = FALSE)
   .assert_control_number(fiml_tol, "fiml_tol", upper = 1, upper_strict = TRUE, na_ok = FALSE)
+  # Not preset-driven either, so it has a real default and NA is not admissible.
+  sandwich_bread <- .match_arg_ci(sandwich_bread, class = "efa_control_input")
 
   structure(
     list(type = type, init_comm = init_comm, criterion = criterion,
          criterion_type = criterion_type, max_iter = max_iter,
          abs_eigen = abs_eigen, start_method = start_method,
-         fiml_max_iter = fiml_max_iter, fiml_tol = fiml_tol),
+         fiml_max_iter = fiml_max_iter, fiml_tol = fiml_tol,
+         sandwich_bread = sandwich_bread),
     class = "efa_estimate_control"
   )
 }
 
 #' @rdname estimate_control
 #'
-#' @param normalize logical. If `TRUE` (default), a Kaiser normalization is
-#'   performed before the rotation. The one knob that is always on unless you turn
-#'   it off with `FALSE`.
+#' @param normalize logical. If `TRUE`, a Kaiser normalization is done before the
+#'   rotation. `NA` (default) resolves from `type`: `TRUE` for `"EFAtools"` and
+#'   `"SPSS"`; for `"psych"`, `TRUE` for varimax and promax and `FALSE` for the other
+#'   rotations (as in [psych::fa()]); `TRUE` for `"none"`. Normalized and unnormalized
+#'   rotations give different solutions. To compare with lavaan, which does not
+#'   normalize geomin or oblimin, set `FALSE`.
 #' @param precision numeric. The convergence tolerance of the rotation procedure. A
 #'   single number greater than 0 and at most 1; default `1e-5`. Each rotation stage
 #'   monitors its own quantity, so the same number is not the same tolerance everywhere:
@@ -383,14 +414,14 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 #'
 #' @export
 rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
-                           normalize = TRUE, precision = 1e-5, order_type = NA,
+                           normalize = NA, precision = 1e-5, order_type = NA,
                            varimax_type = NA, p_type = NA, k = NA,
                            random_starts = 100, ...) {
   .local_fixed_notation()
 
   type <- .match_arg_ci(type, class = "efa_control_input")
 
-  .assert_control_flag(normalize, "normalize", na_ok = FALSE)
+  .assert_control_flag(normalize, "normalize")
   .assert_control_number(precision, "precision", upper = 1, na_ok = FALSE)
   order_type <- .assert_control_choice(order_type, c("eigen", "ss_factors"), "order_type")
   varimax_type <- .assert_control_choice(varimax_type, c("svd", "kaiser"), "varimax_type")
@@ -773,6 +804,7 @@ format.efa_estimate_control <- function(x, ...) {
     .control_knob_line("start_method", x$start_method)
     .control_knob_line("fiml_max_iter", x$fiml_max_iter)
     .control_knob_line("fiml_tol", x$fiml_tol)
+    .control_knob_line("sandwich_bread", x$sandwich_bread)
   })
 }
 

@@ -54,15 +54,17 @@ test_that("RMSEA_LB and AIC values are correct", {
   rmsea_raw <- .retention_record(smt_raw, "RMSEA")$y
   rmsea_zero <- .retention_record(smt_zero, "RMSEA")$y
 
-  expect_equal(rmsea_cor[1], 0.157856, tolerance = 1e-2)
-  expect_equal(rmsea_raw[1], 0.461174, tolerance = 1e-2)
-  expect_equal(rmsea_zero[1], 0, tolerance = 1e-2)
+  # The values for k >= 1 are the efa_fit() RMSEA_LB, which has a lavaan oracle in
+  # test-estimate_model-regression.R. Relative tolerance 1e-6 as for the AIC below.
+  expect_equal(rmsea_cor[1], 0.1578557359, tolerance = 1e-6)
+  expect_equal(rmsea_raw[1], 0.4611740218, tolerance = 1e-6)
+  expect_equal(rmsea_zero[1], 0)
 
-  expect_equal(rmsea_cor[-1], c(0.0567972, 0.0397977, rep(0, 10)),
-               tolerance = 1e-2)
-  expect_equal(rmsea_raw[-1], c(0.0354958, 0.0263924, rep(0, 2)),
-               tolerance = 1e-2)
-  expect_equal(rmsea_zero[-1], rep(0, 2), tolerance = 1e-2)
+  expect_equal(rmsea_cor[-1], c(0.0567971525, 0.0397977305, rep(0, 10)),
+               tolerance = 1e-6)
+  expect_equal(rmsea_raw[-1], c(0.0354957903, 0.0263924391, rep(0, 2)),
+               tolerance = 1e-6)
+  expect_equal(rmsea_zero[-1], rep(0, 2))
 
   aic_cor <- .retention_record(smt_cor, "AIC")$y
   aic_raw <- .retention_record(smt_raw, "AIC")$y

@@ -115,14 +115,10 @@ test_that("sandwich SEs propagate through an oblique rotation", {
   expect_equal(unname(fit$SE$communalities), unname(fit$SE$uniquenesses),
                tolerance = 1e-8)
 
-  # TODO: the ROTATED sandwich SEs are asserted for shape and finiteness only -- no external
-  # oracle. `lavaan::efa()` offers no robust rotated standard errors for a polychoric EFA, so the
-  # nearest reference would be a bootstrap, which is what the (slow-gated) comparison in
-  # "continuous sandwich SEs are in the same ballpark as the bootstrap" does on the unrotated
-  # continuous path. The rotation Jacobian these SEs pass through is shared verbatim with
-  # `se = "information"` (`.se_information_rotated()`), which IS validated against lavaan's delta
-  # method in test-se-analytic-information.R, so what stays unvalidated is the covariance
-  # handed to it.
+  # The rotated SEs come from the unrotated loading covariance through the rotation Jacobian of
+  # `.se_information_rotated()`, the same code as for `se = "information"`. A numerical delta
+  # method checks that propagation in test-se-analytic-information.R; the single-factor sandwich
+  # covariance has a lavaan robust.sem oracle below.
 })
 
 
@@ -180,31 +176,40 @@ test_that("sandwich SEs reject the unsupported method/rotation/correlation combi
 
 test_that("single-factor sandwich loading SEs match lavaan robust.sem (DWLS and ULS)", {
   skip_on_cran()
-  skip_if_not_installed("lavaan")
+  skip_if_not_installed("lavaan", minimum_version = "0.7-3")
 
   dat <- as.data.frame(DOSPERT_raw[, 1:6])
   vn <- colnames(dat)
   mod <- paste0("f =~ ", paste(vn, collapse = " + "))
 
-  for (pair in list(c("DWLS", "DWLS"), c("ULS", "ULS"))) {
-    fit <- EFA(dat, n_factors = 1, cor_method = "poly", method = pair[1],
-               rotation = "none", se = "sandwich")
+  for (m in c("DWLS", "ULS")) {
+    for (b in c("observed", "expected")) {
+      fit <- efa_fit(dat, n_factors = 1, cor_method = "poly", estimator = m,
+                     rotation = "none", se = "sandwich",
+                     estimate_control = estimate_control(sandwich_bread = b))
 
-    lfit <- lavaan::cfa(mod, data = dat, ordered = vn, estimator = pair[2],
-                        se = "robust.sem", test = "scaled.shifted", std.lv = TRUE)
-    pe <- lavaan::parameterEstimates(lfit, standardized = TRUE)
-    lam <- pe[pe$op == "=~", ]
-    L_lav <- lam$std.all; SE_lav <- lam$se
+      lfit <- lavaan::cfa(mod, data = dat, ordered = vn, estimator = m, se = "robust.sem",
+                          std.lv = TRUE, information.bread = b)
+      pe <- lavaan::parameterEstimates(lfit, standardized = TRUE)
+      lam <- pe[pe$op == "=~", ]
+      L_lav <- lam$std.all
+      SE_lav <- lam$se
+      # lavaan scales its WLS objective by (N - 1)/N, and its observed bread keeps that factor,
+      # so its observed-bread covariance is larger by (N / (N - 1))^2. The expected bread has
+      # no such factor.
+      N <- lavaan::nobs(lfit)
+      if (b == "observed") SE_lav <- SE_lav * (N - 1) / N
 
-    L_efa <- as.numeric(fit$unrot_loadings)
-    sgn <- sign(sum(L_efa * L_lav))
+      sgn <- sign(sum(as.numeric(fit$unrot_loadings) * L_lav))
 
-    # One factor: no rotational indeterminacy, so the loadings (up to sign) and their robust SEs
-    # are directly comparable. The residual gap is the small polychoric-correlation difference.
-    expect_equal(as.numeric(fit$unrot_loadings) * sgn, L_lav, tolerance = 0.01,
-                 info = pair[1])
-    expect_equal(as.numeric(fit$SE$unrot_loadings), SE_lav, tolerance = 0.01,
-                 info = pair[1])
+      # One factor: no rotational indeterminacy, so the loadings (up to sign) and their robust
+      # SEs are directly comparable. The gaps (about 5e-6) come from the small difference in
+      # the polychoric correlations.
+      expect_equal(as.numeric(fit$unrot_loadings) * sgn, L_lav, tolerance = 1e-4,
+                   info = paste(m, b))
+      expect_equal(as.numeric(fit$SE$unrot_loadings), SE_lav, tolerance = 5e-5,
+                   info = paste(m, b))
+    }
   }
 })
 
@@ -225,10 +230,10 @@ test_that("the scaled chi-square matches lavaan WLSMV", {
   ss <- lavaan::lavInspect(lfit, "test")[["scaled.shifted"]]
 
   # The scaled-shifted statistic, its shift, and the degrees of freedom match lavaan WLSMV; the
-  # chi-square gap is the small polychoric-correlation difference (the shift, a function of the
-  # scale-invariant trace coefficients, matches more tightly).
+  # chi-square gap (4e-4) is the small polychoric-correlation difference (the shift, a function
+  # of the scale-invariant trace coefficients, matches more tightly).
   expect_equal(fit$fit_indices$df, ss$df)
-  expect_equal(fit$fit_indices$chi, ss$stat, tolerance = 0.02)
+  expect_equal(fit$fit_indices$chi, ss$stat, tolerance = 2e-3)
   expect_equal(fit$fit_indices$chi_shift, ss$shift.parameter, tolerance = 1e-3)
   # lavaan stores the scaling factor as the reciprocal of the multiplier a.
   expect_equal(1 / fit$fit_indices$chi_scaling, ss$scaling.factor, tolerance = 1e-3)
@@ -414,7 +419,7 @@ test_that("the continuous ADF Gamma matches lavaan's correlation NACOV up to the
 })
 
 
-test_that("single-factor continuous sandwich SEs and scaled chi match lavaan (scaled: 0.7-2)", {
+test_that("continuous 1-factor sandwich (ML, ULS) matches lavaan (scaled: 0.7-2)", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
   skip_if(utils::packageVersion("lavaan") < "0.6.9")
@@ -424,11 +429,12 @@ test_that("single-factor continuous sandwich SEs and scaled chi match lavaan (sc
   vn <- colnames(dat)
   mod <- paste0("f =~ ", paste(vn, collapse = " + "))
 
-  # The oracle is lavaan MLMV (= ML + scaled.shifted test + robust.sem SEs). ULS has no such
-  # lavaan oracle (its continuous robust correlation path is unsupported), so it is cross-checked
-  # against the bootstrap below instead.
-  fit <- EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
-             rotation = "none", se = "sandwich")
+  # The ML oracle is lavaan MLMV (= ML + scaled.shifted test + robust.sem SEs); the ULS oracle
+  # (at the end of this block) is lavaan ULS with robust.sem SEs. For continuous data lavaan uses
+  # the expected bread by default, so the EFAtools fits use it too.
+  ec_exp <- estimate_control(sandwich_bread = "expected")
+  fit <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                 rotation = "none", se = "sandwich", estimate_control = ec_exp)
 
   lfit <- lavaan::cfa(mod, data = dat, estimator = "MLMV", std.lv = TRUE,
                       correlation = TRUE, meanstructure = TRUE)
@@ -457,6 +463,27 @@ test_that("single-factor continuous sandwich SEs and scaled chi match lavaan (sc
   expect_equal(fit$fit_indices$chi, 7.4917806, tolerance = 1e-4)
   expect_equal(fit$fit_indices$chi_shift, 0.5731367, tolerance = 1e-4)
   expect_equal(1 / fit$fit_indices$chi_scaling, 0.9358073, tolerance = 1e-4)
+
+  # ULS: the same correlations, so the loadings and robust SEs agree to 1e-6 (relative).
+  fit_uls <- efa_fit(dat, n_factors = 1, estimator = "ULS", rotation = "none", se = "sandwich",
+                     estimate_control = ec_exp)
+  lfit_uls <- lavaan::cfa(mod, data = dat, estimator = "ULS", std.lv = TRUE,
+                          correlation = TRUE, se = "robust.sem")
+  lam_uls <- lavaan::parameterEstimates(lfit_uls)
+  lam_uls <- lam_uls[lam_uls$op == "=~", ]
+  L_uls <- as.numeric(fit_uls$unrot_loadings)
+  expect_equal(L_uls * sign(sum(L_uls * lam_uls$est)), lam_uls$est, tolerance = 1e-5)
+  expect_equal(as.numeric(fit_uls$SE$unrot_loadings), lam_uls$se, tolerance = 1e-5)
+
+  # The observed bread against lavaan's observed bread (from version 0.7-3), which carries the
+  # extra factor (N / (N - 1))^2 on the covariance (see the polychoric oracle above).
+  skip_if_not_installed("lavaan", minimum_version = "0.7-3")
+  fit_obs <- efa_fit(dat, n_factors = 1, estimator = "ULS", rotation = "none", se = "sandwich")
+  lfit_obs <- lavaan::cfa(mod, data = dat, estimator = "ULS", std.lv = TRUE, correlation = TRUE,
+                          se = "robust.sem", information.bread = "observed")
+  se_obs <- lavaan::parameterEstimates(lfit_obs)
+  se_obs <- se_obs$se[se_obs$op == "=~"] * (nrow(dat) - 1) / nrow(dat)
+  expect_equal(as.numeric(fit_obs$SE$unrot_loadings), se_obs, tolerance = 1e-5)
 })
 
 
@@ -582,9 +609,8 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
 
     # Robust and bootstrap SEs estimate the same sampling variability (observed median ratio ~1.02
     # for both ML and ULS). This is a coarse cross-check robust to the b_boot = 50 Monte-Carlo
-    # noise -- the precise validation is the lavaan oracle above (ML); the band still catches a
-    # gross (>~40%) systematic miscalibration of the robust SE, which is the only numeric guard for
-    # ULS (lavaan's continuous ULS robust correlation path is unsupported).
+    # noise -- the precise validation is the lavaan oracle above (ML and ULS); the band still
+    # catches a gross (>~40%) systematic miscalibration of the robust SE.
     expect_true(all(se_rob > 0 & se_boot > 0), info = m)
     expect_gt(stats::median(se_rob / se_boot), 0.7)
     expect_lt(stats::median(se_rob / se_boot), 1.4)
@@ -596,8 +622,11 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
 # estimator reports its loadings in (Lambda'Lambda diagonal for the eigen-based ULS/DWLS, Lambda'
 # Psi^-1 Lambda diagonal for ML; Lawley & Maxwell). Independent reference: the Godambe sandwich with
 # the gauge-constraint Jacobian taken by CENTRAL FINITE DIFFERENCES of the orientation function,
-# sharing no code with the package's analytic constraint (.se_sandwich_constraint).
-.ref_sandwich_loading_se <- function(L, Gamma, N, method, gauge) {
+# sharing no code with the package's analytic constraint (.se_sandwich_constraint). With `R` (the
+# correlation matrix the model was fitted to), the bread is the observed information: central
+# differences of the analytic gradient of F/2, sharing no code with `.observed_bread()`. Without
+# `R`, it is the expected bread Delta' V Delta.
+.ref_sandwich_loading_se <- function(L, Gamma, N, method, gauge, R = NULL) {
   p <- nrow(L); k <- ncol(L); pk <- p * k; G <- N * Gamma
   pr <- utils::combn(p, 2L); pii <- pr[1, ]; pjj <- pr[2, ]; n <- ncol(pr)
   Delta <- matrix(0, n, pk)
@@ -605,19 +634,38 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
     Delta[cbind(seq_len(n), (f - 1L) * p + pii)] <- L[pjj, f]
     Delta[cbind(seq_len(n), (f - 1L) * p + pjj)] <- L[pii, f]
   }
-  if (method == "ULS") {
-    VD <- Delta
+  if (method %in% c("ULS", "DWLS")) {
+    vw <- if (method == "ULS") rep(1, n) else 1 / diag(G)
+    VD <- vw * Delta
   } else {
-    # Half the package's ML weight on purpose: the SEs do not depend on the weight scale.
     Sig <- tcrossprod(L); diag(Sig) <- 1; P <- solve(Sig)
     Vmat <- matrix(0, n, n)
     for (s in seq_len(n)) {
       a <- pii[s]; b <- pjj[s]
-      Vmat[, s] <- 0.5 * (P[pii, a] * P[pjj, b] + P[pii, b] * P[pjj, a])
+      Vmat[, s] <- P[pii, a] * P[pjj, b] + P[pii, b] * P[pjj, a]
     }
     VD <- Vmat %*% Delta
   }
   A <- crossprod(Delta, VD)
+  par0 <- as.vector(L)
+  if (!is.null(R)) {
+    # Gradient of F/2 in vec(Lambda): E Lambda with E = P - P R P (ML) or -W * (R - Sigma) (least
+    # squares, W the pair weights), both with a zero diagonal.
+    W <- matrix(0, p, p)
+    if (method != "ML") { W[t(pr)] <- vw; W <- W + t(W) }
+    grad <- function(par) {
+      Lm <- matrix(par, p, k); S <- tcrossprod(Lm); diag(S) <- 1
+      E <- if (method == "ML") { Pm <- solve(S); Pm - Pm %*% R %*% Pm } else -W * (R - S)
+      diag(E) <- 0
+      as.vector(E %*% Lm)
+    }
+    h <- 1e-5
+    for (j in seq_len(pk)) {
+      pp <- par0; pp[j] <- pp[j] + h; pm <- par0; pm[j] <- pm[j] - h
+      A[, j] <- (grad(pp) - grad(pm)) / (2 * h)
+    }
+    A <- (A + t(A)) / 2
+  }
   gfun <- function(par) {
     Lm <- matrix(par, p, k)
     M <- if (gauge == "LtL") crossprod(Lm) else {
@@ -625,7 +673,7 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
     }
     M[upper.tri(M)]
   }
-  nc <- k * (k - 1L) / 2L; Cmat <- matrix(0, nc, pk); h <- 1e-6; par0 <- as.vector(L)
+  nc <- k * (k - 1L) / 2L; Cmat <- matrix(0, nc, pk); h <- 1e-6
   for (j in seq_len(pk)) {
     pp <- par0; pp[j] <- pp[j] + h; pm <- par0; pm[j] <- pm[j] - h
     Cmat[, j] <- (gfun(pp) - gfun(pm)) / (2 * h)
@@ -657,8 +705,9 @@ test_that("the unrotated sandwich loading SEs match the estimator's reporting ga
   fit_ml <- EFA(X, n_factors = 2, cor_method = "pearson", method = "ML",
                 rotation = "none", se = "sandwich")
   L_ml <- unclass(fit_ml$unrot_loadings)
-  ref_ml_correct <- .ref_sandwich_loading_se(L_ml, fit_ml$Gamma, N, "ML", "LtPiL")
-  ref_ml_wrong   <- .ref_sandwich_loading_se(L_ml, fit_ml$Gamma, N, "ML", "LtL")
+  R_ml <- unclass(fit_ml$orig_R)
+  ref_ml_correct <- .ref_sandwich_loading_se(L_ml, fit_ml$Gamma, N, "ML", "LtPiL", R = R_ml)
+  ref_ml_wrong   <- .ref_sandwich_loading_se(L_ml, fit_ml$Gamma, N, "ML", "LtL", R = R_ml)
   expect_equal(unclass(fit_ml$SE$unrot_loadings), ref_ml_correct,
                tolerance = 1e-5, ignore_attr = TRUE)
   expect_gt(max(abs(ref_ml_correct - ref_ml_wrong)) / mean(ref_ml_correct), 0.05)
@@ -668,9 +717,144 @@ test_that("the unrotated sandwich loading SEs match the estimator's reporting ga
   fit_uls <- EFA(X, n_factors = 2, cor_method = "pearson", method = "ULS",
                  rotation = "none", se = "sandwich")
   L_uls <- unclass(fit_uls$unrot_loadings)
-  ref_uls_correct <- .ref_sandwich_loading_se(L_uls, fit_uls$Gamma, N, "ULS", "LtL")
+  ref_uls_correct <- .ref_sandwich_loading_se(L_uls, fit_uls$Gamma, N, "ULS", "LtL",
+                                              R = unclass(fit_uls$orig_R))
   expect_equal(unclass(fit_uls$SE$unrot_loadings), ref_uls_correct,
                tolerance = 1e-5, ignore_attr = TRUE)
+})
+
+
+test_that("both sandwich breads match a finite-difference reference (DWLS, ULS, ML)", {
+  skip_on_cran()
+  .efa_state$keep_gamma <- TRUE
+  withr::defer(.efa_state$keep_gamma <- FALSE)
+
+  # Two factors on polychoric correlations: the model does not fit these data exactly, so the
+  # observed and the expected bread give different standard errors.
+  dat <- DOSPERT_raw[, 1:8]
+  rel_off <- function(M) max(abs(M[upper.tri(M)])) / max(abs(diag(M)))
+  for (m in c("DWLS", "ULS", "ML")) {
+    fits <- lapply(c(observed = "observed", expected = "expected"), function(b) {
+      efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = m, rotation = "none",
+              se = "sandwich", estimate_control = estimate_control(sandwich_bread = b))
+    })
+    L <- unclass(fits$observed$unrot_loadings)
+    psi <- 1 - rowSums(L^2)
+    gauge <- if (rel_off(crossprod(L, L / psi)) < rel_off(crossprod(L))) "LtPiL" else "LtL"
+    N <- fits$observed$settings$N
+    G <- fits$observed$Gamma
+
+    ref_obs <- .ref_sandwich_loading_se(L, G, N, m, gauge, R = unclass(fits$observed$orig_R))
+    ref_exp <- .ref_sandwich_loading_se(L, G, N, m, gauge)
+    expect_equal(unclass(fits$observed$SE$unrot_loadings), ref_obs, tolerance = 1e-5,
+                 ignore_attr = TRUE, info = m)
+    expect_equal(unclass(fits$expected$SE$unrot_loadings), ref_exp, tolerance = 1e-5,
+                 ignore_attr = TRUE, info = m)
+    expect_gt(max(abs(ref_obs / ref_exp - 1)), 1e-3)
+  }
+})
+
+
+test_that("the observed-bread sandwich is the delta method of the estimator itself (ML, ULS)", {
+  skip_on_cran()
+
+  # The sandwich linearises the map from the correlations to the loadings. Take that map's
+  # Jacobian J by refitting at perturbed correlations: J Gamma J' / (N - 1) must equal the
+  # observed-bread covariance for any Gamma. This also checks that the loadings-only
+  # parameterisation (psi = 1 - rowSums(Lambda^2)) describes the ML and ULS estimators. One
+  # factor fitted to a two-factor population, so the residuals are large (about 0.18).
+  p <- 6
+  L2 <- matrix(0, p, 2)
+  L2[1:3, 1] <- c(.8, .7, .6)
+  L2[4:6, 2] <- c(.8, .7, .6)
+  R0 <- L2 %*% matrix(c(1, .5, .5, 1), 2) %*% t(L2)
+  diag(R0) <- 1
+  dimnames(R0) <- list(paste0("V", 1:p), paste0("V", 1:p))
+  pr <- utils::combn(p, 2)
+  N <- 500
+  Gamma <- EFAtools:::.normal_theory_gamma(R0, pr) / N
+  fit_l <- function(R, m) {
+    as.numeric(efa_fit(R, N = N, n_factors = 1, estimator = m, rotation = "none")$unrot_loadings)
+  }
+
+  h <- 1e-3
+  for (m in c("ML", "ULS")) {
+    L0 <- fit_l(R0, m)
+    J <- matrix(0, p, ncol(pr))
+    for (s in seq_len(ncol(pr))) {
+      E <- matrix(0, p, p)
+      E[pr[1, s], pr[2, s]] <- E[pr[2, s], pr[1, s]] <- h
+      Lp <- fit_l(R0 + E, m)
+      Lm <- fit_l(R0 - E, m)
+      J[, s] <- (Lp * sign(sum(Lp * L0)) - Lm * sign(sum(Lm * L0))) / (2 * h)
+    }
+    se_j <- sqrt(diag(J %*% (N * Gamma) %*% t(J) / (N - 1)))
+    fo <- list(unrot_loadings = matrix(L0, p, 1), orig_R = R0, fit_indices = list(df = 9))
+    se_obs <- EFAtools:::.se_sandwich_core(fo, N, Gamma, m)$loadings_se
+    se_exp <- EFAtools:::.se_sandwich_core(fo, N, Gamma, m, bread = "expected")$loadings_se
+    # The finite-difference error (optimiser tolerance over h) is below 0.5 %; the expected
+    # bread is off by about 13 % (ULS) and more (ML) at this misfit.
+    expect_equal(as.numeric(se_obs), se_j, tolerance = 2e-2, info = m)
+    expect_gt(max(abs(as.numeric(se_exp) / se_j - 1)), 0.1)
+  }
+})
+
+
+test_that("the observed bread equals the expected bread when the residuals are zero", {
+  L <- cbind(c(.7, .65, .6, .2, .1, .15), c(.15, .1, .2, .75, .7, .65))
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  G <- EFAtools:::.normal_theory_gamma(Sigma, utils::combn(6L, 2L))
+  for (m in c("DWLS", "ULS", "ML")) {
+    pieces <- EFAtools:::.offdiag_sandwich_pieces(L, m, Gamma = G)
+    expect_equal(EFAtools:::.observed_bread(L, Sigma, pieces, m), pieces$Abread,
+                 tolerance = 1e-10, info = m)
+  }
+})
+
+
+test_that("the sandwich withholds standard errors when the observed bread is not positive definite", {
+  # Small loadings against large correlations: these loadings are far from a minimum, so the
+  # Hessian is indefinite and no Wald standard error is valid. The expected bread ignores the
+  # residuals and stays positive definite.
+  L <- matrix(rep(.1, 6), ncol = 1L)
+  R <- matrix(.6, 6, 6)
+  diag(R) <- 1
+  Gamma <- EFAtools:::.normal_theory_gamma(R, utils::combn(6L, 2L)) / 300
+  fit_out <- list(unrot_loadings = L, orig_R = R, fit_indices = list(df = 9))
+
+  for (m in c("ULS", "ML")) {
+    expect_warning(
+      out <- EFAtools:::.se_sandwich_dispatch(fit_out, rot_info = NULL, N = 300, ci = 0.95,
+                                              Gamma = Gamma, method = m),
+      class = "efa_se_unreliable"
+    )
+    expect_true(all(is.na(out$SE$unrot_loadings)), info = m)
+    core <- EFAtools:::.se_sandwich_core(fit_out, N = 300, Gamma = Gamma, method = m,
+                                         bread = "expected")
+    expect_true(core$reliable, info = m)
+
+    # The two-stage FIML sandwich uses the same bread and withholds in the same way.
+    fiml <- list(acov_cor = Gamma)
+    core_fiml <- EFAtools:::.se_fiml_core(fit_out, fiml, N = 300, method = m)
+    expect_false(core_fiml$bread_pd, info = m)
+    expect_true(all(is.na(core_fiml$loadings_se)), info = m)
+    expect_true(EFAtools:::.se_fiml_core(fit_out, fiml, N = 300, method = m,
+                                         bread = "expected")$reliable, info = m)
+  }
+
+  # The rotated path reports the withheld bread with the same warning class and NA rotated SEs.
+  L2 <- cbind(rep(.1, 6), rep(.05, 6))
+  rot_info <- list(rotation = "oblimin", rotmat = diag(2), rot_loadings = L2, Phi = diag(2),
+                   normalize = FALSE, crit_args = list())
+  se0 <- list(vcov = matrix(NA_real_, 12, 12), loadings_se = matrix(NA_real_, 6, 2),
+              uniquenesses_se = rep(NA_real_, 6), gauge_reliable = TRUE, bread_pd = FALSE)
+  expect_warning(
+    out <- EFAtools:::.se_information_rotated(list(unrot_loadings = L2), rot_info, N = 300,
+                                              ci = 0.95, se0 = se0),
+    class = "efa_se_unreliable"
+  )
+  expect_true(all(is.na(out$SE$rot_loadings)))
 })
 
 

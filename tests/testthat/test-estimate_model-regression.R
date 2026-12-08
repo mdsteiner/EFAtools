@@ -40,7 +40,7 @@ reg_fit <- local({
   }
 })
 
-# The same holds for the lavaan reference: the three lavaan blocks below fit an identical
+# The same holds for the lavaan reference: the chi-square and SRMR blocks below fit an identical
 # model per fixture and inspect different measures on it, so it too is fitted once and
 # cached. A fit that errors is cached as NULL, which each consumer turns into its own skip
 # exactly as an inline failure would.
@@ -265,14 +265,14 @@ test_that("PAF variant paths reproduce psych::fa(fm = 'pa')", {
 })
 
 # AIC and BIC follow the documented chi-square forms, not lavaan's -2logL-based versions.
-# CFI and RMSEA place the model (and, for CFI, the baseline) noncentrality on a common
-# (N - 1) scale, matching lavaan once its statistics are rescaled from the multiplier N to
-# N - 1. The Bartlett correction enters only the reported chi-square test (and the AIC/BIC
-# derived from it), not these approximation indices.
-test_that("CFI, RMSEA, AIC, and BIC match their references on the baseline", {
+# CFI, TLI and RMSEA (with its 90% CI) place the noncentrality on the (N - 1) scale, so lavaan
+# is an oracle when it gets sample.nobs = N - 1 (its multiplier is the sample size it gets). The
+# Bartlett correction enters only the reported chi-square test (and the AIC/BIC derived from
+# it), not these approximation indices.
+test_that("CFI, TLI, RMSEA with its CI, AIC, and BIC match their references", {
   skip_on_cran()
 
-  # the baseline fixture, whose ML fit and lavaan reference are shared with the blocks above
+  # the baseline fixture, whose ML fit is shared with the blocks above
   N <- reg_fixtures[[1]]$N
   fi <- reg_fit(1L, "ML")$fit_indices
 
@@ -281,27 +281,16 @@ test_that("CFI, RMSEA, AIC, and BIC match their references on the baseline", {
 
   skip_if_not_installed("lavaan")
 
-  lav <- tryCatch({
-    lavaan::fitMeasures(lav_efa_fit(1L),
-                        c("chisq", "df", "baseline.chisq", "baseline.df"))
-  }, error = function(e) NULL)
-  skip_if(is.null(lav), "lavaan::efa() did not return the baseline fit measures")
-
-  df_m <- unname(lav["df"])
-  df_0 <- unname(lav["baseline.df"])
-  # lavaan's statistics use the multiplier N; CFI and RMSEA need them on the common (N - 1)
-  # noncentrality scale.
-  chi_m_n1 <- unname(lav["chisq"])          * (N - 1) / N
-  chi_0_n1 <- unname(lav["baseline.chisq"]) * (N - 1) / N
-
-  d_m  <- max(chi_m_n1 - df_m, 0)
-  d_0  <- max(chi_0_n1 - df_0, 0)
-  cfi_ref   <- 1 - d_m / max(d_m, d_0)
-  rmsea_ref <- sqrt(max(0, chi_m_n1 - df_m) / (df_m * (N - 1)))
-
-  # observed agreement on the baseline model: ~1e-13
-  expect_equal(fi$CFI, cfi_ref, tolerance = 1e-3)
-  expect_equal(fi$RMSEA, rmsea_ref, tolerance = 1e-3)
+  idx <- c("cfi", "tli", "rmsea", "rmsea.ci.lower", "rmsea.ci.upper")
+  for (i in seq_along(reg_fixtures)) {
+    fx <- reg_fixtures[[i]]
+    lav <- lavaan::efa(sample.cov = fx$R, sample.nobs = fx$N - 1, nfactors = fx$k,
+                       rotation = "none", estimator = "ML", se = "none")[[1]]
+    fi <- reg_fit(i, "ML")$fit_indices
+    # observed agreement: 5e-9 (absolute), from the two CI root searches
+    expect_equal(c(fi$CFI, fi$TLI, fi$RMSEA, fi$RMSEA_LB, fi$RMSEA_UB),
+                 unname(lavaan::fitMeasures(lav, idx)), tolerance = 1e-6, info = i)
+  }
 })
 
 # DWLS reproduces lavaan's diagonally weighted least squares loadings on ordinal data.

@@ -171,8 +171,12 @@
 #' - **"sandwich"**: robust standard errors from raw data, valid under non-normality and a
 #'   misspecified estimator weight (Browne, 1984; Satorra & Bentler, 1994). It needs
 #'   `cor_method = "poly"` or `"tetra"` with ML, ULS, or DWLS, `cor_method = "pearson"`
-#'   with ML or ULS, or `cor_method = "fiml"` (see below). It also gives a scaled chi-square: `chi` is the scaled-and-shifted
-#'   statistic (see `chi_scaled_type`), `chi_mean_adjusted` the mean-adjusted one. Except
+#'   with ML or ULS, or `cor_method = "fiml"` (see below). By default, the outer part of the
+#'   sandwich is the observed information (the Hessian of the discrepancy function). Thus,
+#'   for ML and ULS the standard errors also stay valid when the model does not fit exactly
+#'   (White, 1982; Yuan & Hayashi, 2006). For the expected information, use
+#'   `estimate_control(sandwich_bread = "expected")`. The sandwich also gives a scaled chi-square:
+#'   `chi` is the scaled-and-shifted statistic (see `chi_scaled_type`), `chi_mean_adjusted` the mean-adjusted one. Except
 #'   under `"fiml"`, it uses the listwise-complete cases, so `N`, the correlation matrix,
 #'   and the estimate come from the complete cases whatever `use` is.
 #' - **"np-boot"**: a non-parametric case bootstrap with percentile intervals. It needs raw
@@ -202,7 +206,7 @@
 #' `"np-boot"`). Under `cor_method = "fiml"`, `"information"` and `"sandwich"` both need ML
 #' or ULS, and both return corrected
 #' two-stage sandwich standard errors on all cases with an observed value (Yuan & Bentler,
-#' 2000; Savalei & Bentler, 2009).
+#' 2000; Savalei & Bentler, 2009), with the same outer part as `"sandwich"`.
 #'
 #' If the orientation of the unrotated solution is not well defined (e.g., two factors of
 #' near-equal strength), the analytic unrotated loading standard errors are `NA` with a
@@ -450,6 +454,11 @@
 #' doi: 10.1080/10705510903008238
 #' @source Little, R. J. A., & Rubin, D. B. (2002). Statistical analysis with missing data
 #' (2nd ed.). Wiley.
+#' @source White, H. (1982). Maximum likelihood estimation of misspecified models.
+#' Econometrica, 50, 1–25. doi: 10.2307/1912526
+#' @source Yuan, K.-H., & Hayashi, K. (2006). Standard errors in covariance structure models:
+#' Asymptotics versus bootstrap. British Journal of Mathematical and Statistical Psychology,
+#' 59, 397–417. doi: 10.1348/000711005X85896
 #' @source Bartlett, M. S. (1951). The effect of standardization on a Chi-square
 #' approximation in factor analysis. Biometrika, 38, 337–344.
 #' @source Bentler, P. M. (1990). Comparative fit indexes in structural models.
@@ -824,7 +833,9 @@ efa_fit <- function(x, n_factors, N = NA,
     criterion_type = ec$criterion_type, abs_eigen = ec$abs_eigen,
     start_method = ec$start_method, normalize = rc$normalize, precision = rc$precision,
     order_type = rc$order_type, varimax_type = rc$varimax_type, P_type = rc$p_type,
-    k = rc$k, randomStarts = rc$random_starts)
+    k = rc$k, randomStarts = rc$random_starts,
+    # A control object saved by an earlier version has no `sandwich_bread`.
+    sandwich_bread = ec$sandwich_bread %||% "observed")
   out <- do.call(.efa_core, c(core_args, rc$extra_args))
 
   # Bootstrap intervals of RMSEA, CFI, and TLI from transformed cases (.yhy_fit_boot()). The
@@ -1011,9 +1022,9 @@ efa_fit <- function(x, n_factors, N = NA,
                       use = "pairwise.complete.obs", cor_method = "pearson",
                       max_iter = NA, init_comm = NA, criterion = NA,
                       criterion_type = NA, abs_eigen = NA, start_method = "psych",
-                      normalize = TRUE, precision = 1e-5, order_type = NA,
+                      normalize = NA, precision = 1e-5, order_type = NA,
                       varimax_type = NA, P_type = NA, k = NA, randomStarts = 100,
-                      ...) {
+                      sandwich_bread = "observed", ...) {
 
   m <- ncol(R)
   df <- .efa_df(m, n_factors)
@@ -1147,6 +1158,7 @@ efa_fit <- function(x, n_factors, N = NA,
     use = use,
     cor_method = cor_method,
     se = se,
+    sandwich_bread = sandwich_bread,
     b_boot = b_boot,
     ci = ci
   )
@@ -1204,7 +1216,8 @@ efa_fit <- function(x, n_factors, N = NA,
     boot_out <- .compute_se_ci(fit_out, L_rot, se_method = se,
                                boot_fits = boot_fits, boot_rot = boot_rot,
                                ci = ci, b = b_boot, N = N, rot_info = rot_info,
-                               gamma = Gamma, method = estimator, fiml = fiml)
+                               gamma = Gamma, method = estimator, fiml = fiml,
+                               bread = sandwich_bread)
     # The sandwich also returns the robust scaled chi-square block; it is patched into the
     # fit indices below rather than carried in the SE schema, so strip it before merging.
     if (se == "sandwich") scaled_test <- boot_out$scaled_test

@@ -24,7 +24,8 @@
 #' @param type character vector. Any combination of "none" (default), "EFAtools",
 #'   "psych", and "SPSS". "none" uses the settings from the arguments below. The other
 #'   types use the settings of that implementation (see [efa_fit()]). These differ for
-#'   PAF, varimax, and promax only.
+#'   PAF, varimax, and promax, and in the Kaiser normalization of the other rotations
+#'   ("psych" does not normalize them).
 #' @param averaging character. "mean" (default) or "median".
 #' @param trim numeric. The fraction of solutions to remove from each end before the
 #'   mean is calculated (see [base::mean()]). Used only for `averaging = "mean"`.
@@ -50,7 +51,8 @@
 #'   [stats::varimax()]) and "kaiser" (as SPSS; Kaiser, 1958; Grieder & Steiner, 2022).
 #'   Used for varimax and promax. Default is both.
 #' @param normalize logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
-#'   normalization is done before the rotation. Default is TRUE.
+#'   normalization is done before the rotation. Used for type "none" only. Default is
+#'   TRUE.
 #' @param k_promax numeric vector. The power for the promax target matrix. Default is
 #'   `2:4`.
 #' @param k_simplimax numeric vector. The number of near-zero loadings for simplimax:

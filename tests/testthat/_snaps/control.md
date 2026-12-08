@@ -13,6 +13,7 @@
       start_method: psych
       fiml_max_iter: 500
       fiml_tol: 0.00001
+      sandwich_bread: observed
 
 ---
 
@@ -30,6 +31,7 @@
       start_method: psych
       fiml_max_iter: 500
       fiml_tol: 0.00001
+      sandwich_bread: observed
 
 ---
 
@@ -38,7 +40,7 @@
     Output
       Rotation control (type: "psych")
       
-      normalize: TRUE
+      normalize: <from type preset>
       precision: 0.00001
       order_type: <from type preset>
       varimax_type: <from type preset>

@@ -502,8 +502,11 @@ test_that("FIML aborts on unsupported input/option combinations", {
 # constraint (.se_sandwich_constraint). H is the normal-theory ML weight; the meat is the FIML
 # saturated covariance Omega (already on the variance scale Var(r-hat)), put on the unit
 # asymptotic-variance scale by N and the covariance divided by N - 1, the package-wide small-sample
-# convention shared with the expected-information and polychoric/ADF sandwich paths.
-.ref_fiml_loading_se <- function(L, Omega, gauge, N, weight = "ML") {
+# convention shared with the expected-information and polychoric/ADF sandwich paths. With `R` (the
+# EM correlation the model was fitted to), the bread is the observed information: central
+# differences of the analytic gradient of F/2, sharing no code with `.observed_bread()`. Without
+# `R`, it is the expected bread D' H D.
+.ref_fiml_loading_se <- function(L, Omega, gauge, N, weight = "ML", R = NULL) {
   p <- nrow(L); k <- ncol(L); pk <- p * k
   pr <- utils::combn(p, 2L); pii <- pr[1, ]; pjj <- pr[2, ]; n <- ncol(pr)
   Delta <- matrix(0, n, pk)
@@ -511,16 +514,31 @@ test_that("FIML aborts on unsupported input/option combinations", {
     Delta[cbind(seq_len(n), (f - 1L) * p + pii)] <- L[pjj, f]
     Delta[cbind(seq_len(n), (f - 1L) * p + pjj)] <- L[pii, f]
   }
-  # Stage-2 weight matched to the estimator: ULS the identity, ML the normal-theory weight (at half
-  # the package's scale on purpose: the SEs do not depend on the weight scale).
+  # Stage-2 weight matched to the estimator: ULS the identity, ML the normal-theory weight.
   if (weight == "ULS") {
     H <- diag(n)
   } else {
     Sig <- tcrossprod(L); diag(Sig) <- 1; P <- solve(Sig)
     H <- matrix(0, n, n)
-    for (s in seq_len(n)) { a <- pii[s]; b <- pjj[s]; H[, s] <- 0.5 * (P[pii, a] * P[pjj, b] + P[pii, b] * P[pjj, a]) }
+    for (s in seq_len(n)) { a <- pii[s]; b <- pjj[s]; H[, s] <- P[pii, a] * P[pjj, b] + P[pii, b] * P[pjj, a] }
   }
   A <- crossprod(Delta, H %*% Delta)
+  if (!is.null(R)) {
+    # Gradient of F/2 in vec(Lambda): E Lambda with E = P - P R P (ML) or -(R - Sigma) (ULS),
+    # both with a zero diagonal.
+    grad <- function(par) {
+      Lm <- matrix(par, p, k); S <- tcrossprod(Lm); diag(S) <- 1
+      E <- if (weight == "ML") { Pm <- solve(S); Pm - Pm %*% R %*% Pm } else -(R - S)
+      diag(E) <- 0
+      as.vector(E %*% Lm)
+    }
+    h <- 1e-5; par0 <- as.vector(L)
+    for (j in seq_len(pk)) {
+      pp <- par0; pp[j] <- pp[j] + h; pm <- par0; pm[j] <- pm[j] - h
+      A[, j] <- (grad(pp) - grad(pm)) / (2 * h)
+    }
+    A <- (A + t(A)) / 2
+  }
   gfun <- function(par) {
     Lm <- matrix(par, p, k)
     M <- if (gauge == "LtL") crossprod(Lm) else { ps <- 1 - rowSums(Lm^2); crossprod(Lm, Lm / ps) }
@@ -551,8 +569,11 @@ test_that("FIML unrotated loading and uniqueness SEs match lavaan two-stage", {
   sgn <- sign(sum(as.numeric(efa$unrot_loadings) * L_lav))
 
   # One factor: no rotational indeterminacy, so the standardized loadings (up to sign) and their
-  # corrected two-stage SEs are directly comparable. The residual gap is the EM-vs-optimiser and
-  # N-vs-(N-1) difference.
+  # corrected two-stage SEs are directly comparable. The SEs differ by up to about 3 % (both
+  # signs). EFAtools uses the observed bread, and lavaan cannot. lavaan evaluates the Stage-2
+  # weight at the EM covariance; EFAtools evaluates it at the model-implied matrix, as Savalei and
+  # Bentler (2009) do. lavaan divides by N, EFAtools by N - 1 (0.05 % here). The block below checks
+  # the package formula to 1e-5.
   expect_equal(as.numeric(efa$unrot_loadings) * sgn, L_lav, tolerance = 0.01)
   expect_equal(as.numeric(efa$SE$unrot_loadings), SE_lav, tolerance = 0.03)
   expect_true(all(is.finite(efa$SE$uniquenesses)) && all(efa$SE$uniquenesses > 0))
@@ -570,8 +591,9 @@ test_that("FIML two-stage loading SEs match an independent reference sandwich", 
   em <- .fiml_em_moments(X)
   Omega <- .fiml_saturated_acov(X, em$mu, em$sigma)$cor
   # ML reports loadings in the Lambda' Psi^-1 Lambda orientation; the reference takes its gauge
-  # constraint by central differences, sharing no code with .se_fiml_core().
-  ref <- .ref_fiml_loading_se(L, Omega, "LtPiL", N = nrow(X))
+  # constraint and the observed bread by central differences, sharing no code with
+  # .se_fiml_core().
+  ref <- .ref_fiml_loading_se(L, Omega, "LtPiL", N = nrow(X), R = unclass(efa$orig_R))
   expect_equal(unclass(efa$SE$unrot_loadings), ref, tolerance = 1e-5, ignore_attr = TRUE)
 })
 
@@ -580,11 +602,18 @@ test_that("FIML rotated loading SEs match lavaan two-stage under a supported rot
   skip_if_not_installed("lavaan")
 
   X <- fiml_mar_data_2f()
+  # The expected bread removes the bread difference: lavaan's two-stage bread has no
+  # second-derivative term. The remaining difference (max 0.4 %) has two causes. lavaan evaluates
+  # the Stage-2 weight at the EM covariance (EFAtools: at the model-implied matrix), and it divides
+  # by N (EFAtools: by N - 1).
   efa <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "geominQ",
-                 cor_method = "fiml", se = "sandwich")
+                 cor_method = "fiml", se = "sandwich",
+                 estimate_control = estimate_control(sandwich_bread = "expected"),
+                 rotate_control = rotate_control(normalize = FALSE))
 
-  # Match EFAtools' geominQ epsilon (default delta = 0.01) so the two rotations coincide; the
-  # two-stage estimator carries the corrected rotated-loading SEs through standardizedSolution().
+  # Match the EFAtools rotation: geomin epsilon 0.01, and no Kaiser normalization (the lavaan
+  # default for geomin). With different row weights the criteria differ, and the cross-loading SEs
+  # differ by up to 16 %. standardizedSolution() gives the corrected rotated-loading SEs.
   if (utils::packageVersion("lavaan") >= "0.7.0") {
     lf <- lavaan::efa(as.data.frame(X), nfactors = 2,
                       rotation = list("geomin", geomin_epsilon = 0.01),
@@ -605,7 +634,7 @@ test_that("FIML rotated loading SEs match lavaan two-stage under a supported rot
   # The rotated column order is arbitrary; match EFAtools columns to lavaan by the salient pattern.
   cmap <- apply(abs(crossprod(EST_efa, EST_lav)), 1L, which.max)
   expect_setequal(cmap, 1:2)
-  expect_equal(SE_efa[, cmap], SE_lav, tolerance = 0.05, ignore_attr = TRUE)
+  expect_equal(SE_efa[, cmap], SE_lav, tolerance = 5e-3, ignore_attr = TRUE)
 })
 
 test_that("FIML sandwich SEs fill the analytic SE/CI schema (oblique)", {
@@ -684,13 +713,20 @@ test_that("FIML ULS uses the estimator's own (identity) Stage-2 weight, not the 
   Omega <- .fiml_saturated_acov(X, em$mu, em$sigma)$cor
   # ULS reports loadings in the Lambda' Lambda orientation and weights the discrepancy by the
   # identity, so the reference sandwich uses the identity weight in that same gauge.
-  ref_uls <- .ref_fiml_loading_se(L, Omega, "LtL", N = nrow(X), weight = "ULS")
+  ref_uls <- .ref_fiml_loading_se(L, Omega, "LtL", N = nrow(X), weight = "ULS",
+                                  R = unclass(efa_u$orig_R))
   expect_equal(unclass(efa_u$SE$unrot_loadings), ref_uls, tolerance = 1e-5, ignore_attr = TRUE)
   # In the same gauge, the SE must match the estimator-specific ULS reference more closely than
-  # the ML-weighted sandwich reference.
-  ref_ml <- .ref_fiml_loading_se(L, Omega, "LtL", N = nrow(X), weight = "ML")
-  err_uls <- max(abs(unclass(efa_u$SE$unrot_loadings) - ref_uls))
-  err_ml <- max(abs(unclass(efa_u$SE$unrot_loadings) - ref_ml))
+  # the ML-weighted sandwich reference. The expected bread compares the weights alone, because an
+  # observed bread with the ML weight is not defined at ULS loadings.
+  efa_ue <- efa_fit(X, n_factors = 2, estimator = "ULS", cor_method = "fiml", se = "sandwich",
+                    estimate_control = estimate_control(sandwich_bread = "expected"))
+  ref_uls_e <- .ref_fiml_loading_se(L, Omega, "LtL", N = nrow(X), weight = "ULS")
+  ref_ml_e <- .ref_fiml_loading_se(L, Omega, "LtL", N = nrow(X), weight = "ML")
+  expect_equal(unclass(efa_ue$SE$unrot_loadings), ref_uls_e, tolerance = 1e-5,
+               ignore_attr = TRUE)
+  err_uls <- max(abs(unclass(efa_ue$SE$unrot_loadings) - ref_uls_e))
+  err_ml <- max(abs(unclass(efa_ue$SE$unrot_loadings) - ref_ml_e))
   expect_lt(err_uls, err_ml)
 
   # 'information' and 'sandwich' coincide for ULS too (both route to the corrected sandwich).
@@ -736,7 +772,9 @@ test_that("the FIML sandwich picks its gauge from the loadings, not from the est
   # the other one would report them in an orientation the solution is not in.
   L <- unclass(efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml")$unrot_loadings)
   fo <- list(unrot_loadings = L, orig_R = stats::cov2cor(em$sigma))
-  core <- .se_fiml_core(fo, fiml, N = em$n, method = "ULS")
+  # The expected bread: ML loadings are not a minimum of the ULS discrepancy, so its observed
+  # bread is not defined here.
+  core <- .se_fiml_core(fo, fiml, N = em$n, method = "ULS", bread = "expected")
 
   ref_ltpil <- .ref_fiml_loading_se(L, Omega, "LtPiL", N = em$n, weight = "ULS")
   ref_ltl <- .ref_fiml_loading_se(L, Omega, "LtL", N = em$n, weight = "ULS")
@@ -794,7 +832,11 @@ test_that("the FIML sandwich withholds standard errors at a uniqueness pinned at
   expect_lte(min(psi), .uniqueness_floor + sqrt(.Machine$double.eps))
   expect_gt(min(psi), 0)
 
-  fo <- list(unrot_loadings = L, orig_R = R)
+  # The model-implied matrix as the fitted correlation makes this hand-built solution a minimum
+  # (zero residuals), so the observed bread is positive definite.
+  Sig <- tcrossprod(L)
+  diag(Sig) <- 1
+  fo <- list(unrot_loadings = L, orig_R = Sig)
 
   # Without the gate this covariance is perfectly usable, so what withholds the SEs below is the
   # boundary test and not a degenerate saturated covariance.
