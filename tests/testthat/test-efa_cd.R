@@ -45,6 +45,28 @@ test_that("the comparison-data RMSE curve is unchanged (regression)", {
   )
 })
 
+test_that("the one-factor comparison population equals the reference code of Ruscio", {
+  skip_on_cran()
+  # The literals are cor() of RGenData::GenDataPopulation(x, n.factors = 1, n.cases = 2000,
+  # seed = 42) (RGenData 1.0, Ruscio & Kaczetow, 2008). Both draw the same random numbers
+  # in the same order. The reference sorts the rows, so the comparison uses the correlations,
+  # which do not depend on the row order. With more factors the populations differ: the sign
+  # of the eigenvectors of factors 2 and higher is arbitrary and changes the generated data,
+  # not their distribution.
+  x <- as.matrix(GRiPS_raw[, 1:5])
+  set.seed(42)
+  pop <- .simulate_cfm_empirical(R = stats::cor(x), x = x, n_factors = 1, N = 2000,
+                                 max_iter = 50)
+  expect_equal(
+    stats::cor(pop)[lower.tri(diag(5))],
+    c(0.64353423889361305, 0.69911327706438964, 0.60542646789261256,
+      0.64736911162305621, 0.74167744794760626, 0.65692849194293268,
+      0.68870152266837137, 0.68546397619674537, 0.72720254158835307,
+      0.61744360913244833),
+    tolerance = 1e-10
+  )
+})
+
 grips_na <- GRiPS_raw
 grips_na[c(1,3,5), c(2, 4)] <- NA
 test_that("errors etc. are thrown correctly", {

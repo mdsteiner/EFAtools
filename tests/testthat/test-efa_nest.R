@@ -202,6 +202,44 @@ test_that("the factor-model reference draw matches its pinned reference eigenval
   )
 })
 
+test_that("NEST equals a replica built from factanal() and rWishart()", {
+  skip_on_cran()
+  # The replica follows Achim (2017) with base R: the (k - 1)-factor ML model from
+  # stats::factanal(), Wishart draws rescaled to correlations with the same seed (the draw
+  # order is checked above), the 1 - alpha quantile of the k-th eigenvalue, and the stop at
+  # the first empirical eigenvalue at or below its reference. Here the search stops before
+  # the cap on the factor count and with no Heywood case, so the replica leaves out these
+  # two rules. Rnest::nest() is no oracle: it takes the eigenvalues of the simulated
+  # covariance matrices, not of the correlation matrices. The tolerance covers the
+  # convergence gap between the ML fits of efa_fit() and factanal().
+  R <- test_models$baseline$cormat
+  N <- 500; nd <- 190; p <- ncol(R)
+  set.seed(31)
+  res <- efa_nest(R, N = N, n_datasets = nd, estimator = "ML")
+  ref <- .retention_record(res, "NEST")$reference
+
+  emp <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
+  replica <- numeric(0)
+  set.seed(31)
+  for (k in seq_len(p)) {
+    Sigma <- diag(p)
+    if (k > 1) {
+      fa <- stats::factanal(covmat = R, factors = k - 1, n.obs = N)
+      Sigma <- tcrossprod(unclass(fa$loadings)) + diag(fa$uniquenesses)
+    }
+    draws <- vapply(seq_len(nd), function(i) {
+      W <- stats::rWishart(1L, N - 1, Sigma)[, , 1]
+      eigen(stats::cov2cor(W), symmetric = TRUE, only.values = TRUE)$values[k]
+    }, numeric(1))
+    replica[k] <- stats::quantile(draws, probs = .95)
+    if (emp[k] <= replica[k]) break
+  }
+
+  expect_equal(res$n_factors[["NEST"]], length(replica) - 1)
+  expect_equal(ref[seq_along(replica)], replica, tolerance = 1e-5)
+  expect_true(all(is.na(ref[-seq_along(replica)])))
+})
+
 test_that("NEST recovers a clear two-factor structure end to end", {
   # Drives efa_nest() itself so the wiring from each reference model into .simulate_cfm_eigen
   # -- the loadings and uniquenesses efa_nest() passes it -- is exercised by a fast test. Two

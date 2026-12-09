@@ -294,5 +294,19 @@ test_that(".compute_caf returns NA, silently, when KMO is not computable", {
   expect_identical(caf, NA_real_)
 })
 
+test_that("CAF equals 1 minus the psych KMO of the residual matrix with a unit diagonal", {
+  skip_on_cran()
+  # CAF = 1 - KMO of the residual matrix (Lorenzo-Seva, Timmerman, & Kiers, 2011, Eq. 3).
+  # EFA.MRFA::hullEFA() (Navarro-Gonzalez & Lorenzo-Seva) sets the diagonal of R - LL' to 1
+  # and uses psych::KMO().
+  R <- test_models$baseline$cormat
+  for (est in c("PAF", "ML", "ULS")) {
+    fit <- efa_fit(R, n_factors = 2, N = 500, estimator = est, rotation = "none")
+    resid <- R - tcrossprod(fit$unrot_loadings)
+    diag(resid) <- 1
+    expect_equal(fit$fit_indices$CAF, 1 - psych::KMO(resid)$MSA, tolerance = 1e-10)
+  }
+})
+
 
 rm(efa_pro, efa_temp, efa_ml, efa_uls, efa_paf, gof_ml, gof_uls, gof_paf, m, q)

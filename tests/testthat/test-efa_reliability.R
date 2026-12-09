@@ -583,9 +583,44 @@ test_that("an oblique EFA is scored as a correlated-factors model (no general fa
                sum(spec$s_load %*% spec$Phi %*% t(spec$s_load)) / sum(spec$cormat))
 })
 
+test_that("omega hierarchical and subscale match psych::omega for the same Schmid-Leiman solution", {
+  skip_on_cran()
+  skip_if_not_installed("GPArotation")
+  # The input is psych's own Schmid-Leiman solution and the observed correlation matrix. The
+  # test compares only the coefficient definitions. flip = FALSE keeps psych from reversing
+  # variables in its solution but not in `R`. psych assigns each variable to the group
+  # factor with its largest absolute loading, which is also the default factor map here.
+  # psych's omega total uses its stored communalities, which differ from the row sums of the
+  # squared loadings by up to 3e-4, so omega total is not compared.
+  R <- test_models$baseline$cormat
+  po <- suppressWarnings(suppressMessages(
+    psych::omega(R, nfactors = 3, n.obs = 500, fm = "pa", rotate = "Promax", flip = FALSE,
+                 plot = FALSE)))
+  res <- efa_reliability(po$schmid, cormat = R)
+  get <- function(coef) {
+    v <- res$value[res$coefficient == coef]
+    stats::setNames(v, res$factor[res$coefficient == coef])
+  }
+  grp <- rownames(po$omega.group)[-1]
+  expect_equal(get("omega_subscale")[grp], stats::setNames(po$omega.group[grp, "group"], grp),
+               tolerance = 1e-10)
+  expect_equal(get("omega_hierarchical")[grp],
+               stats::setNames(po$omega.group[grp, "general"], grp), tolerance = 1e-10)
+  expect_equal(get("omega_hierarchical")[["g"]], po$omega_h, tolerance = 1e-10)
+
+  # The whole-scale omega subscale differs by definition. psych sums only the loadings of the
+  # variables assigned to each group factor. Here all loadings count, cross-loadings included.
+  S <- unclass(po$schmid$sl)[, grp]
+  map <- attr(res, "factor_map")
+  expect_equal(po$omega.group["g", "group"], sum(colSums(S * map)^2) / sum(R),
+               tolerance = 1e-10)
+  expect_equal(get("omega_subscale")[["g"]], sum(colSums(S)^2) / sum(R), tolerance = 1e-10)
+  expect_gt(get("omega_subscale")[["g"]] - po$omega.group["g", "group"], .005)
+})
+
 test_that("the correlated-factors group omega totals match psych::omega", {
   skip_on_cran()
-  skip_if_not_installed("psych")
+  skip_if_not_installed("GPArotation")
   # An external check on the composite common variance. psych scores the same data
   # through its own Schmid-Leiman solution and adds the general and own-group terms of
   # that solution, so its group totals sit a hair below ours, which count the
