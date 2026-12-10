@@ -556,7 +556,8 @@ is unavailable; CAF is \code{NA} where that KMO is undefined.
 below), with or without \code{se = "sandwich"}. It has no unscaled chi-square, because the ML
 discrepancy is not its fit function. The scaled chi-square needs the full covariance of
 the polychoric correlations. Its size increases with the fourth power of the number of
-variables, so with many variables (e.g., 90) the fit takes minutes and much memory.
+variables, so a fit with many variables takes longer and needs more memory (for 90
+variables and 1000 cases, about 20 seconds and 1 GB of memory).
 \item \strong{\code{cor_method = "fiml"}} returns two-stage corrected statistics (Yuan, Marshall, &
 Bentler, 2002). If the correction is degenerate (typically a small sample, many missing
 values, or near-collinear variables), an uncorrected statistic replaces it with a

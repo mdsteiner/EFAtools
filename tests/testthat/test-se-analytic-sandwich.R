@@ -542,25 +542,90 @@ test_that("polychoric robust CFI, TLI, and RMSEA match lavaan's ML-based (catML)
 })
 
 
-test_that("the ML-based traces of a ULS/DWLS fit equal the dense M' V M form", {
-  dat <- as.data.frame(DOSPERT_raw[, 1:6])
+# Dense normal-theory (ML) weight on the off-diagonal correlations at Sigma = Lambda Lambda' with
+# unit diagonal: entry P_ac P_bd + P_ad P_bc for pairs (a, b), (c, d), P = Sigma^-1 (Browne, 1974).
+# The package never forms it; the tests use it as the reference for the structured products.
+.dense_ml_weight <- function(L) {
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  P <- solve(Sigma)
+  pr <- utils::combn(nrow(L), 2L)
+  V <- matrix(0, ncol(pr), ncol(pr))
+  for (s in seq_len(ncol(pr))) {
+    a <- pr[1, s]
+    b <- pr[2, s]
+    V[, s] <- P[pr[1, ], a] * P[pr[2, ], b] + P[pr[1, ], b] * P[pr[2, ], a]
+  }
+  V
+}
+
+
+test_that("the scaled-test traces equal their dense forms", {
+  # .scaled_chisq() never forms the projector U or the ML weight; check its traces against the dense
+  # matrices for every weight, with two factors.
+  dat <- as.data.frame(DOSPERT_raw[, 1:8])
   N <- nrow(dat)
   G <- N * .polychoric(as.matrix(dat), binary_only = FALSE, acov = "full")$acov
 
-  for (m in c("DWLS", "ULS")) {
-    fit <- efa_fit(dat, n_factors = 1, cor_method = "poly", estimator = m, rotation = "none",
+  for (m in c("DWLS", "ULS", "ML")) {
+    fit <- efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = m, rotation = "none",
                    se = "sandwich")
     L <- unclass(fit$unrot_loadings)
     pc <- .offdiag_sandwich_pieces(L, m, Gamma = G)
-    st <- .scaled_chisq(fit, G, pc$pairs, pc$Delta, pc$VD, pc$vdiag, pc$Vmat, pc$Abread, N, m)
+    st <- .scaled_chisq(fit, G, pc$pairs, pc$vdiag, pc$Abread, N, m)
+    V <- if (m == "ML") .dense_ml_weight(L) else diag(pc$vdiag)
+    df <- st$df
 
-    # Reference: the residual map M = I - Delta A^- Delta' W and the ML weight at the solution.
+    # The weighted Jacobian, (V Delta)' Gamma, and the scaled test with that product given.
+    expect_equal(pc$VD, V %*% pc$Delta, tolerance = 1e-12, info = m)
+    VtG <- .vd_t_gamma(L, G, pc$pairs, pc$vdiag, pc$P)
+    expect_equal(VtG, crossprod(pc$VD, unname(G)), tolerance = 1e-12, info = m)
+    expect_equal(.scaled_chisq(fit, G, pc$pairs, pc$vdiag, pc$Abread, N, m, VtG), st,
+                 tolerance = 1e-12, info = m)
+
+    # c1 = tr(U Gamma), c2 = tr((U Gamma)^2) with U = V - V Delta A^- Delta' V.
+    UG <- (V - pc$VD %*% pc$Abread %*% t(pc$VD)) %*% G
+    expect_equal(c(st$chi_mean_adjusted, st$chi_scaling),
+                 c(st$chi_unscaled * df / sum(diag(UG)), sqrt(df / sum(diag(UG %*% UG)))),
+                 tolerance = 1e-10, info = m)
+
+    # Robust-index traces of W_ml = M' Vml M, with M = I - Delta A^- Delta' V.
     M <- diag(ncol(pc$pairs)) - pc$Delta %*% pc$Abread %*% t(pc$VD)
-    Vml <- .offdiag_sandwich_pieces(L, "ML")$Vmat
-    WG <- t(M) %*% Vml %*% M %*% G
+    WG <- t(M) %*% .dense_ml_weight(L) %*% M %*% G
     expect_equal(c(st$c1_ml, st$c2_ml), c(sum(diag(WG)), sum(diag(WG %*% WG))),
                  tolerance = 1e-10, info = m)
+
+    # Baseline: weight diag(v0), v0 = the DWLS/ULS weight or 1 for ML.
+    v0 <- if (m == "ML") rep(1, ncol(pc$pairs)) else pc$vdiag
+    R <- fit$orig_R
+    T0 <- if (m == "ML") -N * log(det(R)) else N * sum(v0 * R[t(pc$pairs)]^2)
+    V0G <- v0 * G
+    expect_equal(st$chi_null,
+                 .scaled_variants(T0, ncol(pc$pairs), sum(diag(V0G)), sum(diag(V0G %*% V0G)))$T_ss,
+                 tolerance = 1e-10, info = m)
   }
+})
+
+
+test_that("the structured Delta and ML-weight products equal their dense forms", {
+  # .scaled_chisq() never forms Delta' X, Delta Y, or Vml X as dense products; check the three
+  # structured products against them with two factors, so that the p x k reshapes are exercised.
+  set.seed(11)
+  p <- 7
+  L <- matrix(runif(p * 2, -0.3, 0.7), p, 2)
+  pc <- .offdiag_sandwich_pieces(L, "ML")
+  n <- ncol(pc$pairs)
+  X <- matrix(rnorm(n * 3), n, 3)
+  Y <- matrix(rnorm(p * 2 * 3), p * 2, 3)
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+
+  expect_equal(.delta_t_apply(L, X, pc$pairs), crossprod(pc$Delta, X), tolerance = 1e-12)
+  expect_equal(.delta_apply(L, Y, pc$pairs), pc$Delta %*% Y, tolerance = 1e-12)
+  expect_equal(.ml_weight_apply(solve(Sigma), X, pc$pairs), .dense_ml_weight(L) %*% X,
+               tolerance = 1e-12)
+  # A method with no known weight gives no pieces, so the callers NA-fill.
+  expect_null(.offdiag_sandwich_pieces(L, "PAF"))
 })
 
 
@@ -573,9 +638,9 @@ test_that("robust indices reduce to the normal-theory RMSEA under a normal-theor
                  rotation = "none", se = "sandwich")
   N <- fit$settings$N
   L <- unclass(fit$unrot_loadings)
-  G <- solve(.offdiag_sandwich_pieces(L, "ML")$Vmat)
+  G <- solve(.dense_ml_weight(L))
   pc <- .offdiag_sandwich_pieces(L, "ML", Gamma = G)
-  st <- .scaled_chisq(fit, G, pc$pairs, pc$Delta, pc$VD, pc$vdiag, pc$Vmat, pc$Abread, N, "ML")
+  st <- .scaled_chisq(fit, G, pc$pairs, pc$vdiag, pc$Abread, N, "ML")
   fi <- .apply_scaled_test(fit$fit_indices, st, N)
 
   df <- fit$fit_indices$df
@@ -638,13 +703,7 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
     vw <- if (method == "ULS") rep(1, n) else 1 / diag(G)
     VD <- vw * Delta
   } else {
-    Sig <- tcrossprod(L); diag(Sig) <- 1; P <- solve(Sig)
-    Vmat <- matrix(0, n, n)
-    for (s in seq_len(n)) {
-      a <- pii[s]; b <- pjj[s]
-      Vmat[, s] <- P[pii, a] * P[pjj, b] + P[pii, b] * P[pjj, a]
-    }
-    VD <- Vmat %*% Delta
+    VD <- .dense_ml_weight(L) %*% Delta
   }
   A <- crossprod(Delta, VD)
   par0 <- as.vector(L)

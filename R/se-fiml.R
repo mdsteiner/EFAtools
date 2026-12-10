@@ -53,7 +53,7 @@
     .observed_bread(L, fit_out$orig_R, pieces, method)
   }
   if (is.null(Sbread)) return(c(.se_na_core(p, k), list(bread_pd = FALSE)))
-  meat <- crossprod(VD, (N * Omega) %*% VD)
+  meat <- .vd_t_gamma(L, N * Omega, pieces$pairs, pieces$vdiag, pieces$P) %*% VD
   V_AA <- Sbread %*% meat %*% Sbread / (N - 1)
   V_AA <- (V_AA + t(V_AA)) / 2
 
@@ -146,6 +146,5 @@
   # NACOV), so scale the variance-scale FIML covariance by N, exactly as the polychoric/ADF path
   # does. The minimal fit_out shape supplies the loadings, the analysis correlation, and df.
   fo <- list(unrot_loadings = L, orig_R = R, fit_indices = list(df = df))
-  .scaled_chisq(fo, N * Omega, pieces$pairs, pieces$Delta, pieces$VD, pieces$vdiag,
-                pieces$Vmat, pieces$Abread, N, method)
+  .scaled_chisq(fo, N * Omega, pieces$pairs, pieces$vdiag, pieces$Abread, N, method)
 }

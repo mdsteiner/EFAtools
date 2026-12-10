@@ -641,10 +641,11 @@
   (G + t(G)) / 2
 }
 
-# Shared geometry of every off-diagonal sandwich: the estimator's Stage-2 weight V (held as a
-# diagonal `vdiag` or a full `Vmat`, the other NULL), the weighted model Jacobian VD, the bordered
-# (constrained generalised) inverse of the bread A = Delta' V Delta, and the gauge constraint that
-# bordering used. The polychoric/ADF sandwich, the expected-information path
+# Shared geometry of every off-diagonal sandwich: the estimator's Stage-2 weight V (held as the
+# diagonal `vdiag` for DWLS/ULS, or as P = Sigma^-1 for ML; for the efficient weight both are NULL
+# and V enters only through VD), the weighted model Jacobian VD, the bordered (constrained
+# generalised) inverse of the bread A = Delta' V Delta, and the gauge constraint that bordering
+# used. The polychoric/ADF sandwich, the expected-information path
 # (`.se_sandwich_core()`) and the corrected two-stage FIML sandwich (`.se_fiml_core()`,
 # `.fiml_scaled_test()`) differ only in the meat they sandwich between these pieces, so they share
 # them, and the gauge choice stays the same on every path.
@@ -654,8 +655,9 @@
 # `optimal_weight = TRUE` (V = Gamma^-1, at which the sandwich collapses onto its bread and returns
 # the Fisher information of the correlation structure). The ML/ULS paths -- including both FIML
 # ones -- pass `Gamma = NULL`. Returns NULL when the model-implied correlation, the efficient
-# weight, or the bordered system is singular, or when a weight that needs `Gamma` was asked for
-# without one; every caller NA-fills on that.
+# weight, or the bordered system is singular, when a weight that needs `Gamma` was asked for
+# without one, or when `method` is not ML, ULS, or DWLS (the efficient weight does not read
+# `method`); every caller NA-fills on that.
 .offdiag_sandwich_pieces <- function(L, method, Gamma = NULL, optimal_weight = FALSE) {
 
   # The DWLS and efficient weights are built FROM `Gamma`, so neither is defined without one.
@@ -683,30 +685,38 @@
     Delta[cbind(seq_len(n), (f - 1L) * p + pj)] <- L[pi, f]
   }
 
-  # Estimator weight V (unit scale). DWLS: diagonal inverse variances; ULS: identity; ML: the
-  # normal-theory weight at the model-implied correlation matrix (.ml_offdiag_weight()).
+  # Estimator weight V (unit scale) and VD = V Delta. DWLS: diagonal inverse variances; ULS:
+  # identity; ML: the normal-theory weight Vml at the model-implied correlation matrix, held as
+  # P = Sigma^-1 (Vml itself is n x n and is never formed).
+  vdiag <- NULL
+  P <- NULL
   if (optimal_weight) {
     # Efficient weight V = Gamma^-1. The meat Delta' V Gamma V Delta then equals the bread
     # Delta' V Delta = Delta' Gamma^-1 Delta, so V_AA reduces to the (bordered) inverse of the
     # correlation-structure Fisher information.
     Vmat <- tryCatch(chol2inv(chol(Gamma)), error = function(e) NULL)
     if (is.null(Vmat)) return(NULL)
-    vdiag <- NULL
-  } else if (method == "DWLS") {
-    vdiag <- 1 / diag(Gamma)
-    Vmat <- NULL
-  } else if (method == "ULS") {
-    vdiag <- rep(1, n)
-    Vmat <- NULL
+    VD <- Vmat %*% Delta
+  } else if (method == "ML") {
+    Sigma <- tcrossprod(L)
+    diag(Sigma) <- 1
+    P <- tryCatch(solve(Sigma), error = function(e) NULL)
+    if (is.null(P)) return(NULL)
+    # One block of p columns per factor, as the work arrays of .ml_weight_apply() are p x p per
+    # column.
+    VD <- Delta
+    for (f in seq_len(k)) {
+      J <- (f - 1L) * p + seq_len(p)
+      VD[, J] <- .ml_weight_apply(P, Delta[, J, drop = FALSE], pairs)
+    }
+  } else if (method %in% c("DWLS", "ULS")) {
+    vdiag <- if (method == "DWLS") 1 / diag(Gamma) else rep(1, n)
+    VD <- vdiag * Delta
   } else {
-    Vmat <- .ml_offdiag_weight(L, pairs)
-    if (is.null(Vmat)) return(NULL)
-    vdiag <- NULL
+    return(NULL)
   }
-  is_diag <- is.null(Vmat)
 
-  # VD = V Delta; bread A = Delta' V Delta (singular by the k(k-1)/2 rotational gauge freedoms).
-  VD <- if (is_diag) vdiag * Delta else Vmat %*% Delta
+  # Bread A = Delta' V Delta (singular by the k(k-1)/2 rotational gauge freedoms).
   A <- crossprod(Delta, VD)
 
   # Border A with the gauge-fixing constraint so the augmented system is invertible; the leading
@@ -752,7 +762,7 @@
   Abread <- .bordered_inverse_block(A, Cmat, pk)
   if (is.null(Abread)) return(NULL)
 
-  list(vdiag = vdiag, Vmat = Vmat, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
+  list(vdiag = vdiag, P = P, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
        Cmat = Cmat)
 }
 
@@ -772,7 +782,8 @@
 #   ML:       H = Delta' K Delta + kron(I_k, W), w_ab = E_ab, E = P - M, P = Sigma^-1, M = P R P,
 #             K[(a,b), (c,d)] = -(P_ac P_bd + P_ad P_bc) + P_ac M_bd + M_ac P_bd + P_ad M_bc + M_ad P_bc,
 # which is the second derivative of F_ML/2 = (log|Sigma| + tr(R Sigma^-1))/2 in the off-diagonal
-# sigma and reduces to the weight of `.ml_offdiag_weight()` at R = Sigma.
+# sigma and reduces to the ML weight Vml (P_ac P_bd + P_ad P_bc; see `.ml_weight_apply()`) at
+# R = Sigma.
 #
 # A Wald covariance needs a minimum: H must be positive definite on the subspace the gauge
 # constraint leaves free (the null space of `Cmat`). Returns NULL when it is not (the solution is
@@ -835,26 +846,93 @@
   .bordered_inverse_block(H, Cmat, pk)
 }
 
-# Normal-theory (ML) weight on the unique off-diagonal correlations at the model-implied
-# correlation matrix Sigma = Lambda Lambda' (unit diagonal): 1/2 D' (P (x) P) D with P = Sigma^-1.
-# Each off-diagonal element occurs twice in vec(), so the entry for pairs (a, b), (c, d) is
-# P_ac P_bd + P_ad P_bc (Browne, 1974). `pairs` is utils::combn(p, 2). NULL if Sigma is singular.
-.ml_offdiag_weight <- function(L, pairs) {
-  Sigma <- tcrossprod(L)
-  diag(Sigma) <- 1
-  P <- tryCatch(solve(Sigma), error = function(e) NULL)
-  if (is.null(P)) return(NULL)
-  pi <- pairs[1, ]
-  pj <- pairs[2, ]
-  # Column by column, so that only one n x n matrix is allocated (n = p(p - 1)/2).
+# Products with the model Jacobian Delta and the normal-theory (ML) weight Vml on the unique
+# off-diagonal correlations, without an n x n weight matrix and without O(n^3) products. Vml is
+# 1/2 D' (P (x) P) D at P = Sigma^-1, Sigma = Lambda Lambda' with unit diagonal: each off-diagonal
+# element occurs twice in vec(), so the entry for pairs (a, b), (c, d) is P_ac P_bd + P_ad P_bc
+# (Browne, 1974). Each column x of X (length n = p(p - 1)/2, in utils::combn(p, 2) order) is read
+# as the symmetric p x p matrix S(x) with zero diagonal. Then: Delta' x = vec(S(x) Lambda); for
+# Y (p x k) and y = vec(Y), Delta y is the off-diagonal of Y Lambda' + Lambda Y'; Vml x is the
+# off-diagonal of P S(x) P. The work arrays are p x p per column, so callers pass blocks of about
+# p columns.
+
+# Linear indices of the (i, j) and (j, i) positions of the pairs (i < j) in a p x p matrix.
+.pair_index <- function(pairs, p) {
+  list(up = pairs[1, ] + (pairs[2, ] - 1L) * p, lo = pairs[2, ] + (pairs[1, ] - 1L) * p)
+}
+
+# The columns of X as symmetric zero-diagonal p x p matrices, side by side (p x p*ncol(X)).
+.offdiag_sym <- function(X, pairs, p) {
+  ix <- .pair_index(pairs, p)
+  S <- matrix(0, p * p, ncol(X))
+  S[ix$up, ] <- X
+  S[ix$lo, ] <- X
+  dim(S) <- c(p, p * ncol(X))
+  S
+}
+
+# crossprod(Delta, X) (p*k x ncol(X)).
+.delta_t_apply <- function(L, X, pairs) {
+  p <- nrow(L)
+  k <- ncol(L)
+  m <- ncol(X)
+  Z <- crossprod(L, .offdiag_sym(X, pairs, p))   # k x (p m): (Lambda' S(x_c))[f, a]
+  dim(Z) <- c(k, p, m)
+  Z <- aperm(Z, c(2L, 1L, 3L))
+  dim(Z) <- c(p * k, m)
+  Z
+}
+
+# Delta %*% Y (n x ncol(Y)).
+.delta_apply <- function(L, Y, pairs) {
+  p <- nrow(L)
+  k <- ncol(L)
+  m <- ncol(Y)
+  ix <- .pair_index(pairs, p)
+  dim(Y) <- c(p, k, m)
+  Y <- aperm(Y, c(2L, 1L, 3L))
+  dim(Y) <- c(k, p * m)
+  M <- L %*% Y                                   # p x (p m): Lambda Y_c'
+  dim(M) <- c(p * p, m)
+  M[ix$up, , drop = FALSE] + M[ix$lo, , drop = FALSE]
+}
+
+# Vml %*% X (n x ncol(X)) for the normal-theory weight at P = Sigma^-1.
+.ml_weight_apply <- function(P, X, pairs) {
+  p <- nrow(P)
+  m <- ncol(X)
+  A <- P %*% .offdiag_sym(X, pairs, p)            # P S(x_c)
+  dim(A) <- c(p, p, m)
+  A <- aperm(A, c(2L, 1L, 3L))                   # S(x_c) P, as P and S(x_c) are symmetric
+  dim(A) <- c(p, p * m)
+  A <- P %*% A
+  dim(A) <- c(p * p, m)
+  A[.pair_index(pairs, p)$up, , drop = FALSE]
+}
+
+# (V Delta)' Gamma = Delta' (V Gamma) (pk x n) for the diagonal weight `vdiag` or, when `P` is
+# given, the ML weight at P = Sigma^-1; over column blocks of Gamma.
+.vd_t_gamma <- function(L, Gamma, pairs, vdiag, P) {
   n <- ncol(pairs)
-  V <- matrix(0, n, n)
-  for (s in seq_len(n)) {
-    a <- pi[s]
-    b <- pj[s]
-    V[, s] <- P[pi, a] * P[pj, b] + P[pi, b] * P[pj, a]
+  VtG <- matrix(0, length(L), n)
+  for (J in split(seq_len(n), ceiling(seq_len(n) / nrow(L)))) {
+    G_J <- Gamma[, J, drop = FALSE]
+    VtG[, J] <- .delta_t_apply(L, if (is.null(P)) vdiag * G_J else .ml_weight_apply(P, G_J, pairs),
+                               pairs)
   }
-  V
+  VtG
+}
+
+# tr((D Y)^2) for a square Y and D = diag(d) (d = NULL: D = I), over column blocks so that no full
+# transpose of Y is formed.
+.trace_square <- function(Y, blocks, d = NULL) {
+  s <- 0
+  for (J in blocks) {
+    A <- Y[, J, drop = FALSE]
+    B <- t(Y[J, , drop = FALSE])
+    s <- s + if (is.null(d)) sum(A * B) else sum((d * A) * (B * rep(d[J], each = nrow(Y))))
+  }
+  s
 }
 
 # All-NA loading-covariance core of the analytic SE paths (p variables, k factors).
@@ -912,10 +990,16 @@
 
   # Meat Delta' V Gamma V Delta = (V Delta)' Gamma (V Delta); robust covariance
   # bread^- meat bread^- / (N - 1). An observed bread that is not positive definite gives NA.
+  # (V Delta)' Gamma is also an input of the scaled test, so it is built once.
+  VtG <- if (optimal_weight) {
+    crossprod(VD, Gamma)
+  } else {
+    .vd_t_gamma(L, Gamma, pieces$pairs, pieces$vdiag, pieces$P)
+  }
   V_AA <- if (is.null(Sbread)) {
     matrix(NA_real_, pk, pk)
   } else {
-    (Sbread %*% crossprod(VD, Gamma %*% VD) %*% Sbread) / (N - 1)
+    (Sbread %*% (VtG %*% VD) %*% Sbread) / (N - 1)
   }
 
   # The covariance must be positive semidefinite: a non-finite entry or a negative eigenvalue (even
@@ -930,9 +1014,9 @@
   # The scaled test does not read V_AA, only the residual projector (Delta, V and the bordered
   # inverse) and Gamma, so the PSD check of V_AA does not gate it. A non-finite bordered inverse
   # gives non-finite traces, and .scaled_chisq() then returns NULL.
-  scaled_test <- if (!scaled) NULL else {
-    .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$Delta, VD, pieces$vdiag, pieces$Vmat,
-                  Abread, N, method)
+  # The efficient weight (optimal_weight) has no scaled test: its V is not the estimator weight.
+  scaled_test <- if (!scaled || optimal_weight) NULL else {
+    .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$vdiag, Abread, N, method, VtG)
   }
 
   list(
@@ -958,8 +1042,7 @@
   Gamma <- N * Gamma
   pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma)
   if (is.null(pieces)) return(NULL)
-  .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$Delta, pieces$VD, pieces$vdiag, pieces$Vmat,
-                pieces$Abread, N, method)
+  .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$vdiag, pieces$Abread, N, method)
 }
 
 # Scaled chi-square test statistics (Satorra & Bentler, 1994; Asparouhov & Muthen, 2010) for the
@@ -974,15 +1057,15 @@
 # projects the thresholds. Returns the scaled-shifted, mean-adjusted, and mean-and-variance-adjusted
 # statistics, the scaled baseline statistic, and the inputs of the robust CFI/TLI/RMSEA (see
 # .apply_scaled_test()). NULL when the model is just-identified (df <= 0), the ML discrepancy of an
-# ML fit is undefined, or the traces degenerate.
-.scaled_chisq <- function(fit_out, Gamma, pairs, Delta, VD, vdiag, Vmat, Abread, N, method) {
+# ML fit is undefined, or the traces degenerate. The weight is the diagonal `vdiag` (ULS, DWLS) or
+# the ML weight at the fitted solution (ML). `VtG` = (V Delta)' Gamma, if the caller has it already.
+.scaled_chisq <- function(fit_out, Gamma, pairs, vdiag, Abread, N, method, VtG = NULL) {
 
   L <- unclass(fit_out$unrot_loadings)
   df <- fit_out$fit_indices$df
   if (is.null(df) || is.na(df) || df <= 0) return(NULL)
 
   n <- ncol(pairs)
-  is_diag <- is.null(Vmat)
   is_ml <- identical(method, "ML")
 
   # The sample correlations s and residuals e are read from the (possibly smoothed) analysis matrix,
@@ -1003,31 +1086,40 @@
     Tstat <- N * Fml
   } else {
     e <- (R - tcrossprod(L))[t(pairs)]   # residuals r_ij - (Lambda Lambda')_ij
-    Ve <- if (is_diag) vdiag * e else as.vector(Vmat %*% e)
-    Tstat <- N * sum(e * Ve)
+    Tstat <- N * sum(e * (vdiag * e))
   }
 
-  # Residual projector U = V - V Delta A^- Delta' V. The dense V Delta A^- Delta' V term makes U
-  # dense anyway, so add the (diagonal or full) weight onto it in place instead of materialising a
-  # dense V.
-  U <- -(VD %*% Abread %*% t(VD))
-  if (is_diag) diag(U) <- diag(U) + vdiag else U <- U + Vmat
-  c1 <- sum(U * Gamma)
-  UG <- U %*% Gamma
-  c2 <- sum(UG * t(UG))
+  # Residual projector U = V - V Delta A^- Delta' V. U is never formed. With B = A^- (V Delta)' and
+  # M = I - Delta B, U Gamma = V (M Gamma). The work runs on one n x n matrix W, one block of columns
+  # at a time.
+  blocks <- split(seq_len(n), ceiling(seq_len(n) / nrow(L)))
+  P <- if (is.na(Fml)) NULL else tryCatch(solve(Sigma), error = function(e) NULL)
+  if (is_ml && is.null(P)) return(NULL)
+  if (is.null(VtG)) VtG <- .vd_t_gamma(L, Gamma, pairs, vdiag, if (is_ml) P)
+  BG <- Abread %*% VtG                   # B Gamma
+  W <- Gamma
+  for (J in blocks) W[, J] <- W[, J] - .delta_apply(L, BG[, J, drop = FALSE], pairs)
+  # W is now M Gamma. For a diagonal V, U Gamma = diag(vdiag) W. For ML, U Gamma = Vml W.
+  if (!is_ml) {
+    c1 <- sum(vdiag * diag(W))
+    c2 <- .trace_square(W, blocks, vdiag)
+  } else {
+    for (J in blocks) W[, J] <- .ml_weight_apply(P, W[, J, drop = FALSE], pairs)
+    c1 <- sum(diag(W))
+    c2 <- .trace_square(W, blocks)
+  }
   if (!is.finite(c1) || !is.finite(c2) || c1 <= 0 || c2 <= 0) return(NULL)
 
   # Independence baseline (all off-diagonal correlations fixed to 0): residual is s, projector the
   # baseline weight V0. V0 is diagonal for every estimator -- it equals the (model-independent)
   # weight for DWLS/ULS, and I for ML (the normal-theory weight at Sigma = I) -- so the baseline
   # traces use only its diagonal. The ML baseline statistic is N * F_ML(I, R) = -N log|R|.
-  v0 <- if (is_diag) vdiag else rep(1, n)
+  v0 <- if (!is_ml) vdiag else rep(1, n)
   # For ML, a non-PD R has already returned NULL above.
   Tbase <- if (is_ml) -N * as.numeric(ldR$modulus) else N * sum(v0 * s^2)
   df_base <- n
   c1_base <- sum(v0 * diag(Gamma))       # tr(diag(v0) Gamma)
-  V0G <- v0 * Gamma                      # diag(v0) %*% Gamma (row scaling)
-  c2_base <- sum(V0G * t(V0G))           # tr((diag(v0) Gamma)^2)
+  c2_base <- .trace_square(Gamma, blocks, v0)   # tr((diag(v0) Gamma)^2)
 
   scaled <- .scaled_variants(Tstat, df, c1, c2)
   chi_null <- if (is.finite(c1_base) && is.finite(c2_base) && c2_base > 0) {
@@ -1038,25 +1130,25 @@
 
   # Inputs of the robust fit indices: the ML statistic T_ml = N * F_ML at the fitted solution and
   # the trace coefficients of its asymptotic distribution, for every estimator (Savalei, 2021).
-  # The residuals follow the estimator, e = M s with M = I - K and K = Delta A^- Delta' W, so
-  # T_ml ~ N e' V_ml e has the trace coefficients of W_ml = M' V_ml M. For ML, W_ml = U. With
-  # B = A^- (W Delta)' and K = Delta B, W_ml Gamma = X - B' (Delta' X) with X = V_ml (M Gamma), so
-  # only V_ml (M Gamma) costs n^3. The baseline has no free correlation parameters and the ML weight
-  # at Sigma = I is I, so its trace is tr(Gamma).
+  # The residuals follow the estimator, e = M s, so T_ml ~ N e' Vml e has the trace coefficients of
+  # W_ml = M' Vml M. For ML, W_ml = U. For the other estimators, X = Vml (M Gamma) and
+  # W_ml Gamma = X - B' (Delta' X) with B' = V Delta A^-'. The baseline has no free correlation
+  # parameters and the ML weight at Sigma = I is I, so its trace is tr(Gamma).
   if (is_ml) {
     c1_ml <- c1
     c2_ml <- c2
+  } else if (is.null(P)) {
+    c1_ml <- c2_ml <- NA_real_
   } else {
-    Vml <- if (is.na(Fml)) NULL else .ml_offdiag_weight(L, pairs)
-    if (is.null(Vml)) {
-      c1_ml <- c2_ml <- NA_real_
-    } else {
-      B <- Abread %*% t(VD)
-      X <- Vml %*% (Gamma - Delta %*% (B %*% Gamma))
-      WG <- X - crossprod(B, crossprod(Delta, X))
-      c1_ml <- sum(diag(WG))
-      c2_ml <- sum(WG * t(WG))
+    for (J in blocks) W[, J] <- .ml_weight_apply(P, W[, J, drop = FALSE], pairs)
+    DX <- matrix(0, length(L), n)
+    for (J in blocks) DX[, J] <- .delta_t_apply(L, W[, J, drop = FALSE], pairs)
+    DX <- crossprod(Abread, DX)
+    for (J in blocks) {
+      W[, J] <- W[, J] - vdiag * .delta_apply(L, DX[, J, drop = FALSE], pairs)
     }
+    c1_ml <- sum(diag(W))
+    c2_ml <- .trace_square(W, blocks)
   }
 
   list(
