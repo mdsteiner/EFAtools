@@ -29,24 +29,23 @@ theme; plain when colours are disabled).
 
 ``` r
 # \donttest{
-nf <- efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"),
-                 N = 500)
+nf <- efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 writeLines(format(nf))
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
-#> ✔ Overall KMO = 0.916: marvellous (Kaiser & Rice, 1974).
-#> ✔ Bartlett's test of sphericity: χ²(153) = 2173.28, p < .001 (significant).
+#> ✔ Overall KMO = 0.955: marvellous (Kaiser & Rice, 1974).
+#> ✔ Bartlett's test of sphericity: χ²(28) = 5054.06, p < .001 (significant).
 #> 
 #> ── Suggested number of factors ─────────────────────────────────────────────────
 #> 
-#> 4 suggestions from 2 criteria, ranging from 2 to 3 factors (most common: 3).
+#> 4 suggestions from 2 criteria, ranging from 1 to 3 factors.
 #> 
 #> Empirical Kaiser Criterion
-#> • Braeken & van Assen (2017): 3
+#> • Braeken & van Assen (2017): 1
 #> 
 #> Sequential model tests
 #> • Sequential chi-square model tests: 3
-#> • Lower bound of RMSEA 90% CI: 2
+#> • Lower bound of RMSEA 90% CI: 1
 #> • Akaike Information Criterion: 3
 # }
 ```

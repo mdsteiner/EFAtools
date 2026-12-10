@@ -71,86 +71,77 @@ Other factor scoring:
 ## Examples
 
 ``` r
-efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-               estimator = "PAF", rotation = "oblimin")
-fs <- efa_scores(test_models$baseline$cormat, f = efa)
-#> ℹ `x` is a correlation matrix; factor scores cannot be computed. Only factor
-#>   weights and score diagnostics are returned. Enter raw data to get factor
-#>   scores.
+dospert <- DOSPERT_raw[, 1:12]
+efa <- efa_fit(dospert, n_factors = 3, estimator = "PAF", rotation = "oblimin")
+fs <- efa_scores(dospert, f = efa)
 fs
 #> 
 #> ── Factor scores (regression) ──────────────────────────────────────────────────
 #> 
-#> Weights and diagnostics only (correlation-matrix input; no scores).
+#> Scored 3123 of 3123 observations on 3 factors (see `$scores`).
 #> 
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .894  .798     .597
-#> F2  .888  .788     .576
-#> F3  .883  .780     .561
+#> F1  .949  .901     .801
+#> F2  .889  .791     .581
+#> F3  .892  .796     .593
 summary(fs)
 #> 
 #> ── Factor scores (regression) ──────────────────────────────────────────────────
 #> 
-#> Weights and diagnostics only (correlation-matrix input; no scores).
+#> Scored 3123 of 3123 observations on 3 factors.
 #> 
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .894  .798     .597
-#> F2  .888  .788     .576
-#> F3  .883  .780     .561
+#> F1  .949  .901     .801
+#> F2  .889  .791     .581
+#> F3  .892  .796     .593
 #> 
 #> ── Factor weights ──────────────────────────────────────────────────────────────
 #> 
-#>       F1    F2     F3
-#> V1   .016  .037   .206
-#> V2   .023  .036   .146
-#> V3   .038  .033   .140
-#> V4   .060  .025   .194
-#> V5   .062  .014   .138
-#> V6   .009  .013   .247
-#> V7   .024  .177   .053
-#> V8   .017  .187   .031
-#> V9   .031  .173   .020
-#> V10  .016  .222  -.002
-#> V11  .026  .115   .084
-#> V12  .035  .240   .030
-#> V13  .202  .051   .010
-#> V14  .163  .002   .050
-#> V15  .177  .059   .007
-#> V16  .170  .006   .050
-#> V17  .214  .013   .016
-#> V18  .173  .025   .041
+#>           F1     F2     F3
+#> ethR_1   .013   .165   .031
+#> ethR_2   .017   .143   .007
+#> ethR_3   .023   .360  -.011
+#> ethR_4  -.002   .172  -.007
+#> ethR_5   .007   .150   .000
+#> ethR_6   .006   .216  -.030
+#> finR_1   .294   .030   .018
+#> finR_2  -.006  -.022   .258
+#> finR_3   .317   .032   .016
+#> finR_4   .028   .025   .387
+#> finR_5   .387   .040   .028
+#> finR_6   .027   .012   .386
 #> 
 #> ── Score validity and univocality ──────────────────────────────────────────────
 #> 
 #> Diagonal: validity (score-factor correlation). Off-diagonal: univocality.
 #> 
 #>      F1    F2    F3
-#> F1  .894  .638  .668
-#> F2  .643  .888  .650
-#> F3  .676  .653  .883
+#> F1  .949  .462  .419
+#> F2  .493  .889  .226
+#> F3  .445  .225  .892
 #> 
 #> ── Score intercorrelations ─────────────────────────────────────────────────────
 #> 
 #>       F1     F2     F3
-#> F1  1.000   .719   .756
-#> F2   .719  1.000   .735
-#> F3   .756   .735  1.000
+#> F1  1.000   .519   .469
+#> F2   .519  1.000   .253
+#> F3   .469   .253  1.000
 
 # format() returns the same lines as a character vector:
 writeLines(format(fs))
 #> 
 #> ── Factor scores (regression) ──────────────────────────────────────────────────
 #> 
-#> Weights and diagnostics only (correlation-matrix input; no scores).
+#> Scored 3123 of 3123 observations on 3 factors (see `$scores`).
 #> 
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .894  .798     .597
-#> F2  .888  .788     .576
-#> F3  .883  .780     .561
+#> F1  .949  .901     .801
+#> F2  .889  .791     .581
+#> F3  .892  .796     .593
 ```

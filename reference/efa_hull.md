@@ -285,13 +285,14 @@ Other factor retention criteria:
 # \donttest{
 # using the defaults: ML, the CAF, and PCA eigenvalues with the 95th percentile in
 # the parallel analysis
-efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 100)
+efa_hull(DOSPERT_raw, n_datasets = 100)
 #> ── Hull method ─────────────────────────────────────────────────────────────────
 #> Estimator: ML
 #> 
-#> • CAF: 3
+#> • CAF: 6
 
-# using ML with all available fit indices (CAF, CFI, and RMSEA)
+# with a correlation matrix (give N), using ML with all available fit indices
+# (CAF, CFI, and RMSEA)
 efa_hull(test_models$baseline$cormat, N = 500, gof = c("CAF", "CFI", "RMSEA"),
          n_datasets = 100)
 #> ── Hull method ─────────────────────────────────────────────────────────────────

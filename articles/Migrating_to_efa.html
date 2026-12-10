@@ -212,7 +212,10 @@ analysis by default. Thus, its results can differ from those of
 <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code>, which keeps its own defaults. In the same way,
 <code><a href="../reference/efa_hull.html">efa_hull()</a></code> uses ML, the CAF, and PCA eigenvalues with the
 95th percentile by default, but <code><a href="../reference/HULL.html">HULL()</a></code> keeps PAF, all three
-indices, and SMC eigenvalues with the mean rule.</p>
+indices, and SMC eigenvalues with the mean rule.
+<code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code> fits the second-order factor with the
+estimator of the first-order solution, but <code><a href="../reference/SL.html">SL()</a></code> keeps
+PAF.</p>
 <p>Alongside the renamed functions, the package ships tools that have
 <strong>no uppercase predecessor</strong> — they are new, and available
 only under the <code>efa_*</code> interface (and the two control
@@ -402,12 +405,13 @@ FACTOR procedure and <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class
 factoring and promax rotation, and <code>"EFAtools"</code>, the default,
 combines the settings that performed best in a systematic comparison of
 the three (<a href="https://doi.org/10.3758/s13428-021-01581-x" class="external-link">Grieder
-and Steiner, 2022</a>). There is one place a preset alone is not enough:
-because every preset keeps EFAtools’ Kaiser normalization,
-<code>"psych"</code> also needs <code>normalize = FALSE</code> to
-reproduce <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>’s promax — and even then a small
-residual difference remains, from ordinary convergence slack between the
-two implementations.</p>
+and Steiner, 2022</a>). Like <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>,
+<code>"psych"</code> applies a Kaiser normalization only to varimax and
+promax. For promax, a preset alone is not enough:
+<code>psych::fa(rotate = "promax")</code> uses a different algorithm.
+With <code>normalize = FALSE</code>, <code>"psych"</code> reproduces
+<code>psych::fa(rotate = "Promax")</code>, with a small difference from
+the convergence tolerances of the two implementations.</p>
 </div>
 <div class="section level2">
 <h2 id="comparing-results-with-other-software">Comparing Results with Other Software<a class="anchor" aria-label="anchor" href="#comparing-results-with-other-software"></a>
@@ -461,9 +465,8 @@ off-diagonal residuals; SRMR rescales it by a factor that depends only
 on the number of variables. The <code>rms</code> of psych uses a
 different divisor and equals RMSR / sqrt(2).</li>
 <li>
-<strong>DWLS scaled chi-square.</strong> With
-<code>se = "sandwich"</code>, it is a two-stage correction applied to
-the polychoric correlation residuals (<a href="https://doi.org/10.1111/j.2044-8317.1984.tb00789.x" class="external-link">Browne,
+<strong>DWLS scaled chi-square.</strong> It is a two-stage
+correction applied to the polychoric correlation residuals (<a href="https://doi.org/10.1111/j.2044-8317.1984.tb00789.x" class="external-link">Browne,
 1984</a>). It is not identical to the WLSMV test of lavaan or Mplus,
 which also corrects for the response thresholds.</li>
 <li>

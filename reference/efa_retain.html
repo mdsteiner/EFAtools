@@ -86,7 +86,7 @@ also check whether the data are suitable for factor analysis.</p>
 <span>  ekc_type <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  n_datasets_nest <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  alpha_nest <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  show_progress <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  show_progress <span class="op">=</span> <span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/is_interactive.html" class="external-link">is_interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -280,8 +280,9 @@ percentile. Default is .05.</p></dd>
 
 
 <dt id="arg-show-progress">show_progress<a class="anchor" aria-label="anchor" href="#arg-show-progress"></a></dt>
-<dd><p>logical. Whether a progress bar should be shown in the
-console. Default is FALSE.</p></dd>
+<dd><p>logical. Whether the name of each criterion is shown in the
+console while it runs. Default is <code><a href="https://rlang.r-lib.org/reference/is_interactive.html" class="external-link">rlang::is_interactive()</a></code>: shown in an interactive
+session, not in a non-interactive session, R Markdown, or tests.</p></dd>
 
 
 <dt id="arg-estimate-control">estimate_control<a class="anchor" aria-label="anchor" href="#arg-estimate-control"></a></dt>
@@ -392,6 +393,39 @@ the chosen number of factors.</p>
 <span class="r-in"><span><span class="co"># The simulation-based criteria are seeded to make the runs reproducible</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Raw data: the default criteria</span></span></span>
+<span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">GRiPS_raw</span>, N_pop <span class="op">=</span> <span class="fl">500</span>, N_samples <span class="op">=</span> <span class="fl">20</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
+<span class="r-in"><span>           n_datasets_nest <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── Sampling adequacy and sphericity ────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Overall KMO = 0.955: marvellous (Kaiser &amp; Rice, 1974).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Bartlett's test of sphericity: χ²(28) = 5054.06, <span style="font-style: italic;">p</span> &lt; .001 (significant).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── Suggested number of factors ─────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 suggestions from 6 criteria, all suggesting 1 factor.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Suggested number of factors: 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Empirical Kaiser Criterion</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Braeken &amp; van Assen (2017): 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hull method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: ML</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • CAF: 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Minimum average partial</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Original implementation (TR2): 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Revised implementation (TR4): 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Next Eigenvalue Sufficiency Test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Suggested number of factors: 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Parallel analysis</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Eigenvalues found using PCA; 100 simulated datasets.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • PCA: 1</span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Correlation matrix: the default criteria except "CD", which needs raw data</span></span></span>
 <span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
 <span class="r-in"><span>           n_datasets_nest <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
@@ -425,39 +459,6 @@ the chosen number of factors.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Criteria not run ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> CD: needs raw data, but a correlation matrix was supplied</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Raw data: "CD" runs too</span></span></span>
-<span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">GRiPS_raw</span>, N_pop <span class="op">=</span> <span class="fl">500</span>, N_samples <span class="op">=</span> <span class="fl">20</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
-<span class="r-in"><span>           n_datasets_nest <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Sampling adequacy and sphericity ────────────────────────────────────────────</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Overall KMO = 0.955: marvellous (Kaiser &amp; Rice, 1974).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Bartlett's test of sphericity: χ²(28) = 5054.06, <span style="font-style: italic;">p</span> &lt; .001 (significant).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Suggested number of factors ─────────────────────────────────────────────────</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 suggestions from 6 criteria, all suggesting 1 factor.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison data</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Suggested number of factors: 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Empirical Kaiser Criterion</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Braeken &amp; van Assen (2017): 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hull method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: ML</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • CAF: 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Minimum average partial</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Original implementation (TR2): 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Revised implementation (TR4): 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Next Eigenvalue Sufficiency Test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Suggested number of factors: 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Parallel analysis</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Eigenvalues found using PCA; 100 simulated datasets.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • PCA: 1</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

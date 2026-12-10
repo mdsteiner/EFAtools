@@ -116,6 +116,23 @@ Other factor analysis suitability:
 ## Examples
 
 ``` r
+# with raw data
+efa_kmo(DOSPERT_raw[, 1:12])
+#> 
+#> ── Kaiser-Meyer-Olkin criterion (KMO) ──────────────────────────────────────────
+#> 
+#> ✔ The overall KMO value for your data is meritorious.
+#> These data are probably suitable for factor analysis.
+#> 
+#> Overall: 0.841
+#> 
+#> For each variable:
+#> ethR_1 ethR_2 ethR_3 ethR_4 ethR_5 ethR_6 finR_1 finR_2 finR_3 finR_4 finR_5 
+#>  0.907  0.910  0.851  0.860  0.901  0.864  0.842  0.767  0.838  0.804  0.820 
+#> finR_6 
+#>  0.798 
+
+# with a correlation matrix
 efa_kmo(test_models$baseline$cormat)
 #> 
 #> ── Kaiser-Meyer-Olkin criterion (KMO) ──────────────────────────────────────────

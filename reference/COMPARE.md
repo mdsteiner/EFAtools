@@ -32,13 +32,19 @@ COMPARE(
 
 - x:
 
-  matrix, or vector. Loadings or communalities of a factor analysis
-  output.
+  matrix, vector, or
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution. Loadings or communalities of a factor analysis output. An
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution gives its rotated loadings (the unrotated loadings if it has
+  no rotation).
 
 - y:
 
-  matrix, or vector. Loadings or communalities of another factor
-  analysis output to compare to x.
+  matrix, vector, or
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution. Loadings or communalities of another factor analysis output
+  to compare to x.
 
 - reorder:
 

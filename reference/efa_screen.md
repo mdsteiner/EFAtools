@@ -342,47 +342,6 @@ Other factor analysis suitability:
 ## Examples
 
 ``` r
-# From a correlation matrix (supply N for Bartlett's test of sphericity)
-efa_screen(test_models$baseline$cormat, N = 500)
-#> 
-#> ── Sampling adequacy and sphericity ────────────────────────────────────────────
-#> 
-#> ✔ Overall KMO = 0.916: marvellous (Kaiser & Rice, 1974).
-#> ✔ Bartlett's test of sphericity: χ²(153) = 2173.28, p < .001 (significant).
-#> 
-#> ── Multicollinearity ───────────────────────────────────────────────────────────
-#> 
-#> ✔ Condition index: 3.418. An index of 10 or less is rarely of interest
-#> (Belsley, 1991).
-#> 
-#> ── Per-variable diagnostics ────────────────────────────────────────────────────
-#> 
-#>       MSA   SMC
-#> V1  0.900 0.309
-#> V2  0.914 0.250
-#> V3  0.924 0.260
-#> V4  0.932 0.315
-#> V5  0.923 0.269
-#> V6  0.891 0.305
-#> V7  0.928 0.304
-#> V8  0.919 0.288
-#> V9  0.916 0.282
-#> V10 0.892 0.303
-#> V11 0.928 0.278
-#> V12 0.908 0.352
-#> V13 0.922 0.322
-#> V14 0.905 0.283
-#> V15 0.924 0.308
-#> V16 0.934 0.283
-#> V17 0.907 0.313
-#> V18 0.923 0.299
-#> 
-#> ── Recommendations ─────────────────────────────────────────────────────────────
-#> 
-#> ✔ The data appear suitable for factor analysis.
-#> ℹ Per-item variance, missing-data, category, normality, and outlier diagnostics
-#>   require raw data; only a correlation matrix was supplied.
-
 # From raw data (N is taken from the data)
 efa_screen(GRiPS_raw)
 #> 
@@ -428,4 +387,45 @@ efa_screen(GRiPS_raw)
 #> ! 3 variables have a sparse response category (< 5 responses): enjoy, hurt, and
 #>   attracted; a low-frequency category can destabilise polychoric estimates -
 #>   consider collapsing it into an adjacent category.
+
+# From a correlation matrix (supply N for Bartlett's test of sphericity)
+efa_screen(test_models$baseline$cormat, N = 500)
+#> 
+#> ── Sampling adequacy and sphericity ────────────────────────────────────────────
+#> 
+#> ✔ Overall KMO = 0.916: marvellous (Kaiser & Rice, 1974).
+#> ✔ Bartlett's test of sphericity: χ²(153) = 2173.28, p < .001 (significant).
+#> 
+#> ── Multicollinearity ───────────────────────────────────────────────────────────
+#> 
+#> ✔ Condition index: 3.418. An index of 10 or less is rarely of interest
+#> (Belsley, 1991).
+#> 
+#> ── Per-variable diagnostics ────────────────────────────────────────────────────
+#> 
+#>       MSA   SMC
+#> V1  0.900 0.309
+#> V2  0.914 0.250
+#> V3  0.924 0.260
+#> V4  0.932 0.315
+#> V5  0.923 0.269
+#> V6  0.891 0.305
+#> V7  0.928 0.304
+#> V8  0.919 0.288
+#> V9  0.916 0.282
+#> V10 0.892 0.303
+#> V11 0.928 0.278
+#> V12 0.908 0.352
+#> V13 0.922 0.322
+#> V14 0.905 0.283
+#> V15 0.924 0.308
+#> V16 0.934 0.283
+#> V17 0.907 0.313
+#> V18 0.923 0.299
+#> 
+#> ── Recommendations ─────────────────────────────────────────────────────────────
+#> 
+#> ✔ The data appear suitable for factor analysis.
+#> ℹ Per-item variance, missing-data, category, normality, and outlier diagnostics
+#>   require raw data; only a correlation matrix was supplied.
 ```

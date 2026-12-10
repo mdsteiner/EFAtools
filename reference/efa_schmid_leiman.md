@@ -13,7 +13,7 @@ the SPSS syntax of Wolff and Preising (2005).
 efa_schmid_leiman(
   x,
   Phi = NULL,
-  estimator = c("PAF", "ML", "ULS", "MINRES"),
+  estimator = NULL,
   g_name = NULL,
   estimate_control = NULL,
   ...
@@ -57,9 +57,17 @@ doi:10.1080/00273171.2016.1215898
 
   character. The estimator of the second-order
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md):
-  `"PAF"` (default), `"ML"`, or `"ULS"`. `"MINRES"` is a synonym for
-  `"ULS"`. Not used for a `lavaan` solution and for two first-order
-  factors, for which no second-order EFA is done.
+  `"PAF"`, `"ML"`, or `"ULS"`. `"MINRES"` is a synonym for `"ULS"`. If
+  `NULL` (default), the estimator of the first-order solution in `x` is
+  used. A `"DWLS"` fit gives `"ULS"`, because the factor
+  intercorrelations have no weight matrix. A
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) solution gives
+  `"PAF"` for `fm = "pa"`, `"ML"` for `"ml"`, `"ULS"` for the
+  least-squares methods (`"minres"`, `"uls"`, `"ols"`, `"old.min"`), and
+  `"PAF"` for all other methods. A pattern matrix, or an
+  `estimate_control(type = "SPSS")`, gives `"PAF"`. Not used for a
+  `lavaan` solution and for two first-order factors, for which no
+  second-order EFA is done.
 
 - g_name:
 
@@ -182,47 +190,41 @@ Other reliability coefficients:
 ## Examples
 
 ``` r
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
-                   estimator = "PAF", rotation = "promax")
+efa_mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
 efa_schmid_leiman(efa_mod)
 #> 
 #> EFA for second-order loadings performed with estimator = 'PAF'
 #> 
 #> ── Schmid-Leiman Solution ──────────────────────────────────────────────────────
 #> 
-#>        g     F1     F2     F3    h2    u2
-#> V1   .489  -.029   .022   .356  .367  .633
-#> V2   .444  -.001   .042   .280  .277  .723
-#> V3   .459   .036   .035   .263  .283  .717
-#> V4   .522   .061  -.005   .320  .378  .622
-#> V5   .468   .095  -.011   .254  .293  .707
-#> V6   .478  -.044  -.031   .409  .399  .601
-#> V7   .491   .001   .336   .054  .357  .643
-#> V8   .463  -.010   .366   .018  .349  .651
-#> V9   .457   .023   .347   .000  .330  .670
-#> V10  .449  -.013   .425  -.041  .383  .617
-#> V11  .477   .009   .224   .135  .297  .703
-#> V12  .513   .012   .410  -.006  .432  .568
-#> V13  .502   .372   .054  -.039  .395  .605
-#> V14  .455   .332  -.043   .051  .322  .678
-#> V15  .489   .340   .081  -.041  .363  .637
-#> V16  .476   .336  -.032   .053  .343  .657
-#> V17  .477   .402  -.023  -.016  .390  .610
-#> V18  .485   .336   .003   .029  .350  .650
+#>           g     F1     F2     F3    h2    u2
+#> ethR_1  .330   .006   .456   .092  .325  .675
+#> ethR_2  .326   .029   .428   .021  .291  .709
+#> ethR_3  .383   .004   .646  -.010  .564  .436
+#> ethR_4  .229  -.027   .508  -.020  .312  .688
+#> ethR_5  .265   .002   .449  -.005  .271  .729
+#> ethR_6  .265  -.007   .547  -.073  .374  .626
+#> finR_1  .768   .353   .003  -.010  .715  .285
+#> finR_2  .228  -.037  -.061   .624  .447  .553
+#> finR_3  .776   .359  -.005  -.010  .731  .269
+#> finR_4  .428   .020   .039   .655  .613  .387
+#> finR_5  .800   .367  -.005   .002  .775  .225
+#> finR_6  .411   .017   .016   .661  .607  .393
 #> 
 #> ── Second-order Loadings ───────────────────────────────────────────────────────
 #> 
 #>     F1    F2    F3
-#> g  .796  .777  .814
+#> g  .909  .506  .483
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
-#>                      g     F1    F2     F3
-#> SS loadings        4.111  .770  .783   .642
-#> Prop Tot Var        .228  .043  .044   .036
-#> Cum Prop Tot Var    .228  .271  .315   .350
-#> Prop Comm Var       .652  .122  .124   .102
-#> Cum Prop Comm Var   .652  .774  .898  1.000
+#>                      g     F1     F2     F3
+#> SS loadings        2.791  .392  1.573  1.271
+#> Prop Tot Var        .233  .033   .131   .106
+#> Cum Prop Tot Var    .233  .265   .396   .502
+#> Prop Comm Var       .463  .065   .261   .211
+#> Cum Prop Comm Var   .463  .528   .789  1.000
 
 # A pattern matrix with its factor intercorrelations, for example from another
 # program, gives the same solution
@@ -232,39 +234,33 @@ efa_schmid_leiman(efa_mod$rot_loadings, Phi = efa_mod$Phi)
 #> 
 #> ── Schmid-Leiman Solution ──────────────────────────────────────────────────────
 #> 
-#>        g     F1     F2     F3    h2    u2
-#> V1   .489  -.029   .022   .356  .367  .633
-#> V2   .444  -.001   .042   .280  .277  .723
-#> V3   .459   .036   .035   .263  .283  .717
-#> V4   .522   .061  -.005   .320  .378  .622
-#> V5   .468   .095  -.011   .254  .293  .707
-#> V6   .478  -.044  -.031   .409  .399  .601
-#> V7   .491   .001   .336   .054  .357  .643
-#> V8   .463  -.010   .366   .018  .349  .651
-#> V9   .457   .023   .347   .000  .330  .670
-#> V10  .449  -.013   .425  -.041  .383  .617
-#> V11  .477   .009   .224   .135  .297  .703
-#> V12  .513   .012   .410  -.006  .432  .568
-#> V13  .502   .372   .054  -.039  .395  .605
-#> V14  .455   .332  -.043   .051  .322  .678
-#> V15  .489   .340   .081  -.041  .363  .637
-#> V16  .476   .336  -.032   .053  .343  .657
-#> V17  .477   .402  -.023  -.016  .390  .610
-#> V18  .485   .336   .003   .029  .350  .650
+#>           g     F1     F2     F3    h2    u2
+#> ethR_1  .330   .006   .456   .092  .325  .675
+#> ethR_2  .326   .029   .428   .021  .291  .709
+#> ethR_3  .383   .004   .646  -.010  .564  .436
+#> ethR_4  .229  -.027   .508  -.020  .312  .688
+#> ethR_5  .265   .002   .449  -.005  .271  .729
+#> ethR_6  .265  -.007   .547  -.073  .374  .626
+#> finR_1  .768   .353   .003  -.010  .715  .285
+#> finR_2  .228  -.037  -.061   .624  .447  .553
+#> finR_3  .776   .359  -.005  -.010  .731  .269
+#> finR_4  .428   .020   .039   .655  .613  .387
+#> finR_5  .800   .367  -.005   .002  .775  .225
+#> finR_6  .411   .017   .016   .661  .607  .393
 #> 
 #> ── Second-order Loadings ───────────────────────────────────────────────────────
 #> 
 #>     F1    F2    F3
-#> g  .796  .777  .814
+#> g  .909  .506  .483
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
-#>                      g     F1    F2     F3
-#> SS loadings        4.111  .770  .783   .642
-#> Prop Tot Var        .228  .043  .044   .036
-#> Cum Prop Tot Var    .228  .271  .315   .350
-#> Prop Comm Var       .652  .122  .124   .102
-#> Cum Prop Comm Var   .652  .774  .898  1.000
+#>                      g     F1     F2     F3
+#> SS loadings        2.791  .392  1.573  1.271
+#> Prop Tot Var        .233  .033   .131   .106
+#> Cum Prop Tot Var    .233  .265   .396   .502
+#> Prop Comm Var       .463  .065   .261   .211
+#> Cum Prop Comm Var   .463  .528   .789  1.000
 
 # \donttest{
 # A psych::fa() solution, with the psych settings for the second-order EFA
@@ -276,7 +272,7 @@ efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"))
 #> 
 #> ── Schmid-Leiman Solution ──────────────────────────────────────────────────────
 #> 
-#>        g    PA2    PA3    PA1    h2    u2
+#>        g    PA3    PA1    PA2    h2    u2
 #> V1   .501  -.037   .015   .338  .367  .633
 #> V2   .453  -.006   .036   .265  .277  .723
 #> V3   .468   .031   .029   .248  .283  .717
@@ -298,12 +294,12 @@ efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"))
 #> 
 #> ── Second-order Loadings ───────────────────────────────────────────────────────
 #> 
-#>     PA2   PA3   PA1
+#>     PA3   PA1   PA2
 #> g  .801  .780  .844
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
-#>                      g     PA2   PA3   PA1
+#>                      g     PA3   PA1   PA2
 #> SS loadings        4.170  .775  .786   .575
 #> Prop Tot Var        .232  .043  .044   .032
 #> Cum Prop Tot Var    .232  .275  .318   .350
@@ -320,6 +316,12 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
                      sample.nobs = 500)
   efa_schmid_leiman(fit)
 }
+#> lavaan NOTE:  
+#>    The sample_cov argument appears to be a correlation matrix (all variances 
+#>    are 1), but the correlation= argument was not specified. If the intention 
+#>    is to analyze a correlation matrix, use correlation = TRUE. To analyze it 
+#>    as a covariance matrix (and to remove this note), set correlation = FALSE 
+#>    explicitly.
 #> 
 #> ── Schmid-Leiman Solution ──────────────────────────────────────────────────────
 #> 

@@ -57,6 +57,7 @@ coefficient as a meaningful index of factor similarity. *Methodology*,
 ## See also
 
 Other factor analysis:
+[`coef.efa()`](https://mdsteiner.github.io/EFAtools/reference/coef.efa.md),
 [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md),
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
 [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md),

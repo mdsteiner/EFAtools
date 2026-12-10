@@ -108,15 +108,17 @@ and a misfit target perturbs the population with model error; see <em>Details</e
 
 
 <dt id="arg-lambda">Lambda<a class="anchor" aria-label="anchor" href="#arg-lambda"></a></dt>
-<dd><p>matrix. A <code>p</code> by <code>m</code> matrix of factor loadings. Supply this
+<dd><p>matrix or <code><a href="efa_fit.html">efa_fit()</a></code> solution. A <code>p</code> by <code>m</code> matrix of factor loadings. Supply this
 (optionally with <code>Phi</code> and <code>Psi</code>) instead of <code>R</code> to build the population
-from a factor model.</p></dd>
+from a factor model. An <code><a href="efa_fit.html">efa_fit()</a></code> solution gives its rotated loadings (the
+unrotated loadings if it has no rotation) and its factor intercorrelations.</p></dd>
 
 
 <dt id="arg-phi">Phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
 <dd><p>matrix. The <code>m</code> by <code>m</code> factor intercorrelation matrix. Only used
 with <code>Lambda</code>. Default is <code>NULL</code>, in which case the factors are orthogonal
-(an identity matrix).</p></dd>
+(an identity matrix), or have the factor intercorrelations of an <code><a href="efa_fit.html">efa_fit()</a></code>
+solution in <code>Lambda</code>.</p></dd>
 
 
 <dt id="arg-psi">Psi<a class="anchor" aria-label="anchor" href="#arg-psi"></a></dt>

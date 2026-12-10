@@ -61,7 +61,7 @@ the SPSS syntax of Wolff and Preising (2005).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_schmid_leiman</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  Phi <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAF"</span>, <span class="st">"ML"</span>, <span class="st">"ULS"</span>, <span class="st">"MINRES"</span><span class="op">)</span>,</span>
+<span>  estimator <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  g_name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -95,9 +95,15 @@ intercorrelations. Not used for a <code>lavaan</code> solution.</p></dd>
 
 
 <dt id="arg-estimator">estimator<a class="anchor" aria-label="anchor" href="#arg-estimator"></a></dt>
-<dd><p>character. The estimator of the second-order <code><a href="efa_fit.html">efa_fit()</a></code>: <code>"PAF"</code>
-(default), <code>"ML"</code>, or <code>"ULS"</code>. <code>"MINRES"</code> is a synonym for <code>"ULS"</code>. Not used for a
-<code>lavaan</code> solution and for two first-order factors, for which no second-order EFA is done.</p></dd>
+<dd><p>character. The estimator of the second-order <code><a href="efa_fit.html">efa_fit()</a></code>: <code>"PAF"</code>,
+<code>"ML"</code>, or <code>"ULS"</code>. <code>"MINRES"</code> is a synonym for <code>"ULS"</code>. If <code>NULL</code> (default), the
+estimator of the first-order solution in <code>x</code> is used. A <code>"DWLS"</code> fit gives <code>"ULS"</code>,
+because the factor intercorrelations have no weight matrix. A <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> solution
+gives <code>"PAF"</code> for <code>fm = "pa"</code>, <code>"ML"</code> for <code>"ml"</code>, <code>"ULS"</code> for the least-squares
+methods (<code>"minres"</code>, <code>"uls"</code>, <code>"ols"</code>, <code>"old.min"</code>), and <code>"PAF"</code> for all other
+methods. A pattern matrix, or an <code>estimate_control(type = "SPSS")</code>, gives <code>"PAF"</code>. Not
+used for a <code>lavaan</code> solution and for two first-order factors, for which no second-order
+EFA is done.</p></dd>
 
 
 <dt id="arg-g-name">g_name<a class="anchor" aria-label="anchor" href="#arg-g-name"></a></dt>
@@ -193,47 +199,41 @@ factors are labelled <code>"F1"</code> to <code>"Fk"</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">efa_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span></span>
-<span class="r-in"><span>                   estimator <span class="op">=</span> <span class="st">"PAF"</span>, rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">efa_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">DOSPERT_raw</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">]</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, estimator <span class="op">=</span> <span class="st">"PAF"</span>,</span></span>
+<span class="r-in"><span>                   rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">efa_schmid_leiman</span><span class="op">(</span><span class="va">efa_mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> EFA for second-order loadings performed with estimator = '<span style="font-weight: bold;">PAF</span>'</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Schmid-Leiman Solution</span> ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="font-weight: bold;">.489</span>  <span style="color: #555555;">-.029</span>  <span style="color: #555555;"> .022</span>  <span style="font-weight: bold;"> .356</span>  .367  .633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="font-weight: bold;">.444</span>  <span style="color: #555555;">-.001</span>  <span style="color: #555555;"> .042</span>  <span style="font-weight: bold;"> .280</span>  .277  .723</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="font-weight: bold;">.459</span>  <span style="color: #555555;"> .036</span>  <span style="color: #555555;"> .035</span>  <span style="font-weight: bold;"> .263</span>  .283  .717</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="font-weight: bold;">.522</span>  <span style="color: #555555;"> .061</span>  <span style="color: #555555;">-.005</span>  <span style="font-weight: bold;"> .320</span>  .378  .622</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="font-weight: bold;">.468</span>  <span style="color: #555555;"> .095</span>  <span style="color: #555555;">-.011</span>  <span style="font-weight: bold;"> .254</span>  .293  .707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="font-weight: bold;">.478</span>  <span style="color: #555555;">-.044</span>  <span style="color: #555555;">-.031</span>  <span style="font-weight: bold;"> .409</span>  .399  .601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="font-weight: bold;">.491</span>  <span style="color: #555555;"> .001</span>  <span style="font-weight: bold;"> .336</span>  <span style="color: #555555;"> .054</span>  .357  .643</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="font-weight: bold;">.463</span>  <span style="color: #555555;">-.010</span>  <span style="font-weight: bold;"> .366</span>  <span style="color: #555555;"> .018</span>  .349  .651</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="font-weight: bold;">.457</span>  <span style="color: #555555;"> .023</span>  <span style="font-weight: bold;"> .347</span>  <span style="color: #555555;"> .000</span>  .330  .670</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="font-weight: bold;">.449</span>  <span style="color: #555555;">-.013</span>  <span style="font-weight: bold;"> .425</span>  <span style="color: #555555;">-.041</span>  .383  .617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="font-weight: bold;">.477</span>  <span style="color: #555555;"> .009</span>  <span style="font-weight: bold;"> .224</span>  <span style="color: #555555;"> .135</span>  .297  .703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="font-weight: bold;">.513</span>  <span style="color: #555555;"> .012</span>  <span style="font-weight: bold;"> .410</span>  <span style="color: #555555;">-.006</span>  .432  .568</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="font-weight: bold;">.502</span>  <span style="font-weight: bold;"> .372</span>  <span style="color: #555555;"> .054</span>  <span style="color: #555555;">-.039</span>  .395  .605</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="font-weight: bold;">.455</span>  <span style="font-weight: bold;"> .332</span>  <span style="color: #555555;">-.043</span>  <span style="color: #555555;"> .051</span>  .322  .678</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="font-weight: bold;">.489</span>  <span style="font-weight: bold;"> .340</span>  <span style="color: #555555;"> .081</span>  <span style="color: #555555;">-.041</span>  .363  .637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="font-weight: bold;">.476</span>  <span style="font-weight: bold;"> .336</span>  <span style="color: #555555;">-.032</span>  <span style="color: #555555;"> .053</span>  .343  .657</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="font-weight: bold;">.477</span>  <span style="font-weight: bold;"> .402</span>  <span style="color: #555555;">-.023</span>  <span style="color: #555555;">-.016</span>  .390  .610</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="font-weight: bold;">.485</span>  <span style="font-weight: bold;"> .336</span>  <span style="color: #555555;"> .003</span>  <span style="color: #555555;"> .029</span>  .350  .650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  <span style="font-weight: bold;">.330</span>  <span style="color: #555555;"> .006</span>  <span style="font-weight: bold;"> .456</span>  <span style="color: #555555;"> .092</span>  .325  .675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  <span style="font-weight: bold;">.326</span>  <span style="color: #555555;"> .029</span>  <span style="font-weight: bold;"> .428</span>  <span style="color: #555555;"> .021</span>  .291  .709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  <span style="font-weight: bold;">.383</span>  <span style="color: #555555;"> .004</span>  <span style="font-weight: bold;"> .646</span>  <span style="color: #555555;">-.010</span>  .564  .436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  <span style="font-weight: bold;">.229</span>  <span style="color: #555555;">-.027</span>  <span style="font-weight: bold;"> .508</span>  <span style="color: #555555;">-.020</span>  .312  .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  <span style="font-weight: bold;">.265</span>  <span style="color: #555555;"> .002</span>  <span style="font-weight: bold;"> .449</span>  <span style="color: #555555;">-.005</span>  .271  .729</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  <span style="font-weight: bold;">.265</span>  <span style="color: #555555;">-.007</span>  <span style="font-weight: bold;"> .547</span>  <span style="color: #555555;">-.073</span>  .374  .626</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  <span style="font-weight: bold;">.768</span>  <span style="font-weight: bold;"> .353</span>  <span style="color: #555555;"> .003</span>  <span style="color: #555555;">-.010</span>  .715  .285</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  <span style="font-weight: bold;">.228</span>  <span style="color: #555555;">-.037</span>  <span style="color: #555555;">-.061</span>  <span style="font-weight: bold;"> .624</span>  .447  .553</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  <span style="font-weight: bold;">.776</span>  <span style="font-weight: bold;"> .359</span>  <span style="color: #555555;">-.005</span>  <span style="color: #555555;">-.010</span>  .731  .269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  <span style="font-weight: bold;">.428</span>  <span style="color: #555555;"> .020</span>  <span style="color: #555555;"> .039</span>  <span style="font-weight: bold;"> .655</span>  .613  .387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  <span style="font-weight: bold;">.800</span>  <span style="font-weight: bold;"> .367</span>  <span style="color: #555555;">-.005</span>  <span style="color: #555555;"> .002</span>  .775  .225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  <span style="font-weight: bold;">.411</span>  <span style="color: #555555;"> .017</span>  <span style="color: #555555;"> .016</span>  <span style="font-weight: bold;"> .661</span>  .607  .393</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Second-order Loadings</span> ───────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g  .796  .777  .814</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g  .909  .506  .483</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        4.111  .770  .783   .642</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .228  .043  .044   .036</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .228  .271  .315   .350</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .652  .122  .124   .102</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .652  .774  .898  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.791  .392  1.573  1.271</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .233  .033   .131   .106</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .233  .265   .396   .502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .463  .065   .261   .211</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .463  .528   .789  1.000</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A pattern matrix with its factor intercorrelations, for example from another</span></span></span>
 <span class="r-in"><span><span class="co"># program, gives the same solution</span></span></span>
@@ -243,39 +243,33 @@ factors are labelled <code>"F1"</code> to <code>"Fk"</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Schmid-Leiman Solution</span> ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="font-weight: bold;">.489</span>  <span style="color: #555555;">-.029</span>  <span style="color: #555555;"> .022</span>  <span style="font-weight: bold;"> .356</span>  .367  .633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="font-weight: bold;">.444</span>  <span style="color: #555555;">-.001</span>  <span style="color: #555555;"> .042</span>  <span style="font-weight: bold;"> .280</span>  .277  .723</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="font-weight: bold;">.459</span>  <span style="color: #555555;"> .036</span>  <span style="color: #555555;"> .035</span>  <span style="font-weight: bold;"> .263</span>  .283  .717</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="font-weight: bold;">.522</span>  <span style="color: #555555;"> .061</span>  <span style="color: #555555;">-.005</span>  <span style="font-weight: bold;"> .320</span>  .378  .622</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="font-weight: bold;">.468</span>  <span style="color: #555555;"> .095</span>  <span style="color: #555555;">-.011</span>  <span style="font-weight: bold;"> .254</span>  .293  .707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="font-weight: bold;">.478</span>  <span style="color: #555555;">-.044</span>  <span style="color: #555555;">-.031</span>  <span style="font-weight: bold;"> .409</span>  .399  .601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="font-weight: bold;">.491</span>  <span style="color: #555555;"> .001</span>  <span style="font-weight: bold;"> .336</span>  <span style="color: #555555;"> .054</span>  .357  .643</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="font-weight: bold;">.463</span>  <span style="color: #555555;">-.010</span>  <span style="font-weight: bold;"> .366</span>  <span style="color: #555555;"> .018</span>  .349  .651</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="font-weight: bold;">.457</span>  <span style="color: #555555;"> .023</span>  <span style="font-weight: bold;"> .347</span>  <span style="color: #555555;"> .000</span>  .330  .670</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="font-weight: bold;">.449</span>  <span style="color: #555555;">-.013</span>  <span style="font-weight: bold;"> .425</span>  <span style="color: #555555;">-.041</span>  .383  .617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="font-weight: bold;">.477</span>  <span style="color: #555555;"> .009</span>  <span style="font-weight: bold;"> .224</span>  <span style="color: #555555;"> .135</span>  .297  .703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="font-weight: bold;">.513</span>  <span style="color: #555555;"> .012</span>  <span style="font-weight: bold;"> .410</span>  <span style="color: #555555;">-.006</span>  .432  .568</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="font-weight: bold;">.502</span>  <span style="font-weight: bold;"> .372</span>  <span style="color: #555555;"> .054</span>  <span style="color: #555555;">-.039</span>  .395  .605</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="font-weight: bold;">.455</span>  <span style="font-weight: bold;"> .332</span>  <span style="color: #555555;">-.043</span>  <span style="color: #555555;"> .051</span>  .322  .678</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="font-weight: bold;">.489</span>  <span style="font-weight: bold;"> .340</span>  <span style="color: #555555;"> .081</span>  <span style="color: #555555;">-.041</span>  .363  .637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="font-weight: bold;">.476</span>  <span style="font-weight: bold;"> .336</span>  <span style="color: #555555;">-.032</span>  <span style="color: #555555;"> .053</span>  .343  .657</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="font-weight: bold;">.477</span>  <span style="font-weight: bold;"> .402</span>  <span style="color: #555555;">-.023</span>  <span style="color: #555555;">-.016</span>  .390  .610</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="font-weight: bold;">.485</span>  <span style="font-weight: bold;"> .336</span>  <span style="color: #555555;"> .003</span>  <span style="color: #555555;"> .029</span>  .350  .650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  <span style="font-weight: bold;">.330</span>  <span style="color: #555555;"> .006</span>  <span style="font-weight: bold;"> .456</span>  <span style="color: #555555;"> .092</span>  .325  .675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  <span style="font-weight: bold;">.326</span>  <span style="color: #555555;"> .029</span>  <span style="font-weight: bold;"> .428</span>  <span style="color: #555555;"> .021</span>  .291  .709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  <span style="font-weight: bold;">.383</span>  <span style="color: #555555;"> .004</span>  <span style="font-weight: bold;"> .646</span>  <span style="color: #555555;">-.010</span>  .564  .436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  <span style="font-weight: bold;">.229</span>  <span style="color: #555555;">-.027</span>  <span style="font-weight: bold;"> .508</span>  <span style="color: #555555;">-.020</span>  .312  .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  <span style="font-weight: bold;">.265</span>  <span style="color: #555555;"> .002</span>  <span style="font-weight: bold;"> .449</span>  <span style="color: #555555;">-.005</span>  .271  .729</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  <span style="font-weight: bold;">.265</span>  <span style="color: #555555;">-.007</span>  <span style="font-weight: bold;"> .547</span>  <span style="color: #555555;">-.073</span>  .374  .626</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  <span style="font-weight: bold;">.768</span>  <span style="font-weight: bold;"> .353</span>  <span style="color: #555555;"> .003</span>  <span style="color: #555555;">-.010</span>  .715  .285</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  <span style="font-weight: bold;">.228</span>  <span style="color: #555555;">-.037</span>  <span style="color: #555555;">-.061</span>  <span style="font-weight: bold;"> .624</span>  .447  .553</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  <span style="font-weight: bold;">.776</span>  <span style="font-weight: bold;"> .359</span>  <span style="color: #555555;">-.005</span>  <span style="color: #555555;">-.010</span>  .731  .269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  <span style="font-weight: bold;">.428</span>  <span style="color: #555555;"> .020</span>  <span style="color: #555555;"> .039</span>  <span style="font-weight: bold;"> .655</span>  .613  .387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  <span style="font-weight: bold;">.800</span>  <span style="font-weight: bold;"> .367</span>  <span style="color: #555555;">-.005</span>  <span style="color: #555555;"> .002</span>  .775  .225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  <span style="font-weight: bold;">.411</span>  <span style="color: #555555;"> .017</span>  <span style="color: #555555;"> .016</span>  <span style="font-weight: bold;"> .661</span>  .607  .393</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Second-order Loadings</span> ───────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g  .796  .777  .814</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> g  .909  .506  .483</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        4.111  .770  .783   .642</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .228  .043  .044   .036</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .228  .271  .315   .350</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .652  .122  .124   .102</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .652  .774  .898  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.791  .392  1.573  1.271</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .233  .033   .131   .106</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .233  .265   .396   .502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .463  .065   .261   .211</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .463  .528   .789  1.000</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># A psych::fa() solution, with the psych settings for the second-order EFA</span></span></span>
@@ -287,7 +281,7 @@ factors are labelled <code>"F1"</code> to <code>"Fk"</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Schmid-Leiman Solution</span> ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">g</span>    <span style="font-weight: bold;">PA2</span>    <span style="font-weight: bold;">PA3</span>    <span style="font-weight: bold;">PA1</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">g</span>    <span style="font-weight: bold;">PA3</span>    <span style="font-weight: bold;">PA1</span>    <span style="font-weight: bold;">PA2</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="font-weight: bold;">.501</span>  <span style="color: #555555;">-.037</span>  <span style="color: #555555;"> .015</span>  <span style="font-weight: bold;"> .338</span>  .367  .633</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="font-weight: bold;">.453</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;"> .036</span>  <span style="font-weight: bold;"> .265</span>  .277  .723</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="font-weight: bold;">.468</span>  <span style="color: #555555;"> .031</span>  <span style="color: #555555;"> .029</span>  <span style="font-weight: bold;"> .248</span>  .283  .717</span>
@@ -309,12 +303,12 @@ factors are labelled <code>"F1"</code> to <code>"Fk"</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Second-order Loadings</span> ───────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="font-weight: bold;">PA2</span>   <span style="font-weight: bold;">PA3</span>   <span style="font-weight: bold;">PA1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="font-weight: bold;">PA3</span>   <span style="font-weight: bold;">PA1</span>   <span style="font-weight: bold;">PA2</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> g  .801  .780  .844</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">PA2</span>   <span style="font-weight: bold;">PA3</span>   <span style="font-weight: bold;">PA1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">g</span>     <span style="font-weight: bold;">PA3</span>   <span style="font-weight: bold;">PA1</span>   <span style="font-weight: bold;">PA2</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        4.170  .775  .786   .575</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .232  .043  .044   .032</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .232  .275  .318   .350</span>
@@ -331,6 +325,12 @@ factors are labelled <code>"F1"</code> to <code>"Fk"</code>.</p>
 <span class="r-in"><span>                     sample.nobs <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu">efa_schmid_leiman</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> lavaan NOTE:  </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>    The sample_cov argument appears to be a correlation matrix (all variances </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>    are 1), but the correlation= argument was not specified. If the intention </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>    is to analyze a correlation matrix, use correlation = TRUE. To analyze it </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>    as a covariance matrix (and to remove this note), set correlation = FALSE </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>    explicitly.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Schmid-Leiman Solution</span> ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

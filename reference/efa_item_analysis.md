@@ -43,10 +43,6 @@ Raykov, T. (2007). Reliability if deleted, not 'alpha if deleted':
 Evaluation of scale reliability following component deletion. British
 Journal of Mathematical and Statistical Psychology, 60, 201-216.
 
-Rodriguez, A., Reise, S. P., & Haviland, M. G. (2016). Evaluating
-bifactor models: Calculating and interpreting statistical indices.
-Psychological Methods, 21, 137-150.
-
 Savalei, V., & Reise, S. P. (2019). Don't forget the model: A commentary
 on McNeish (2018). Collabra: Psychology, 5, 36.
 
@@ -103,9 +99,11 @@ An object of class `efa_item_analysis`, a list with:
 - items:
 
   A data frame with one row per item and scale: `scale`, `item`, `n`
-  (the number of values), `mean`, `sd`, `missing` (the share of missing
-  values), `loading`, `item_rest`, `omega_if_deleted`,
-  `alpha_if_deleted`, and `opposite`.
+  (the number of values of the item; with `missing = "listwise"`, the
+  number of complete cases), `mean`, `sd`, `missing` (the share of
+  missing values among the cases with a value on at least one item of
+  the scale), `loading`, `item_rest`, `omega_if_deleted`,
+  `alpha_if_deleted`, and `opposite` (see Details).
 
 - scales:
 
@@ -158,21 +156,9 @@ factors. For these, give the scales in `scales`.
 
 The omega of a scale is then the omega of its own one-factor model.
 [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
-with the same solution computes the omega of each factor from the whole
-model. It also counts the variance that the items get from their
-loadings on the other factors. When each item loads on its own factor
-only, the two are the same coefficient (Flora, 2020, supplemental
-material), and the estimates differ only a little. When items have
-cross-loadings, the omega of
-[`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
-is usually higher. A subscale score can also measure mostly a general
-factor of all items. For the share of its variance that its own factor
-explains in addition to the general factor (omega hierarchical subscale;
-Rodriguez et al., 2016), use
-[`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
-with an
-[`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
-solution.
+with the same solution computes omega from the whole model and also
+counts the variance from the loadings on the other factors, so its omega
+is usually higher when items have cross-loadings.
 
 ### Model fit
 
@@ -205,14 +191,16 @@ scale are not used for that scale.
   function changes the signs of the loadings so that their sum is
   positive.
 
-- **Opposite**: the item has a negative loading, so it correlates
-  negatively with most other items. Most often, it is a reverse-keyed
-  item that is not recoded yet. Find the reverse-keyed items in the
-  manual of the scale. Recode them (for example `6 - x` on a 1-to-5
-  response scale) before you compute the scale score and its reliability
-  (Flora, 2020). The item-rest correlations do not always show these
-  items. When many items are reversed, all item-rest correlations can be
-  negative.
+- **Opposite**: the loading of the item is below -.10, so the item
+  correlates negatively with most other items. In a scale of two items,
+  both items are opposite when their correlation is below -.10. Most
+  often, it is a reverse-keyed item that is not recoded yet. Find the
+  reverse-keyed items in the manual of the scale. Recode them before you
+  compute the scale score and its reliability (Flora, 2020): subtract
+  each value from the sum of the lowest and the highest response option
+  (for example `6 - x` on a 1-to-5 response scale). The item-rest
+  correlations do not always show these items. When many items are
+  reversed, all item-rest correlations can be negative.
 
 - **Omega if deleted** (`omega_del`): the omega of the scale without the
   item. It uses the loadings of the whole scale. The function does not
@@ -257,15 +245,15 @@ efa_item_analysis(dospert[, 1:6])
 #> 6 items, N = 3123. No missing values.
 #> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.
 #> 
-#> Reliability of the sum of raw scores: omega .75, alpha .75
+#> Reliability of the sum of raw scores: omega .750, alpha .748
 #> 
 #>         mean   sd   loading  item-rest  omega_del  alpha_del
-#> ethR_1  2.48  1.71      .55        .48        .72        .72
-#> ethR_2  1.98  1.56      .54        .45        .72        .72
-#> ethR_3  1.73  1.19      .75        .62        .69        .69
-#> ethR_4  2.57  1.50      .56        .46        .71        .72
-#> ethR_5  1.94  1.48      .52        .45        .73        .72
-#> ethR_6  2.65  1.85      .60        .51        .71        .71
+#> ethR_1  2.48  1.71      .55        .48       .722       .716
+#> ethR_2  1.98  1.56      .54        .45       .721       .721
+#> ethR_3  1.73  1.19      .75        .62       .690       .688
+#> ethR_4  2.57  1.50      .56        .46       .713       .718
+#> ethR_5  1.94  1.48      .52        .45       .726       .723
+#> ethR_6  2.65  1.85      .60        .51       .714       .707
 #> 
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
 
@@ -279,15 +267,15 @@ efa_item_analysis(dospert, scales = list(ethical = paste0("ethR_", 1:6),
 #> 6 items, N = 3123. No missing values.
 #> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.
 #> 
-#> Reliability of the sum of raw scores: omega .75, alpha .75
+#> Reliability of the sum of raw scores: omega .750, alpha .748
 #> 
 #>         mean   sd   loading  item-rest  omega_del  alpha_del
-#> ethR_1  2.48  1.71      .55        .48        .72        .72
-#> ethR_2  1.98  1.56      .54        .45        .72        .72
-#> ethR_3  1.73  1.19      .75        .62        .69        .69
-#> ethR_4  2.57  1.50      .56        .46        .71        .72
-#> ethR_5  1.94  1.48      .52        .45        .73        .72
-#> ethR_6  2.65  1.85      .60        .51        .71        .71
+#> ethR_1  2.48  1.71      .55        .48       .722       .716
+#> ethR_2  1.98  1.56      .54        .45       .721       .721
+#> ethR_3  1.73  1.19      .75        .62       .690       .688
+#> ethR_4  2.57  1.50      .56        .46       .713       .718
+#> ethR_5  1.94  1.48      .52        .45       .726       .723
+#> ethR_6  2.65  1.85      .60        .51       .714       .707
 #> 
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
 #> 
@@ -298,15 +286,15 @@ efa_item_analysis(dospert, scales = list(ethical = paste0("ethR_", 1:6),
 #> The model fits poorly, so omega can be wrong. Check if the scale has more than
 #> one factor, for example with efa_retain().
 #> 
-#> Reliability of the sum of raw scores: omega .67, alpha .81
+#> Reliability of the sum of raw scores: omega .667, alpha .805
 #> 
 #>         mean   sd   loading  item-rest  omega_del  alpha_del
-#> finR_1  1.76  1.41      .84        .60        .56        .77
-#> finR_2  4.35  1.87      .24        .41        .76        .81
-#> finR_3  1.86  1.53      .85        .60        .55        .77
-#> finR_4  3.08  1.77      .43        .61        .73        .76
-#> finR_5  1.88  1.52      .88        .62        .54        .76
-#> finR_6  3.34  1.81      .42        .59        .74        .77
+#> finR_1  1.76  1.41      .84        .60       .559       .770
+#> finR_2  4.35  1.87      .24        .41       .765       .813
+#> finR_3  1.86  1.53      .85        .60       .548       .768
+#> finR_4  3.08  1.77      .43        .61       .730       .765
+#> finR_5  1.88  1.52      .88        .62       .543       .763
+#> finR_6  3.34  1.81      .42        .59       .735       .768
 #> 
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
 
@@ -322,13 +310,13 @@ summary(ia)
 #> 3 items, N = 3123. No missing values.
 #> One-factor model (ML): just identified, so its fit cannot be tested.
 #> 
-#> Reliability of the sum of raw scores: omega .90, alpha .89
-#> Alpha of the sum of standardized scores: .90
+#> Reliability of the sum of raw scores: omega .896, alpha .895
+#> Alpha of the sum of standardized scores: .895
 #> 
 #>           n   mean   sd   loading  item-rest  omega_del  alpha_del
-#> finR_1  3123  1.76  1.41      .85        .78        .86        .86
-#> finR_3  3123  1.86  1.53      .85        .79        .86        .85
-#> finR_5  3123  1.88  1.52      .88        .81        .84        .84
+#> finR_1  3123  1.76  1.41      .85        .78       .859       .858
+#> finR_3  3123  1.86  1.53      .85        .79       .855       .853
+#> finR_5  3123  1.88  1.52      .88        .81       .840       .838
 #> 
 #> item-rest: the correlation of the item with the sum of the other items.
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
@@ -340,16 +328,16 @@ summary(ia)
 #> Chi-square = 36.86, df = 9, p < .001; TLI .99.
 #> Largest residual correlation: -.04 (ethR_2, ethR_4).
 #> 
-#> Reliability of the sum of raw scores: omega .75, alpha .75
-#> Alpha of the sum of standardized scores: .76
+#> Reliability of the sum of raw scores: omega .750, alpha .748
+#> Alpha of the sum of standardized scores: .758
 #> 
 #>           n   mean   sd   loading  item-rest  omega_del  alpha_del
-#> ethR_1  3123  2.48  1.71      .55        .48        .72        .72
-#> ethR_2  3123  1.98  1.56      .54        .45        .72        .72
-#> ethR_3  3123  1.73  1.19      .75        .62        .69        .69
-#> ethR_4  3123  2.57  1.50      .56        .46        .71        .72
-#> ethR_5  3123  1.94  1.48      .52        .45        .73        .72
-#> ethR_6  3123  2.65  1.85      .60        .51        .71        .71
+#> ethR_1  3123  2.48  1.71      .55        .48       .722       .716
+#> ethR_2  3123  1.98  1.56      .54        .45       .721       .721
+#> ethR_3  3123  1.73  1.19      .75        .62       .690       .688
+#> ethR_4  3123  2.57  1.50      .56        .46       .713       .718
+#> ethR_5  3123  1.94  1.48      .52        .45       .726       .723
+#> ethR_6  3123  2.65  1.85      .60        .51       .714       .707
 #> 
 #> item-rest: the correlation of the item with the sum of the other items.
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
@@ -359,13 +347,13 @@ summary(ia)
 #> 3 items, N = 3123. No missing values.
 #> One-factor model (ML): just identified, so its fit cannot be tested.
 #> 
-#> Reliability of the sum of raw scores: omega .78, alpha .78
-#> Alpha of the sum of standardized scores: .78
+#> Reliability of the sum of raw scores: omega .779, alpha .777
+#> Alpha of the sum of standardized scores: .778
 #> 
 #>           n   mean   sd   loading  item-rest  omega_del  alpha_del
-#> finR_2  3123  4.35  1.87      .64        .56        .76        .76
-#> finR_4  3123  3.08  1.77      .78        .64        .67        .67
-#> finR_6  3123  3.34  1.81      .78        .64        .67        .67
+#> finR_2  3123  4.35  1.87      .64        .56       .760       .760
+#> finR_4  3123  3.08  1.77      .78        .64       .673       .668
+#> finR_6  3123  3.34  1.81      .78        .64       .672       .669
 #> 
 #> item-rest: the correlation of the item with the sum of the other items.
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
@@ -377,27 +365,29 @@ ethical$ethR_3 <- 8 - ethical$ethR_3
 efa_item_analysis(ethical)
 #> Warning: "ethR_3" has a negative loading: it correlates negatively with most other
 #> items.
-#> ℹ Find the reverse-keyed items in the manual of the scale. Recode them (for
-#>   example `6 - x` on a 1-to-5 scale), then compute the coefficients again
-#>   (Flora, 2020).
+#> ℹ Find the reverse-keyed items in the manual of the scale. Recode them:
+#>   subtract each value from the sum of the lowest and the highest response
+#>   option (for example, on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4). Then
+#>   compute the coefficients again (Flora, 2020).
 #> 
 #> ── Item analysis ───────────────────────────────────────────────────────────────
 #> 
 #> 6 items, N = 3123. No missing values.
 #> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.
 #> 
-#> Reliability of the sum of raw scores: omega .57, alpha .43
+#> Reliability of the sum of raw scores: omega .572, alpha .428
 #> 
 #>         mean   sd   loading  item-rest  omega_del  alpha_del      
-#> ethR_1  2.48  1.71      .55        .40        .48        .25
-#> ethR_2  1.98  1.56      .54        .36        .49        .29
-#> ethR_3  6.27  1.19     -.75       -.62        .69        .69  opposite
-#> ethR_4  2.57  1.50      .56        .36        .47        .29
-#> ethR_5  1.94  1.48      .52        .37        .50        .28
-#> ethR_6  2.65  1.85      .60        .43        .46        .21
+#> ethR_1  2.48  1.71      .55        .40       .483       .250
+#> ethR_2  1.98  1.56      .54        .36       .485       .286
+#> ethR_3  6.27  1.19     -.75       -.62       .690       .688  opposite
+#> ethR_4  2.57  1.50      .56        .36       .473       .294
+#> ethR_5  1.94  1.48      .52        .37       .499       .285
+#> ethR_6  2.65  1.85      .60        .43       .464       .212
 #> 
 #> opposite: the item correlates negatively with most other items. Find the
-#> reverse-keyed items in the manual of the scale. Recode them (for example 6 - x
-#> on a 1-to-5 scale) and run the analysis again.
+#> reverse-keyed items in the manual of the scale. Recode them: subtract each
+#> value from the sum of the lowest and the highest response option (for example,
+#> on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4). Then run the analysis again.
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
 ```

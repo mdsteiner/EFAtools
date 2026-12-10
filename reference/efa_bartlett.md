@@ -115,6 +115,15 @@ Other factor analysis suitability:
 ## Examples
 
 ``` r
+# with raw data
+efa_bartlett(DOSPERT_raw[, 1:12])
+#> 
+#> ✔ Bartlett's test of sphericity was significant at an alpha level of .05.
+#> These data are probably suitable for factor analysis.
+#> 
+#> χ²(66) = 13171.26, p < .001
+
+# with a correlation matrix (give N)
 efa_bartlett(test_models$baseline$cormat, N = 500)
 #> 
 #> ✔ Bartlett's test of sphericity was significant at an alpha level of .05.

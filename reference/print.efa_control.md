@@ -67,6 +67,7 @@ est
 #> start_method: psych
 #> fiml_max_iter: 500
 #> fiml_tol: 0.00001
+#> sandwich_bread: observed
 writeLines(format(est))
 #> Estimation control (type: "SPSS")
 #> 
@@ -78,4 +79,5 @@ writeLines(format(est))
 #> start_method: psych
 #> fiml_max_iter: 500
 #> fiml_tol: 0.00001
+#> sandwich_bread: observed
 ```

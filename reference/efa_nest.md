@@ -204,17 +204,16 @@ Other factor retention criteria:
 
 ``` r
 # \donttest{
+# with raw data
+efa_nest(GRiPS_raw)
+#> ── Next Eigenvalue Sufficiency Test ────────────────────────────────────────────
+#> 
+#> • Suggested number of factors: 1
+
 # with correlation matrix
 efa_nest(test_models$baseline$cormat, N = 500)
 #> ── Next Eigenvalue Sufficiency Test ────────────────────────────────────────────
 #> 
 #> • Suggested number of factors: 3
-
-# with raw data
-efa_nest(GRiPS_raw)
-#> ℹ `x` is not a correlation matrix; computing correlations from the raw data.
-#> ── Next Eigenvalue Sufficiency Test ────────────────────────────────────────────
-#> 
-#> • Suggested number of factors: 1
 # }
 ```

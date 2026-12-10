@@ -134,10 +134,10 @@ are also better replaced by robust (sandwich) versions.
 computes the polychoric correlation when `cor_method = "poly"` and fits
 it with diagonally weighted least squares when `estimator = "DWLS"` —
 the estimator recommended for ordinal data because it accounts for how
-precisely each polychoric correlation is estimated. Requesting
-`se = "sandwich"` adds robust standard errors and a scaled
-(Satorra-Bentler) chi-square that stay valid under the non-normality
-these data show.
+precisely each polychoric correlation is estimated. A DWLS fit reports a
+scaled-shifted chi-square, which stays valid under the non-normality
+these data show. Requesting `se = "sandwich"` adds robust standard
+errors.
 
 ``` r
 
@@ -218,24 +218,24 @@ rotated loadings, for example:
 
 round(efa_poly$SE$rot_loadings, 3)
 #>        F1    F2    F3
-#> V1  0.057 0.057 0.051
-#> V2  0.057 0.054 0.051
-#> V3  0.057 0.052 0.048
-#> V4  0.055 0.055 0.052
-#> V5  0.051 0.053 0.053
-#> V6  0.052 0.052 0.049
-#> V7  0.059 0.056 0.052
-#> V8  0.051 0.053 0.048
-#> V9  0.051 0.054 0.047
-#> V10 0.052 0.054 0.050
-#> V11 0.053 0.054 0.050
-#> V12 0.058 0.054 0.054
-#> V13 0.055 0.057 0.054
-#> V14 0.051 0.055 0.052
-#> V15 0.057 0.056 0.053
-#> V16 0.056 0.057 0.049
-#> V17 0.051 0.054 0.047
-#> V18 0.056 0.055 0.049
+#> V1  0.058 0.058 0.052
+#> V2  0.058 0.057 0.052
+#> V3  0.059 0.055 0.050
+#> V4  0.056 0.055 0.053
+#> V5  0.052 0.054 0.053
+#> V6  0.054 0.054 0.050
+#> V7  0.060 0.057 0.054
+#> V8  0.052 0.054 0.050
+#> V9  0.053 0.056 0.049
+#> V10 0.054 0.055 0.051
+#> V11 0.056 0.057 0.051
+#> V12 0.059 0.055 0.055
+#> V13 0.058 0.060 0.057
+#> V14 0.052 0.056 0.052
+#> V15 0.058 0.057 0.053
+#> V16 0.056 0.059 0.050
+#> V17 0.053 0.056 0.048
+#> V18 0.058 0.058 0.051
 ```
 
 The matching confidence intervals live in `efa_poly$CI`, and
@@ -321,6 +321,32 @@ principled alternatives that assume only that the data are missing at
 random (MAR): a single-analysis route via full-information maximum
 likelihood, and a multiple-imputation route via
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md).
+
+Know the defaults before you choose. Functions that compute the
+correlations from raw data use pairwise deletion
+(`use = "pairwise.complete.obs"`). Examples are
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
+[`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md),
+and the retention criteria except comparison data
+([`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
+uses only the complete rows). The normality tests and the outlier search
+of
+[`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md)
+also use only the complete rows. With pairwise deletion, each
+correlation uses the cases that answered both items. The sample size `N`
+is then the number of rows, which is more than most correlations use.
+Thus,
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+warns that the chi-square test rejects the model too often and that the
+standard errors are too small.
+[`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
+and
+[`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
+with raw data use FIML instead (`missing = "fiml"`). Without FIML, a fit
+with `estimator = "DWLS"` or `se = "sandwich"` uses only the complete
+rows (listwise deletion; see “The Effective Sample of a Polychoric DWLS
+Fit” below). Thus, the same data can go through different missing-data
+methods.
 
 We simulate 250 continuous cases. On each of nine items, about 15% of
 the values are missing at random (about 8% overall). Each item’s
@@ -430,21 +456,24 @@ available here too: for `estimator = "ML"` or `"ULS"`,
 standard errors, and `se = "np-boot"` works with any estimator.
 
 FIML estimates the model from every case, but it does not fill in the
-missing values. Any step that needs complete rows is therefore still
-complete-case. `efa_scores(d_miss, f = efa_fiml)`, for example, scores
-only the complete cases and warns that the rest are `NA`:
+missing values. `efa_scores(d_miss, f = efa_fiml)` with the default
+regression method scores each case from its observed variables, so every
+case with an observed value gets a score. A score from fewer variables
+can have a lower determinacy than the printed value, which applies to
+complete cases:
 
 ``` r
 
-sum(complete.cases(d_miss))    # cases a score can be formed for
-#> [1] 63
+fs_fiml <- efa_scores(d_miss, f = efa_fiml)
+fs_fiml$settings$n_partial    # cases scored from their observed variables only
+#> [1] 187
 ```
 
-Use the
+The other score methods give `NA` for a case with a missing value. For
+those, use the
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
-route below if you want case-level scores for every respondent. Each
-imputed dataset is complete, so scoring it with the pooled loadings
-covers all 250 cases.
+route below: each imputed dataset is complete, so scoring it with the
+pooled loadings covers all 250 cases.
 
 The correction itself needs a well-behaved saturated covariance. When
 that cannot be formed — typically in a small sample with a high
@@ -599,15 +628,17 @@ describe *one* set of estimates from *one* set of cases, so whenever
 they are requested the correlations and the covariance are both computed
 on the listwise-complete rows.
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-announces that override rather than applying it silently.
+warns about that override rather than applying it silently.
 
 ``` r
 
 efa_ord_miss <- efa_fit(d_ord_miss, n_factors = 3, cor_method = "poly",
                         estimator = "dwls", rotation = "oblimin")
-#> ℹ An asymptotic covariance requires complete cases, so 238 of 300 rows with
-#>   missing values were dropped (listwise; N = 62). This overrides `use =
-#>   "pairwise.complete.obs"`.
+#> Warning: 238 of 300 rows have missing values and were removed (listwise; N = 62).
+#> ℹ DWLS and `se = "sandwich"` need the covariance of the correlations, which
+#>   needs complete cases. This overrides `use = "pairwise.complete.obs"`.
+#> ℹ For ordinal data with missing values, use multiple imputation with
+#>   `efa_mi()`.
 efa_ord_miss$settings$N        # cases the fit is actually based on
 #> [1] 62
 ```
@@ -626,10 +657,10 @@ Two adjustments avoid it, each with a cost:
   and no sandwich standard errors, nothing needs the weight matrix, so
   the polychoric matrix stays pairwise-complete and every case
   contributes to the pairs it answered. In exchange you give up the DWLS
-  weighting and the robust standard errors, and the reported `N` is the
-  nominal row count while each correlation rests on its own smaller
-  subset — so fit statistics and analytic standard errors treat the data
-  as more complete than they are, and
+  weighting, the scaled chi-square, and the robust standard errors, and
+  the reported `N` is the nominal row count while each correlation rests
+  on its own smaller subset — so fit statistics and analytic standard
+  errors treat the data as more complete than they are, and
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   warns about this.
 - Switch to FIML — but only as a continuous analysis.
@@ -718,12 +749,11 @@ efa_ord_pooled
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
+#> D2-pooled scaled χ²(102) = 92.43, p = .633
+#> CFI (robust, avg. over imputations): .92
+#> TLI (robust, avg. over imputations): .88
+#> RMSEA (robust, avg. over imputations): .06
 #> SRMR: .04
-#> df: 102
-#> 
-#> Note: With `estimator = "DWLS"`, the chi-square test and the fit indices
-#> derived from it (CFI, TLI, RMSEA, AIC, BIC, ECVI) are not available; refit with
-#> `se = "sandwich"` for the scaled chi-square.
 ```
 
 The pooled pattern matrix is estimated from all 300 respondents rather

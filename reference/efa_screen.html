@@ -332,48 +332,7 @@ items).</p></dd>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># From a correlation matrix (supply N for Bartlett's test of sphericity)</span></span></span>
-<span class="r-in"><span><span class="fu">efa_screen</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Sampling adequacy and sphericity</span> ────────────────────────────────────────────</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Overall KMO = 0.916: marvellous (Kaiser &amp; Rice, 1974).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Bartlett's test of sphericity: χ²(153) = 2173.28, <span style="font-style: italic;">p</span> &lt; .001 (significant).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multicollinearity</span> ───────────────────────────────────────────────────────────</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Condition index: 3.418. An index of 10 or less is rarely of interest</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Belsley, 1991).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Per-variable diagnostics</span> ────────────────────────────────────────────────────</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       MSA   SMC</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1  0.900 0.309</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2  0.914 0.250</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3  0.924 0.260</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4  0.932 0.315</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5  0.923 0.269</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6  0.891 0.305</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7  0.928 0.304</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8  0.919 0.288</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9  0.916 0.282</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10 0.892 0.303</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11 0.928 0.278</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12 0.908 0.352</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13 0.922 0.322</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14 0.905 0.283</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15 0.924 0.308</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16 0.934 0.283</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17 0.907 0.313</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18 0.923 0.299</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Recommendations</span> ─────────────────────────────────────────────────────────────</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> The data appear suitable for factor analysis.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Per-item variance, missing-data, category, normality, and outlier diagnostics</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   require raw data; only a correlation matrix was supplied.</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># From raw data (N is taken from the data)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># From raw data (N is taken from the data)</span></span></span>
 <span class="r-in"><span><span class="fu">efa_screen</span><span class="op">(</span><span class="va">GRiPS_raw</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Sampling adequacy and sphericity</span> ────────────────────────────────────────────</span>
@@ -418,6 +377,47 @@ items).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">!</span> 3 variables have a sparse response category (&lt; 5 responses): enjoy, hurt, and</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   attracted; a low-frequency category can destabilise polychoric estimates -</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   consider collapsing it into an adjacent category.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># From a correlation matrix (supply N for Bartlett's test of sphericity)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_screen</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Sampling adequacy and sphericity</span> ────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Overall KMO = 0.916: marvellous (Kaiser &amp; Rice, 1974).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Bartlett's test of sphericity: χ²(153) = 2173.28, <span style="font-style: italic;">p</span> &lt; .001 (significant).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multicollinearity</span> ───────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Condition index: 3.418. An index of 10 or less is rarely of interest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Belsley, 1991).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Per-variable diagnostics</span> ────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       MSA   SMC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V1  0.900 0.309</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V2  0.914 0.250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V3  0.924 0.260</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V4  0.932 0.315</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V5  0.923 0.269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V6  0.891 0.305</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V7  0.928 0.304</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V8  0.919 0.288</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V9  0.916 0.282</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V10 0.892 0.303</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V11 0.928 0.278</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V12 0.908 0.352</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V13 0.922 0.322</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V14 0.905 0.283</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V15 0.924 0.308</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V16 0.934 0.283</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V17 0.907 0.313</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> V18 0.923 0.299</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Recommendations</span> ─────────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> The data appear suitable for factor analysis.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Per-item variance, missing-data, category, normality, and outlier diagnostics</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   require raw data; only a correlation matrix was supplied.</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -103,6 +103,14 @@ Modeling, 16, 477–497. doi: 10.1080/10705510903008238
 Little, R. J. A., & Rubin, D. B. (2002). Statistical analysis with
 missing data (2nd ed.). Wiley.
 
+White, H. (1982). Maximum likelihood estimation of misspecified models.
+Econometrica, 50, 1–25. doi: 10.2307/1912526
+
+Yuan, K.-H., & Hayashi, K. (2006). Standard errors in covariance
+structure models: Asymptotics versus bootstrap. British Journal of
+Mathematical and Statistical Psychology, 59, 397–417. doi:
+10.1348/000711005X85896
+
 Bartlett, M. S. (1951). The effect of standardization on a Chi-square
 approximation in factor analysis. Biometrika, 38, 337–344.
 
@@ -286,12 +294,11 @@ modeling with categorical data. Multivariate Behavioral Research, 56,
 
 - ci:
 
-  numeric. The level of the confidence intervals: the percentile
-  intervals from the bootstrap samples under `se = "np-boot"`, and the
-  analytic Wald intervals under `se = "information"` and
-  `se = "sandwich"`, the corrected two-stage intervals of
-  `cor_method = "fiml"` included. Must be greater than 0 and smaller
-  than 1. Default is .95 for 95% CIs.
+  numeric. The level of the confidence intervals: the bootstrap
+  intervals under `se = "np-boot"`, and the analytic Wald intervals
+  under `se = "information"` and `se = "sandwich"`, the corrected
+  two-stage intervals of `cor_method = "fiml"` included. Must be greater
+  than 0 and smaller than 1. Default is .95 for 95% CIs.
 
 - seed:
 
@@ -498,11 +505,13 @@ following:
   Diagnostics of the FIML correlation's EM estimation, present only for
   `cor_method = "fiml"`: whether it `converged` before `fiml_max_iter`,
   how many iterations it took (`iter`), the number of distinct
-  missingness patterns (`n_patterns`), and the number of cases used
-  (`n`, the reported `N`). A `converged` of `FALSE` means the analysed
-  correlation is the EM's last iterate, not the true FIML estimate; this
-  is flagged in the printed output. Set `fiml_max_iter` and `fiml_tol`
-  through
+  missingness patterns (`n_patterns`), the number of cases used (`n`,
+  the reported `N`), and the EM means of the variables (`mu`;
+  [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)
+  standardizes the data with them). A `converged` of `FALSE` means the
+  analysed correlation is the EM's last iterate, not the true FIML
+  estimate; this is flagged in the printed output. Set `fiml_max_iter`
+  and `fiml_tol` through
   [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
 
 - SE:
@@ -527,10 +536,11 @@ following:
 - CI:
 
   A named list of confidence intervals of width `ci`, matching the
-  components of `SE`: percentile intervals for `se = "np-boot"`, Wald
-  intervals for `se = "information"` and `se = "sandwich"`. Only
-  returned if `se` is not `"none"`. See *Standard errors* in Details for
-  when the bootstrap gives `fit_indices`.
+  components of `SE`: percentile intervals for `se = "np-boot"` (normal
+  intervals for the unrotated loadings), Wald intervals for
+  `se = "information"` and `se = "sandwich"`. Only returned if `se` is
+  not `"none"`. See *Standard errors* in Details for when the bootstrap
+  gives `fit_indices`.
 
 - replicates:
 
@@ -551,8 +561,8 @@ following:
   (a Heywood case or a singular information matrix); `NULL` for
   `se = "np-boot"` and `se = "none"`. It can be populated even when
   `SE$unrot_loadings` is `NA`: a weakly determined rotational
-  orientation invalidates only the marginal SEs, not the underlying
-  covariance.
+  orientation invalidates only the marginal SEs of the factors
+  concerned, not the underlying covariance.
 
 ## Details
 
@@ -676,16 +686,25 @@ and TLI.
   non-normality and a misspecified estimator weight (Browne, 1984;
   Satorra & Bentler, 1994). It needs `cor_method = "poly"` or `"tetra"`
   with ML, ULS, or DWLS, `cor_method = "pearson"` with ML or ULS, or
-  `cor_method = "fiml"` (see below). It also gives a scaled chi-square:
-  `chi` is the scaled-and-shifted statistic (see `chi_scaled_type`),
-  `chi_mean_adjusted` the mean-adjusted one. Except under `"fiml"`, it
-  uses the listwise-complete cases, so `N`, the correlation matrix, and
-  the estimate come from the complete cases whatever `use` is.
+  `cor_method = "fiml"` (see below). By default, the outer part of the
+  sandwich is the observed information (the Hessian of the discrepancy
+  function). Thus, for ML and ULS the standard errors also stay valid
+  when the model does not fit exactly (White, 1982; Yuan & Hayashi,
+  2006). For the expected information, use
+  `estimate_control(sandwich_bread = "expected")`. The sandwich also
+  gives a scaled chi-square: `chi` is the scaled-and-shifted statistic
+  (see `chi_scaled_type`), `chi_mean_adjusted` the mean-adjusted one.
+  Except under `"fiml"`, it uses the listwise-complete cases, so `N`,
+  the correlation matrix, and the estimate come from the complete cases
+  whatever `use` is.
 
-- **"np-boot"**: a non-parametric case bootstrap with percentile
-  intervals. It needs raw data and works with every estimator, rotation,
-  and `cor_method`, but it is the slowest method. The replicates run in
-  the `future` framework; register a plan with
+- **"np-boot"**: a non-parametric case bootstrap. It gives percentile
+  intervals. The unrotated loadings get normal intervals (estimate +/- z
+  \* SE) instead, because their percentile intervals can miss the true
+  value if the orientation is weakly determined. It needs raw data and
+  works with every estimator, rotation, and `cor_method`, but it is the
+  slowest method. The replicates run in the `future` framework; register
+  a plan with
   [`future::plan()`](https://future.futureverse.org/reference/plan.html)
   to run them in parallel. With `seed`, the result is the same for any
   number of workers. Each resample gets the checks and smoothing of the
@@ -713,15 +732,20 @@ or with promax or simplimax (use `"np-boot"`). Under
 `cor_method = "fiml"`, `"information"` and `"sandwich"` both need ML or
 ULS, and both return corrected two-stage sandwich standard errors on all
 cases with an observed value (Yuan & Bentler, 2000; Savalei & Bentler,
-2009).
+2009), with the same outer part as `"sandwich"`.
 
-If the orientation of the unrotated solution is not well defined (e.g.,
-two factors of near-equal strength), the analytic unrotated loading
-standard errors are `NA` with a warning. All other quantities do not
-depend on that orientation. For standard errors of the unrotated
-loadings, use `"np-boot"`. At a Heywood case the whole analytic
-`SE`/`CI` block is `NA` with a warning; a scaled chi-square is still
-reported. To compare standard errors with other programs, see
+The orientation of two or more unrotated factors can be unclear for the
+sample size, e.g., if these factors have almost the same strength. Then
+their analytic unrotated loading standard errors are `NA`. Without a
+rotation, a warning (class `efa_se_unreliable`) tells you this. With a
+rotation, there is no warning, because the rotated solution does not
+depend on that orientation. No other quantity depends on it. The same
+rule applies to `"np-boot"`, with the covariance of the bootstrap
+replicates; the bootstrap does not make these standard errors reliable.
+For loading-level uncertainty, apply a rotation. At a Heywood case the
+whole analytic `SE`/`CI` block is `NA` with a warning; a scaled
+chi-square is still reported. To compare standard errors with other
+programs, see
 [`vignette("Migrating_to_efa", package = "EFAtools")`](https://mdsteiner.github.io/EFAtools/articles/Migrating_to_efa.md).
 
 ### Fit indices
@@ -749,10 +773,13 @@ residuals that hold only sampling noise), so read it as a relative
 measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
 `NA` where that KMO is undefined.
 
-- **DWLS** returns only RMSR, SRMR, CAF, and df, because the ML
-  discrepancy is not its fit function. With `se = "sandwich"` it also
-  returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and
-  RMSEA (see below).
+- **DWLS** returns a scaled chi-square (Browne, 1984) and robust CFI,
+  TLI, and RMSEA (see below), with or without `se = "sandwich"`. It has
+  no unscaled chi-square, because the ML discrepancy is not its fit
+  function. The scaled chi-square needs the full covariance of the
+  polychoric correlations. Its size increases with the fourth power of
+  the number of variables, so with many variables (e.g., 90) the fit
+  takes minutes and much memory.
 
 - **`cor_method = "fiml"`** returns two-stage corrected statistics
   (Yuan, Marshall, & Bentler, 2002). If the correction is degenerate
@@ -761,33 +788,34 @@ measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
   prints as `uncorrected`; read its p-value and the indices from it as
   indicative only.
 
-With a scaled chi-square (`se = "sandwich"`, or `cor_method = "fiml"`),
-CFI, TLI, and RMSEA are robust indices (Brosseau-Liard, Savalei, & Li,
-2012; Brosseau-Liard & Savalei, 2014). If you put a scaled chi-square
-into the usual formulas, the result changes with the non-normality of
-the data and does not estimate the population value. The robust indices
-use \\N\\ times the ML discrepancy at the fitted solution, minus its
-expected value under the model. The robust indices use the same
-statistic for every estimator (Savalei, 2021), and the usual cut-offs
-refer to this ML discrepancy. For ULS and DWLS, a misfitting model can
-have a slightly larger ML discrepancy than at the ML solution. RMSEA
-uses \\N\\, not \\N - 1\\. Its interval comes from the scaled and
-shifted form of the same statistic (Savalei, 2018). These indices are
-not the scaled indices of Mplus or the `.scaled` indices of lavaan. They
-are `NA` if the ML discrepancy is not defined, that is, if the analysed
-or the model-implied correlation matrix is not positive definite. With a
-scaled chi-square, AIC, BIC, and ECVI are `NA` (see `fit_indices` in
-Value). If `se = "sandwich"` cannot form the scaled chi-square (e.g., an
-unusable covariance of the correlations), the chi-square and the indices
-built on it are `NA` with a warning, except under `cor_method = "fiml"`
-(see above). The normal-theory statistic is not a substitute: it is
-valid only for multivariate normal data. The chi-square and the fit
-indices are `NA`, each with a warning, when `N` is not given, when df \<
-0, or when `N` is too small for the small-sample correction. RMSR, SRMR,
-CAF, and df are still returned, but below zero df a near-zero residual
-comes from over-parameterization, not close fit. A model with df = 0 has
-no test of fit, so the print method shows only SRMR and df; with
-`se = "sandwich"` (except under `"fiml"`) its chi-square block is `NA`.
+With a scaled chi-square (`se = "sandwich"`, DWLS, or
+`cor_method = "fiml"`), CFI, TLI, and RMSEA are robust indices
+(Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014).
+If you put a scaled chi-square into the usual formulas, the result
+changes with the non-normality of the data and does not estimate the
+population value. The robust indices use \\N\\ times the ML discrepancy
+at the fitted solution, minus its expected value under the model. The
+robust indices use the same statistic for every estimator (Savalei,
+2021), and the usual cut-offs refer to this ML discrepancy. For ULS and
+DWLS, a misfitting model can have a slightly larger ML discrepancy than
+at the ML solution. RMSEA uses \\N\\, not \\N - 1\\. Its interval comes
+from the scaled and shifted form of the same statistic (Savalei, 2018).
+These indices are not the scaled indices of Mplus or the `.scaled`
+indices of lavaan. They are `NA` if the ML discrepancy is not defined,
+that is, if the analysed or the model-implied correlation matrix is not
+positive definite. With a scaled chi-square, AIC, BIC, and ECVI are `NA`
+(see `fit_indices` in Value). If `se = "sandwich"` or DWLS cannot form
+the scaled chi-square (e.g., an unusable covariance of the
+correlations), the chi-square and the indices built on it are `NA` with
+a warning, except under `cor_method = "fiml"` (see above). The
+normal-theory statistic is not a substitute: it is valid only for
+multivariate normal data. The chi-square and the fit indices are `NA`,
+each with a warning, when `N` is not given, when df \< 0, or when `N` is
+too small for the small-sample correction. RMSR, SRMR, CAF, and df are
+still returned, but below zero df a near-zero residual comes from
+over-parameterization, not close fit. A model with df = 0 has no test of
+fit, so the print method shows only SRMR and df; with `se = "sandwich"`
+(except under `"fiml"`) its chi-square block is `NA`.
 
 For how these statistics compare with those of psych, lavaan, and Mplus,
 see
@@ -809,6 +837,7 @@ and
 for working with the fitted solution.
 
 Other factor analysis:
+[`coef.efa()`](https://mdsteiner.github.io/EFAtools/reference/coef.efa.md),
 [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md),
 [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md),
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md),
@@ -819,33 +848,27 @@ Other factor analysis:
 
 ``` r
 
-# Principal axis factoring with oblimin rotation (the defaults)
-mod_paf <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+# Principal axis factoring with oblimin rotation (the defaults), from raw data
+mod_paf <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 mod_paf
 #> 
-#> EFA performed with estimator = 'PAF' and rotation = 'oblimin' (N = 500).
+#> EFA performed with estimator = 'PAF' and rotation = 'oblimin' (N = 3123).
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.035   .049   .597  .367  .633
-#> V2    .010   .077   .470  .277  .723
-#> V3    .069   .066   .442  .283  .717
-#> V4    .110   .007   .536  .378  .622
-#> V5    .164  -.005   .427  .293  .707
-#> V6   -.058  -.032   .684  .399  .601
-#> V7    .012   .525   .099  .357  .643
-#> V8   -.005   .570   .039  .349  .651
-#> V9    .047   .540   .008  .330  .670
-#> V10  -.011   .659  -.058  .383  .617
-#> V11   .025   .355   .232  .297  .703
-#> V12   .031   .638   .001  .432  .568
-#> V13   .606   .092  -.059  .394  .606
-#> V14   .541  -.056   .088  .322  .678
-#> V15   .554   .133  -.062  .363  .637
-#> V16   .548  -.039   .091  .344  .656
-#> V17   .654  -.027  -.023  .390  .610
-#> V18   .549   .014   .052  .350  .650
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .020   .528   .109  .325  .675
+#> ethR_2   .074   .494   .029  .291  .709
+#> ethR_3   .016   .745  -.004  .564  .436
+#> ethR_4  -.059   .585  -.017  .312  .688
+#> ethR_5   .009   .517   .000  .271  .729
+#> ethR_6  -.015   .628  -.076  .375  .625
+#> finR_1   .844   .007  -.004  .715  .285
+#> finR_2  -.070  -.055   .700  .447  .553
+#> finR_3   .857  -.002  -.003  .731  .269
+#> finR_4   .067   .063   .737  .613  .387
+#> finR_5   .877  -.002   .010  .775  .225
+#> finR_6   .060   .036   .744  .607  .393
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -856,57 +879,51 @@ mod_paf
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .591  1.000
-#> F3   .623   .598  1.000
+#> F2   .448  1.000
+#> F3   .403   .198  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.218  2.083  2.005
-#> Prop Tot Var        .123   .116   .111
-#> Cum Prop Tot Var    .123   .239   .350
-#> Prop Comm Var       .352   .330   .318
-#> Cum Prop Comm Var   .352   .682  1.000
+#> SS loadings        2.276  2.114  1.637
+#> Prop Tot Var        .190   .176   .136
+#> Cum Prop Tot Var    .190   .366   .502
+#> Prop Comm Var       .378   .351   .272
+#> Cum Prop Comm Var   .378   .728  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> χ²(102) = 123.92, p = .069
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .02
+#> χ²(33) = 88.02, p < .001
+#> CFI: 1.00
+#> TLI: .99
+#> RMSEA [90% CI]: .02 [.02; .03]
+#> SRMR: .01
 summary(mod_paf)
 #> 
-#> EFA performed with estimator = 'PAF' and rotation = 'oblimin' (N = 500).
+#> EFA performed with estimator = 'PAF' and rotation = 'oblimin' (N = 3123).
 #> 
 #> ── Model Diagnostics ───────────────────────────────────────────────────────────
 #> 
-#> N: 500
+#> N: 3123
 #> Rotation local optima: 1 distinct from 101 starts
 #> Heywood cases: 0
 #> Factor intercorrelations > .85: none
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.035   .049   .597  .367  .633
-#> V2    .010   .077   .470  .277  .723
-#> V3    .069   .066   .442  .283  .717
-#> V4    .110   .007   .536  .378  .622
-#> V5    .164  -.005   .427  .293  .707
-#> V6   -.058  -.032   .684  .399  .601
-#> V7    .012   .525   .099  .357  .643
-#> V8   -.005   .570   .039  .349  .651
-#> V9    .047   .540   .008  .330  .670
-#> V10  -.011   .659  -.058  .383  .617
-#> V11   .025   .355   .232  .297  .703
-#> V12   .031   .638   .001  .432  .568
-#> V13   .606   .092  -.059  .394  .606
-#> V14   .541  -.056   .088  .322  .678
-#> V15   .554   .133  -.062  .363  .637
-#> V16   .548  -.039   .091  .344  .656
-#> V17   .654  -.027  -.023  .390  .610
-#> V18   .549   .014   .052  .350  .650
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .020   .528   .109  .325  .675
+#> ethR_2   .074   .494   .029  .291  .709
+#> ethR_3   .016   .745  -.004  .564  .436
+#> ethR_4  -.059   .585  -.017  .312  .688
+#> ethR_5   .009   .517   .000  .271  .729
+#> ethR_6  -.015   .628  -.076  .375  .625
+#> finR_1   .844   .007  -.004  .715  .285
+#> finR_2  -.070  -.055   .700  .447  .553
+#> finR_3   .857  -.002  -.003  .731  .269
+#> finR_4   .067   .063   .737  .613  .387
+#> finR_5   .877  -.002   .010  .775  .225
+#> finR_6   .060   .036   .744  .607  .393
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -917,68 +934,62 @@ summary(mod_paf)
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .591  1.000
-#> F3   .623   .598  1.000
+#> F2   .448  1.000
+#> F3   .403   .198  1.000
 #> 
 #> ── Structure Matrix ────────────────────────────────────────────────────────────
 #> 
-#>       F1    F2    F3
-#> V1   .366  .385  .604
-#> V2   .348  .364  .522
-#> V3   .384  .371  .525
-#> V4   .448  .392  .609
-#> V5   .427  .347  .526
-#> V6   .350  .343  .629
-#> V7   .384  .591  .420
-#> V8   .356  .590  .376
-#> V9   .371  .573  .361
-#> V10  .341  .617  .328
-#> V11  .379  .508  .460
-#> V12  .408  .657  .401
-#> V13  .624  .415  .374
-#> V14  .563  .317  .392
-#> V15  .594  .423  .363
-#> V16  .582  .340  .410
-#> V17  .624  .346  .369
-#> V18  .589  .369  .402
+#>          F1    F2    F3
+#> ethR_1  .301  .558  .221
+#> ethR_2  .307  .533  .157
+#> ethR_3  .348  .751  .150
+#> ethR_4  .196  .555  .075
+#> ethR_5  .240  .521  .105
+#> ethR_6  .237  .607  .043
+#> finR_1  .846  .385  .338
+#> finR_2  .187  .052  .661
+#> finR_3  .855  .381  .342
+#> finR_4  .392  .238  .776
+#> finR_5  .880  .393  .363
+#> finR_6  .376  .210  .775
 #> 
 #> ── Simple Structure Diagnostics ────────────────────────────────────────────────
 #> 
-#> Items with primary-loading gap < .200:
-#> • V11: F2 = .355, F3 = .232
-#> 
+#> All items have a salient loading (|loading| >= .300) and no cross-loading
+#> (|loading| >= .300), all primary-loading gaps are at least .200, and all
+#> factors have at least 3 salient indicators.
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.218  2.083  2.005
-#> Prop Tot Var        .123   .116   .111
-#> Cum Prop Tot Var    .123   .239   .350
-#> Prop Comm Var       .352   .330   .318
-#> Cum Prop Comm Var   .352   .682  1.000
+#> SS loadings        2.276  2.114  1.637
+#> Prop Tot Var        .190   .176   .136
+#> Cum Prop Tot Var    .190   .366   .502
+#> Prop Comm Var       .378   .351   .272
+#> Cum Prop Comm Var   .378   .728  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> χ²(102) = 123.92, p = .069
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .02
-#> AIC: -80.08
-#> BIC: -509.97
-#> ECVI: 0.52
+#> χ²(33) = 88.02, p < .001
+#> CFI: 1.00
+#> TLI: .99
+#> RMSEA [90% CI]: .02 [.02; .03]
+#> SRMR: .01
+#> AIC: 22.02
+#> BIC: -177.51
+#> ECVI: 0.06
 #> 
 #> ── Residual Diagnostics ────────────────────────────────────────────────────────
 #> 
 #> Residual cutoff: |r| > .100
 #> Number of large residuals: 0
-#> Largest absolute residual: .069
+#> Largest absolute residual: .027
 #> 
 #> No absolute residuals > .100 occurred.
 #> 
 #> Inspect the residual matrix for details (e.g., with residuals()).
 
-# ML estimation with promax rotation
+# From a correlation matrix (give N): ML estimation with promax rotation
 mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
                   estimator = "ML", rotation = "promax")
 mod_ml
@@ -1098,242 +1109,44 @@ mod_spss
 #> SRMR: .02
 
 # Analytic (expected-information) standard errors of an ML fit
-ML_info <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-                   estimator = "ML", se = "information")
+ML_info <- efa_fit(DOSPERT_raw, n_factors = 6, estimator = "ML", se = "information")
 ML_info
 #> 
-#> EFA performed with estimator = 'ML' and rotation = 'oblimin' (N = 500).
-#> 
-#> ── Rotated Loadings ────────────────────────────────────────────────────────────
-#> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.036   .043   .607  .373  .627
-#> V2    .013   .087   .458  .274  .726
-#> V3    .074   .074   .430  .280  .720
-#> V4    .111   .007   .536  .379  .621
-#> V5    .164   .005   .418  .290  .710
-#> V6   -.055  -.036   .687  .402  .598
-#> V7    .017   .524   .095  .355  .645
-#> V8   -.003   .562   .044  .345  .655
-#> V9    .044   .535   .017  .328  .672
-#> V10  -.019   .661  -.051  .385  .615
-#> V11   .030   .352   .230  .296  .704
-#> V12   .034   .649  -.015  .437  .563
-#> V13   .612   .095  -.068  .397  .603
-#> V14   .540  -.053   .086  .320  .680
-#> V15   .552   .137  -.065  .363  .637
-#> V16   .550  -.039   .092  .345  .655
-#> V17   .652  -.035  -.013  .390  .610
-#> V18   .549   .012   .052  .349  .651
-#> 
-#> Legend:
-#>   bold = |loading| >= .300
-#>   grey = below cutoff
-#>   red h2/u2 = Heywood-relevant value
-#> 
-#> ── Factor Intercorrelations ────────────────────────────────────────────────────
-#> 
-#>       F1     F2     F3
-#> F1  1.000
-#> F2   .591  1.000
-#> F3   .621   .596  1.000
-#> 
-#> ── Variances Accounted for ─────────────────────────────────────────────────────
-#> 
-#>                      F1     F2     F3
-#> SS loadings        2.225  2.088  1.994
-#> Prop Tot Var        .124   .116   .111
-#> Cum Prop Tot Var    .124   .240   .350
-#> Prop Comm Var       .353   .331   .316
-#> Cum Prop Comm Var   .353   .684  1.000
-#> 
-#> ── Model Fit ───────────────────────────────────────────────────────────────────
-#> 
-#> χ²(102) = 123.75, p = .070
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .03
-summary(ML_info)
-#> 
-#> EFA performed with estimator = 'ML' and rotation = 'oblimin' (N = 500).
-#> 
-#> ── Model Diagnostics ───────────────────────────────────────────────────────────
-#> 
-#> N: 500
-#> Rotation local optima: 1 distinct from 101 starts
-#> Heywood cases: 0
-#> Factor intercorrelations > .85: none
-#> 
-#> ── Rotated Loadings ────────────────────────────────────────────────────────────
-#> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.036   .043   .607  .373  .627
-#> V2    .013   .087   .458  .274  .726
-#> V3    .074   .074   .430  .280  .720
-#> V4    .111   .007   .536  .379  .621
-#> V5    .164   .005   .418  .290  .710
-#> V6   -.055  -.036   .687  .402  .598
-#> V7    .017   .524   .095  .355  .645
-#> V8   -.003   .562   .044  .345  .655
-#> V9    .044   .535   .017  .328  .672
-#> V10  -.019   .661  -.051  .385  .615
-#> V11   .030   .352   .230  .296  .704
-#> V12   .034   .649  -.015  .437  .563
-#> V13   .612   .095  -.068  .397  .603
-#> V14   .540  -.053   .086  .320  .680
-#> V15   .552   .137  -.065  .363  .637
-#> V16   .550  -.039   .092  .345  .655
-#> V17   .652  -.035  -.013  .390  .610
-#> V18   .549   .012   .052  .349  .651
-#> 
-#> Legend:
-#>   bold = |loading| >= .300
-#>   grey = below cutoff
-#>   red h2/u2 = Heywood-relevant value
-#> 
-#> ── 95% Wald CIs (expected information) for salient rotated loadings ────────────
-#> 
-#> Variable  Factor  est    lower  upper
-#> V13       F1       .612   .488   .736
-#> V14       F1       .540   .411   .669
-#> V15       F1       .552   .423   .681
-#> V16       F1       .550   .421   .679
-#> V17       F1       .652   .535   .769
-#> V18       F1       .549   .420   .679
-#> V7        F2       .524   .394   .653
-#> V8        F2       .562   .437   .687
-#> V9        F2       .535   .407   .662
-#> V10       F2       .661   .548   .773
-#> V11       F2       .352   .211   .493
-#> V12       F2       .649   .529   .770
-#> V1        F3       .607   .474   .739
-#> V2        F3       .458   .313   .604
-#> V3        F3       .430   .282   .578
-#> V4        F3       .536   .395   .677
-#> V5        F3       .418   .269   .567
-#> V6        F3       .687   .570   .805
-#> 
-#> ── Factor Intercorrelations ────────────────────────────────────────────────────
-#> 
-#>       F1     F2     F3
-#> F1  1.000
-#> F2   .591  1.000
-#> F3   .621   .596  1.000
-#> 
-#> ── 95% Wald CIs (expected information) for factor intercorrelations ────────────
-#> 
-#> Factors   est    lower  upper
-#> F1 ~~ F2   .591   .499   .683
-#> F1 ~~ F3   .621   .531   .712
-#> F2 ~~ F3   .596   .503   .690
-#> 
-#> ── Structure Matrix ────────────────────────────────────────────────────────────
-#> 
-#>       F1    F2    F3
-#> V1   .366  .384  .610
-#> V2   .349  .367  .518
-#> V3   .385  .374  .520
-#> V4   .448  .392  .609
-#> V5   .427  .351  .523
-#> V6   .350  .341  .631
-#> V7   .385  .590  .418
-#> V8   .357  .587  .377
-#> V9   .371  .571  .363
-#> V10  .339  .619  .331
-#> V11  .381  .507  .459
-#> V12  .409  .661  .393
-#> V13  .626  .416  .369
-#> V14  .562  .317  .390
-#> V15  .593  .425  .360
-#> V16  .584  .341  .410
-#> V17  .623  .343  .371
-#> V18  .589  .368  .401
-#> 
-#> ── Simple Structure Diagnostics ────────────────────────────────────────────────
-#> 
-#> Items with primary-loading gap < .200:
-#> • V11: F2 = .352, F3 = .230
-#> 
-#> 
-#> ── Variances Accounted for ─────────────────────────────────────────────────────
-#> 
-#>                      F1     F2     F3
-#> SS loadings        2.225  2.088  1.994
-#> Prop Tot Var        .124   .116   .111
-#> Cum Prop Tot Var    .124   .240   .350
-#> Prop Comm Var       .353   .331   .316
-#> Cum Prop Comm Var   .353   .684  1.000
-#> 
-#> ── Model Fit ───────────────────────────────────────────────────────────────────
-#> 
-#> χ²(102) = 123.75, p = .070
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .03
-#> AIC: -80.25
-#> BIC: -510.14
-#> ECVI: 0.52
-#> 
-#> ── Residual Diagnostics ────────────────────────────────────────────────────────
-#> 
-#> Residual cutoff: |r| > .100
-#> Number of large residuals: 0
-#> Largest absolute residual: .069
-#> 
-#> No absolute residuals > .100 occurred.
-#> 
-#> Inspect the residual matrix for details (e.g., with residuals()).
-
-# \donttest{
-# Robust (sandwich) standard errors and a scaled chi-square for ordinal raw data.
-# These need a polychoric/tetrachoric correlation method and estimator ML, ULS, or DWLS.
-DWLS_rob <- efa_fit(DOSPERT_raw, n_factors = 6, cor_method = "poly",
-                    estimator = "DWLS", se = "sandwich")
-#> Warning: Analytic standard errors could not be computed for all parameters.
-#> ℹ The factor solution's rotational orientation is only weakly determined (two
-#>   canonical variances nearly coincide), so the unrotated loadings have no
-#>   well-defined standard error. The rotated loadings and communalities are
-#>   gauge-invariant and unaffected.
-DWLS_rob
-#> 
-#> EFA performed with estimator = 'DWLS' and rotation = 'oblimin'
-#>   (polychoric correlations, N = 3123).
+#> EFA performed with estimator = 'ML' and rotation = 'oblimin' (N = 3123).
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
 #>           F1     F2     F3     F4     F5     F6    h2    u2
-#> ethR_1   .022   .508   .005   .076   .071   .121  .388  .612
-#> ethR_2   .019   .565   .082   .131   .046   .014  .435  .565
-#> ethR_3   .074   .739  -.227   .017   .026   .064  .697  .303
-#> ethR_4  -.072   .617  -.052  -.062   .034   .041  .371  .629
-#> ethR_5   .143   .544  -.118   .024   .039  -.006  .408  .592
-#> ethR_6   .000   .685   .039   .037  -.016  -.066  .467  .533
-#> finR_1   .043   .053  -.021   .804   .051   .134  .828  .172
-#> finR_2   .011  -.025   .045  -.011  -.099   .699  .486  .514
-#> finR_3   .055   .065   .019   .820   .033   .115  .840  .160
-#> finR_4  -.017   .060  -.074   .122   .012   .779  .681  .319
-#> finR_5   .038   .078   .015   .834   .013   .131  .866  .134
-#> finR_6  -.004   .006   .055   .132   .054   .741  .663  .337
-#> heaR_1   .091   .373   .118   .127   .179  -.034  .344  .656
-#> heaR_2   .027   .337   .165   .087   .267  -.060  .336  .664
-#> heaR_3  -.040   .082  -.076   .072   .676  -.001  .530  .470
-#> heaR_4   .021   .053  -.119   .136   .705  -.026  .626  .374
-#> heaR_5  -.030   .141   .075  -.040   .463  -.004  .281  .719
-#> heaR_6   .122   .234   .122   .038   .397   .038  .427  .573
-#> recR_1   .364  -.152   .198  -.094   .308   .069  .368  .632
-#> recR_2   .489  -.054  -.178   .102   .354   .118  .596  .404
-#> recR_3   .549  -.098  -.041   .019   .328   .113  .577  .423
-#> recR_4   .997   .088   .016   .020  -.180  -.036  .904  .096
-#> recR_5   .914   .133  -.030   .056  -.105  -.043  .827  .173
-#> recR_6   .621  -.007   .052   .051   .074   .120  .534  .466
-#> socR_1  -.067  -.058   .693  -.073  -.003  -.020  .507  .493
-#> socR_2   .002   .023   .805   .173   .000  -.040  .623  .377
-#> socR_3  -.042  -.110   .648  -.070  -.022   .046  .475  .525
-#> socR_4   .040  -.078   .729   .159  -.009  -.068  .515  .485
-#> socR_5   .121   .115   .436  -.185  -.001   .121  .299  .701
-#> socR_6  -.006   .051   .592  -.147   .010   .145  .434  .566
+#> ethR_1   .042   .456  -.009   .007   .100   .127  .317  .683
+#> ethR_2   .091   .488   .015   .051   .044   .034  .318  .682
+#> ethR_3   .040   .631   .067  -.171   .036   .066  .520  .480
+#> ethR_4  -.032   .577  -.020  -.019  -.004   .024  .319  .681
+#> ethR_5   .012   .461   .109  -.082   .046   .012  .281  .719
+#> ethR_6   .017   .637   .030   .044  -.033  -.054  .392  .608
+#> finR_1   .853  -.029  -.014  -.017   .008   .016  .719  .281
+#> finR_2  -.055  -.026  -.015   .051  -.070   .705  .462  .538
+#> finR_3   .868  -.016   .006   .022  -.025   .003  .730  .270
+#> finR_4   .067   .071  -.012  -.068  -.009   .756  .612  .388
+#> finR_5   .890  -.001   .007   .017  -.059   .024  .775  .225
+#> finR_6   .067   .036  -.016   .048   .032   .735  .613  .387
+#> heaR_1   .123   .289   .054   .081   .210  -.032  .264  .736
+#> heaR_2   .065   .278  -.005   .116   .266  -.033  .253  .747
+#> heaR_3   .056   .170  -.026  -.041   .432   .000  .295  .705
+#> heaR_4   .112   .125  -.017  -.073   .439  -.015  .301  .699
+#> heaR_5  -.019   .146  -.050   .067   .397  -.018  .215  .785
+#> heaR_6   .029   .187   .035   .089   .431   .047  .361  .639
+#> recR_1  -.031  -.181   .160   .159   .421   .065  .299  .701
+#> recR_2   .110  -.082   .243  -.153   .477   .091  .450  .550
+#> recR_3   .031  -.116   .337  -.038   .451   .098  .470  .530
+#> recR_4  -.008   .086   .974   .042  -.114  -.017  .874  .126
+#> recR_5   .040   .102   .839  -.005  -.023  -.030  .718  .282
+#> recR_6   .042  -.033   .508   .045   .169   .116  .452  .548
+#> socR_1  -.057  -.019  -.023   .654  -.060  -.030  .427  .573
+#> socR_2   .040   .080  -.002   .700   .013   .022  .500  .500
+#> socR_3   .019  -.121  -.036   .620  -.036  -.015  .401  .599
+#> socR_4   .035   .002   .028   .639   .005  -.005  .412  .588
+#> socR_5  -.041   .036   .087   .367   .047   .049  .174  .826
+#> socR_6   .017  -.012  -.015   .522   .025   .043  .287  .713
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -1344,28 +1157,275 @@ DWLS_rob
 #> 
 #>       F1     F2     F3     F4     F5     F6
 #> F1  1.000
-#> F2   .231  1.000
-#> F3   .134  -.074  1.000
-#> F4   .236   .397  -.147  1.000
-#> F5   .404   .469   .112   .312  1.000
-#> F6   .363   .151   .195   .290   .181  1.000
+#> F2   .413  1.000
+#> F3   .252   .125  1.000
+#> F4  -.059  -.079   .107  1.000
+#> F5   .356   .447   .453   .175  1.000
+#> F6   .386   .119   .354   .196   .247  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3     F4     F5     F6
-#> SS loadings        3.280  3.153  2.887  2.708  2.250  2.053
-#> Prop Tot Var        .109   .105   .096   .090   .075   .068
-#> Cum Prop Tot Var    .109   .214   .311   .401   .476   .544
-#> Prop Comm Var       .201   .193   .177   .166   .138   .126
-#> Cum Prop Comm Var   .201   .394   .571   .737   .874  1.000
+#> SS loadings        2.527  2.396  2.345  2.277  1.871  1.797
+#> Prop Tot Var        .084   .080   .078   .076   .062   .060
+#> Cum Prop Tot Var    .084   .164   .242   .318   .381   .440
+#> Prop Comm Var       .191   .181   .177   .172   .142   .136
+#> Cum Prop Comm Var   .191   .373   .550   .722   .864  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> scaled χ²(270) = 3521.43, p < .001
-#> CFI (robust): .91
-#> TLI (robust): .86
-#> RMSEA (robust) [90% CI]: .07 [.07; .07]
+#> χ²(270) = 2432.68, p < .001
+#> CFI: .93
+#> TLI: .89
+#> RMSEA [90% CI]: .05 [.05; .05]
 #> SRMR: .03
+summary(ML_info)
+#> 
+#> EFA performed with estimator = 'ML' and rotation = 'oblimin' (N = 3123).
+#> 
+#> ── Model Diagnostics ───────────────────────────────────────────────────────────
+#> 
+#> N: 3123
+#> Rotation local optima: 1 distinct from 101 starts
+#> Heywood cases: 0
+#> Factor intercorrelations > .85: none
+#> 
+#> ── Rotated Loadings ────────────────────────────────────────────────────────────
+#> 
+#>           F1     F2     F3     F4     F5     F6    h2    u2
+#> ethR_1   .042   .456  -.009   .007   .100   .127  .317  .683
+#> ethR_2   .091   .488   .015   .051   .044   .034  .318  .682
+#> ethR_3   .040   .631   .067  -.171   .036   .066  .520  .480
+#> ethR_4  -.032   .577  -.020  -.019  -.004   .024  .319  .681
+#> ethR_5   .012   .461   .109  -.082   .046   .012  .281  .719
+#> ethR_6   .017   .637   .030   .044  -.033  -.054  .392  .608
+#> finR_1   .853  -.029  -.014  -.017   .008   .016  .719  .281
+#> finR_2  -.055  -.026  -.015   .051  -.070   .705  .462  .538
+#> finR_3   .868  -.016   .006   .022  -.025   .003  .730  .270
+#> finR_4   .067   .071  -.012  -.068  -.009   .756  .612  .388
+#> finR_5   .890  -.001   .007   .017  -.059   .024  .775  .225
+#> finR_6   .067   .036  -.016   .048   .032   .735  .613  .387
+#> heaR_1   .123   .289   .054   .081   .210  -.032  .264  .736
+#> heaR_2   .065   .278  -.005   .116   .266  -.033  .253  .747
+#> heaR_3   .056   .170  -.026  -.041   .432   .000  .295  .705
+#> heaR_4   .112   .125  -.017  -.073   .439  -.015  .301  .699
+#> heaR_5  -.019   .146  -.050   .067   .397  -.018  .215  .785
+#> heaR_6   .029   .187   .035   .089   .431   .047  .361  .639
+#> recR_1  -.031  -.181   .160   .159   .421   .065  .299  .701
+#> recR_2   .110  -.082   .243  -.153   .477   .091  .450  .550
+#> recR_3   .031  -.116   .337  -.038   .451   .098  .470  .530
+#> recR_4  -.008   .086   .974   .042  -.114  -.017  .874  .126
+#> recR_5   .040   .102   .839  -.005  -.023  -.030  .718  .282
+#> recR_6   .042  -.033   .508   .045   .169   .116  .452  .548
+#> socR_1  -.057  -.019  -.023   .654  -.060  -.030  .427  .573
+#> socR_2   .040   .080  -.002   .700   .013   .022  .500  .500
+#> socR_3   .019  -.121  -.036   .620  -.036  -.015  .401  .599
+#> socR_4   .035   .002   .028   .639   .005  -.005  .412  .588
+#> socR_5  -.041   .036   .087   .367   .047   .049  .174  .826
+#> socR_6   .017  -.012  -.015   .522   .025   .043  .287  .713
+#> 
+#> Legend:
+#>   bold = |loading| >= .300
+#>   grey = below cutoff
+#>   red h2/u2 = Heywood-relevant value
+#> 
+#> ── 95% Wald CIs (expected information) for salient rotated loadings ────────────
+#> 
+#> Variable  Factor  est    lower  upper
+#> finR_1    F1       .853   .831   .874
+#> finR_3    F1       .868   .847   .889
+#> finR_5    F1       .890   .869   .911
+#> ethR_1    F2       .456   .410   .502
+#> ethR_2    F2       .488   .444   .532
+#> ethR_3    F2       .631   .591   .671
+#> ethR_4    F2       .577   .537   .616
+#> ethR_5    F2       .461   .417   .506
+#> ethR_6    F2       .637   .599   .676
+#> recR_3    F3       .337   .292   .382
+#> recR_4    F3       .974   .946  1.002
+#> recR_5    F3       .839   .810   .868
+#> recR_6    F3       .508   .471   .545
+#> socR_1    F4       .654   .624   .683
+#> socR_2    F4       .700   .672   .728
+#> socR_3    F4       .620   .590   .651
+#> socR_4    F4       .639   .610   .668
+#> socR_5    F4       .367   .329   .404
+#> socR_6    F4       .522   .489   .555
+#> heaR_3    F5       .432   .375   .489
+#> heaR_4    F5       .439   .384   .493
+#> heaR_5    F5       .397   .340   .455
+#> heaR_6    F5       .431   .373   .489
+#> recR_1    F5       .421   .369   .473
+#> recR_2    F5       .477   .424   .530
+#> recR_3    F5       .451   .395   .506
+#> finR_2    F6       .705   .673   .736
+#> finR_4    F6       .756   .724   .788
+#> finR_6    F6       .735   .703   .767
+#> 
+#> ── Factor Intercorrelations ────────────────────────────────────────────────────
+#> 
+#>       F1     F2     F3     F4     F5     F6
+#> F1  1.000
+#> F2   .413  1.000
+#> F3   .252   .125  1.000
+#> F4  -.059  -.079   .107  1.000
+#> F5   .356   .447   .453   .175  1.000
+#> F6   .386   .119   .354   .196   .247  1.000
+#> 
+#> ── 95% Wald CIs (expected information) for factor intercorrelations ────────────
+#> 
+#> Factors   est    lower  upper
+#> F1 ~~ F2   .413   .377   .448
+#> F1 ~~ F3   .252   .212   .292
+#> F1 ~~ F4  -.059  -.098  -.020
+#> F1 ~~ F5   .356   .319   .392
+#> F1 ~~ F6   .386   .346   .425
+#> F2 ~~ F3   .125   .083   .167
+#> F2 ~~ F4  -.079  -.116  -.042
+#> F2 ~~ F5   .447   .417   .477
+#> F2 ~~ F6   .119   .078   .160
+#> F3 ~~ F4   .107   .072   .142
+#> F3 ~~ F5   .453   .420   .485
+#> F3 ~~ F6   .354   .319   .390
+#> F4 ~~ F5   .175   .141   .209
+#> F4 ~~ F6   .196   .158   .235
+#> F5 ~~ F6   .247   .208   .286
+#> 
+#> ── Structure Matrix ────────────────────────────────────────────────────────────
+#> 
+#>           F1     F2     F3     F4    F5    F6
+#> ethR_1   .312   .531   .150   .010  .347  .221
+#> ethR_2   .321   .547   .136   .023  .318  .153
+#> ethR_3   .365   .693   .177  -.197  .348  .155
+#> ethR_4   .210   .564   .049  -.061  .236  .068
+#> ethR_5   .256   .508   .186  -.097  .294  .105
+#> ethR_6   .252   .623   .084  -.020  .266  .040
+#> finR_1   .847   .328   .204  -.062  .293  .335
+#> finR_2   .174  -.002   .191   .181  .075  .668
+#> finR_3   .854   .330   .215  -.031  .284  .337
+#> finR_4   .386   .188   .270   .068  .216  .771
+#> finR_5   .879   .342   .215  -.040  .269  .359
+#> finR_6   .369   .160   .285   .189  .254  .776
+#> heaR_1   .314   .430   .213   .087  .413  .137
+#> heaR_2   .253   .409   .168   .130  .423  .112
+#> heaR_3   .276   .386   .201   .016  .509  .132
+#> heaR_4   .314   .369   .213  -.018  .510  .132
+#> heaR_5   .159   .302   .144   .117  .440  .085
+#> heaR_6   .281   .394   .287   .161  .568  .217
+#> recR_1   .100   .009   .360   .278  .445  .223
+#> recR_2   .351   .230   .493  -.026  .585  .298
+#> recR_3   .269   .155   .565   .104  .580  .320
+#> recR_4   .223   .148   .929   .117  .365  .315
+#> recR_5   .273   .209   .840   .064  .407  .288
+#> recR_6   .259   .134   .637   .151  .436  .359
+#> socR_1  -.142  -.128  -.008   .640  .008  .051
+#> socR_2   .044   .049   .106   .698  .190  .187
+#> socR_3  -.095  -.184  -.002   .616  .005  .078
+#> socR_4   .005  -.029   .106   .640  .142  .145
+#> socR_5   .010   .027   .159   .394  .164  .152
+#> socR_6   .003  -.032   .070   .533  .121  .152
+#> 
+#> ── Simple Structure Diagnostics ────────────────────────────────────────────────
+#> 
+#> Items with no salient loading, |loading| >= .300:
+#> • heaR_1
+#> • heaR_2
+#> 
+#> Items with cross-loadings, |loading| >= .300 on multiple factors:
+#> • recR_3: F5 = .451, F3 = .337
+#> 
+#> Items with primary-loading gap < .200:
+#> • recR_3: F5 = .451, F3 = .337
+#> 
+#> 
+#> ── Variances Accounted for ─────────────────────────────────────────────────────
+#> 
+#>                      F1     F2     F3     F4     F5     F6
+#> SS loadings        2.527  2.396  2.345  2.277  1.871  1.797
+#> Prop Tot Var        .084   .080   .078   .076   .062   .060
+#> Cum Prop Tot Var    .084   .164   .242   .318   .381   .440
+#> Prop Comm Var       .191   .181   .177   .172   .142   .136
+#> Cum Prop Comm Var   .191   .373   .550   .722   .864  1.000
+#> 
+#> ── Model Fit ───────────────────────────────────────────────────────────────────
+#> 
+#> χ²(270) = 2432.68, p < .001
+#> CFI: .93
+#> TLI: .89
+#> RMSEA [90% CI]: .05 [.05; .05]
+#> SRMR: .03
+#> AIC: 1892.68
+#> BIC: 260.12
+#> ECVI: 0.90
+#> 
+#> ── Residual Diagnostics ────────────────────────────────────────────────────────
+#> 
+#> Residual cutoff: |r| > .100
+#> Number of large residuals: 4
+#> Largest absolute residual: .205
+#> 
+#> Largest residuals:
+#> • socR_5 ~~ socR_6: .205
+#> • heaR_3 ~~ heaR_4: .203
+#> • heaR_1 ~~ heaR_2: .145
+#> • socR_2 ~~ socR_4: .117
+#> 
+#> Inspect the residual matrix for details (e.g., with residuals()).
+
+# \donttest{
+# Robust (sandwich) standard errors and a scaled chi-square for ordinal raw data.
+# These need a polychoric/tetrachoric correlation method and estimator ML, ULS, or DWLS.
+DWLS_rob <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, cor_method = "poly",
+                    estimator = "DWLS", se = "sandwich")
+DWLS_rob
+#> 
+#> EFA performed with estimator = 'DWLS' and rotation = 'oblimin'
+#>   (polychoric correlations, N = 3123).
+#> 
+#> ── Rotated Loadings ────────────────────────────────────────────────────────────
+#> 
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .578   .039   .117  .403  .597
+#> ethR_2   .556   .110   .024  .393  .607
+#> ethR_3   .834   .006  -.002  .700  .300
+#> ethR_4   .654  -.095  -.002  .371  .629
+#> ethR_5   .611   .030  -.010  .391  .609
+#> ethR_6   .681   .006  -.081  .452  .548
+#> finR_1   .010   .904   .005  .831  .169
+#> finR_2  -.044  -.092   .739  .487  .513
+#> finR_3   .010   .908   .010  .842  .158
+#> finR_4   .069   .090   .763  .684  .316
+#> finR_5   .008   .920   .015  .867  .133
+#> finR_6   .023   .103   .749  .650  .350
+#> 
+#> Legend:
+#>   bold = |loading| >= .300
+#>   grey = below cutoff
+#>   red h2/u2 = Heywood-relevant value
+#> 
+#> ── Factor Intercorrelations ────────────────────────────────────────────────────
+#> 
+#>       F1     F2     F3
+#> F1  1.000
+#> F2   .520  1.000
+#> F3   .195   .452  1.000
+#> 
+#> ── Variances Accounted for ─────────────────────────────────────────────────────
+#> 
+#>                      F1     F2     F3
+#> SS loadings        2.666  2.635  1.772
+#> Prop Tot Var        .222   .220   .148
+#> Cum Prop Tot Var    .222   .442   .589
+#> Prop Comm Var       .377   .373   .250
+#> Cum Prop Comm Var   .377   .750  1.000
+#> 
+#> ── Model Fit ───────────────────────────────────────────────────────────────────
+#> 
+#> scaled χ²(33) = 110.85, p < .001
+#> CFI (robust): .99
+#> TLI (robust): .99
+#> RMSEA (robust) [90% CI]: .03 [.02; .04]
+#> SRMR: .01
 summary(DWLS_rob)
 #> 
 #> EFA performed with estimator = 'DWLS' and rotation = 'oblimin'
@@ -1380,37 +1440,19 @@ summary(DWLS_rob)
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
-#>           F1     F2     F3     F4     F5     F6    h2    u2
-#> ethR_1   .022   .508   .005   .076   .071   .121  .388  .612
-#> ethR_2   .019   .565   .082   .131   .046   .014  .435  .565
-#> ethR_3   .074   .739  -.227   .017   .026   .064  .697  .303
-#> ethR_4  -.072   .617  -.052  -.062   .034   .041  .371  .629
-#> ethR_5   .143   .544  -.118   .024   .039  -.006  .408  .592
-#> ethR_6   .000   .685   .039   .037  -.016  -.066  .467  .533
-#> finR_1   .043   .053  -.021   .804   .051   .134  .828  .172
-#> finR_2   .011  -.025   .045  -.011  -.099   .699  .486  .514
-#> finR_3   .055   .065   .019   .820   .033   .115  .840  .160
-#> finR_4  -.017   .060  -.074   .122   .012   .779  .681  .319
-#> finR_5   .038   .078   .015   .834   .013   .131  .866  .134
-#> finR_6  -.004   .006   .055   .132   .054   .741  .663  .337
-#> heaR_1   .091   .373   .118   .127   .179  -.034  .344  .656
-#> heaR_2   .027   .337   .165   .087   .267  -.060  .336  .664
-#> heaR_3  -.040   .082  -.076   .072   .676  -.001  .530  .470
-#> heaR_4   .021   .053  -.119   .136   .705  -.026  .626  .374
-#> heaR_5  -.030   .141   .075  -.040   .463  -.004  .281  .719
-#> heaR_6   .122   .234   .122   .038   .397   .038  .427  .573
-#> recR_1   .364  -.152   .198  -.094   .308   .069  .368  .632
-#> recR_2   .489  -.054  -.178   .102   .354   .118  .596  .404
-#> recR_3   .549  -.098  -.041   .019   .328   .113  .577  .423
-#> recR_4   .997   .088   .016   .020  -.180  -.036  .904  .096
-#> recR_5   .914   .133  -.030   .056  -.105  -.043  .827  .173
-#> recR_6   .621  -.007   .052   .051   .074   .120  .534  .466
-#> socR_1  -.067  -.058   .693  -.073  -.003  -.020  .507  .493
-#> socR_2   .002   .023   .805   .173   .000  -.040  .623  .377
-#> socR_3  -.042  -.110   .648  -.070  -.022   .046  .475  .525
-#> socR_4   .040  -.078   .729   .159  -.009  -.068  .515  .485
-#> socR_5   .121   .115   .436  -.185  -.001   .121  .299  .701
-#> socR_6  -.006   .051   .592  -.147   .010   .145  .434  .566
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .578   .039   .117  .403  .597
+#> ethR_2   .556   .110   .024  .393  .607
+#> ethR_3   .834   .006  -.002  .700  .300
+#> ethR_4   .654  -.095  -.002  .371  .629
+#> ethR_5   .611   .030  -.010  .391  .609
+#> ethR_6   .681   .006  -.081  .452  .548
+#> finR_1   .010   .904   .005  .831  .169
+#> finR_2  -.044  -.092   .739  .487  .513
+#> finR_3   .010   .908   .010  .842  .158
+#> finR_4   .069   .090   .763  .684  .316
+#> finR_5   .008   .920   .015  .867  .133
+#> finR_6   .023   .103   .749  .650  .350
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -1420,147 +1462,79 @@ summary(DWLS_rob)
 #> ── 95% Wald CIs (robust sandwich) for salient rotated loadings ─────────────────
 #> 
 #> Variable  Factor  est    lower  upper
-#> recR_1    F1       .364   .315   .414
-#> recR_2    F1       .489   .445   .534
-#> recR_3    F1       .549   .506   .592
-#> recR_4    F1       .997   .977  1.017
-#> recR_5    F1       .914   .894   .934
-#> recR_6    F1       .621   .591   .650
-#> ethR_1    F2       .508   .467   .550
-#> ethR_2    F2       .565   .519   .610
-#> ethR_3    F2       .739   .700   .778
-#> ethR_4    F2       .617   .580   .654
-#> ethR_5    F2       .544   .500   .588
-#> ethR_6    F2       .685   .649   .721
-#> heaR_1    F2       .373   .323   .423
-#> heaR_2    F2       .337   .284   .389
-#> socR_1    F3       .693   .667   .719
-#> socR_2    F3       .805   .783   .827
-#> socR_3    F3       .648   .621   .675
-#> socR_4    F3       .729   .704   .754
-#> socR_5    F3       .436   .400   .473
-#> socR_6    F3       .592   .561   .622
-#> finR_1    F4       .804   .773   .835
-#> finR_3    F4       .820   .790   .850
-#> finR_5    F4       .834   .804   .864
-#> heaR_3    F5       .676   .633   .719
-#> heaR_4    F5       .705   .658   .752
-#> heaR_5    F5       .463   .414   .513
-#> heaR_6    F5       .397   .347   .448
-#> recR_1    F5       .308   .253   .362
-#> recR_2    F5       .354   .306   .402
-#> recR_3    F5       .328   .278   .378
-#> finR_2    F6       .699   .671   .727
-#> finR_4    F6       .779   .751   .806
-#> finR_6    F6       .741   .714   .768
+#> ethR_1    F1       .578   .538   .618
+#> ethR_2    F1       .556   .513   .598
+#> ethR_3    F1       .834   .801   .867
+#> ethR_4    F1       .654   .617   .690
+#> ethR_5    F1       .611   .571   .652
+#> ethR_6    F1       .681   .643   .718
+#> finR_1    F2       .904   .883   .925
+#> finR_3    F2       .908   .888   .928
+#> finR_5    F2       .920   .902   .938
+#> finR_2    F3       .739   .712   .766
+#> finR_4    F3       .763   .735   .791
+#> finR_6    F3       .749   .722   .775
 #> 
 #> ── Factor Intercorrelations ────────────────────────────────────────────────────
 #> 
-#>       F1     F2     F3     F4     F5     F6
+#>       F1     F2     F3
 #> F1  1.000
-#> F2   .231  1.000
-#> F3   .134  -.074  1.000
-#> F4   .236   .397  -.147  1.000
-#> F5   .404   .469   .112   .312  1.000
-#> F6   .363   .151   .195   .290   .181  1.000
+#> F2   .520  1.000
+#> F3   .195   .452  1.000
 #> 
 #> ── 95% Wald CIs (robust sandwich) for factor intercorrelations ─────────────────
 #> 
 #> Factors   est    lower  upper
-#> F1 ~~ F2   .231   .195   .267
-#> F1 ~~ F3   .134   .106   .162
-#> F1 ~~ F4   .236   .196   .277
-#> F1 ~~ F5   .404   .372   .436
-#> F1 ~~ F6   .363   .329   .396
-#> F2 ~~ F3  -.074  -.104  -.043
-#> F2 ~~ F4   .397   .358   .435
-#> F2 ~~ F5   .469   .440   .498
-#> F2 ~~ F6   .151   .114   .188
-#> F3 ~~ F4  -.147  -.191  -.103
-#> F3 ~~ F5   .112   .082   .142
-#> F3 ~~ F6   .195   .162   .229
-#> F4 ~~ F5   .312   .269   .355
-#> F4 ~~ F6   .290   .247   .334
-#> F5 ~~ F6   .181   .142   .220
+#> F1 ~~ F2   .520   .484   .556
+#> F1 ~~ F3   .195   .156   .234
+#> F2 ~~ F3   .452   .410   .493
 #> 
 #> ── Structure Matrix ────────────────────────────────────────────────────────────
 #> 
-#>           F1     F2     F3     F4     F5    F6
-#> ethR_1   .231   .595  -.009   .339   .364  .242
-#> ethR_2   .216   .639   .032   .366   .371  .169
-#> ethR_3   .252   .801  -.258   .388   .394  .168
-#> ethR_4   .077   .601  -.086   .196   .276  .086
-#> ethR_5   .272   .612  -.139   .301   .345  .119
-#> ethR_6   .142   .680  -.032   .279   .310  .053
-#> finR_1   .312   .427  -.106   .893   .366  .396
-#> finR_2   .222   .030   .175   .148   .022  .687
-#> finR_3   .322   .434  -.073   .900   .365  .393
-#> finR_4   .303   .233   .055   .383   .204  .805
-#> finR_5   .308   .443  -.081   .914   .351  .404
-#> finR_6   .326   .191   .185   .358   .237  .799
-#> heaR_1   .283   .515   .097   .325   .438  .148
-#> heaR_2   .234   .482   .149   .269   .471  .107
-#> heaR_3   .258   .424  -.022   .317   .712  .125
-#> heaR_4   .325   .447  -.066   .392   .763  .133
-#> heaR_5   .189   .330   .118   .141   .513  .094
-#> heaR_6   .376   .460   .167   .277   .589  .224
-#> recR_1   .483   .035   .320   .019   .389  .245
-#> recR_2   .663   .297  -.060   .368   .560  .346
-#> recR_3   .699   .211   .096   .252   .526  .355
-#> recR_4   .939   .235   .113   .222   .266  .316
-#> recR_5   .896   .313   .054   .284   .333  .300
-#> recR_6   .711   .205   .160   .245   .365  .383
-#> socR_1  -.013  -.158   .695  -.221  -.006  .061
-#> socR_2   .141   .027   .770   .052   .149  .171
-#> socR_3   .011  -.199   .667  -.213  -.032  .117
-#> socR_4   .129  -.073   .702   .008   .090  .122
-#> socR_5   .206   .055   .495  -.140   .115  .213
-#> socR_6   .108  -.025   .638  -.169   .079  .226
+#>          F1    F2    F3
+#> ethR_1  .621  .393  .248
+#> ethR_2  .618  .410  .183
+#> ethR_3  .837  .439  .164
+#> ethR_4  .604  .244  .082
+#> ethR_5  .625  .343  .123
+#> ethR_6  .668  .324  .055
+#> finR_1  .481  .912  .416
+#> finR_2  .052  .219  .689
+#> finR_3  .484  .917  .422
+#> finR_4  .265  .471  .817
+#> finR_5  .490  .931  .432
+#> finR_6  .223  .453  .800
 #> 
 #> ── Simple Structure Diagnostics ────────────────────────────────────────────────
 #> 
-#> Items with cross-loadings, |loading| >= .300 on multiple factors:
-#> • recR_1: F1 = .364, F5 = .308
-#> • recR_2: F1 = .489, F5 = .354
-#> • recR_3: F1 = .549, F5 = .328
-#> 
-#> Items with primary-loading gap < .200:
-#> • heaR_1: F2 = .373, F5 = .179
-#> • heaR_2: F2 = .337, F5 = .267
-#> • heaR_6: F5 = .397, F2 = .234
-#> • recR_1: F1 = .364, F5 = .308
-#> • recR_2: F1 = .489, F5 = .354
-#> 
+#> All items have a salient loading (|loading| >= .300) and no cross-loading
+#> (|loading| >= .300), all primary-loading gaps are at least .200, and all
+#> factors have at least 3 salient indicators.
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
-#>                      F1     F2     F3     F4     F5     F6
-#> SS loadings        3.280  3.153  2.887  2.708  2.250  2.053
-#> Prop Tot Var        .109   .105   .096   .090   .075   .068
-#> Cum Prop Tot Var    .109   .214   .311   .401   .476   .544
-#> Prop Comm Var       .201   .193   .177   .166   .138   .126
-#> Cum Prop Comm Var   .201   .394   .571   .737   .874  1.000
+#>                      F1     F2     F3
+#> SS loadings        2.666  2.635  1.772
+#> Prop Tot Var        .222   .220   .148
+#> Cum Prop Tot Var    .222   .442   .589
+#> Prop Comm Var       .377   .373   .250
+#> Cum Prop Comm Var   .377   .750  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> scaled χ²(270) = 3521.43, p < .001
-#> CFI (robust): .91
-#> TLI (robust): .86
-#> RMSEA (robust) [90% CI]: .07 [.07; .07]
-#> SRMR: .03
+#> scaled χ²(33) = 110.85, p < .001
+#> CFI (robust): .99
+#> TLI (robust): .99
+#> RMSEA (robust) [90% CI]: .03 [.02; .04]
+#> SRMR: .01
 #> 
 #> ── Residual Diagnostics ────────────────────────────────────────────────────────
 #> 
 #> Residual cutoff: |r| > .100
-#> Number of large residuals: 5
-#> Largest absolute residual: .153
+#> Number of large residuals: 0
+#> Largest absolute residual: .038
 #> 
-#> Largest residuals:
-#> • socR_5 ~~ socR_6: .153
-#> • heaR_1 ~~ heaR_2: .130
-#> • heaR_1 ~~ heaR_4: -.112
-#> • heaR_3 ~~ recR_1: -.110
-#> • heaR_4 ~~ recR_1: -.100
+#> No absolute residuals > .100 occurred.
 #> 
 #> Inspect the residual matrix for details (e.g., with residuals()).
 
@@ -1631,11 +1605,11 @@ summary(ML_rob)
 #> ── 95% Wald CIs (robust sandwich) for salient unrotated loadings ───────────────
 #> 
 #> Variable   Factor  est    lower  upper
-#> fun        F1       .796   .761   .831
-#> friends    F1       .851   .825   .878
+#> fun        F1       .796   .760   .832
+#> friends    F1       .851   .824   .878
 #> enjoy      F1       .872   .851   .893
 #> hurt       F1       .767   .726   .808
-#> part       F1       .817   .782   .851
+#> part       F1       .817   .782   .852
 #> commonly   F1       .832   .800   .864
 #> chances    F1       .788   .745   .831
 #> attracted  F1       .845   .814   .877

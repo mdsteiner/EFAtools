@@ -145,7 +145,8 @@ factor structure. Do not mix orthogonal and oblique rotations. Default is
 <dd><p>character vector. Any combination of "none" (default), "EFAtools",
 "psych", and "SPSS". "none" uses the settings from the arguments below. The other
 types use the settings of that implementation (see <code><a href="efa_fit.html">efa_fit()</a></code>). These differ for
-PAF, varimax, and promax only.</p></dd>
+PAF, varimax, and promax, and in the Kaiser normalization of the other rotations
+("psych" does not normalize them).</p></dd>
 
 
 <dt id="arg-averaging">averaging<a class="anchor" aria-label="anchor" href="#arg-averaging"></a></dt>
@@ -201,7 +202,8 @@ Used for varimax and promax. Default is both.</p></dd>
 
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
 <dd><p>logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
-normalization is done before the rotation. Default is TRUE.</p></dd>
+normalization is done before the rotation. Used for type "none" only. Default is
+TRUE.</p></dd>
 
 
 <dt id="arg-k-promax">k_promax<a class="anchor" aria-label="anchor" href="#arg-k-promax"></a></dt>
@@ -346,6 +348,7 @@ matrix, not the corrected two-stage statistics of <code><a href="efa_fit.html">e
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other factor analysis:
+<code><a href="coef.efa.html">coef.efa()</a></code>,
 <code><a href="efa_fit.html">efa_fit()</a></code>,
 <code><a href="efa_group.html">efa_group()</a></code>,
 <code><a href="efa_mi.html">efa_mi()</a></code>,
@@ -356,7 +359,7 @@ matrix, not the corrected two-stage statistics of <code><a href="efa_fit.html">e
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># One implementation each of PAF, ULS, and ML, with promax (3 EFAs)</span></span></span>
-<span class="r-in"><span><span class="va">Aver_meth</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span><span class="va">Aver_meth</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">DOSPERT_raw</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">]</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span></span>
 <span class="r-in"><span>                         estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAF"</span>, <span class="st">"ULS"</span>, <span class="st">"ML"</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"EFAtools"</span>,</span></span>
 <span class="r-in"><span>                         start_method <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>

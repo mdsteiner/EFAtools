@@ -116,14 +116,22 @@ efa_power(
 
 - Lambda:
 
-  matrix. Simulation mode. The population loadings (variables by
+  matrix or
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution. Simulation mode. The population loadings (variables by
   factors) of a factor-model population. Structure recovery is available
-  only with `Lambda`.
+  only with `Lambda`. An
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution gives its loadings and factor correlations (see
+  [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)).
 
 - Phi:
 
   matrix. Simulation mode. The population factor correlations. Only used
-  with `Lambda`. Default is orthogonal factors.
+  with `Lambda`. Default is orthogonal factors, or the factor
+  correlations of an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution in `Lambda`.
 
 - Psi:
 
@@ -426,6 +434,8 @@ efa_power(df = 100, power = 0.80)
 #> alpha = .050 · df = 100
 #> 
 #> Required N = 132 for a power of .800 (achieved .802).
+#> ℹ This N is for the RMSEA test only. For the recovery of the loadings or of the
+#> number of factors, use `mode = "simulation"`.
 
 # Test of not-close fit
 efa_power(df = 100, N = 200, type = "notclose")

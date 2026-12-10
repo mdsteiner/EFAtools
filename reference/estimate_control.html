@@ -73,12 +73,13 @@ by one.</p>
 <span>  abs_eigen <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  start_method <span class="op">=</span> <span class="st">"psych"</span>,</span>
 <span>  fiml_max_iter <span class="op">=</span> <span class="fl">500</span>,</span>
-<span>  fiml_tol <span class="op">=</span> <span class="fl">1e-05</span></span>
+<span>  fiml_tol <span class="op">=</span> <span class="fl">1e-05</span>,</span>
+<span>  sandwich_bread <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observed"</span>, <span class="st">"expected"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">rotate_control</span><span class="op">(</span></span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EFAtools"</span>, <span class="st">"psych"</span>, <span class="st">"SPSS"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
-<span>  normalize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  normalize <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  precision <span class="op">=</span> <span class="fl">1e-05</span>,</span>
 <span>  order_type <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  varimax_type <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -89,6 +90,20 @@ by one.</p>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
+    <p>Muthén, B., du Toit, S. H. C., &amp; Spisic, D. (1997). Robust inference using
+weighted least squares and quadratic estimating equations in latent variable modeling
+with categorical and continuous outcomes. Unpublished manuscript.</p>
+<p>Savalei, V., &amp; Bentler, P. M. (2009). A two-stage approach to missing data:
+Theory and application to auxiliary variables. Structural Equation Modeling, 16, 477–497.
+doi: 10.1080/10705510903008238</p>
+<p>White, H. (1982). Maximum likelihood estimation of misspecified models.
+Econometrica, 50, 1–25. doi: 10.2307/1912526</p>
+<p>Yuan, K.-H., &amp; Hayashi, K. (2006). Standard errors in covariance structure models:
+Asymptotics versus bootstrap. British Journal of Mathematical and Statistical Psychology,
+59, 397–417. doi: 10.1348/000711005X85896</p>
+    </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
@@ -159,10 +174,28 @@ starting moments would be returned as converged); default <code>1e-5</code>.
 Not governed by <code>type</code>.</p></dd>
 
 
+<dt id="arg-sandwich-bread">sandwich_bread<a class="anchor" aria-label="anchor" href="#arg-sandwich-bread"></a></dt>
+<dd><p>character. The information matrix in the outer part ("bread") of
+the sandwich standard errors: <code>se = "sandwich"</code>, and both analytic <code>se</code> methods with
+<code>cor_method = "fiml"</code>. <code>"observed"</code> (default) uses the full Hessian of the
+discrepancy function. For ML and ULS, these standard errors stay valid when the model
+does not fit exactly (White, 1982; Yuan &amp; Hayashi, 2006). For DWLS, they ignore the
+variability of the estimated weights, as lavaan does. If the Hessian is not positive
+definite, the standard errors are <code>NA</code>, with a warning of class <code>efa_se_unreliable</code>.
+<code>"expected"</code> uses the expected information (Muthén, du Toit, &amp; Spisic, 1997; Savalei
+&amp; Bentler, 2009). These standard errors are valid only when the model fits exactly.
+The two options give the same standard errors when the residual correlations are
+zero. The difference increases with the misfit. Not governed by <code>type</code>. No effect on
+the point estimates or the test statistics.</p></dd>
+
+
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
-<dd><p>logical. If <code>TRUE</code> (default), a Kaiser normalization is
-performed before the rotation. The one knob that is always on unless you turn
-it off with <code>FALSE</code>.</p></dd>
+<dd><p>logical. If <code>TRUE</code>, a Kaiser normalization is done before the
+rotation. <code>NA</code> (default) resolves from <code>type</code>: <code>TRUE</code> for <code>"EFAtools"</code> and
+<code>"SPSS"</code>; for <code>"psych"</code>, <code>TRUE</code> for varimax and promax and <code>FALSE</code> for the other
+rotations (as in <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>); <code>TRUE</code> for <code>"none"</code>. Normalized and unnormalized
+rotations give different solutions. To compare with lavaan, which does not
+normalize geomin or oblimin, set <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-precision">precision<a class="anchor" aria-label="anchor" href="#arg-precision"></a></dt>
@@ -241,7 +274,7 @@ fit would silently drop it.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>estimate_control()</code> returns a list of class <code>efa_estimate_control</code> with
 the components <code>type</code>, <code>init_comm</code>, <code>criterion</code>, <code>criterion_type</code>, <code>max_iter</code>,
-<code>abs_eigen</code>, <code>start_method</code>, <code>fiml_max_iter</code>, and <code>fiml_tol</code>.
+<code>abs_eigen</code>, <code>start_method</code>, <code>fiml_max_iter</code>, <code>fiml_tol</code>, and <code>sandwich_bread</code>.
 <code>rotate_control()</code> returns a list of class
 <code>efa_rotate_control</code> with the components <code>type</code>, <code>normalize</code>, <code>precision</code>,
 <code>order_type</code>, <code>varimax_type</code>, <code>p_type</code>, <code>k</code>, <code>random_starts</code>, and <code>extra_args</code>
@@ -281,6 +314,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">start_method</span>: psych</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_max_iter</span>: 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 0.00001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">sandwich_bread</span>: observed</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A preset with one knob pinned to a non-preset value:</span></span></span>
 <span class="r-in"><span><span class="fu">estimate_control</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"EFAtools"</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
@@ -294,6 +328,7 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">start_method</span>: psych</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_max_iter</span>: 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 0.00001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">sandwich_bread</span>: observed</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Every knob supplied explicitly (type = "none"):</span></span></span>
 <span class="r-in"><span><span class="fu">estimate_control</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"none"</span>, init_comm <span class="op">=</span> <span class="st">"smc"</span>, criterion <span class="op">=</span> <span class="fl">1e-3</span>,</span></span>
@@ -308,13 +343,14 @@ fits they run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">start_method</span>: psych</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_max_iter</span>: 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">fiml_tol</span>: 0.00001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">sandwich_bread</span>: observed</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Rotation knobs taken from a preset:</span></span></span>
 <span class="r-in"><span><span class="fu">rotate_control</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Rotation control</span> (<span style="color: #00BB00;">type</span>: <span style="color: #0000BB;">"psych"</span>)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">normalize</span>: TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">normalize</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">precision</span>: 0.00001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">order_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">varimax_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
@@ -326,7 +362,7 @@ fits they run.</p>
 <span class="r-in"><span><span class="fu">rotate_control</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"EFAtools"</span>, k <span class="op">=</span> <span class="fl">3</span>, gam <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Rotation control</span> (<span style="color: #00BB00;">type</span>: <span style="color: #0000BB;">"EFAtools"</span>)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">normalize</span>: TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">normalize</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">precision</span>: 0.00001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">order_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">varimax_type</span>: <span style="color: #555555;">&lt;from type preset&gt;</span></span>

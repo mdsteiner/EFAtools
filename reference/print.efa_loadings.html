@@ -57,7 +57,7 @@
 <span>  <span class="va">x</span>,</span>
 <span>  cutoff <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  digits <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  max_name_length <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  max_name_length <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  h2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  color <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  name_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"truncate"</span>, <span class="st">"abbreviate"</span>, <span class="st">"full"</span><span class="op">)</span>,</span>
@@ -84,7 +84,8 @@
 
 <dt id="arg-cutoff">cutoff<a class="anchor" aria-label="anchor" href="#arg-cutoff"></a></dt>
 <dd><p>numeric. The value at or above which loadings are emphasized;
-default is .3.</p></dd>
+default is .3. The emphasis is a console style: in plain output (for example,
+R Markdown or a log file), all loadings look the same.</p></dd>
 
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
@@ -93,8 +94,9 @@ to round the loadings to (default is 3).</p></dd>
 
 
 <dt id="arg-max-name-length">max_name_length<a class="anchor" aria-label="anchor" href="#arg-max-name-length"></a></dt>
-<dd><p>numeric. The maximum length of the variable names to
-display. Everything beyond this will be cut from the right unless
+<dd><p>numeric or <code>NULL</code>. The maximum length of the variable names to
+display. If <code>NULL</code> (default), a third of the console width, but at least 10
+characters. Everything beyond this will be cut from the right unless
 <code>name_style = "abbreviate"</code> or <code>name_style = "full"</code> is used. Cutting never
 leaves two variables sharing a row label: if it would (as for items with a
 long common prefix), the names are abbreviated instead, and numbered if

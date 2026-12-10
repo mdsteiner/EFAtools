@@ -36,7 +36,7 @@ efa_retain(
   ekc_type = lifecycle::deprecated(),
   n_datasets_nest = 1000,
   alpha_nest = 0.05,
-  show_progress = FALSE,
+  show_progress = rlang::is_interactive(),
   estimate_control = NULL
 )
 ```
@@ -284,8 +284,11 @@ https://doi.org/10.1037/a0025697
 
 - show_progress:
 
-  logical. Whether a progress bar should be shown in the console.
-  Default is FALSE.
+  logical. Whether the name of each criterion is shown in the console
+  while it runs. Default is
+  [`rlang::is_interactive()`](https://rlang.r-lib.org/reference/is_interactive.html):
+  shown in an interactive session, not in a non-interactive session, R
+  Markdown, or tests.
 
 - estimate_control:
 
@@ -452,6 +455,39 @@ Other factor retention criteria:
 # The simulation-based criteria are seeded to make the runs reproducible
 set.seed(42)
 
+# Raw data: the default criteria
+efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
+           n_datasets_nest = 100)
+#> ── Sampling adequacy and sphericity ────────────────────────────────────────────
+#> 
+#> ✔ Overall KMO = 0.955: marvellous (Kaiser & Rice, 1974).
+#> ✔ Bartlett's test of sphericity: χ²(28) = 5054.06, p < .001 (significant).
+#> 
+#> ── Suggested number of factors ─────────────────────────────────────────────────
+#> 
+#> 7 suggestions from 6 criteria, all suggesting 1 factor.
+#> 
+#> Comparison data
+#> • Suggested number of factors: 1
+#> 
+#> Empirical Kaiser Criterion
+#> • Braeken & van Assen (2017): 1
+#> 
+#> Hull method
+#> Estimator: ML
+#> • CAF: 1
+#> 
+#> Minimum average partial
+#> • Original implementation (TR2): 1
+#> • Revised implementation (TR4): 1
+#> 
+#> Next Eigenvalue Sufficiency Test
+#> • Suggested number of factors: 1
+#> 
+#> Parallel analysis
+#> Eigenvalues found using PCA; 100 simulated datasets.
+#> • PCA: 1
+
 # Correlation matrix: the default criteria except "CD", which needs raw data
 efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
            n_datasets_nest = 100)
@@ -485,38 +521,5 @@ efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
 #> ── Criteria not run ────────────────────────────────────────────────────────────
 #> 
 #> • CD: needs raw data, but a correlation matrix was supplied
-
-# Raw data: "CD" runs too
-efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
-           n_datasets_nest = 100)
-#> ── Sampling adequacy and sphericity ────────────────────────────────────────────
-#> 
-#> ✔ Overall KMO = 0.955: marvellous (Kaiser & Rice, 1974).
-#> ✔ Bartlett's test of sphericity: χ²(28) = 5054.06, p < .001 (significant).
-#> 
-#> ── Suggested number of factors ─────────────────────────────────────────────────
-#> 
-#> 7 suggestions from 6 criteria, all suggesting 1 factor.
-#> 
-#> Comparison data
-#> • Suggested number of factors: 1
-#> 
-#> Empirical Kaiser Criterion
-#> • Braeken & van Assen (2017): 1
-#> 
-#> Hull method
-#> Estimator: ML
-#> • CAF: 1
-#> 
-#> Minimum average partial
-#> • Original implementation (TR2): 1
-#> • Revised implementation (TR4): 1
-#> 
-#> Next Eigenvalue Sufficiency Test
-#> • Suggested number of factors: 1
-#> 
-#> Parallel analysis
-#> Eigenvalues found using PCA; 100 simulated datasets.
-#> • PCA: 1
 # }
 ```

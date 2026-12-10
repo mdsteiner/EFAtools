@@ -162,6 +162,15 @@ Other factor retention criteria:
 ## Examples
 
 ``` r
+# with raw data
+efa_smt(GRiPS_raw)
+#> ── Sequential model tests ──────────────────────────────────────────────────────
+#> 
+#> • Sequential chi-square model tests: 3
+#> • Lower bound of RMSEA 90% CI: 1
+#> • Akaike Information Criterion: 3
+
+# with a correlation matrix (give N)
 SMT_base <- efa_smt(test_models$baseline$cormat, N = 500)
 SMT_base
 #> ── Sequential model tests ──────────────────────────────────────────────────────

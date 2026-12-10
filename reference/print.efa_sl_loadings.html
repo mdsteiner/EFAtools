@@ -57,7 +57,7 @@
 <span>  <span class="va">x</span>,</span>
 <span>  cutoff <span class="op">=</span> <span class="fl">0.2</span>,</span>
 <span>  digits <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  max_name_length <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  max_name_length <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  color <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  name_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"truncate"</span>, <span class="st">"abbreviate"</span>, <span class="st">"full"</span><span class="op">)</span>,</span>
 <span>  max_factors_per_block <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -80,7 +80,8 @@
 
 <dt id="arg-cutoff">cutoff<a class="anchor" aria-label="anchor" href="#arg-cutoff"></a></dt>
 <dd><p>numeric. The value at or above which loadings are emphasized
-(default is .2). The default is lower than the .3 of an ordinary loading
+(default is .2). The emphasis is a console style: in plain output (for example,
+R Markdown or a log file), all loadings look the same. The default is lower than the .3 of an ordinary loading
 table (<code><a href="print.efa_loadings.html">print.efa_loadings()</a></code>): the group-factor loadings are residualized,
 that is, they carry only the variance left once the general factor has been
 partialled out, and are therefore smaller than the corresponding first-order
@@ -93,7 +94,7 @@ to round the loadings to (default is 3).</p></dd>
 
 
 <dt id="arg-max-name-length">max_name_length<a class="anchor" aria-label="anchor" href="#arg-max-name-length"></a></dt>
-<dd><p>numeric. The maximum length of the variable names to
+<dd><p>numeric or <code>NULL</code>. The maximum length of the variable names to
 display; see <code><a href="print.efa_loadings.html">print.efa_loadings()</a></code>.</p></dd>
 
 

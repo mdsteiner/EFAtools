@@ -164,13 +164,15 @@ EFA in each group).</p></dd>
 
 
 <dt id="arg-lambda">Lambda<a class="anchor" aria-label="anchor" href="#arg-lambda"></a></dt>
-<dd><p>matrix. Simulation mode. The population loadings (variables by factors) of a
-factor-model population. Structure recovery is available only with <code>Lambda</code>.</p></dd>
+<dd><p>matrix or <code><a href="efa_fit.html">efa_fit()</a></code> solution. Simulation mode. The population loadings (variables by factors) of a
+factor-model population. Structure recovery is available only with <code>Lambda</code>. An
+<code><a href="efa_fit.html">efa_fit()</a></code> solution gives its loadings and factor correlations (see <code><a href="efa_simulate.html">efa_simulate()</a></code>).</p></dd>
 
 
 <dt id="arg-phi">Phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
 <dd><p>matrix. Simulation mode. The population factor correlations. Only used with
-<code>Lambda</code>. Default is orthogonal factors.</p></dd>
+<code>Lambda</code>. Default is orthogonal factors, or the factor correlations of an <code><a href="efa_fit.html">efa_fit()</a></code>
+solution in <code>Lambda</code>.</p></dd>
 
 
 <dt id="arg-psi">Psi<a class="anchor" aria-label="anchor" href="#arg-psi"></a></dt>
@@ -405,6 +407,8 @@ the retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> alpha = .050 · df = 100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Required N = 132</span> for a power of .800 (achieved .802).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This N is for the RMSEA test only. For the recovery of the loadings or of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> number of factors, use `mode = "simulation"`.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Test of not-close fit</span></span></span>
 <span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>df <span class="op">=</span> <span class="fl">100</span>, N <span class="op">=</span> <span class="fl">200</span>, type <span class="op">=</span> <span class="st">"notclose"</span><span class="op">)</span></span></span>

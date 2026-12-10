@@ -148,7 +148,24 @@ suitability for factor analysis.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">efa_kmo</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># with raw data</span></span></span>
+<span class="r-in"><span><span class="fu">efa_kmo</span><span class="op">(</span><span class="va">DOSPERT_raw</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── Kaiser-Meyer-Olkin criterion (KMO) ──────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> The overall KMO value for your data is <span style="color: #00BB00; font-weight: bold;">meritorious</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> These data are probably suitable for factor analysis.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Overall: <span style="font-weight: bold;">0.841</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> For each variable:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1 ethR_2 ethR_3 ethR_4 ethR_5 ethR_6 finR_1 finR_2 finR_3 finR_4 finR_5 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.907  0.910  0.851  0.860  0.901  0.864  0.842  0.767  0.838  0.804  0.820 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.798 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># with a correlation matrix</span></span></span>
+<span class="r-in"><span><span class="fu">efa_kmo</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Kaiser-Meyer-Olkin criterion (KMO) ──────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

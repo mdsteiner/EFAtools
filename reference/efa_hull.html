@@ -281,13 +281,14 @@ retention criteria.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># using the defaults: ML, the CAF, and PCA eigenvalues with the 95th percentile in</span></span></span>
 <span class="r-in"><span><span class="co"># the parallel analysis</span></span></span>
-<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">DOSPERT_raw</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Hull method ─────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: ML</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • CAF: 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • CAF: 6</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># using ML with all available fit indices (CAF, CFI, and RMSEA)</span></span></span>
+<span class="r-in"><span><span class="co"># with a correlation matrix (give N), using ML with all available fit indices</span></span></span>
+<span class="r-in"><span><span class="co"># (CAF, CFI, and RMSEA)</span></span></span>
 <span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, gof <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CAF"</span>, <span class="st">"CFI"</span>, <span class="st">"RMSEA"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>         n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Hull method ─────────────────────────────────────────────────────────────────</span>

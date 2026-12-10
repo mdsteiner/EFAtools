@@ -148,6 +148,14 @@ Other factor retention criteria:
 ## Examples
 
 ``` r
+# with raw data
+efa_scree(DOSPERT_raw[, 1:12], eigen_type = c("PCA", "SMC"))
+#> ── Scree plot ──────────────────────────────────────────────────────────────────
+#> Eigenvalues found using PCA and SMC.
+#> 
+#> ℹ Scree plot is a visual criterion; call plot(x) to identify the elbow.
+
+# with a correlation matrix
 efa_scree(test_models$baseline$cormat, eigen_type = c("PCA", "SMC"))
 #> ── Scree plot ──────────────────────────────────────────────────────────────────
 #> Eigenvalues found using PCA and SMC.

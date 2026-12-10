@@ -30,13 +30,19 @@ efa_compare(
 
 - x:
 
-  matrix, or vector. Loadings or communalities of a factor analysis
-  output.
+  matrix, vector, or
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution. Loadings or communalities of a factor analysis output. An
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution gives its rotated loadings (the unrotated loadings if it has
+  no rotation).
 
 - y:
 
-  matrix, or vector. Loadings or communalities of another factor
-  analysis output to compare to x.
+  matrix, vector, or
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution. Loadings or communalities of another factor analysis output
+  to compare to x.
 
 - reorder:
 
@@ -220,9 +226,8 @@ EFA_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
                      estimate_control = estimate_control(type = "psych"),
                      rotate_control = rotate_control(type = "psych"))
 
-# compare the two
-efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
-            x_labels = c("SPSS", "psych"))
+# compare their loadings
+efa_compare(EFA_SPSS, EFA_psych, x_labels = c("SPSS", "psych"))
 #> 
 #> ── Summary statistics ──────────────────────────────────────────────────────────
 #> 

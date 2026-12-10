@@ -49,6 +49,33 @@
 
 
     <div class="section level2">
+    <h2 id="where-to-start">Where to start<a class="anchor" aria-label="anchor" href="#where-to-start"></a></h2>
+
+
+<p>Most functions accept raw data or a correlation matrix. With a correlation matrix, many
+functions also need the sample size <code>N</code>. The functions follow the stages of an analysis:</p><ul><li><p><strong>Screening</strong>: <code><a href="efa_screen.html">efa_screen()</a></code> checks if the data are suitable for factor analysis.
+<code><a href="efa_kmo.html">efa_kmo()</a></code> and <code><a href="efa_bartlett.html">efa_bartlett()</a></code> give the two classic tests alone.</p></li>
+<li><p><strong>Number of factors</strong>: <code><a href="efa_retain.html">efa_retain()</a></code> runs several retention criteria in one call. Each
+criterion is also available alone: <code><a href="efa_cd.html">efa_cd()</a></code>, <code><a href="efa_ekc.html">efa_ekc()</a></code>, <code><a href="efa_hull.html">efa_hull()</a></code>, <code><a href="efa_kgc.html">efa_kgc()</a></code>,
+<code><a href="efa_map.html">efa_map()</a></code>, <code><a href="efa_nest.html">efa_nest()</a></code>, <code><a href="efa_parallel.html">efa_parallel()</a></code>, <code><a href="efa_scree.html">efa_scree()</a></code>, and <code><a href="efa_smt.html">efa_smt()</a></code>.</p></li>
+<li><p><strong>Fitting</strong>: <code><a href="efa_fit.html">efa_fit()</a></code> extracts and rotates the factors. <code><a href="estimate_control.html">estimate_control()</a></code> and
+<code><a href="estimate_control.html">rotate_control()</a></code> set the details. <code><a href="print.efa.html">summary.efa()</a></code> and <code><a href="residuals.efa.html">residuals.efa()</a></code> help you check
+the fit.</p></li>
+<li><p><strong>After the fit</strong>: <code><a href="efa_scores.html">efa_scores()</a></code> (factor scores), <code><a href="efa_reliability.html">efa_reliability()</a></code> (omegas and
+related coefficients), <code><a href="efa_item_analysis.html">efa_item_analysis()</a></code> (item statistics per scale),
+<code><a href="efa_schmid_leiman.html">efa_schmid_leiman()</a></code> (general factor), <code><a href="efa_procrustes.html">efa_procrustes()</a></code> (rotation to a target),
+<code><a href="efa_compare.html">efa_compare()</a></code> (compares two solutions), and <code><a href="efa_average.html">efa_average()</a></code> (averages over many
+analytic choices).</p></li>
+<li><p><strong>Ordinal and missing data</strong>: the <code>cor_method</code> argument of <code><a href="efa_fit.html">efa_fit()</a></code> (for example
+<code>"poly"</code> or <code>"fiml"</code>) and <code><a href="efa_mi.html">efa_mi()</a></code> (multiply imputed data).</p></li>
+<li><p><strong>Groups</strong>: <code><a href="efa_group.html">efa_group()</a></code> fits and compares a solution for each group.</p></li>
+<li><p><strong>Simulation and power</strong>: <code><a href="efa_simulate.html">efa_simulate()</a></code> and <code><a href="efa_power.html">efa_power()</a></code>.</p></li>
+</ul><p>The vignettes show the full workflow: <code><a href="../articles/EFAtools.html">vignette("EFAtools", package = "EFAtools")</a></code>,
+<code><a href="../articles/Ordinal_and_missing_data.html">vignette("Ordinal_and_missing_data", package = "EFAtools")</a></code>, and
+<code><a href="../articles/Migrating_to_efa.html">vignette("Migrating_to_efa", package = "EFAtools")</a></code> for code that uses the earlier
+uppercase functions.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Useful links:</p><ul><li><p><a href="https://github.com/mdsteiner/EFAtools" class="external-link">https://github.com/mdsteiner/EFAtools</a></p></li>
 <li><p><a href="https://mdsteiner.github.io/EFAtools/">https://mdsteiner.github.io/EFAtools/</a></p></li>

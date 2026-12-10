@@ -38,7 +38,7 @@ format(
   x,
   cutoff = 0.3,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   sort_loadings = c("none", "primary", "clustered"),
   show_loading_legend = TRUE,
   max_factors_per_block = NULL,
@@ -53,7 +53,7 @@ summary(
   object,
   cutoff = 0.3,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   ci = c("auto", "none"),
   ci_filter = c("salient", "all", "nonzero"),
   diagnostics_top_n = 10,
@@ -99,7 +99,9 @@ format(x, ...)
 - cutoff:
 
   numeric. The absolute value at or above which loadings are emphasised
-  in the loading table. Default is .3.
+  in the loading table. Default is .3. The emphasis is a console style:
+  in plain output (for example, R Markdown or a log file), all loadings
+  look the same.
 
 - digits:
 
@@ -108,10 +110,11 @@ format(x, ...)
 
 - max_name_length:
 
-  numeric. Maximum length of the variable names to display; longer names
-  are cut from the right, or abbreviated where cutting would give two
-  variables the same label. Applies to every table that names variables.
-  `name_style` (see
+  numeric or `NULL`. Maximum length of the variable names to display. If
+  `NULL` (default), a third of the console width, but at least 10
+  characters. Longer names are cut from the right, or abbreviated where
+  cutting would give two variables the same label. Applies to every
+  table that names variables. `name_style` (see
   [`print.efa_loadings()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_loadings.md))
   can be passed through `...` to choose the shortening explicitly, but
   it reaches the loading table only; the confidence-interval and
@@ -223,33 +226,27 @@ reports every finite interval.
 ## Examples
 
 ``` r
-mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-               estimator = "PAF", rotation = "promax")
+mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, estimator = "PAF",
+               rotation = "promax")
 mod
 #> 
-#> EFA performed with estimator = 'PAF' and rotation = 'promax' (N = 500).
+#> EFA performed with estimator = 'PAF' and rotation = 'promax' (N = 3123).
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.048   .035   .613  .367  .633
-#> V2   -.001   .067   .482  .277  .723
-#> V3    .060   .056   .453  .283  .717
-#> V4    .101  -.009   .551  .378  .622
-#> V5    .157  -.018   .438  .293  .707
-#> V6   -.072  -.049   .704  .399  .601
-#> V7    .001   .533   .093  .357  .643
-#> V8   -.016   .581   .030  .349  .651
-#> V9    .038   .550  -.001  .330  .670
-#> V10  -.021   .674  -.071  .383  .617
-#> V11   .015   .356   .232  .297  .703
-#> V12   .020   .651  -.010  .432  .568
-#> V13   .614   .086  -.067  .394  .606
-#> V14   .548  -.068   .088  .322  .678
-#> V15   .561   .128  -.070  .363  .637
-#> V16   .555  -.050   .091  .344  .656
-#> V17   .664  -.037  -.027  .390  .610
-#> V18   .555   .004   .050  .350  .650
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .013   .528   .105  .325  .675
+#> ethR_2   .070   .496   .024  .291  .709
+#> ethR_3   .010   .749  -.012  .564  .436
+#> ethR_4  -.064   .589  -.023  .312  .688
+#> ethR_5   .004   .520  -.006  .271  .729
+#> ethR_6  -.018   .634  -.083  .375  .625
+#> finR_1   .849   .004  -.012  .715  .285
+#> finR_2  -.089  -.071   .713  .447  .553
+#> finR_3   .863  -.006  -.011  .731  .269
+#> finR_4   .048   .045   .748  .613  .387
+#> finR_5   .882  -.006   .002  .775  .225
+#> finR_6   .041   .019   .755  .607  .393
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -260,58 +257,52 @@ mod
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .617  1.000
-#> F3   .648   .632  1.000
+#> F2   .461  1.000
+#> F3   .441   .241  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.199  2.074  2.034
-#> Prop Tot Var        .122   .115   .113
-#> Cum Prop Tot Var    .122   .237   .350
-#> Prop Comm Var       .349   .329   .323
-#> Cum Prop Comm Var   .349   .677  1.000
+#> SS loadings        2.263  2.113  1.650
+#> Prop Tot Var        .189   .176   .138
+#> Cum Prop Tot Var    .189   .365   .502
+#> Prop Comm Var       .376   .351   .274
+#> Cum Prop Comm Var   .376   .726  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> χ²(102) = 123.92, p = .069
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .02
+#> χ²(33) = 88.02, p < .001
+#> CFI: 1.00
+#> TLI: .99
+#> RMSEA [90% CI]: .02 [.02; .03]
+#> SRMR: .01
 
 # The full diagnostics, CI tables, and residual diagnostics:
 summary(mod)
 #> 
-#> EFA performed with estimator = 'PAF' and rotation = 'promax' (N = 500).
+#> EFA performed with estimator = 'PAF' and rotation = 'promax' (N = 3123).
 #> 
 #> ── Model Diagnostics ───────────────────────────────────────────────────────────
 #> 
-#> N: 500
+#> N: 3123
 #> Heywood cases: 0
 #> Factor intercorrelations > .85: none
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.048   .035   .613  .367  .633
-#> V2   -.001   .067   .482  .277  .723
-#> V3    .060   .056   .453  .283  .717
-#> V4    .101  -.009   .551  .378  .622
-#> V5    .157  -.018   .438  .293  .707
-#> V6   -.072  -.049   .704  .399  .601
-#> V7    .001   .533   .093  .357  .643
-#> V8   -.016   .581   .030  .349  .651
-#> V9    .038   .550  -.001  .330  .670
-#> V10  -.021   .674  -.071  .383  .617
-#> V11   .015   .356   .232  .297  .703
-#> V12   .020   .651  -.010  .432  .568
-#> V13   .614   .086  -.067  .394  .606
-#> V14   .548  -.068   .088  .322  .678
-#> V15   .561   .128  -.070  .363  .637
-#> V16   .555  -.050   .091  .344  .656
-#> V17   .664  -.037  -.027  .390  .610
-#> V18   .555   .004   .050  .350  .650
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .013   .528   .105  .325  .675
+#> ethR_2   .070   .496   .024  .291  .709
+#> ethR_3   .010   .749  -.012  .564  .436
+#> ethR_4  -.064   .589  -.023  .312  .688
+#> ethR_5   .004   .520  -.006  .271  .729
+#> ethR_6  -.018   .634  -.083  .375  .625
+#> finR_1   .849   .004  -.012  .715  .285
+#> finR_2  -.089  -.071   .713  .447  .553
+#> finR_3   .863  -.006  -.011  .731  .269
+#> finR_4   .048   .045   .748  .613  .387
+#> finR_5   .882  -.006   .002  .775  .225
+#> finR_6   .041   .019   .755  .607  .393
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -322,62 +313,56 @@ summary(mod)
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .617  1.000
-#> F3   .648   .632  1.000
+#> F2   .461  1.000
+#> F3   .441   .241  1.000
 #> 
 #> ── Structure Matrix ────────────────────────────────────────────────────────────
 #> 
-#>       F1    F2    F3
-#> V1   .371  .394  .605
-#> V2   .353  .371  .524
-#> V3   .388  .379  .527
-#> V4   .453  .402  .611
-#> V5   .430  .356  .529
-#> V6   .354  .352  .627
-#> V7   .391  .593  .431
-#> V8   .362  .590  .387
-#> V9   .378  .574  .372
-#> V10  .349  .616  .341
-#> V11  .385  .512  .467
-#> V12  .416  .657  .415
-#> V13  .624  .424  .386
-#> V14  .563  .326  .400
-#> V15  .595  .430  .375
-#> V16  .583  .350  .419
-#> V17  .623  .355  .380
-#> V18  .590  .378  .412
+#>          F1    F2    F3
+#> ethR_1  .303  .560  .239
+#> ethR_2  .309  .534  .174
+#> ethR_3  .351  .751  .174
+#> ethR_4  .198  .554  .091
+#> ethR_5  .242  .521  .122
+#> ethR_6  .238  .606  .062
+#> finR_1  .846  .393  .364
+#> finR_2  .193  .060  .657
+#> finR_3  .855  .389  .368
+#> finR_4  .398  .248  .780
+#> finR_5  .880  .401  .390
+#> finR_6  .382  .220  .778
 #> 
 #> ── Simple Structure Diagnostics ────────────────────────────────────────────────
 #> 
-#> Items with primary-loading gap < .200:
-#> • V11: F2 = .356, F3 = .232
-#> 
+#> All items have a salient loading (|loading| >= .300) and no cross-loading
+#> (|loading| >= .300), all primary-loading gaps are at least .200, and all
+#> factors have at least 3 salient indicators.
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.199  2.074  2.034
-#> Prop Tot Var        .122   .115   .113
-#> Cum Prop Tot Var    .122   .237   .350
-#> Prop Comm Var       .349   .329   .323
-#> Cum Prop Comm Var   .349   .677  1.000
+#> SS loadings        2.263  2.113  1.650
+#> Prop Tot Var        .189   .176   .138
+#> Cum Prop Tot Var    .189   .365   .502
+#> Prop Comm Var       .376   .351   .274
+#> Cum Prop Comm Var   .376   .726  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> χ²(102) = 123.92, p = .069
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .02
-#> AIC: -80.08
-#> BIC: -509.97
-#> ECVI: 0.52
+#> χ²(33) = 88.02, p < .001
+#> CFI: 1.00
+#> TLI: .99
+#> RMSEA [90% CI]: .02 [.02; .03]
+#> SRMR: .01
+#> AIC: 22.02
+#> BIC: -177.51
+#> ECVI: 0.06
 #> 
 #> ── Residual Diagnostics ────────────────────────────────────────────────────────
 #> 
 #> Residual cutoff: |r| > .100
 #> Number of large residuals: 0
-#> Largest absolute residual: .069
+#> Largest absolute residual: .027
 #> 
 #> No absolute residuals > .100 occurred.
 #> 
@@ -386,29 +371,23 @@ summary(mod)
 # format() returns the same lines as a character vector, e.g. for a report file:
 writeLines(format(mod))
 #> 
-#> EFA performed with estimator = 'PAF' and rotation = 'promax' (N = 500).
+#> EFA performed with estimator = 'PAF' and rotation = 'promax' (N = 3123).
 #> 
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
-#>        F1     F2     F3    h2    u2
-#> V1   -.048   .035   .613  .367  .633
-#> V2   -.001   .067   .482  .277  .723
-#> V3    .060   .056   .453  .283  .717
-#> V4    .101  -.009   .551  .378  .622
-#> V5    .157  -.018   .438  .293  .707
-#> V6   -.072  -.049   .704  .399  .601
-#> V7    .001   .533   .093  .357  .643
-#> V8   -.016   .581   .030  .349  .651
-#> V9    .038   .550  -.001  .330  .670
-#> V10  -.021   .674  -.071  .383  .617
-#> V11   .015   .356   .232  .297  .703
-#> V12   .020   .651  -.010  .432  .568
-#> V13   .614   .086  -.067  .394  .606
-#> V14   .548  -.068   .088  .322  .678
-#> V15   .561   .128  -.070  .363  .637
-#> V16   .555  -.050   .091  .344  .656
-#> V17   .664  -.037  -.027  .390  .610
-#> V18   .555   .004   .050  .350  .650
+#>           F1     F2     F3    h2    u2
+#> ethR_1   .013   .528   .105  .325  .675
+#> ethR_2   .070   .496   .024  .291  .709
+#> ethR_3   .010   .749  -.012  .564  .436
+#> ethR_4  -.064   .589  -.023  .312  .688
+#> ethR_5   .004   .520  -.006  .271  .729
+#> ethR_6  -.018   .634  -.083  .375  .625
+#> finR_1   .849   .004  -.012  .715  .285
+#> finR_2  -.089  -.071   .713  .447  .553
+#> finR_3   .863  -.006  -.011  .731  .269
+#> finR_4   .048   .045   .748  .613  .387
+#> finR_5   .882  -.006   .002  .775  .225
+#> finR_6   .041   .019   .755  .607  .393
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -419,23 +398,23 @@ writeLines(format(mod))
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .617  1.000
-#> F3   .648   .632  1.000
+#> F2   .461  1.000
+#> F3   .441   .241  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.199  2.074  2.034
-#> Prop Tot Var        .122   .115   .113
-#> Cum Prop Tot Var    .122   .237   .350
-#> Prop Comm Var       .349   .329   .323
-#> Cum Prop Comm Var   .349   .677  1.000
+#> SS loadings        2.263  2.113  1.650
+#> Prop Tot Var        .189   .176   .138
+#> Cum Prop Tot Var    .189   .365   .502
+#> Prop Comm Var       .376   .351   .274
+#> Cum Prop Comm Var   .376   .726  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
-#> χ²(102) = 123.92, p = .069
-#> CFI: .99
-#> TLI: .98
-#> RMSEA [90% CI]: .02 [.00; .03]
-#> SRMR: .02
+#> χ²(33) = 88.02, p < .001
+#> CFI: 1.00
+#> TLI: .99
+#> RMSEA [90% CI]: .02 [.02; .03]
+#> SRMR: .01
 ```

@@ -74,9 +74,16 @@ Grice, J. W. (2001). Computing and evaluating factor scores.
 
   Raw data are scored as supplied: no imputation is performed, so a case
   with a missing value on any model variable receives `NA` scores (and
-  is reported as not scored). A model variable that carries no usable
-  spread in `x` – constant, infinite, or observed fewer than twice – is
-  an error.
+  is reported as not scored). The exception is `method = "regression"`
+  with a fit from `cor_method = "fiml"`: then a case is scored from its
+  observed model variables (see Details). A model variable that carries
+  no usable spread in `x` – constant, infinite, or observed fewer than
+  twice – is an error. If a FIML solution does not keep its moments (for
+  example from
+  [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)),
+  the FIML moments of `x` must also be estimable for every method except
+  `"components"`: more cases than variables, and each pair of variables
+  observed together in at least one case.
 
 - f:
 
@@ -120,8 +127,8 @@ An object of class `efa_scores`, a list containing:
 - scores:
 
   The factor scores (`n` by `m`), or `NULL` when a correlation matrix
-  was supplied. A case with a missing value on any model variable is not
-  scored and keeps `NA` in every column.
+  was supplied. A case that cannot be scored (see `x`) keeps `NA` in
+  every column.
 
 - r.scores:
 
@@ -143,8 +150,9 @@ An object of class `efa_scores`, a list containing:
 - settings:
 
   A list of the settings used, including the number of supplied
-  observations `n_obs` and the number of them that could be scored
-  `n_scored`.
+  observations `n_obs`, the number of them that could be scored
+  `n_scored`, and the number scored from their observed variables only
+  `n_partial`.
 
 ## Details
 
@@ -223,6 +231,27 @@ with unit variance and is appropriate only when the factors themselves
 are orthogonal. `"components"` is a weighted sum of the observed
 variables rather than an estimate of a common factor.
 
+For an
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+solution with `cor_method = "fiml"`, the raw data are standardized (for
+every method except `"components"`) with the FIML means and
+(maximum-likelihood) standard deviations of the fit (`f$fiml$mu` and
+`f$item_sd`). So new data are scored in the metric of the fitted sample,
+as with `lavaan::lavPredict(newdata)`. For a solution without these
+moments (for example from
+[`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)),
+the EM estimates them from `x` with the default settings of
+[`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
+Regression scores are then also given for a case with missing values:
+the factors are regressed on the observed variables `o` of the case
+alone, with the weights `R_oo^-1 Lambda_o Phi`, where `R` is the scoring
+correlation matrix (see `rho`). This is the rule of
+[`lavaan::lavPredict()`](https://rdrr.io/pkg/lavaan/man/lavPredict.html)
+with `missing = "ml"`, which uses the model-implied correlation matrix
+as `R`: with `rho = f$model_implied_R`, the scores are equal. The
+determinacy of a score from fewer variables is not higher than the
+reported value, which applies to cases with no missing values.
+
 ## See also
 
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
@@ -234,93 +263,84 @@ Other factor scoring:
 ## Examples
 
 ``` r
-# Weights and score diagnostics from an EFA on a correlation matrix
-efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-               estimator = "PAF", rotation = "oblimin")
-fs <- efa_scores(test_models$baseline$cormat, f = efa)
-#> ℹ `x` is a correlation matrix; factor scores cannot be computed. Only factor
-#>   weights and score diagnostics are returned. Enter raw data to get factor
-#>   scores.
+# Factor scores and score diagnostics from raw data
+dospert <- DOSPERT_raw[, 1:12]
+efa <- efa_fit(dospert, n_factors = 3, estimator = "PAF", rotation = "oblimin")
+fs <- efa_scores(dospert, f = efa)
 fs
 #> 
 #> ── Factor scores (regression) ──────────────────────────────────────────────────
 #> 
-#> Weights and diagnostics only (correlation-matrix input; no scores).
+#> Scored 3123 of 3123 observations on 3 factors (see `$scores`).
 #> 
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .894  .798     .597
-#> F2  .888  .788     .576
-#> F3  .883  .780     .561
+#> F1  .949  .901     .801
+#> F2  .889  .791     .581
+#> F3  .892  .796     .593
 summary(fs)
 #> 
 #> ── Factor scores (regression) ──────────────────────────────────────────────────
 #> 
-#> Weights and diagnostics only (correlation-matrix input; no scores).
+#> Scored 3123 of 3123 observations on 3 factors.
 #> 
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .894  .798     .597
-#> F2  .888  .788     .576
-#> F3  .883  .780     .561
+#> F1  .949  .901     .801
+#> F2  .889  .791     .581
+#> F3  .892  .796     .593
 #> 
 #> ── Factor weights ──────────────────────────────────────────────────────────────
 #> 
-#>       F1    F2     F3
-#> V1   .016  .037   .206
-#> V2   .023  .036   .146
-#> V3   .038  .033   .140
-#> V4   .060  .025   .194
-#> V5   .062  .014   .138
-#> V6   .009  .013   .247
-#> V7   .024  .177   .053
-#> V8   .017  .187   .031
-#> V9   .031  .173   .020
-#> V10  .016  .222  -.002
-#> V11  .026  .115   .084
-#> V12  .035  .240   .030
-#> V13  .202  .051   .010
-#> V14  .163  .002   .050
-#> V15  .177  .059   .007
-#> V16  .170  .006   .050
-#> V17  .214  .013   .016
-#> V18  .173  .025   .041
+#>           F1     F2     F3
+#> ethR_1   .013   .165   .031
+#> ethR_2   .017   .143   .007
+#> ethR_3   .023   .360  -.011
+#> ethR_4  -.002   .172  -.007
+#> ethR_5   .007   .150   .000
+#> ethR_6   .006   .216  -.030
+#> finR_1   .294   .030   .018
+#> finR_2  -.006  -.022   .258
+#> finR_3   .317   .032   .016
+#> finR_4   .028   .025   .387
+#> finR_5   .387   .040   .028
+#> finR_6   .027   .012   .386
 #> 
 #> ── Score validity and univocality ──────────────────────────────────────────────
 #> 
 #> Diagonal: validity (score-factor correlation). Off-diagonal: univocality.
 #> 
 #>      F1    F2    F3
-#> F1  .894  .638  .668
-#> F2  .643  .888  .650
-#> F3  .676  .653  .883
+#> F1  .949  .462  .419
+#> F2  .493  .889  .226
+#> F3  .445  .225  .892
 #> 
 #> ── Score intercorrelations ─────────────────────────────────────────────────────
 #> 
 #>       F1     F2     F3
-#> F1  1.000   .719   .756
-#> F2   .719  1.000   .735
-#> F3   .756   .735  1.000
+#> F1  1.000   .519   .469
+#> F2   .519  1.000   .253
+#> F3   .469   .253  1.000
 
-# Factor scores from raw data (Bartlett method)
-# \donttest{
-efa_raw <- efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF")
-efa_scores(GRiPS_raw, f = efa_raw, method = "Bartlett")
+# Bartlett scores
+efa_scores(dospert, f = efa, method = "Bartlett")
 #> 
 #> ── Factor scores (Bartlett) ────────────────────────────────────────────────────
 #> 
-#> Scored 810 of 810 observations on 1 factor (see `$scores`).
+#> Scored 3123 of 3123 observations on 3 factors (see `$scores`).
 #> 
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .972  .946     .891
-# }
+#> F1  .947  .897     .801
+#> F2  .883  .780     .581
+#> F3  .888  .788     .593
 
-# Loadings supplied directly, with the factor intercorrelations
-efa_scores(test_models$baseline$cormat, f = efa$rot_loadings, Phi = efa$Phi)
+# From a correlation matrix: weights and score diagnostics only (no scores),
+# here with the loadings and factor intercorrelations supplied directly
+efa_scores(cor(dospert), f = efa$rot_loadings, Phi = efa$Phi)
 #> ℹ `x` is a correlation matrix; factor scores cannot be computed. Only factor
 #>   weights and score diagnostics are returned. Enter raw data to get factor
 #>   scores.
@@ -332,7 +352,7 @@ efa_scores(test_models$baseline$cormat, f = efa$rot_loadings, Phi = efa$Phi)
 #> ── Score determinacy ───────────────────────────────────────────────────────────
 #> 
 #>      rho  rho2  guttman
-#> F1  .894  .798     .597
-#> F2  .888  .788     .576
-#> F3  .883  .780     .561
+#> F1  .949  .901     .801
+#> F2  .889  .791     .581
+#> F3  .892  .796     .593
 ```

@@ -13,7 +13,7 @@ format(
   x,
   cutoff = 0.2,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   color = TRUE,
   name_style = c("truncate", "abbreviate", "full"),
   max_factors_per_block = NULL,
@@ -35,7 +35,9 @@ format(
 - cutoff:
 
   numeric. The value at or above which loadings are emphasized (default
-  is .2). The default is lower than the .3 of an ordinary loading table
+  is .2). The emphasis is a console style: in plain output (for example,
+  R Markdown or a log file), all loadings look the same. The default is
+  lower than the .3 of an ordinary loading table
   ([`print.efa_loadings()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_loadings.md)):
   the group-factor loadings are residualized, that is, they carry only
   the variance left once the general factor has been partialled out, and
@@ -48,7 +50,8 @@ format(
 
 - max_name_length:
 
-  numeric. The maximum length of the variable names to display; see
+  numeric or `NULL`. The maximum length of the variable names to
+  display; see
   [`print.efa_loadings()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_loadings.md).
 
 - color:

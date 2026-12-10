@@ -168,6 +168,15 @@ Other factor retention criteria:
 ## Examples
 
 ``` r
+# with raw data
+efa_kgc(DOSPERT_raw[, 1:12], eigen_type = c("PCA", "SMC"))
+#> ── Kaiser-Guttman criterion ────────────────────────────────────────────────────
+#> Eigenvalues found using PCA and SMC; cutoff 1 (PCA), 0 (SMC).
+#> 
+#> • PCA: 3
+#> • SMC: 3
+
+# with a correlation matrix
 efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC"))
 #> ── Kaiser-Guttman criterion ────────────────────────────────────────────────────
 #> Eigenvalues found using PCA and SMC; cutoff 1 (PCA), 0 (SMC).

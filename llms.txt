@@ -626,6 +626,9 @@ rotation engines.
 
 - [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   : Exploratory factor analysis (EFA)
+- [`coef(`*`<efa>`*`)`](https://mdsteiner.github.io/EFAtools/reference/coef.efa.md)
+  [`plot(`*`<efa>`*`)`](https://mdsteiner.github.io/EFAtools/reference/coef.efa.md)
+  : Loadings of an efa solution
 - [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
   : Average EFA solutions across estimators, implementations, and
   rotations

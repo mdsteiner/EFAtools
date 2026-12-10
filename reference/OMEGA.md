@@ -383,6 +383,18 @@ fit_ho <- lavaan::cfa(mod, sample.cov = test_models$baseline$cormat,
 # Compute omegas and additional indices for second-order solution
 OMEGA(fit_ho, g_name = "g")
 }
+#> lavaan NOTE:  
+#>    The sample_cov argument appears to be a correlation matrix (all variances 
+#>    are 1), but the correlation= argument was not specified. If the intention 
+#>    is to analyze a correlation matrix, use correlation = TRUE. To analyze it 
+#>    as a covariance matrix (and to remove this note), set correlation = FALSE 
+#>    explicitly.
+#> lavaan NOTE:  
+#>    The sample_cov argument appears to be a correlation matrix (all variances 
+#>    are 1), but the correlation= argument was not specified. If the intention 
+#>    is to analyze a correlation matrix, use correlation = TRUE. To analyze it 
+#>    as a covariance matrix (and to remove this note), set correlation = FALSE 
+#>    explicitly.
 #> ℹ The specified general factor is a second-order factor; omegas are computed on
 #>   the Schmid-Leiman transformed second-order solution.
 #> Omega total, omega hierarchical, omega subscale, H index, explained common

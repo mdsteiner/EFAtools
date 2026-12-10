@@ -87,8 +87,6 @@ composite measures. Psychological Methods, 21, 69-92.</p>
 <p>Raykov, T. (2007). Reliability if deleted, not 'alpha if deleted': Evaluation of
 scale reliability following component deletion. British Journal of Mathematical and
 Statistical Psychology, 60, 201-216.</p>
-<p>Rodriguez, A., Reise, S. P., &amp; Haviland, M. G. (2016). Evaluating bifactor models:
-Calculating and interpreting statistical indices. Psychological Methods, 21, 137-150.</p>
 <p>Savalei, V., &amp; Reise, S. P. (2019). Don't forget the model: A commentary on
 McNeish (2018). Collabra: Psychology, 5, 36.</p>
 <p>Yuan, K.-H., Marshall, L. L., &amp; Bentler, P. M. (2002). A unified approach to
@@ -134,8 +132,10 @@ object.</p></dd>
 
 <dt>items</dt>
 <dd><p>A data frame with one row per item and scale: <code>scale</code>, <code>item</code>, <code>n</code> (the
-number of values), <code>mean</code>, <code>sd</code>, <code>missing</code> (the share of missing values), <code>loading</code>,
-<code>item_rest</code>, <code>omega_if_deleted</code>, <code>alpha_if_deleted</code>, and <code>opposite</code>.</p></dd>
+number of values of the item; with <code>missing = "listwise"</code>, the number of complete
+cases), <code>mean</code>, <code>sd</code>, <code>missing</code> (the share of missing values among the cases with a
+value on at least one item of the scale), <code>loading</code>, <code>item_rest</code>, <code>omega_if_deleted</code>,
+<code>alpha_if_deleted</code>, and <code>opposite</code> (see Details).</p></dd>
 
 <dt>scales</dt>
 <dd><p>A data frame with one row per scale: <code>scale</code>, <code>n_items</code>, <code>n</code> (the number of
@@ -178,14 +178,9 @@ the scale score is the sum of its items. The function does not accept a solution
 general factor (<code>"bifactorT"</code> or <code>"bifactorQ"</code> rotation) or an unrotated solution with two
 or more factors. For these, give the scales in <code>scales</code>.</p>
 <p>The omega of a scale is then the omega of its own one-factor model. <code><a href="efa_reliability.html">efa_reliability()</a></code>
-with the same solution computes the omega of each factor from the whole model. It also
-counts the variance that the items get from their loadings on the other factors. When each
-item loads on its own factor only, the two are the same coefficient (Flora, 2020,
-supplemental material), and the estimates differ only a little. When items have
-cross-loadings, the omega of <code><a href="efa_reliability.html">efa_reliability()</a></code> is usually higher. A subscale score can
-also measure mostly a general factor of all items. For the share of its variance that its
-own factor explains in addition to the general factor (omega hierarchical subscale;
-Rodriguez et al., 2016), use <code><a href="efa_reliability.html">efa_reliability()</a></code> with an <code><a href="efa_schmid_leiman.html">efa_schmid_leiman()</a></code> solution.</p>
+with the same solution computes omega from the whole model and also counts the variance from
+the loadings on the other factors, so its omega is usually higher when items have
+cross-loadings.</p>
 </div>
 
 <div class="section">
@@ -218,12 +213,14 @@ a scale are not used for that scale.</p>
 other items of the scale (the corrected item-total correlation).</p></li>
 <li><p><strong>Loading</strong>: the standardized loading of the item on the factor. The function changes the
 signs of the loadings so that their sum is positive.</p></li>
-<li><p><strong>Opposite</strong>: the item has a negative loading, so it correlates negatively with most
-other items. Most often, it is a reverse-keyed item that is not recoded yet. Find the
-reverse-keyed items in the manual of the scale. Recode them (for example <code>6 - x</code> on a
-1-to-5 response scale) before you compute the scale score and its reliability (Flora,
-2020). The item-rest correlations do not always show these items. When many items are
-reversed, all item-rest correlations can be negative.</p></li>
+<li><p><strong>Opposite</strong>: the loading of the item is below -.10, so the item correlates negatively
+with most other items. In a scale of two items, both items are opposite when their
+correlation is below -.10. Most often, it is a reverse-keyed item that is not recoded yet.
+Find the reverse-keyed items in the manual of the scale. Recode them before you compute
+the scale score and its reliability (Flora, 2020): subtract each value from the sum of the
+lowest and the highest response option (for example <code>6 - x</code> on a 1-to-5 response scale).
+The item-rest correlations do not always show these items. When many items are reversed,
+all item-rest correlations can be negative.</p></li>
 <li><p><strong>Omega if deleted</strong> (<code>omega_del</code>): the omega of the scale without the
 item. It uses the loadings of the whole scale. The function does not fit the model again
 (Raykov, 2007). Thus, it is also available for a scale of three items. Its denominator is
@@ -261,15 +258,15 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 items, N = 3123. No missing values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .75, alpha .75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .750, alpha .748</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .48        .72        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .45        .72        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  1.73  1.19      .75        .62        .69        .69</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .46        .71        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .45        .73        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .51        .71        .71</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .48       .722       .716</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .45       .721       .721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  1.73  1.19      .75        .62       .690       .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .46       .713       .718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .45       .726       .723</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .51       .714       .707</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
 <span class="r-in"><span></span></span>
@@ -283,15 +280,15 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 items, N = 3123. No missing values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .75, alpha .75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .750, alpha .748</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .48        .72        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .45        .72        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  1.73  1.19      .75        .62        .69        .69</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .46        .71        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .45        .73        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .51        .71        .71</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .48       .722       .716</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .45       .721       .721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  1.73  1.19      .75        .62       .690       .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .46       .713       .718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .45       .726       .723</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .51       .714       .707</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -302,15 +299,15 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The model fits poorly, so omega can be wrong. Check if the scale has more than</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> one factor, for example with efa_retain().</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .67, alpha .81</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .667, alpha .805</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  1.76  1.41      .84        .60        .56        .77</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  4.35  1.87      .24        .41        .76        .81</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  1.86  1.53      .85        .60        .55        .77</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  3.08  1.77      .43        .61        .73        .76</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  1.88  1.52      .88        .62        .54        .76</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  3.34  1.81      .42        .59        .74        .77</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  1.76  1.41      .84        .60       .559       .770</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  4.35  1.87      .24        .41       .765       .813</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  1.86  1.53      .85        .60       .548       .768</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  3.08  1.77      .43        .61       .730       .765</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  1.88  1.52      .88        .62       .543       .763</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  3.34  1.81      .42        .59       .735       .768</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
 <span class="r-in"><span></span></span>
@@ -326,13 +323,13 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 items, N = 3123. No missing values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): just identified, so its fit cannot be tested.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .90, alpha .89</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Alpha of the sum of standardized scores: .90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .896, alpha .895</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Alpha of the sum of standardized scores: .895</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">n</span>   <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  3123  1.76  1.41      .85        .78        .86        .86</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  3123  1.86  1.53      .85        .79        .86        .85</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  3123  1.88  1.52      .88        .81        .84        .84</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  3123  1.76  1.41      .85        .78       .859       .858</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  3123  1.86  1.53      .85        .79       .855       .853</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  3123  1.88  1.52      .88        .81       .840       .838</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> item-rest: the correlation of the item with the sum of the other items.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
@@ -344,16 +341,16 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Chi-square = 36.86, df = 9, p &lt; .001; TLI .99.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Largest residual correlation: -.04 (ethR_2, ethR_4).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .75, alpha .75</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Alpha of the sum of standardized scores: .76</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .750, alpha .748</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Alpha of the sum of standardized scores: .758</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">n</span>   <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  3123  2.48  1.71      .55        .48        .72        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  3123  1.98  1.56      .54        .45        .72        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  3123  1.73  1.19      .75        .62        .69        .69</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  3123  2.57  1.50      .56        .46        .71        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  3123  1.94  1.48      .52        .45        .73        .72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  3123  2.65  1.85      .60        .51        .71        .71</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  3123  2.48  1.71      .55        .48       .722       .716</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  3123  1.98  1.56      .54        .45       .721       .721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  3123  1.73  1.19      .75        .62       .690       .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  3123  2.57  1.50      .56        .46       .713       .718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  3123  1.94  1.48      .52        .45       .726       .723</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  3123  2.65  1.85      .60        .51       .714       .707</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> item-rest: the correlation of the item with the sum of the other items.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
@@ -363,13 +360,13 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 items, N = 3123. No missing values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): just identified, so its fit cannot be tested.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .78, alpha .78</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Alpha of the sum of standardized scores: .78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .779, alpha .777</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Alpha of the sum of standardized scores: .778</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">n</span>   <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  3123  4.35  1.87      .64        .56        .76        .76</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  3123  3.08  1.77      .78        .64        .67        .67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  3123  3.34  1.81      .78        .64        .67        .67</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  3123  4.35  1.87      .64        .56       .760       .760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  3123  3.08  1.77      .78        .64       .673       .668</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  3123  3.34  1.81      .78        .64       .672       .669</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> item-rest: the correlation of the item with the sum of the other items.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
@@ -381,28 +378,30 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-in"><span><span class="fu">efa_item_analysis</span><span class="op">(</span><span class="va">ethical</span><span class="op">)</span></span></span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span><span style="color: #0000BB;">"ethR_3"</span> has a negative loading: it correlates negatively with most other</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> items.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Find the reverse-keyed items in the manual of the scale. Recode them (for</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   example `6 - x` on a 1-to-5 scale), then compute the coefficients again</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   (Flora, 2020).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Find the reverse-keyed items in the manual of the scale. Recode them:</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   subtract each value from the sum of the lowest and the highest response</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   option (for example, on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4). Then</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   compute the coefficients again (Flora, 2020).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Item analysis</span> ───────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 items, N = 3123. No missing values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .57, alpha .43</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .572, alpha .428</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span>      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .40        .48        .25</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .36        .49        .29</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  6.27  1.19     -.75       -.62        .69        .69  opposite</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .36        .47        .29</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .37        .50        .28</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .43        .46        .21</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .40       .483       .250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .36       .485       .286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  6.27  1.19     -.75       -.62       .690       .688  opposite</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .36       .473       .294</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .37       .499       .285</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .43       .464       .212</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> opposite: the item correlates negatively with most other items. Find the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> reverse-keyed items in the manual of the scale. Recode them (for example 6 - x</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> on a 1-to-5 scale) and run the analysis again.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reverse-keyed items in the manual of the scale. Recode them: subtract each</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> value from the sum of the lowest and the highest response option (for example,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> on a 1-to-5 scale, 1 becomes 5 and 2 becomes 4). Then run the analysis again.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -27,8 +27,10 @@ through every stage of a typical analysis:
     ([`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)),
     a Schmid-Leiman transformation
     ([`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)),
-    and reliability coefficients including McDonald’s omegas
-    ([`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)).
+    reliability coefficients including McDonald’s omegas
+    ([`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)),
+    and item statistics for each scale
+    ([`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)).
 
 The computationally intensive routines are implemented in C++ for speed.
 This vignette walks through the whole workflow on a single data set; it
@@ -371,12 +373,18 @@ criteria disagree, with suggestions ranging from five to 13 factors. The
 warning from the sequential model tests shows that the chi-square and
 AIC variants selected a 13-factor solution with a Heywood case. Thus,
 these two suggestions may not be reliable here. When there is no clear
-convergence, the choice becomes partly a matter of judgement. We proceed
-with six factors, consistent with the minimum average partial test and
-the RMSEA-based sequential model test above (this version of the DOSPERT
-scale is usually modeled with five factors, as parallel analysis
-suggests; the sixth factor here splits the financial-risk items into
-two).
+convergence, the choice becomes partly a matter of judgement. Thus, fit
+the candidate solutions and compare them. The summary names eight
+factors as the most common suggestion. This suggestion comes from the
+empirical Kaiser criterion and the Kaiser-Guttman criterion. The
+Kaiser-Guttman criterion often suggests too many factors ([Zwick and
+Velicer, 1986](https://doi.org/10.1037/0033-2909.99.3.432)). Also, an
+eight-factor solution of these data has a Heywood case and a factor with
+only two loadings of .30 or more. We therefore proceed with six factors,
+as the minimum average partial test and the RMSEA-based sequential model
+test suggest. This version of the DOSPERT scale is usually modeled with
+five factors, as parallel analysis suggests; the sixth factor here
+splits the financial-risk items into two.
 
 All criteria except comparison data (which needs raw data) can also be
 applied to a correlation matrix, in which case the sample size must be
@@ -672,6 +680,35 @@ raises an error naming the argument and listing the choices. Arguments
 that take several values at once, such as the analytic choices
 [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
 averages over, need the full spelling of each value.
+
+### Checking the Residuals
+
+A good solution reproduces the observed correlations closely.
+[`residuals()`](https://rdrr.io/r/stats/residuals.html) returns the
+residual correlations: the observed minus the model-implied
+correlations. [`summary()`](https://rdrr.io/r/base/summary.html) lists
+the largest of them, by default those with an absolute value above .10.
+Here we list them directly:
+
+``` r
+
+res <- residuals(efa_dospert)
+big <- which(abs(res) > .10 & upper.tri(res), arr.ind = TRUE)
+data.frame(item_1 = rownames(res)[big[, 1]], item_2 = colnames(res)[big[, 2]],
+           residual = round(res[big], 3))
+#>   item_1 item_2 residual
+#> 1 heaR_1 heaR_2    0.113
+#> 2 recR_1 recR_3    0.141
+#> 3 socR_2 socR_4    0.141
+#> 4 socR_3 socR_6    0.110
+#> 5 socR_5 socR_6    0.150
+```
+
+Only a few of the 435 residuals are above .10. Each of them is between
+two items of the same domain. Such a pair shares variance that the
+factors do not explain. One pair, recR_1 and recR_3, is also the
+two-item factor of the eight-factor solution with the default oblimin
+rotation. Thus, more factors would mainly absorb pairs like these.
 
 ## Comparing Solutions with `efa_compare()`
 
@@ -1207,6 +1244,51 @@ coefficient to report, and the omegas answer the question alpha is
 usually asked to answer. See
 [`?efa_reliability`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
 for the definition of each coefficient and the references behind it.
+
+## Item Analysis with `efa_item_analysis()`
+
+For the classic statistics of a questionnaire scale, use
+[`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md).
+For each scale, it fits a one-factor model and gives omega and alpha of
+the sum score. For each item, it gives the mean, the standard deviation,
+the loading, the item-rest correlation, and omega and alpha without the
+item. Here we analyse the six items of the theoretical financial scale:
+
+``` r
+
+efa_item_analysis(DOSPERT_sub, scales = list(financial = paste0("finR_", 1:6)))
+#> 
+#> ── Item analysis: financial ────────────────────────────────────────────────────
+#> 
+#> 6 items, N = 500. No missing values.
+#> One-factor model (ML): CFI .82, RMSEA .25, SRMR .14.
+#> The model fits poorly, so omega can be wrong. Check if the scale has more than
+#> one factor, for example with efa_retain().
+#> 
+#> Reliability of the sum of raw scores: omega .707, alpha .814
+#> 
+#>         mean   sd   loading  item-rest  omega_del  alpha_del
+#> finR_1  1.77  1.40      .85        .64       .609       .775
+#> finR_2  4.33  1.80      .20        .34       .798       .840
+#> finR_3  1.83  1.54      .87        .64       .593       .772
+#> finR_4  2.81  1.70      .50        .64       .755       .771
+#> finR_5  1.88  1.57      .92        .69       .581       .761
+#> finR_6  3.09  1.77      .43        .58       .773       .786
+#> 
+#> omega_del, alpha_del: omega and alpha of the scale without the item.
+```
+
+The one-factor model fits poorly, and the print says so. Because the
+model does not fit, omega is even lower than alpha here. This agrees
+with the EFA above, where the financial items formed two factors. Omega
+is correct only when the one-factor model fits, so here it is better to
+analyse the two subscales, for example with
+`scales = list(fin_a = paste0("finR_", c(1, 3, 5)), fin_b = paste0("finR_", c(2, 4, 6)))`.
+With an
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+solution, `efa_item_analysis(efa_dospert, DOSPERT_sub)` makes one scale
+for each factor. Each item goes to the factor with its largest absolute
+loading.
 
 ## Where to Next
 

@@ -489,6 +489,18 @@ fit_cf <- lavaan::cfa(mod_cf, sample.cov = test_models$baseline$cormat,
                       sample.nobs = 500, estimator = "ml")
 efa_reliability(fit_cf)
 }
+#> lavaan NOTE:  
+#>    The sample_cov argument appears to be a correlation matrix (all variances 
+#>    are 1), but the correlation= argument was not specified. If the intention 
+#>    is to analyze a correlation matrix, use correlation = TRUE. To analyze it 
+#>    as a covariance matrix (and to remove this note), set correlation = FALSE 
+#>    explicitly.
+#> lavaan NOTE:  
+#>    The sample_cov argument appears to be a correlation matrix (all variances 
+#>    are 1), but the correlation= argument was not specified. If the intention 
+#>    is to analyze a correlation matrix, use correlation = TRUE. To analyze it 
+#>    as a covariance matrix (and to remove this note), set correlation = FALSE 
+#>    explicitly.
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────
 #> 

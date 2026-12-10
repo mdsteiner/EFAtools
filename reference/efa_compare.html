@@ -78,12 +78,13 @@ information (loadings or communalities) and returns a list of class
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>matrix, or vector. Loadings or communalities of a factor
-analysis output.</p></dd>
+<dd><p>matrix, vector, or <code><a href="efa_fit.html">efa_fit()</a></code> solution. Loadings or communalities of a factor
+analysis output. An <code><a href="efa_fit.html">efa_fit()</a></code> solution gives its rotated loadings (the unrotated
+loadings if it has no rotation).</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>matrix, or vector. Loadings or communalities of another
+<dd><p>matrix, vector, or <code><a href="efa_fit.html">efa_fit()</a></code> solution. Loadings or communalities of another
 factor analysis output to compare to x.</p></dd>
 
 
@@ -247,9 +248,8 @@ comparing.</p></div>
 <span class="r-in"><span>                     estimate_control <span class="op">=</span> <span class="fu"><a href="estimate_control.html">estimate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                     rotate_control <span class="op">=</span> <span class="fu"><a href="estimate_control.html">rotate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># compare the two</span></span></span>
-<span class="r-in"><span><span class="fu">efa_compare</span><span class="op">(</span><span class="va">EFA_SPSS</span><span class="op">$</span><span class="va">rot_loadings</span>, <span class="va">EFA_psych</span><span class="op">$</span><span class="va">rot_loadings</span>,</span></span>
-<span class="r-in"><span>            x_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SPSS"</span>, <span class="st">"psych"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># compare their loadings</span></span></span>
+<span class="r-in"><span><span class="fu">efa_compare</span><span class="op">(</span><span class="va">EFA_SPSS</span>, <span class="va">EFA_psych</span>, x_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SPSS"</span>, <span class="st">"psych"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Summary statistics</span> ──────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -156,6 +156,6 @@ efa_cd(GRiPS_raw, N_pop = 500, N_samples = 20)
 efa_cd(DOSPERT_raw, N_pop = 500, N_samples = 20)
 #> ── Comparison data ─────────────────────────────────────────────────────────────
 #> 
-#> • Suggested number of factors: 5
+#> • Suggested number of factors: 4
 # }
 ```

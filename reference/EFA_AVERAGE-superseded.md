@@ -77,7 +77,9 @@ EFA_AVERAGE(
   "psych", and "SPSS". "none" uses the settings from the arguments
   below. The other types use the settings of that implementation (see
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  These differ for PAF, varimax, and promax only.
+  These differ for PAF, varimax, and promax, and in the Kaiser
+  normalization of the other rotations ("psych" does not normalize
+  them).
 
 - averaging:
 
@@ -137,7 +139,8 @@ EFA_AVERAGE(
 - normalize:
 
   logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
-  normalization is done before the rotation. Default is TRUE.
+  normalization is done before the rotation. Used for type "none" only.
+  Default is TRUE.
 
 - k_promax:
 

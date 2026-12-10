@@ -408,7 +408,9 @@ instead to solve for the smallest sample size that reaches it:</p>
 <span><span class="co">#&gt; Test of close fit: H0 RMSEA ≤ .050 vs. H1 RMSEA = .080.</span></span>
 <span><span class="co">#&gt; alpha = .050 · df = 102</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Required N = 130</span> for a power of .800 (achieved .801).</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Required N = 130</span> for a power of .800 (achieved .801).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> This N is for the RMSEA test only. For the recovery of the loadings or of the</span></span>
+<span><span class="co">#&gt; number of factors, use `mode = "simulation"`.</span></span></code></pre></div>
 <p>This sample size concerns the RMSEA test only. It does not make sure
 that the loadings are precise. With many variables, it can be smaller
 than the number of variables, where the sample correlation matrix is
@@ -443,6 +445,8 @@ group alone – here 168 in all, 84 per group, which
 <span><span class="co">#&gt; alpha = .050 · df = 204 · groups = 2</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Required N = 168</span> (total; 84 per group) for a power of .800 (achieved .806).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> This N is for the RMSEA test only. For the recovery of the loadings or of the</span></span>
+<span><span class="co">#&gt; number of factors, use `mode = "simulation"`.</span></span>
 <span><span class="va">pw_2g</span><span class="op">$</span><span class="va">N_per_group</span></span>
 <span><span class="co">#&gt; [1] 84</span></span></code></pre></div>
 <p>The <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method draws power against sample size,

@@ -86,7 +86,7 @@ before – so existing code keeps running.</p>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  varimax_type <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  k <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  normalize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  normalize <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  p_type <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  precision <span class="op">=</span> <span class="fl">1e-05</span>,</span>
 <span>  order_type <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -234,7 +234,8 @@ is used by default.</p></dd>
 
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
 <dd><p>logical. If <code>TRUE</code>, a kaiser normalization is
-performed before the specified rotation. Default is <code>TRUE</code>.</p></dd>
+performed before the specified rotation. If left to <code>NA</code> (default), the value
+depends on the specified type (see <code><a href="estimate_control.html">rotate_control()</a></code>).</p></dd>
 
 
 <dt id="arg-p-type">p_type<a class="anchor" aria-label="anchor" href="#arg-p-type"></a></dt>
@@ -280,8 +281,8 @@ estimation, so a smaller value may be advisable.</p></dd>
 
 
 <dt id="arg-ci">ci<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
-<dd><p>numeric. The level of the confidence intervals: the percentile intervals from
-the bootstrap samples under <code>se = "np-boot"</code>, and the analytic Wald intervals under
+<dd><p>numeric. The level of the confidence intervals: the bootstrap intervals under
+<code>se = "np-boot"</code>, and the analytic Wald intervals under
 <code>se = "information"</code> and <code>se = "sandwich"</code>, the corrected two-stage intervals of
 <code>cor_method = "fiml"</code> included. Must be greater than 0 and smaller than 1. Default is
 .95 for 95% CIs.</p></dd>

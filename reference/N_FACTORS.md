@@ -225,8 +225,8 @@ N_FACTORS(
 
 - show_progress:
 
-  logical. Whether a progress bar should be shown in the console.
-  Default is FALSE.
+  logical. Whether the name of each criterion is shown in the console
+  while it runs. Default is FALSE.
 
 - ...:
 

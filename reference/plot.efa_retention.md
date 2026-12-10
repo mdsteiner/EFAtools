@@ -37,5 +37,5 @@ object, or invisibly `NULL` if the criterion has no plottable result.
 ## Examples
 
 ``` r
-plot(efa_ekc(test_models$baseline$cormat, N = 500))
+plot(efa_ekc(DOSPERT_raw[, 1:12]))
 ```

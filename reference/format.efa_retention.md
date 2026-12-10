@@ -31,7 +31,7 @@ theme; plain when colours are disabled).
 ## Examples
 
 ``` r
-writeLines(format(efa_ekc(test_models$baseline$cormat, N = 500)))
+writeLines(format(efa_ekc(DOSPERT_raw[, 1:12])))
 #> ── Empirical Kaiser Criterion ──────────────────────────────────────────────────
 #> 
 #> • Braeken & van Assen (2017): 3

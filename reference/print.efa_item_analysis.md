@@ -37,7 +37,9 @@ format(x, digits = 2, ...)
 
 - digits:
 
-  Integer. The number of decimal places. Default is 2.
+  Integer. The number of decimal places. Default is 2. Omega, alpha, and
+  their values if an item is deleted get one more decimal place, so that
+  small differences show.
 
 - ...:
 
@@ -78,13 +80,13 @@ ia
 #> 4 items, N = 200. No missing values.
 #> One-factor model (ML): CFI 1.00, RMSEA .00, SRMR .01.
 #> 
-#> Reliability of the sum of raw scores: omega .71, alpha .71
+#> Reliability of the sum of raw scores: omega .714, alpha .708
 #> 
 #>     mean   sd   loading  item-rest  omega_del  alpha_del
-#> i1  3.08  1.04      .72        .56        .61        .60
-#> i2  2.96  1.04      .63        .51        .65        .64
-#> i3  2.90  1.01      .57        .47        .67        .66
-#> i4  3.02  0.90      .54        .44        .68        .68
+#> i1  3.08  1.04      .72        .56       .605       .601
+#> i2  2.96  1.04      .63        .51       .648       .637
+#> i3  2.90  1.01      .57        .47       .673       .660
+#> i4  3.02  0.90      .54        .44       .678       .676
 #> 
 #> omega_del, alpha_del: omega and alpha of the scale without the item.
 summary(ia)
@@ -96,14 +98,14 @@ summary(ia)
 #> Chi-square = 0.33, df = 2, p = .848; TLI 1.04.
 #> Largest residual correlation: -.02 (i2, i4).
 #> 
-#> Reliability of the sum of raw scores: omega .71, alpha .71
-#> Alpha of the sum of standardized scores: .71
+#> Reliability of the sum of raw scores: omega .714, alpha .708
+#> Alpha of the sum of standardized scores: .707
 #> 
 #>      n   mean   sd   loading  item-rest  omega_del  alpha_del
-#> i1  200  3.08  1.04      .72        .56        .61        .60
-#> i2  200  2.96  1.04      .63        .51        .65        .64
-#> i3  200  2.90  1.01      .57        .47        .67        .66
-#> i4  200  3.02  0.90      .54        .44        .68        .68
+#> i1  200  3.08  1.04      .72        .56       .605       .601
+#> i2  200  2.96  1.04      .63        .51       .648       .637
+#> i3  200  2.90  1.01      .57        .47       .673       .660
+#> i4  200  3.02  0.90      .54        .44       .678       .676
 #> 
 #> item-rest: the correlation of the item with the sum of the other items.
 #> omega_del, alpha_del: omega and alpha of the scale without the item.

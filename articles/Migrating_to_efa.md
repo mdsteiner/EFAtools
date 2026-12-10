@@ -97,6 +97,11 @@ uses ML, the CAF, and PCA eigenvalues with the 95th percentile by
 default, but
 [`HULL()`](https://mdsteiner.github.io/EFAtools/reference/HULL.md) keeps
 PAF, all three indices, and SMC eigenvalues with the mean rule.
+[`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
+fits the second-order factor with the estimator of the first-order
+solution, but
+[`SL()`](https://mdsteiner.github.io/EFAtools/reference/SL.md) keeps
+PAF.
 
 Alongside the renamed functions, the package ships tools that have **no
 uppercase predecessor** — they are new, and available only under the
@@ -267,12 +272,13 @@ The `type` presets are more than shorthand for a bundle of defaults.
 principal axis factoring and promax rotation, and `"EFAtools"`, the
 default, combines the settings that performed best in a systematic
 comparison of the three ([Grieder and Steiner,
-2022](https://doi.org/10.3758/s13428-021-01581-x)). There is one place a
-preset alone is not enough: because every preset keeps EFAtools’ Kaiser
-normalization, `"psych"` also needs `normalize = FALSE` to reproduce
-[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html)’s promax — and
-even then a small residual difference remains, from ordinary convergence
-slack between the two implementations.
+2022](https://doi.org/10.3758/s13428-021-01581-x)). Like
+[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html), `"psych"`
+applies a Kaiser normalization only to varimax and promax. For promax, a
+preset alone is not enough: `psych::fa(rotate = "promax")` uses a
+different algorithm. With `normalize = FALSE`, `"psych"` reproduces
+`psych::fa(rotate = "Promax")`, with a small difference from the
+convergence tolerances of the two implementations.
 
 ## Comparing Results with Other Software
 
@@ -324,8 +330,8 @@ numbers:
   residuals; SRMR rescales it by a factor that depends only on the
   number of variables. The `rms` of psych uses a different divisor and
   equals RMSR / sqrt(2).
-- **DWLS scaled chi-square.** With `se = "sandwich"`, it is a two-stage
-  correction applied to the polychoric correlation residuals ([Browne,
+- **DWLS scaled chi-square.** It is a two-stage correction applied to
+  the polychoric correlation residuals ([Browne,
   1984](https://doi.org/10.1111/j.2044-8317.1984.tb00789.x)). It is not
   identical to the WLSMV test of lavaan or Mplus, which also corrects
   for the response thresholds.

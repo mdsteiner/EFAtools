@@ -47,6 +47,23 @@ New defaults:
   `metric = "standardized"` for the earlier values.
 - [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md)
   uses `mcd_alpha = 0.75`, not 0.5.
+- [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
+  fits the second-order factor with the estimator of the first-order
+  solution, as
+  [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) does
+  (`estimator = NULL`). Before, it always used PAF. With four or more
+  first-order factors from ML or ULS, the general-factor loadings change
+  (up to .05 in the package data).
+  [`SL()`](https://mdsteiner.github.io/EFAtools/reference/SL.md) and
+  `estimate_control(type = "SPSS")` keep PAF.
+- `rotate_control(type = "psych")`, `EFA(type = "psych")`, and
+  `efa_average(type = "psych")` do not apply a Kaiser normalization to
+  the rotations other than varimax and promax, as in
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html). Before, they
+  did, so the rotated loadings did not agree with psych (up to .5 for
+  quartimax in the package data). The new default `normalize = NA` takes
+  the value of the type. Set `normalize = TRUE` for the earlier results.
+  The types `"EFAtools"`, `"SPSS"`, and `"none"` do not change.
 
 New errors and changed result elements:
 
@@ -155,17 +172,10 @@ New errors and changed result elements:
   `efa_reliability_scale_fit`, which names the scale. The error of
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   is its parent.
-- [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
-  and
-  [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md):
-  an
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  result as `Lambda` gives the error `efa_simulate_input` or
-  `efa_power_input`, not `efa_invalid_argument`.
 - These warnings and messages were removed: `efa_caf_failed`,
-  `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`,
-  `efa_group_oblique_reference`, `efa_hull_min_factors`,
-  `efa_map_truncated`, `efa_pooled_ci_ignored`,
+  `efa_cor_from_data`, `efa_cor_sparse_cells`,
+  `efa_group_delta_ambiguous`, `efa_group_oblique_reference`,
+  `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`,
   `efa_reliability_few_loadings`, `efa_reliability_g_second_order`,
   `efa_reliability_no_general_factor`, `efa_reliability_single_factor`,
   `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`,
@@ -229,12 +239,63 @@ New errors and changed result elements:
   quadratic approximation, which was up to about 70% too large for the
   baseline model. Also, `chi_unscaled` was half and `chi_scaling` double
   the correct value. The standard errors do not change.
+- The sandwich standard errors (`se = "sandwich"`, and the two-stage
+  standard errors with `cor_method = "fiml"`) now use the observed
+  information (the Hessian of the discrepancy function) in the outer
+  part of the sandwich. Before, they used the expected information,
+  which is valid only when the model fits exactly. For ML and ULS, the
+  new standard errors stay valid when the model does not fit exactly
+  (White, 1982; Yuan & Hayashi, 2006). For DWLS, they ignore the
+  variability of the estimated weights, as lavaan does. For a model that
+  fits well, the standard errors change a little (for one factor on six
+  DOSPERT items, up to 0.4% for DWLS and ULS and up to 1.6% for ML). For
+  a model that fits badly, they change more. If the observed information
+  is not positive definite, the standard errors are `NA`, with a warning
+  of class `efa_se_unreliable`. The point estimates and the test
+  statistics do not change.
+  `estimate_control(sandwich_bread = "expected")` gives the earlier
+  values. For DWLS and ULS on polychoric correlations, the standard
+  errors equal those of lavaan 0.7-3 or later with `se = "robust.sem"`,
+  multiplied by (N - 1)/N.
+- The analytic standard errors of the unrotated loadings
+  (`se = "information"` or `"sandwich"`) are `NA` only for the factors
+  whose orientation is weakly determined: two factors with canonical
+  variances that are close for the sample size, so that the standard
+  deviation of their rotation angle is more than 0.2 radians. Before, a
+  fixed gap between the canonical variances made all unrotated standard
+  errors `NA`, independent of the sample size. As a result, large
+  samples lost standard errors that were reliable, and small samples
+  kept standard errors that were not. Without a rotation, the warning
+  `efa_se_unreliable` names the factors. With a rotation, there is no
+  warning, because the rotated loadings, `Phi`, and the communalities do
+  not depend on that orientation. Before, this warning also showed with
+  a rotation. `se = "np-boot"` applies the same rule to the covariance
+  of its replicates: the bootstrap does not make these standard errors
+  reliable. Thus the docs and the warning no longer recommend it for
+  unrotated loadings.
+- With `se = "np-boot"`, the intervals of the unrotated loadings are
+  normal intervals (estimate +/- z \* SE). Near a weakly determined
+  orientation, their percentile intervals moved away from the true
+  values of the main loadings. The other bootstrap intervals are still
+  percentile intervals.
 - If `se = "sandwich"` cannot form the scaled chi-square, the chi-square
   and the indices built on it are `NA` with the warning
   `efa_scaled_chisq_unavailable` (not with `cor_method = "fiml"`).
   Before, ML and ULS kept the normal-theory values, and DWLS gave `NA`,
   both without a warning. A just-identified (df = 0) sandwich fit also
   gives `NA` for these values, but no warning.
+- DWLS gives the scaled chi-square and the robust CFI, TLI, and RMSEA
+  also without `se = "sandwich"`; before, they were `NA`. The fit uses
+  the full covariance of the polychoric correlations, so a fit with many
+  variables takes much longer (for 90 variables, minutes instead of
+  seconds).
+  [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
+  with DWLS pools these statistics with D2.
+  [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md)
+  changes too.
+- When an asymptotic covariance (`estimator = "DWLS"` or
+  `se = "sandwich"`) drops rows with missing values, the condition
+  `efa_acov_listwise` is a warning, not a message.
 - PAF gives the chi-square-based fit indices, computed as for ULS,
   because a converged PAF solution is a stationary point of the ULS
   criterion (Jöreskog & van Thillo, 1971).
@@ -254,7 +315,7 @@ New errors and changed result elements:
 - Pairwise deletion gives the warning `efa_pairwise_n`, because `N`
   overstates the cases behind each correlation.
 - Raw data with FIML or complete-case Pearson correlations give the new
-  element `item_sd`.
+  element `item_sd`. With FIML, `fiml$mu` gives the EM means.
 - The messages of
   [`psych::smc()`](https://rdrr.io/pkg/psych/man/smc.html) have the
   class `efa_smc_adjusted`; the bootstrap and
@@ -318,7 +379,28 @@ New errors and changed result elements:
   [`print()`](https://rdrr.io/r/base/print.html) marks the averaged
   indices as robust.
 - A warning from the component fits is given once, with the imputations
-  that gave it.
+  that gave it. With `se = "sandwich"`, a component warning about
+  standard errors (`efa_se_unreliable`) is not given, because only the
+  standard errors of the pooled fit are reported, and the pooled fit
+  gives its own warning.
+- The warning `efa_pooled_unrotated_se_unreliable` shows only without a
+  rotation, as in
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
+  It also shows when an imputation has only some `NA` unrotated loading
+  standard errors (see
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
+  Before, it showed only when all of them were `NA`, also with a
+  rotation.
+- With `se = "np-boot"`, the pooled unrotated loading standard errors
+  are `NA` where a component fit gave `NA`, as with
+  `se = "information"`. Before, the pooled replicates gave finite values
+  for factors whose orientation is weakly determined. If the alignment
+  of the unrotated solutions mixes the factors (the default alignment
+  and `"procrustes"`), all pooled unrotated loading standard errors are
+  then `NA`; with `align_unrotated = "none"`, only those of the affected
+  factors.
+- `data_list` can be a `mids` object from `mice`. Before, it gave the
+  error `efa_pooled_mids_input`.
 
 ### efa_nest()
 
@@ -346,6 +428,10 @@ New errors and changed result elements:
 
 - `p` and `k` are deprecated; use `n_vars` and `n_factors`. `Lambda` or
   `R` without `mode` selects simulation mode.
+- `Lambda` can be an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution, as in
+  [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md).
 - With `group > 1`, the noncentrality parameter uses N - group (Steiger,
   1998), not N - 1, and the `df` from `n_vars` and `n_factors` is
   `group` times the single-group value. Before, the power was too large
@@ -356,6 +442,9 @@ New errors and changed result elements:
   accurate there.
 - The warning `efa_power_small_n` shows when `N` per group is not larger
   than `n_vars` (MacCallum, Browne, & Sugawara, 1996).
+- The print of a required `N` says that this `N` is for the RMSEA test
+  only, and points to simulation mode for the recovery of the loadings
+  or of the number of factors.
 - In simulation mode, the hit-rate and the recovery rates are
   proportions of all replicates; a failed replicate is a miss. Before,
   the rates were too high. `hits` has the new column `mcse`.
@@ -429,6 +518,9 @@ New errors and changed result elements:
 - All skipped criteria share one warning, and all failed criteria share
   one more.
 - `alpha` is deprecated; use `alpha_CD`.
+- `show_progress` defaults to
+  [`rlang::is_interactive()`](https://rlang.r-lib.org/reference/is_interactive.html),
+  so the running criterion shows in an interactive session.
 
 ### efa_schmid_leiman()
 
@@ -458,6 +550,16 @@ New errors and changed result elements:
 
 ### efa_scores()
 
+- For a fit with `cor_method = "fiml"`, regression scores are also given
+  for cases with missing values, from their observed variables. The data
+  (also new data) are standardized with the FIML means and
+  maximum-likelihood standard deviations of the fit, as in
+  `lavaan::lavPredict(newdata)`, so the scores of complete cases also
+  change a little, and the warning `efa_scores_cor_method` no longer
+  occurs for such a fit. `settings$n_partial` counts the cases scored
+  from their observed variables only.
+  [`FACTOR_SCORES()`](https://mdsteiner.github.io/EFAtools/reference/FACTOR_SCORES.md)
+  changes too.
 - `method = "Harman"` uses Harman’s (1976) weights,
   `Lambda (Lambda' Lambda)^-1`, not `Sigma^-1 Lambda` (as in
   [`psych::factor.scores()`](https://rdrr.io/pkg/psych/man/factor.scores.html)),
@@ -493,6 +595,10 @@ New errors and changed result elements:
 - The printed summary shows the number of categories of ordinal data.
   The empty-category warning shows the number of datasets with an empty
   category.
+- `Lambda` can be an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution: its rotated loadings (unrotated without a rotation), and its
+  factor correlations unless `Phi` is given.
 
 ### Other changes
 
@@ -514,6 +620,22 @@ New errors and changed result elements:
   `u2` are red for a Heywood case (new argument `heywood` of
   [`format()`](https://rdrr.io/r/base/format.html)).
 - Spearman correlations of data without missing values are much faster.
+- [`efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/efa_compare.md)
+  accepts
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solutions and compares their loadings.
+  [`coef()`](https://rdrr.io/r/stats/coef.html) gives the loadings of an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution; [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+  gives the error `efa_plot_unsupported`.
+- Raw data no longer give the message that the correlations are computed
+  from them
+  ([`efa_kmo()`](https://mdsteiner.github.io/EFAtools/reference/efa_kmo.md),
+  [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md),
+  and the retention criteria).
+- Loading tables show variable names up to a third of the console width,
+  at least 10 characters (`max_name_length = NULL`); before, 10
+  characters.
 - If the sample has no more cases than variables, the singular-matrix
   error now says so also in
   [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md),

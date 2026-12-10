@@ -13,7 +13,7 @@ format(
   x,
   cutoff = 0.3,
   digits = 3,
-  max_name_length = 10,
+  max_name_length = NULL,
   h2 = NULL,
   color = TRUE,
   name_style = c("truncate", "abbreviate", "full"),
@@ -39,7 +39,8 @@ format(
 - cutoff:
 
   numeric. The value at or above which loadings are emphasized; default
-  is .3.
+  is .3. The emphasis is a console style: in plain output (for example,
+  R Markdown or a log file), all loadings look the same.
 
 - digits:
 
@@ -48,12 +49,13 @@ format(
 
 - max_name_length:
 
-  numeric. The maximum length of the variable names to display.
-  Everything beyond this will be cut from the right unless
-  `name_style = "abbreviate"` or `name_style = "full"` is used. Cutting
-  never leaves two variables sharing a row label: if it would (as for
-  items with a long common prefix), the names are abbreviated instead,
-  and numbered if needed.
+  numeric or `NULL`. The maximum length of the variable names to
+  display. If `NULL` (default), a third of the console width, but at
+  least 10 characters. Everything beyond this will be cut from the right
+  unless `name_style = "abbreviate"` or `name_style = "full"` is used.
+  Cutting never leaves two variables sharing a row label: if it would
+  (as for items with a long common prefix), the names are abbreviated
+  instead, and numbered if needed.
 
 - h2:
 

@@ -264,16 +264,16 @@ retention criteria.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># example without real data</span></span></span>
-<span class="r-in"><span><span class="va">pa_unreal</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, n_vars <span class="op">=</span> <span class="fl">10</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># example with correlation matrix with all eigen_types and PAF estimation</span></span></span>
-<span class="r-in"><span><span class="va">pa_paf</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
+<span class="r-in"><span><span class="co"># example with raw data with all eigen_types and PAF estimation</span></span></span>
+<span class="r-in"><span><span class="va">pa_paf</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">DOSPERT_raw</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">]</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
 <span class="r-in"><span>                       eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># example with correlation matrix with all eigen_types and ML estimation</span></span></span>
 <span class="r-in"><span><span class="va">pa_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>,</span></span>
 <span class="r-in"><span>                      n_datasets <span class="op">=</span> <span class="fl">100</span>, eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># example without real data</span></span></span>
+<span class="r-in"><span><span class="va">pa_unreal</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, n_vars <span class="op">=</span> <span class="fl">10</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>

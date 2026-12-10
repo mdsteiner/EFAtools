@@ -50,15 +50,22 @@ efa_simulate(
 
 - Lambda:
 
-  matrix. A `p` by `m` matrix of factor loadings. Supply this
+  matrix or
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution. A `p` by `m` matrix of factor loadings. Supply this
   (optionally with `Phi` and `Psi`) instead of `R` to build the
-  population from a factor model.
+  population from a factor model. An
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution gives its rotated loadings (the unrotated loadings if it has
+  no rotation) and its factor intercorrelations.
 
 - Phi:
 
   matrix. The `m` by `m` factor intercorrelation matrix. Only used with
   `Lambda`. Default is `NULL`, in which case the factors are orthogonal
-  (an identity matrix).
+  (an identity matrix), or have the factor intercorrelations of an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution in `Lambda`.
 
 - Psi:
 

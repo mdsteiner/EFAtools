@@ -73,8 +73,8 @@ pools the estimates, standard errors, and model fit across the imputations.</p>
 <dl><dt id="arg-data-list">data_list<a class="anchor" aria-label="anchor" href="#arg-data-list"></a></dt>
 <dd><p>A list of two or more imputed datasets: data frames or matrices of
 raw data, or correlation matrices (see argument <code>x</code> of <code><a href="efa_fit.html">efa_fit()</a></code>). Raw data
-must not contain missing values, except with <code>cor_method = "fiml"</code>. Convert a
-<code>mids</code> object from <span class="pkg">mice</span> with <code>mice::complete(x, "all")</code>.</p></dd>
+must not contain missing values, except with <code>cor_method = "fiml"</code>. A <code>mids</code> object
+from <span class="pkg">mice</span> gives its completed data sets.</p></dd>
 
 
 <dt id="arg-p">p<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
@@ -173,7 +173,10 @@ component fits), <code>ci</code>, and <code>seed</code>. <code>se</code> is <cod
 be pooled.</p></dd>
 
 
-</dl></div>
+</dl><p>As in <code><a href="efa_fit.html">efa_fit()</a></code>, with a rotation the pooled unrotated loading standard errors can be
+<code>NA</code> without a warning if an orientation is weakly determined. With the default
+alignment, all of them are then <code>NA</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Multiple imputation and full-information maximum likelihood (<code>cor_method = "fiml"</code>
@@ -233,8 +236,8 @@ other estimators have no likelihood, so their chi-square is pooled with D2 (Li e
 1991), which can be inaccurate when much information is missing. The p-value comes
 from the reference F distribution of the pooling method. RMSEA comes from the pooled
 chi-square, CFI and TLI are the means of the per-imputation values, and SRMR comes
-from the pooled residuals. If the component fits use <code>cor_method = "fiml"</code>, RMSEA is
-also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
+from the pooled residuals. If the component fits use <code>cor_method = "fiml"</code> or DWLS, RMSEA
+is also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
 descriptive values from the pooled chi-square; they are <code>NA</code> when the component fits do
 not give them. With
 <code>se = "sandwich"</code>, all fit indices come from the one fit to the pooled values.</p>
@@ -262,6 +265,7 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other factor analysis:
+<code><a href="coef.efa.html">coef.efa()</a></code>,
 <code><a href="efa_average.html">efa_average()</a></code>,
 <code><a href="efa_fit.html">efa_fit()</a></code>,
 <code><a href="efa_group.html">efa_group()</a></code>,
@@ -281,7 +285,7 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="va">GRiPS_raw</span></span></span>
 <span class="r-in"><span>  <span class="va">dat</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/prod.html" class="external-link">prod</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">.1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
-<span class="r-in"><span>  <span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/complete.html" class="external-link">complete</a></span><span class="op">(</span><span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="va">dat</span>, m <span class="op">=</span> <span class="fl">5</span>, printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="va">dat</span>, m <span class="op">=</span> <span class="fl">5</span>, printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu">efa_mi</span><span class="op">(</span><span class="va">imp</span>, n_factors <span class="op">=</span> <span class="fl">1</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>, se <span class="op">=</span> <span class="st">"information"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
@@ -296,14 +300,14 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Unrotated Loadings</span> ──────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fun        <span style="font-weight: bold;">.786</span>  .619  .381</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fun        <span style="font-weight: bold;">.787</span>  .619  .381</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> friends    <span style="font-weight: bold;">.843</span>  .711  .289</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy      <span style="font-weight: bold;">.878</span>  .770  .230</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hurt       <span style="font-weight: bold;">.782</span>  .612  .388</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> part       <span style="font-weight: bold;">.813</span>  .660  .340</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> commonly   <span style="font-weight: bold;">.852</span>  .726  .274</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> chances    <span style="font-weight: bold;">.777</span>  .604  .396</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attracted  <span style="font-weight: bold;">.842</span>  .709  .291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy      <span style="font-weight: bold;">.875</span>  .765  .235</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> hurt       <span style="font-weight: bold;">.778</span>  .606  .394</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> part       <span style="font-weight: bold;">.811</span>  .658  .342</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> commonly   <span style="font-weight: bold;">.851</span>  .724  .276</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> chances    <span style="font-weight: bold;">.784</span>  .614  .386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attracted  <span style="font-weight: bold;">.844</span>  .713  .287</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Legend:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span>
@@ -313,15 +317,15 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 <span style="font-weight: bold;">F1</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings   5.411</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings   5.409</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var   .676</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> D4-pooled χ²(20) = 44.66, <span style="font-style: italic;">p</span> = .002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> D4-pooled χ²(20) = 45.92, <span style="font-style: italic;">p</span> = .001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> CFI (avg. over imputations): .99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> TLI (avg. over imputations): .98</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .04 [.02; .05]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .04 [.02; .06]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pooled EFA across <span style="font-weight: bold;">5</span> imputations performed with estimator = '<span style="font-weight: bold;">ML</span>' and</span>
@@ -337,14 +341,14 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Unrotated Loadings</span> ──────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fun        <span style="font-weight: bold;">.786</span>  .619  .381</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fun        <span style="font-weight: bold;">.787</span>  .619  .381</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> friends    <span style="font-weight: bold;">.843</span>  .711  .289</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy      <span style="font-weight: bold;">.878</span>  .770  .230</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hurt       <span style="font-weight: bold;">.782</span>  .612  .388</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> part       <span style="font-weight: bold;">.813</span>  .660  .340</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> commonly   <span style="font-weight: bold;">.852</span>  .726  .274</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> chances    <span style="font-weight: bold;">.777</span>  .604  .396</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attracted  <span style="font-weight: bold;">.842</span>  .709  .291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy      <span style="font-weight: bold;">.875</span>  .765  .235</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> hurt       <span style="font-weight: bold;">.778</span>  .606  .394</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> part       <span style="font-weight: bold;">.811</span>  .658  .342</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> commonly   <span style="font-weight: bold;">.851</span>  .724  .276</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> chances    <span style="font-weight: bold;">.784</span>  .614  .386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attracted  <span style="font-weight: bold;">.844</span>  .713  .287</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Legend:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span>
@@ -354,14 +358,14 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">95% Wald/MI CIs for salient unrotated loadings</span> ──────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variable   Factor  est    lower  upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fun        F1      <span style="font-weight: bold;"> .786</span>   .757   .816</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> friends    F1      <span style="font-weight: bold;"> .843</span>   .817   .869</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy      F1      <span style="font-weight: bold;"> .878</span>   .856   .899</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hurt       F1      <span style="font-weight: bold;"> .782</span>   .750   .815</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> part       F1      <span style="font-weight: bold;"> .813</span>   .785   .841</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> commonly   F1      <span style="font-weight: bold;"> .852</span>   .830   .874</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> chances    F1      <span style="font-weight: bold;"> .777</span>   .746   .809</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attracted  F1      <span style="font-weight: bold;"> .842</span>   .816   .868</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fun        F1      <span style="font-weight: bold;"> .787</span>   .757   .816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> friends    F1      <span style="font-weight: bold;"> .843</span>   .808   .878</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> enjoy      F1      <span style="font-weight: bold;"> .875</span>   .855   .895</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> hurt       F1      <span style="font-weight: bold;"> .778</span>   .746   .811</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> part       F1      <span style="font-weight: bold;"> .811</span>   .780   .843</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> commonly   F1      <span style="font-weight: bold;"> .851</span>   .828   .874</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> chances    F1      <span style="font-weight: bold;"> .784</span>   .751   .816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attracted  F1      <span style="font-weight: bold;"> .844</span>   .818   .870</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Simple Structure Diagnostics</span> ────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -372,36 +376,36 @@ data: The MI2S approach. <em>Educational and Psychological Measurement</em>, 85(
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 <span style="font-weight: bold;">F1</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings   5.411</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings   5.409</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var   .676</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> D4-pooled χ²(20) = 44.66, <span style="font-style: italic;">p</span> = .002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> D4-pooled χ²(20) = 45.92, <span style="font-style: italic;">p</span> = .001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> CFI (avg. over imputations): .99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> TLI (avg. over imputations): .98</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .04 [.02; .05]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .04 [.02; .06]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> AIC: 4.66</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> BIC: -89.28</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ECVI: 0.09</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Note:</span> the <span style="font-style: italic;">p</span> of the pooled χ² uses the reference F(20, 613.5).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AIC: 5.92</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BIC: -88.02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ECVI: 0.10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Note:</span> the <span style="font-style: italic;">p</span> of the pooled χ² uses the reference F(20, 684.2).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Note:</span> Wald CIs from the expected information matrix, Rubin-pooled across</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> imputations (Rubin's 1987 degrees of freedom).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">MI Uncertainty Summary</span> ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Largest available FMI: .252</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Median available FMI: .164</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Largest available RIV: .336</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Median available RIV: .196</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Largest available FMI: .520</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Median available FMI: .169</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Largest available RIV: 1.082</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Median available RIV: .203</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Residual Diagnostics</span> ────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residual cutoff: |r| &gt; .100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of large residuals: 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Largest absolute residual: .038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Largest absolute residual: .045</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> No absolute residuals &gt; .100 occurred.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

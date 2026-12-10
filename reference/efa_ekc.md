@@ -147,6 +147,13 @@ Other factor retention criteria:
 ## Examples
 
 ``` r
+# with raw data
+efa_ekc(DOSPERT_raw[, 1:12])
+#> ── Empirical Kaiser Criterion ──────────────────────────────────────────────────
+#> 
+#> • Braeken & van Assen (2017): 3
+
+# with a correlation matrix (give N)
 efa_ekc(test_models$baseline$cormat, N = 500)
 #> ── Empirical Kaiser Criterion ──────────────────────────────────────────────────
 #> 

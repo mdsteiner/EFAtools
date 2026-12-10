@@ -395,6 +395,8 @@ efa_power(n_vars = 18, n_factors = 3, power = 0.80)
 #> alpha = .050 · df = 102
 #> 
 #> Required N = 130 for a power of .800 (achieved .801).
+#> ℹ This N is for the RMSEA test only. For the recovery of the loadings or of the
+#> number of factors, use `mode = "simulation"`.
 ```
 
 This sample size concerns the RMSEA test only. It does not make sure
@@ -438,6 +440,8 @@ pw_2g
 #> alpha = .050 · df = 204 · groups = 2
 #> 
 #> Required N = 168 (total; 84 per group) for a power of .800 (achieved .806).
+#> ℹ This N is for the RMSEA test only. For the recovery of the loadings or of the
+#> number of factors, use `mode = "simulation"`.
 pw_2g$N_per_group
 #> [1] 84
 ```

@@ -37,7 +37,7 @@ EFA(
     "na.or.complete"),
   varimax_type = NA,
   k = NA,
-  normalize = TRUE,
+  normalize = NA,
   p_type = NA,
   precision = 1e-05,
   order_type = NA,
@@ -204,7 +204,9 @@ EFA(
 - normalize:
 
   logical. If `TRUE`, a kaiser normalization is performed before the
-  specified rotation. Default is `TRUE`.
+  specified rotation. If left to `NA` (default), the value depends on
+  the specified type (see
+  [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)).
 
 - p_type:
 
@@ -254,12 +256,11 @@ EFA(
 
 - ci:
 
-  numeric. The level of the confidence intervals: the percentile
-  intervals from the bootstrap samples under `se = "np-boot"`, and the
-  analytic Wald intervals under `se = "information"` and
-  `se = "sandwich"`, the corrected two-stage intervals of
-  `cor_method = "fiml"` included. Must be greater than 0 and smaller
-  than 1. Default is .95 for 95% CIs.
+  numeric. The level of the confidence intervals: the bootstrap
+  intervals under `se = "np-boot"`, and the analytic Wald intervals
+  under `se = "information"` and `se = "sandwich"`, the corrected
+  two-stage intervals of `cor_method = "fiml"` included. Must be greater
+  than 0 and smaller than 1. Default is .95 for 95% CIs.
 
 - random_starts:
 

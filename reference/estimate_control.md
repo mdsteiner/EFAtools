@@ -19,12 +19,13 @@ estimate_control(
   abs_eigen = NA,
   start_method = "psych",
   fiml_max_iter = 500,
-  fiml_tol = 1e-05
+  fiml_tol = 1e-05,
+  sandwich_bread = c("observed", "expected")
 )
 
 rotate_control(
   type = c("EFAtools", "psych", "SPSS", "none"),
-  normalize = TRUE,
+  normalize = NA,
   precision = 1e-05,
   order_type = NA,
   varimax_type = NA,
@@ -34,6 +35,25 @@ rotate_control(
   ...
 )
 ```
+
+## Source
+
+Muthén, B., du Toit, S. H. C., & Spisic, D. (1997). Robust inference
+using weighted least squares and quadratic estimating equations in
+latent variable modeling with categorical and continuous outcomes.
+Unpublished manuscript.
+
+Savalei, V., & Bentler, P. M. (2009). A two-stage approach to missing
+data: Theory and application to auxiliary variables. Structural Equation
+Modeling, 16, 477–497. doi: 10.1080/10705510903008238
+
+White, H. (1982). Maximum likelihood estimation of misspecified models.
+Econometrica, 50, 1–25. doi: 10.2307/1912526
+
+Yuan, K.-H., & Hayashi, K. (2006). Standard errors in covariance
+structure models: Asymptotics versus bootstrap. British Journal of
+Mathematical and Statistical Psychology, 59, 397–417. doi:
+10.1348/000711005X85896
 
 ## Arguments
 
@@ -112,11 +132,33 @@ rotate_control(
   immediately and the starting moments would be returned as converged);
   default `1e-5`. Not governed by `type`.
 
+- sandwich_bread:
+
+  character. The information matrix in the outer part ("bread") of the
+  sandwich standard errors: `se = "sandwich"`, and both analytic `se`
+  methods with `cor_method = "fiml"`. `"observed"` (default) uses the
+  full Hessian of the discrepancy function. For ML and ULS, these
+  standard errors stay valid when the model does not fit exactly (White,
+  1982; Yuan & Hayashi, 2006). For DWLS, they ignore the variability of
+  the estimated weights, as lavaan does. If the Hessian is not positive
+  definite, the standard errors are `NA`, with a warning of class
+  `efa_se_unreliable`. `"expected"` uses the expected information
+  (Muthén, du Toit, & Spisic, 1997; Savalei & Bentler, 2009). These
+  standard errors are valid only when the model fits exactly. The two
+  options give the same standard errors when the residual correlations
+  are zero. The difference increases with the misfit. Not governed by
+  `type`. No effect on the point estimates or the test statistics.
+
 - normalize:
 
-  logical. If `TRUE` (default), a Kaiser normalization is performed
-  before the rotation. The one knob that is always on unless you turn it
-  off with `FALSE`.
+  logical. If `TRUE`, a Kaiser normalization is done before the
+  rotation. `NA` (default) resolves from `type`: `TRUE` for `"EFAtools"`
+  and `"SPSS"`; for `"psych"`, `TRUE` for varimax and promax and `FALSE`
+  for the other rotations (as in
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html)); `TRUE` for
+  `"none"`. Normalized and unnormalized rotations give different
+  solutions. To compare with lavaan, which does not normalize geomin or
+  oblimin, set `FALSE`.
 
 - precision:
 
@@ -204,8 +246,8 @@ rotate_control(
 
 `estimate_control()` returns a list of class `efa_estimate_control` with
 the components `type`, `init_comm`, `criterion`, `criterion_type`,
-`max_iter`, `abs_eigen`, `start_method`, `fiml_max_iter`, and
-`fiml_tol`. `rotate_control()` returns a list of class
+`max_iter`, `abs_eigen`, `start_method`, `fiml_max_iter`, `fiml_tol`,
+and `sandwich_bread`. `rotate_control()` returns a list of class
 `efa_rotate_control` with the components `type`, `normalize`,
 `precision`, `order_type`, `varimax_type`, `p_type`, `k`,
 `random_starts`, and `extra_args` (a named list of any additional
@@ -250,6 +292,7 @@ estimate_control(type = "SPSS")
 #> start_method: psych
 #> fiml_max_iter: 500
 #> fiml_tol: 0.00001
+#> sandwich_bread: observed
 
 # A preset with one knob pinned to a non-preset value:
 estimate_control(type = "EFAtools", max_iter = 500)
@@ -263,6 +306,7 @@ estimate_control(type = "EFAtools", max_iter = 500)
 #> start_method: psych
 #> fiml_max_iter: 500
 #> fiml_tol: 0.00001
+#> sandwich_bread: observed
 
 # Every knob supplied explicitly (type = "none"):
 estimate_control(type = "none", init_comm = "smc", criterion = 1e-3,
@@ -277,13 +321,14 @@ estimate_control(type = "none", init_comm = "smc", criterion = 1e-3,
 #> start_method: psych
 #> fiml_max_iter: 500
 #> fiml_tol: 0.00001
+#> sandwich_bread: observed
 
 
 # Rotation knobs taken from a preset:
 rotate_control(type = "psych")
 #> Rotation control (type: "psych")
 #> 
-#> normalize: TRUE
+#> normalize: <from type preset>
 #> precision: 0.00001
 #> order_type: <from type preset>
 #> varimax_type: <from type preset>
@@ -295,7 +340,7 @@ rotate_control(type = "psych")
 rotate_control(type = "EFAtools", k = 3, gam = 0.5)
 #> Rotation control (type: "EFAtools")
 #> 
-#> normalize: TRUE
+#> normalize: <from type preset>
 #> precision: 0.00001
 #> order_type: <from type preset>
 #> varimax_type: <from type preset>

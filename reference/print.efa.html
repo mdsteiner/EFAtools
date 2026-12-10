@@ -99,7 +99,7 @@ disabled (for example when captured into a file or stripped with
 <span>  <span class="va">x</span>,</span>
 <span>  cutoff <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  digits <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  max_name_length <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  max_name_length <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sort_loadings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"primary"</span>, <span class="st">"clustered"</span><span class="op">)</span>,</span>
 <span>  show_loading_legend <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_factors_per_block <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -114,7 +114,7 @@ disabled (for example when captured into a file or stripped with
 <span>  <span class="va">object</span>,</span>
 <span>  cutoff <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  digits <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  max_name_length <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  max_name_length <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ci <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  ci_filter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"salient"</span>, <span class="st">"all"</span>, <span class="st">"nonzero"</span><span class="op">)</span>,</span>
 <span>  diagnostics_top_n <span class="op">=</span> <span class="fl">10</span>,</span>
@@ -156,7 +156,8 @@ the <code>summary.efa</code> methods, the object returned by <code><a href="http
 
 <dt id="arg-cutoff">cutoff<a class="anchor" aria-label="anchor" href="#arg-cutoff"></a></dt>
 <dd><p>numeric. The absolute value at or above which loadings are
-emphasised in the loading table. Default is .3.</p></dd>
+emphasised in the loading table. Default is .3. The emphasis is a console style:
+in plain output (for example, R Markdown or a log file), all loadings look the same.</p></dd>
 
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
@@ -165,8 +166,9 @@ Default is 3.</p></dd>
 
 
 <dt id="arg-max-name-length">max_name_length<a class="anchor" aria-label="anchor" href="#arg-max-name-length"></a></dt>
-<dd><p>numeric. Maximum length of the variable names to
-display; longer names are cut from the right, or abbreviated where cutting
+<dd><p>numeric or <code>NULL</code>. Maximum length of the variable names to
+display. If <code>NULL</code> (default), a third of the console width, but at least 10
+characters. Longer names are cut from the right, or abbreviated where cutting
 would give two variables the same label. Applies to every table that names
 variables. <code>name_style</code> (see <code><a href="print.efa_loadings.html">print.efa_loadings()</a></code>) can be passed through
 <code>...</code> to choose the shortening explicitly, but it reaches the loading table
@@ -265,33 +267,27 @@ reports every finite interval.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
-<span class="r-in"><span>               estimator <span class="op">=</span> <span class="st">"PAF"</span>, rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">DOSPERT_raw</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">]</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, estimator <span class="op">=</span> <span class="st">"PAF"</span>,</span></span>
+<span class="r-in"><span>               rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mod</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> EFA performed with estimator = '<span style="font-weight: bold;">PAF</span>' and rotation = '<span style="font-weight: bold;">promax</span>' (N = 500).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> EFA performed with estimator = '<span style="font-weight: bold;">PAF</span>' and rotation = '<span style="font-weight: bold;">promax</span>' (N = 3123).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Rotated Loadings</span> ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="color: #555555;">-.048</span>  <span style="color: #555555;"> .035</span>  <span style="font-weight: bold;"> .613</span>  .367  .633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="color: #555555;">-.001</span>  <span style="color: #555555;"> .067</span>  <span style="font-weight: bold;"> .482</span>  .277  .723</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="color: #555555;"> .060</span>  <span style="color: #555555;"> .056</span>  <span style="font-weight: bold;"> .453</span>  .283  .717</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="color: #555555;"> .101</span>  <span style="color: #555555;">-.009</span>  <span style="font-weight: bold;"> .551</span>  .378  .622</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="color: #555555;"> .157</span>  <span style="color: #555555;">-.018</span>  <span style="font-weight: bold;"> .438</span>  .293  .707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="color: #555555;">-.072</span>  <span style="color: #555555;">-.049</span>  <span style="font-weight: bold;"> .704</span>  .399  .601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="color: #555555;"> .001</span>  <span style="font-weight: bold;"> .533</span>  <span style="color: #555555;"> .093</span>  .357  .643</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="color: #555555;">-.016</span>  <span style="font-weight: bold;"> .581</span>  <span style="color: #555555;"> .030</span>  .349  .651</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="color: #555555;"> .038</span>  <span style="font-weight: bold;"> .550</span>  <span style="color: #555555;">-.001</span>  .330  .670</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="color: #555555;">-.021</span>  <span style="font-weight: bold;"> .674</span>  <span style="color: #555555;">-.071</span>  .383  .617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="color: #555555;"> .015</span>  <span style="font-weight: bold;"> .356</span>  <span style="color: #555555;"> .232</span>  .297  .703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="color: #555555;"> .020</span>  <span style="font-weight: bold;"> .651</span>  <span style="color: #555555;">-.010</span>  .432  .568</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="font-weight: bold;"> .614</span>  <span style="color: #555555;"> .086</span>  <span style="color: #555555;">-.067</span>  .394  .606</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="font-weight: bold;"> .548</span>  <span style="color: #555555;">-.068</span>  <span style="color: #555555;"> .088</span>  .322  .678</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="font-weight: bold;"> .561</span>  <span style="color: #555555;"> .128</span>  <span style="color: #555555;">-.070</span>  .363  .637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="font-weight: bold;"> .555</span>  <span style="color: #555555;">-.050</span>  <span style="color: #555555;"> .091</span>  .344  .656</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="font-weight: bold;"> .664</span>  <span style="color: #555555;">-.037</span>  <span style="color: #555555;">-.027</span>  .390  .610</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="font-weight: bold;"> .555</span>  <span style="color: #555555;"> .004</span>  <span style="color: #555555;"> .050</span>  .350  .650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  <span style="color: #555555;"> .013</span>  <span style="font-weight: bold;"> .528</span>  <span style="color: #555555;"> .105</span>  .325  .675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  <span style="color: #555555;"> .070</span>  <span style="font-weight: bold;"> .496</span>  <span style="color: #555555;"> .024</span>  .291  .709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  <span style="color: #555555;"> .010</span>  <span style="font-weight: bold;"> .749</span>  <span style="color: #555555;">-.012</span>  .564  .436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  <span style="color: #555555;">-.064</span>  <span style="font-weight: bold;"> .589</span>  <span style="color: #555555;">-.023</span>  .312  .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  <span style="color: #555555;"> .004</span>  <span style="font-weight: bold;"> .520</span>  <span style="color: #555555;">-.006</span>  .271  .729</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  <span style="color: #555555;">-.018</span>  <span style="font-weight: bold;"> .634</span>  <span style="color: #555555;">-.083</span>  .375  .625</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  <span style="font-weight: bold;"> .849</span>  <span style="color: #555555;"> .004</span>  <span style="color: #555555;">-.012</span>  .715  .285</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  <span style="color: #555555;">-.089</span>  <span style="color: #555555;">-.071</span>  <span style="font-weight: bold;"> .713</span>  .447  .553</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  <span style="font-weight: bold;"> .863</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;">-.011</span>  .731  .269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  <span style="color: #555555;"> .048</span>  <span style="color: #555555;"> .045</span>  <span style="font-weight: bold;"> .748</span>  .613  .387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  <span style="font-weight: bold;"> .882</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;"> .002</span>  .775  .225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  <span style="color: #555555;"> .041</span>  <span style="color: #555555;"> .019</span>  <span style="font-weight: bold;"> .755</span>  .607  .393</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Legend:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span>
@@ -302,58 +298,52 @@ reports every finite interval.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F1  1.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .617  1.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .648   .632  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .461  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .441   .241  1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.199  2.074  2.034</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .122   .115   .113</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .122   .237   .350</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .349   .329   .323</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .349   .677  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.263  2.113  1.650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .189   .176   .138</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .189   .365   .502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .376   .351   .274</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .376   .726  1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> χ²(102) = 123.92, <span style="font-style: italic;">p</span> = .069</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: .99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .98</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .02 [.00; .03]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> χ²(33) = 88.02, <span style="font-style: italic;">p</span> &lt; .001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .02 [.02; .03]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .01</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The full diagnostics, CI tables, and residual diagnostics:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> EFA performed with estimator = '<span style="font-weight: bold;">PAF</span>' and rotation = '<span style="font-weight: bold;">promax</span>' (N = 500).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> EFA performed with estimator = '<span style="font-weight: bold;">PAF</span>' and rotation = '<span style="font-weight: bold;">promax</span>' (N = 3123).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Diagnostics</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> N: 500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N: 3123</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Heywood cases: 0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Factor intercorrelations &gt; .85: none</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Rotated Loadings</span> ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="color: #555555;">-.048</span>  <span style="color: #555555;"> .035</span>  <span style="font-weight: bold;"> .613</span>  .367  .633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="color: #555555;">-.001</span>  <span style="color: #555555;"> .067</span>  <span style="font-weight: bold;"> .482</span>  .277  .723</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="color: #555555;"> .060</span>  <span style="color: #555555;"> .056</span>  <span style="font-weight: bold;"> .453</span>  .283  .717</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="color: #555555;"> .101</span>  <span style="color: #555555;">-.009</span>  <span style="font-weight: bold;"> .551</span>  .378  .622</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="color: #555555;"> .157</span>  <span style="color: #555555;">-.018</span>  <span style="font-weight: bold;"> .438</span>  .293  .707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="color: #555555;">-.072</span>  <span style="color: #555555;">-.049</span>  <span style="font-weight: bold;"> .704</span>  .399  .601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="color: #555555;"> .001</span>  <span style="font-weight: bold;"> .533</span>  <span style="color: #555555;"> .093</span>  .357  .643</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="color: #555555;">-.016</span>  <span style="font-weight: bold;"> .581</span>  <span style="color: #555555;"> .030</span>  .349  .651</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="color: #555555;"> .038</span>  <span style="font-weight: bold;"> .550</span>  <span style="color: #555555;">-.001</span>  .330  .670</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="color: #555555;">-.021</span>  <span style="font-weight: bold;"> .674</span>  <span style="color: #555555;">-.071</span>  .383  .617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="color: #555555;"> .015</span>  <span style="font-weight: bold;"> .356</span>  <span style="color: #555555;"> .232</span>  .297  .703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="color: #555555;"> .020</span>  <span style="font-weight: bold;"> .651</span>  <span style="color: #555555;">-.010</span>  .432  .568</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="font-weight: bold;"> .614</span>  <span style="color: #555555;"> .086</span>  <span style="color: #555555;">-.067</span>  .394  .606</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="font-weight: bold;"> .548</span>  <span style="color: #555555;">-.068</span>  <span style="color: #555555;"> .088</span>  .322  .678</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="font-weight: bold;"> .561</span>  <span style="color: #555555;"> .128</span>  <span style="color: #555555;">-.070</span>  .363  .637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="font-weight: bold;"> .555</span>  <span style="color: #555555;">-.050</span>  <span style="color: #555555;"> .091</span>  .344  .656</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="font-weight: bold;"> .664</span>  <span style="color: #555555;">-.037</span>  <span style="color: #555555;">-.027</span>  .390  .610</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="font-weight: bold;"> .555</span>  <span style="color: #555555;"> .004</span>  <span style="color: #555555;"> .050</span>  .350  .650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  <span style="color: #555555;"> .013</span>  <span style="font-weight: bold;"> .528</span>  <span style="color: #555555;"> .105</span>  .325  .675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  <span style="color: #555555;"> .070</span>  <span style="font-weight: bold;"> .496</span>  <span style="color: #555555;"> .024</span>  .291  .709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  <span style="color: #555555;"> .010</span>  <span style="font-weight: bold;"> .749</span>  <span style="color: #555555;">-.012</span>  .564  .436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  <span style="color: #555555;">-.064</span>  <span style="font-weight: bold;"> .589</span>  <span style="color: #555555;">-.023</span>  .312  .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  <span style="color: #555555;"> .004</span>  <span style="font-weight: bold;"> .520</span>  <span style="color: #555555;">-.006</span>  .271  .729</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  <span style="color: #555555;">-.018</span>  <span style="font-weight: bold;"> .634</span>  <span style="color: #555555;">-.083</span>  .375  .625</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  <span style="font-weight: bold;"> .849</span>  <span style="color: #555555;"> .004</span>  <span style="color: #555555;">-.012</span>  .715  .285</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  <span style="color: #555555;">-.089</span>  <span style="color: #555555;">-.071</span>  <span style="font-weight: bold;"> .713</span>  .447  .553</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  <span style="font-weight: bold;"> .863</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;">-.011</span>  .731  .269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  <span style="color: #555555;"> .048</span>  <span style="color: #555555;"> .045</span>  <span style="font-weight: bold;"> .748</span>  .613  .387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  <span style="font-weight: bold;"> .882</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;"> .002</span>  .775  .225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  <span style="color: #555555;"> .041</span>  <span style="color: #555555;"> .019</span>  <span style="font-weight: bold;"> .755</span>  .607  .393</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Legend:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span>
@@ -364,62 +354,56 @@ reports every finite interval.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F1  1.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .617  1.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .648   .632  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .461  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .441   .241  1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Structure Matrix</span> ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="font-weight: bold;">.371</span>  <span style="font-weight: bold;">.394</span>  <span style="font-weight: bold;">.605</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="font-weight: bold;">.353</span>  <span style="font-weight: bold;">.371</span>  <span style="font-weight: bold;">.524</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="font-weight: bold;">.388</span>  <span style="font-weight: bold;">.379</span>  <span style="font-weight: bold;">.527</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="font-weight: bold;">.453</span>  <span style="font-weight: bold;">.402</span>  <span style="font-weight: bold;">.611</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="font-weight: bold;">.430</span>  <span style="font-weight: bold;">.356</span>  <span style="font-weight: bold;">.529</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="font-weight: bold;">.354</span>  <span style="font-weight: bold;">.352</span>  <span style="font-weight: bold;">.627</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="font-weight: bold;">.391</span>  <span style="font-weight: bold;">.593</span>  <span style="font-weight: bold;">.431</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="font-weight: bold;">.362</span>  <span style="font-weight: bold;">.590</span>  <span style="font-weight: bold;">.387</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="font-weight: bold;">.378</span>  <span style="font-weight: bold;">.574</span>  <span style="font-weight: bold;">.372</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="font-weight: bold;">.349</span>  <span style="font-weight: bold;">.616</span>  <span style="font-weight: bold;">.341</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="font-weight: bold;">.385</span>  <span style="font-weight: bold;">.512</span>  <span style="font-weight: bold;">.467</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="font-weight: bold;">.416</span>  <span style="font-weight: bold;">.657</span>  <span style="font-weight: bold;">.415</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="font-weight: bold;">.624</span>  <span style="font-weight: bold;">.424</span>  <span style="font-weight: bold;">.386</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="font-weight: bold;">.563</span>  <span style="font-weight: bold;">.326</span>  <span style="font-weight: bold;">.400</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="font-weight: bold;">.595</span>  <span style="font-weight: bold;">.430</span>  <span style="font-weight: bold;">.375</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="font-weight: bold;">.583</span>  <span style="font-weight: bold;">.350</span>  <span style="font-weight: bold;">.419</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="font-weight: bold;">.623</span>  <span style="font-weight: bold;">.355</span>  <span style="font-weight: bold;">.380</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="font-weight: bold;">.590</span>  <span style="font-weight: bold;">.378</span>  <span style="font-weight: bold;">.412</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  <span style="font-weight: bold;">.303</span>  <span style="font-weight: bold;">.560</span>  <span style="color: #555555;">.239</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  <span style="font-weight: bold;">.309</span>  <span style="font-weight: bold;">.534</span>  <span style="color: #555555;">.174</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  <span style="font-weight: bold;">.351</span>  <span style="font-weight: bold;">.751</span>  <span style="color: #555555;">.174</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  <span style="color: #555555;">.198</span>  <span style="font-weight: bold;">.554</span>  <span style="color: #555555;">.091</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  <span style="color: #555555;">.242</span>  <span style="font-weight: bold;">.521</span>  <span style="color: #555555;">.122</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  <span style="color: #555555;">.238</span>  <span style="font-weight: bold;">.606</span>  <span style="color: #555555;">.062</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  <span style="font-weight: bold;">.846</span>  <span style="font-weight: bold;">.393</span>  <span style="font-weight: bold;">.364</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  <span style="color: #555555;">.193</span>  <span style="color: #555555;">.060</span>  <span style="font-weight: bold;">.657</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  <span style="font-weight: bold;">.855</span>  <span style="font-weight: bold;">.389</span>  <span style="font-weight: bold;">.368</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  <span style="font-weight: bold;">.398</span>  <span style="color: #555555;">.248</span>  <span style="font-weight: bold;">.780</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  <span style="font-weight: bold;">.880</span>  <span style="font-weight: bold;">.401</span>  <span style="font-weight: bold;">.390</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  <span style="font-weight: bold;">.382</span>  <span style="color: #555555;">.220</span>  <span style="font-weight: bold;">.778</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Simple Structure Diagnostics</span> ────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Items with primary-loading gap &lt; .200:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • V11: F2 = .356, F3 = .232</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All items have a salient loading (|loading| &gt;= .300) and no cross-loading</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (|loading| &gt;= .300), all primary-loading gaps are at least .200, and all</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> factors have at least 3 salient indicators.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.199  2.074  2.034</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .122   .115   .113</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .122   .237   .350</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .349   .329   .323</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .349   .677  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.263  2.113  1.650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .189   .176   .138</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .189   .365   .502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .376   .351   .274</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .376   .726  1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> χ²(102) = 123.92, <span style="font-style: italic;">p</span> = .069</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: .99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .98</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .02 [.00; .03]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> AIC: -80.08</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> BIC: -509.97</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ECVI: 0.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> χ²(33) = 88.02, <span style="font-style: italic;">p</span> &lt; .001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .02 [.02; .03]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AIC: 22.02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BIC: -177.51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ECVI: 0.06</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Residual Diagnostics</span> ────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residual cutoff: |r| &gt; .100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of large residuals: 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Largest absolute residual: .069</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Largest absolute residual: .027</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> No absolute residuals &gt; .100 occurred.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -428,29 +412,23 @@ reports every finite interval.</p>
 <span class="r-in"><span><span class="co"># format() returns the same lines as a character vector, e.g. for a report file:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> EFA performed with estimator = '<span style="font-weight: bold;">PAF</span>' and rotation = '<span style="font-weight: bold;">promax</span>' (N = 500).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> EFA performed with estimator = '<span style="font-weight: bold;">PAF</span>' and rotation = '<span style="font-weight: bold;">promax</span>' (N = 3123).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Rotated Loadings</span> ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   <span style="color: #555555;">-.048</span>  <span style="color: #555555;"> .035</span>  <span style="font-weight: bold;"> .613</span>  .367  .633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   <span style="color: #555555;">-.001</span>  <span style="color: #555555;"> .067</span>  <span style="font-weight: bold;"> .482</span>  .277  .723</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   <span style="color: #555555;"> .060</span>  <span style="color: #555555;"> .056</span>  <span style="font-weight: bold;"> .453</span>  .283  .717</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   <span style="color: #555555;"> .101</span>  <span style="color: #555555;">-.009</span>  <span style="font-weight: bold;"> .551</span>  .378  .622</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   <span style="color: #555555;"> .157</span>  <span style="color: #555555;">-.018</span>  <span style="font-weight: bold;"> .438</span>  .293  .707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   <span style="color: #555555;">-.072</span>  <span style="color: #555555;">-.049</span>  <span style="font-weight: bold;"> .704</span>  .399  .601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   <span style="color: #555555;"> .001</span>  <span style="font-weight: bold;"> .533</span>  <span style="color: #555555;"> .093</span>  .357  .643</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   <span style="color: #555555;">-.016</span>  <span style="font-weight: bold;"> .581</span>  <span style="color: #555555;"> .030</span>  .349  .651</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   <span style="color: #555555;"> .038</span>  <span style="font-weight: bold;"> .550</span>  <span style="color: #555555;">-.001</span>  .330  .670</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  <span style="color: #555555;">-.021</span>  <span style="font-weight: bold;"> .674</span>  <span style="color: #555555;">-.071</span>  .383  .617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  <span style="color: #555555;"> .015</span>  <span style="font-weight: bold;"> .356</span>  <span style="color: #555555;"> .232</span>  .297  .703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  <span style="color: #555555;"> .020</span>  <span style="font-weight: bold;"> .651</span>  <span style="color: #555555;">-.010</span>  .432  .568</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  <span style="font-weight: bold;"> .614</span>  <span style="color: #555555;"> .086</span>  <span style="color: #555555;">-.067</span>  .394  .606</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  <span style="font-weight: bold;"> .548</span>  <span style="color: #555555;">-.068</span>  <span style="color: #555555;"> .088</span>  .322  .678</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  <span style="font-weight: bold;"> .561</span>  <span style="color: #555555;"> .128</span>  <span style="color: #555555;">-.070</span>  .363  .637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  <span style="font-weight: bold;"> .555</span>  <span style="color: #555555;">-.050</span>  <span style="color: #555555;"> .091</span>  .344  .656</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  <span style="font-weight: bold;"> .664</span>  <span style="color: #555555;">-.037</span>  <span style="color: #555555;">-.027</span>  .390  .610</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  <span style="font-weight: bold;"> .555</span>  <span style="color: #555555;"> .004</span>  <span style="color: #555555;"> .050</span>  .350  .650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  <span style="color: #555555;"> .013</span>  <span style="font-weight: bold;"> .528</span>  <span style="color: #555555;"> .105</span>  .325  .675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  <span style="color: #555555;"> .070</span>  <span style="font-weight: bold;"> .496</span>  <span style="color: #555555;"> .024</span>  .291  .709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  <span style="color: #555555;"> .010</span>  <span style="font-weight: bold;"> .749</span>  <span style="color: #555555;">-.012</span>  .564  .436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  <span style="color: #555555;">-.064</span>  <span style="font-weight: bold;"> .589</span>  <span style="color: #555555;">-.023</span>  .312  .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  <span style="color: #555555;"> .004</span>  <span style="font-weight: bold;"> .520</span>  <span style="color: #555555;">-.006</span>  .271  .729</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  <span style="color: #555555;">-.018</span>  <span style="font-weight: bold;"> .634</span>  <span style="color: #555555;">-.083</span>  .375  .625</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1  <span style="font-weight: bold;"> .849</span>  <span style="color: #555555;"> .004</span>  <span style="color: #555555;">-.012</span>  .715  .285</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  <span style="color: #555555;">-.089</span>  <span style="color: #555555;">-.071</span>  <span style="font-weight: bold;"> .713</span>  .447  .553</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3  <span style="font-weight: bold;"> .863</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;">-.011</span>  .731  .269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4  <span style="color: #555555;"> .048</span>  <span style="color: #555555;"> .045</span>  <span style="font-weight: bold;"> .748</span>  .613  .387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5  <span style="font-weight: bold;"> .882</span>  <span style="color: #555555;">-.006</span>  <span style="color: #555555;"> .002</span>  .775  .225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6  <span style="color: #555555;"> .041</span>  <span style="color: #555555;"> .019</span>  <span style="font-weight: bold;"> .755</span>  .607  .393</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Legend:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span>
@@ -461,25 +439,25 @@ reports every finite interval.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F1  1.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .617  1.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .648   .632  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .461  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .441   .241  1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.199  2.074  2.034</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .122   .115   .113</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .122   .237   .350</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .349   .329   .323</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .349   .677  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SS loadings        2.263  2.113  1.650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Tot Var        .189   .176   .138</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Tot Var    .189   .365   .502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prop Comm Var       .376   .351   .274</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cum Prop Comm Var   .376   .726  1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> χ²(102) = 123.92, <span style="font-style: italic;">p</span> = .069</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: .99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .98</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .02 [.00; .03]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> χ²(33) = 88.02, <span style="font-style: italic;">p</span> &lt; .001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CFI: 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TLI: .99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSEA [90% CI]: .02 [.02; .03]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SRMR: .01</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

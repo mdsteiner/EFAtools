@@ -189,10 +189,9 @@ are also better replaced by robust (sandwich) versions.</p>
 <code>cor_method = "poly"</code> and fits it with diagonally weighted
 least squares when <code>estimator = "DWLS"</code> — the estimator
 recommended for ordinal data because it accounts for how precisely each
-polychoric correlation is estimated. Requesting
-<code>se = "sandwich"</code> adds robust standard errors and a scaled
-(Satorra-Bentler) chi-square that stay valid under the non-normality
-these data show.</p>
+polychoric correlation is estimated. A DWLS fit reports a scaled-shifted
+chi-square, which stays valid under the non-normality these data show.
+Requesting <code>se = "sandwich"</code> adds robust standard errors.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_poly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span>, estimator <span class="op">=</span> <span class="st">"dwls"</span>,</span>
 <span>                    rotation <span class="op">=</span> <span class="st">"oblimin"</span>, se <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span></span>
@@ -266,24 +265,24 @@ rotated loadings, for example:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">efa_poly</span><span class="op">$</span><span class="va">SE</span><span class="op">$</span><span class="va">rot_loadings</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        F1    F2    F3</span></span>
-<span><span class="co">#&gt; V1  0.057 0.057 0.051</span></span>
-<span><span class="co">#&gt; V2  0.057 0.054 0.051</span></span>
-<span><span class="co">#&gt; V3  0.057 0.052 0.048</span></span>
-<span><span class="co">#&gt; V4  0.055 0.055 0.052</span></span>
-<span><span class="co">#&gt; V5  0.051 0.053 0.053</span></span>
-<span><span class="co">#&gt; V6  0.052 0.052 0.049</span></span>
-<span><span class="co">#&gt; V7  0.059 0.056 0.052</span></span>
-<span><span class="co">#&gt; V8  0.051 0.053 0.048</span></span>
-<span><span class="co">#&gt; V9  0.051 0.054 0.047</span></span>
-<span><span class="co">#&gt; V10 0.052 0.054 0.050</span></span>
-<span><span class="co">#&gt; V11 0.053 0.054 0.050</span></span>
-<span><span class="co">#&gt; V12 0.058 0.054 0.054</span></span>
-<span><span class="co">#&gt; V13 0.055 0.057 0.054</span></span>
-<span><span class="co">#&gt; V14 0.051 0.055 0.052</span></span>
-<span><span class="co">#&gt; V15 0.057 0.056 0.053</span></span>
-<span><span class="co">#&gt; V16 0.056 0.057 0.049</span></span>
-<span><span class="co">#&gt; V17 0.051 0.054 0.047</span></span>
-<span><span class="co">#&gt; V18 0.056 0.055 0.049</span></span></code></pre></div>
+<span><span class="co">#&gt; V1  0.058 0.058 0.052</span></span>
+<span><span class="co">#&gt; V2  0.058 0.057 0.052</span></span>
+<span><span class="co">#&gt; V3  0.059 0.055 0.050</span></span>
+<span><span class="co">#&gt; V4  0.056 0.055 0.053</span></span>
+<span><span class="co">#&gt; V5  0.052 0.054 0.053</span></span>
+<span><span class="co">#&gt; V6  0.054 0.054 0.050</span></span>
+<span><span class="co">#&gt; V7  0.060 0.057 0.054</span></span>
+<span><span class="co">#&gt; V8  0.052 0.054 0.050</span></span>
+<span><span class="co">#&gt; V9  0.053 0.056 0.049</span></span>
+<span><span class="co">#&gt; V10 0.054 0.055 0.051</span></span>
+<span><span class="co">#&gt; V11 0.056 0.057 0.051</span></span>
+<span><span class="co">#&gt; V12 0.059 0.055 0.055</span></span>
+<span><span class="co">#&gt; V13 0.058 0.060 0.057</span></span>
+<span><span class="co">#&gt; V14 0.052 0.056 0.052</span></span>
+<span><span class="co">#&gt; V15 0.058 0.057 0.053</span></span>
+<span><span class="co">#&gt; V16 0.056 0.059 0.050</span></span>
+<span><span class="co">#&gt; V17 0.053 0.056 0.048</span></span>
+<span><span class="co">#&gt; V18 0.058 0.058 0.051</span></span></code></pre></div>
 <p>The matching confidence intervals live in <code>efa_poly$CI</code>,
 and <code>summary(efa_poly)</code> prints them as a labelled table
 alongside the model diagnostics.</p>
@@ -363,6 +362,24 @@ two principled alternatives that assume only that the data are missing
 at random (MAR): a single-analysis route via full-information maximum
 likelihood, and a multiple-imputation route via
 <code><a href="../reference/efa_mi.html">efa_mi()</a></code>.</p>
+<p>Know the defaults before you choose. Functions that compute the
+correlations from raw data use pairwise deletion
+(<code>use = "pairwise.complete.obs"</code>). Examples are
+<code><a href="../reference/efa_fit.html">efa_fit()</a></code>, <code><a href="../reference/efa_screen.html">efa_screen()</a></code>, and the retention
+criteria except comparison data (<code><a href="../reference/efa_cd.html">efa_cd()</a></code> uses only the
+complete rows). The normality tests and the outlier search of
+<code><a href="../reference/efa_screen.html">efa_screen()</a></code> also use only the complete rows. With pairwise
+deletion, each correlation uses the cases that answered both items. The
+sample size <code>N</code> is then the number of rows, which is more
+than most correlations use. Thus, <code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns that the
+chi-square test rejects the model too often and that the standard errors
+are too small. <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code> and
+<code><a href="../reference/efa_item_analysis.html">efa_item_analysis()</a></code> with raw data use FIML instead
+(<code>missing = "fiml"</code>). Without FIML, a fit with
+<code>estimator = "DWLS"</code> or <code>se = "sandwich"</code> uses
+only the complete rows (listwise deletion; see “The Effective Sample of
+a Polychoric DWLS Fit” below). Thus, the same data can go through
+different missing-data methods.</p>
 <p>We simulate 250 continuous cases. On each of nine items, about 15% of
 the values are missing at random (about 8% overall). Each item’s
 missingness depends on another item’s value. By default,
@@ -463,16 +480,19 @@ errors are available here too: for <code>estimator = "ML"</code> or
 <code>"sandwich"</code> return the corrected two-stage standard errors,
 and <code>se = "np-boot"</code> works with any estimator.</p>
 <p>FIML estimates the model from every case, but it does not fill in the
-missing values. Any step that needs complete rows is therefore still
-complete-case. <code>efa_scores(d_miss, f = efa_fiml)</code>, for
-example, scores only the complete cases and warns that the rest are
-<code>NA</code>:</p>
+missing values. <code>efa_scores(d_miss, f = efa_fiml)</code> with the
+default regression method scores each case from its observed variables,
+so every case with an observed value gets a score. A score from fewer
+variables can have a lower determinacy than the printed value, which
+applies to complete cases:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">d_miss</span><span class="op">)</span><span class="op">)</span>    <span class="co"># cases a score can be formed for</span></span>
-<span><span class="co">#&gt; [1] 63</span></span></code></pre></div>
-<p>Use the <code><a href="../reference/efa_mi.html">efa_mi()</a></code> route below if you want case-level
-scores for every respondent. Each imputed dataset is complete, so
-scoring it with the pooled loadings covers all 250 cases.</p>
+<code class="sourceCode R"><span><span class="va">fs_fiml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_scores.html">efa_scores</a></span><span class="op">(</span><span class="va">d_miss</span>, f <span class="op">=</span> <span class="va">efa_fiml</span><span class="op">)</span></span>
+<span><span class="va">fs_fiml</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">n_partial</span>    <span class="co"># cases scored from their observed variables only</span></span>
+<span><span class="co">#&gt; [1] 187</span></span></code></pre></div>
+<p>The other score methods give <code>NA</code> for a case with a
+missing value. For those, use the <code><a href="../reference/efa_mi.html">efa_mi()</a></code> route below:
+each imputed dataset is complete, so scoring it with the pooled loadings
+covers all 250 cases.</p>
 <p>The correction itself needs a well-behaved saturated covariance. When
 that cannot be formed — typically in a small sample with a high
 proportion of missing values, or with near-collinear items —
@@ -610,13 +630,15 @@ covariance cannot: the DWLS weights and the sandwich standard errors
 describe <em>one</em> set of estimates from <em>one</em> set of cases,
 so whenever they are requested the correlations and the covariance are
 both computed on the listwise-complete rows. <code><a href="../reference/efa_fit.html">efa_fit()</a></code>
-announces that override rather than applying it silently.</p>
+warns about that override rather than applying it silently.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span>,</span>
 <span>                        estimator <span class="op">=</span> <span class="st">"dwls"</span>, rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> An asymptotic covariance requires complete cases, so 238 of 300 rows with</span></span>
-<span><span class="co">#&gt;   missing values were dropped (listwise; N = 62). This overrides `use =</span></span>
-<span><span class="co">#&gt;   "pairwise.complete.obs"`.</span></span>
+<span><span class="co">#&gt; Warning: 238 of 300 rows have missing values and were removed (listwise; N = 62).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> DWLS and `se = "sandwich"` need the covariance of the correlations, which</span></span>
+<span><span class="co">#&gt;   needs complete cases. This overrides `use = "pairwise.complete.obs"`.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> For ordinal data with missing values, use multiple imputation with</span></span>
+<span><span class="co">#&gt;   `efa_mi()`.</span></span>
 <span><span class="va">efa_ord_miss</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">N</span>        <span class="co"># cases the fit is actually based on</span></span>
 <span><span class="co">#&gt; [1] 62</span></span></code></pre></div>
 <p>Every loading, fit index, standard error, and confidence interval of
@@ -631,11 +653,12 @@ fitted.</p>
 <code>estimator = "ULS"</code> or <code>"ML"</code> and no sandwich
 standard errors, nothing needs the weight matrix, so the polychoric
 matrix stays pairwise-complete and every case contributes to the pairs
-it answered. In exchange you give up the DWLS weighting and the robust
-standard errors, and the reported <code>N</code> is the nominal row
-count while each correlation rests on its own smaller subset — so fit
-statistics and analytic standard errors treat the data as more complete
-than they are, and <code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns about this.</li>
+it answered. In exchange you give up the DWLS weighting, the scaled
+chi-square, and the robust standard errors, and the reported
+<code>N</code> is the nominal row count while each correlation rests on
+its own smaller subset — so fit statistics and analytic standard errors
+treat the data as more complete than they are, and
+<code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns about this.</li>
 <li>Switch to FIML — but only as a continuous analysis.
 <code>cor_method = "fiml"</code> estimates a saturated <em>normal</em>
 covariance and analyses the resulting Pearson-type correlation; there is
@@ -717,12 +740,11 @@ respects the response scale.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; SRMR: .04</span></span>
-<span><span class="co">#&gt; df: 102</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="font-style: italic;">Note:</span> With `estimator = "DWLS"`, the chi-square test and the fit indices</span></span>
-<span><span class="co">#&gt; derived from it (CFI, TLI, RMSEA, AIC, BIC, ECVI) are not available; refit with</span></span>
-<span><span class="co">#&gt; `se = "sandwich"` for the scaled chi-square.</span></span></code></pre></div>
+<span><span class="co">#&gt; D2-pooled scaled χ²(102) = 92.43, <span style="font-style: italic;">p</span> = .633</span></span>
+<span><span class="co">#&gt; CFI (robust, avg. over imputations): .92</span></span>
+<span><span class="co">#&gt; TLI (robust, avg. over imputations): .88</span></span>
+<span><span class="co">#&gt; RMSEA (robust, avg. over imputations): .06</span></span>
+<span><span class="co">#&gt; SRMR: .04</span></span></code></pre></div>
 <p>The pooled pattern matrix is estimated from all 300 respondents
 rather than the 62 complete ones — compare it with
 <code>efa_ord_miss$rot_loadings</code> — and the between-imputation

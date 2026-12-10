@@ -155,7 +155,6 @@ Other factor retention criteria:
 ``` r
 ## Example with raw data
 res <- efa_map(GRiPS_raw)
-#> ℹ `x` is not a correlation matrix; computing correlations from the raw data.
 res
 #> ── Minimum average partial ─────────────────────────────────────────────────────
 #> 

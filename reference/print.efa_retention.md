@@ -31,7 +31,7 @@ invisibly; it is `cat(format(x), sep = "\n")`.
 ## Examples
 
 ``` r
-efa_ekc(test_models$baseline$cormat, N = 500)
+efa_ekc(DOSPERT_raw[, 1:12])
 #> ── Empirical Kaiser Criterion ──────────────────────────────────────────────────
 #> 
 #> • Braeken & van Assen (2017): 3

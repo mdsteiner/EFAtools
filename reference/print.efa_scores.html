@@ -121,88 +121,79 @@ report lines. <code><a href="https://rdrr.io/r/base/summary.html" class="externa
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">efa</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
-<span class="r-in"><span>               estimator <span class="op">=</span> <span class="st">"PAF"</span>, rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_scores.html">efa_scores</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, f <span class="op">=</span> <span class="va">efa</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> `x` is a correlation matrix; factor scores cannot be computed. Only factor</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   weights and score diagnostics are returned. Enter raw data to get factor</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   scores.</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">dospert</span> <span class="op">&lt;-</span> <span class="va">DOSPERT_raw</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">efa</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">dospert</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, estimator <span class="op">=</span> <span class="st">"PAF"</span>, rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_scores.html">efa_scores</a></span><span class="op">(</span><span class="va">dospert</span>, f <span class="op">=</span> <span class="va">efa</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor scores (regression)</span> ──────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Weights and diagnostics only (correlation-matrix input; no scores).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scored 3123 of 3123 observations on 3 factors (see `$scores`).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Score determinacy</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="font-weight: bold;">rho</span>  <span style="font-weight: bold;">rho2</span>  <span style="font-weight: bold;">guttman</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .894  .798     .597</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .888  .788     .576</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .883  .780     .561</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .949  .901     .801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .889  .791     .581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .892  .796     .593</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fs</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor scores (regression)</span> ──────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Weights and diagnostics only (correlation-matrix input; no scores).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scored 3123 of 3123 observations on 3 factors.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Score determinacy</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="font-weight: bold;">rho</span>  <span style="font-weight: bold;">rho2</span>  <span style="font-weight: bold;">guttman</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .894  .798     .597</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .888  .788     .576</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .883  .780     .561</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .949  .901     .801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .889  .791     .581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .892  .796     .593</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor weights</span> ──────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V1   .016  .037   .206</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V2   .023  .036   .146</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V3   .038  .033   .140</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V4   .060  .025   .194</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V5   .062  .014   .138</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V6   .009  .013   .247</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V7   .024  .177   .053</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V8   .017  .187   .031</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V9   .031  .173   .020</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V10  .016  .222  -.002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V11  .026  .115   .084</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V12  .035  .240   .030</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V13  .202  .051   .010</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V14  .163  .002   .050</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V15  .177  .059   .007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V16  .170  .006   .050</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V17  .214  .013   .016</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> V18  .173  .025   .041</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1   .013   .165   .031</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2   .017   .143   .007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3   .023   .360  -.011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  -.002   .172  -.007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5   .007   .150   .000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6   .006   .216  -.030</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_1   .294   .030   .018</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_2  -.006  -.022   .258</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_3   .317   .032   .016</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_4   .028   .025   .387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_5   .387   .040   .028</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> finR_6   .027   .012   .386</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Score validity and univocality</span> ──────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Diagonal: validity (score-factor correlation). Off-diagonal: univocality.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="font-weight: bold;">F1</span>    <span style="font-weight: bold;">F2</span>    <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .894  .638  .668</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .643  .888  .650</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .676  .653  .883</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .949  .462  .419</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .493  .889  .226</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .445  .225  .892</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Score intercorrelations</span> ─────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  1.000   .719   .756</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .719  1.000   .735</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .756   .735  1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F1  1.000   .519   .469</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2   .519  1.000   .253</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3   .469   .253  1.000</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># format() returns the same lines as a character vector:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">fs</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Factor scores (regression)</span> ──────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Weights and diagnostics only (correlation-matrix input; no scores).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scored 3123 of 3123 observations on 3 factors (see `$scores`).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Score determinacy</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="font-weight: bold;">rho</span>  <span style="font-weight: bold;">rho2</span>  <span style="font-weight: bold;">guttman</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .894  .798     .597</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .888  .788     .576</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .883  .780     .561</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F1  .949  .901     .801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2  .889  .791     .581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3  .892  .796     .593</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

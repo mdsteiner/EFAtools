@@ -102,7 +102,9 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
   "psych", and "SPSS". "none" uses the settings from the arguments
   below. The other types use the settings of that implementation (see
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  These differ for PAF, varimax, and promax only.
+  These differ for PAF, varimax, and promax, and in the Kaiser
+  normalization of the other rotations ("psych" does not normalize
+  them).
 
 - averaging:
 
@@ -162,7 +164,8 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
 - normalize:
 
   logical vector. Any combination of TRUE and FALSE. If TRUE, a Kaiser
-  normalization is done before the rotation. Default is TRUE.
+  normalization is done before the rotation. Used for type "none" only.
+  Default is TRUE.
 
 - k_promax:
 
@@ -342,6 +345,7 @@ statistics of
 ## See also
 
 Other factor analysis:
+[`coef.efa()`](https://mdsteiner.github.io/EFAtools/reference/coef.efa.md),
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
 [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md),
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md),
@@ -352,7 +356,7 @@ Other factor analysis:
 
 ``` r
 # One implementation each of PAF, ULS, and ML, with promax (3 EFAs)
-Aver_meth <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_meth <- efa_average(DOSPERT_raw[, 1:12], n_factors = 3,
                          estimator = c("PAF", "ULS", "ML"), type = "EFAtools",
                          start_method = "psych")
 
