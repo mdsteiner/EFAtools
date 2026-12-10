@@ -88,6 +88,9 @@ imputations, and \code{pooled}, \code{n_imputations}, \code{component_se} (the \
 component fits), \code{ci}, and \code{seed}. \code{se} is \code{"none"} if the standard errors could not
 be pooled.}
 }
+As in \code{\link[=efa_fit]{efa_fit()}}, with a rotation the pooled unrotated loading standard errors can be
+\code{NA} without a warning if an orientation is weakly determined. With the default
+alignment, all of them are then \code{NA}.
 }
 \description{
 Fits \code{\link[=efa_fit]{efa_fit()}} to each of several imputed datasets, aligns the solutions, and

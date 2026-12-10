@@ -25,6 +25,6 @@ solution. Residuals are a pure extractor here; their diagnostics and a
 formatted display are part of \code{\link[=summary.efa]{summary.efa()}}.
 }
 \examples{
-efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+efa <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 residuals(efa)
 }

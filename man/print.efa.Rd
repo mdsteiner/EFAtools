@@ -155,8 +155,8 @@ least \code{cutoff}, \code{"nonzero"} reports intervals excluding zero, and \cod
 reports every finite interval.
 }
 \examples{
-mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-               estimator = "PAF", rotation = "promax")
+mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, estimator = "PAF",
+               rotation = "promax")
 mod
 
 # The full diagnostics, CI tables, and residual diagnostics:

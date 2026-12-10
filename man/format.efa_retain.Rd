@@ -20,8 +20,7 @@ Format method for efa_retain objects
 }
 \examples{
 \donttest{
-nf <- efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"),
-                 N = 500)
+nf <- efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 writeLines(format(nf))
 }
 }

@@ -72,6 +72,10 @@
 #' @export
 #'
 #' @examples
+#' # with raw data
+#' efa_ekc(DOSPERT_raw[, 1:12])
+#'
+#' # with a correlation matrix (give N)
 #' efa_ekc(test_models$baseline$cormat, N = 500)
 efa_ekc <- function(x, N = NA,
                 use = c("pairwise.complete.obs", "all.obs",

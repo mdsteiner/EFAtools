@@ -69,10 +69,9 @@
     loadings_se = matrix(loadings_se, p, k),
     uniquenesses_se = uniq_se,
     reliable = reliable,
-    # Conditioning of the rotational gauge the unrotated loadings are reported in, from the shared
-    # geometry. Reported here so a degenerate orientation is caught on this path exactly as on the
-    # Pearson/polychoric one, rather than shipping an inflated unrotated loading SE as informative.
-    gauge_reliable = pieces$gauge_reliable
+    # Factor pairs whose orientation is weakly determined, by the same rule as on the
+    # Pearson/polychoric path, so an inflated unrotated loading SE is not shipped as informative.
+    gauge_weak = if (reliable) .gauge_weak_columns(L, V_AA) else rep(FALSE, k)
   )
 }
 
@@ -111,7 +110,7 @@
     se0 <- list(vcov = core$V_AA,
                 loadings_se = core$loadings_se,
                 uniquenesses_se = core$uniquenesses_se,
-                gauge_reliable = core$gauge_reliable,
+                gauge_weak = core$gauge_weak,
                 bread_pd = core$bread_pd)
     .se_information_rotated(fit_out, rot_info, N, ci, se0 = se0)
   }
@@ -137,9 +136,7 @@
   L <- unclass(L)
   p <- nrow(L)
 
-  # The rescaled statistic is gauge-invariant, so the gauge diagnostic is not read here; skip it.
-  # The discarded decomposition would be pure cost.
-  pieces <- .offdiag_sandwich_pieces(L, method, gauge = FALSE)
+  pieces <- .offdiag_sandwich_pieces(L, method)
   if (is.null(pieces)) return(NULL)
 
   Omega <- .fiml_omega(fiml, p)

@@ -20,5 +20,5 @@ criterion (e.g. \code{\link[=efa_ekc]{efa_ekc()}} or \code{\link[=efa_hull]{efa_
 Print method for efa_retention objects
 }
 \examples{
-efa_ekc(test_models$baseline$cormat, N = 500)
+efa_ekc(DOSPERT_raw[, 1:12])
 }

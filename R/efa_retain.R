@@ -206,12 +206,12 @@
 #' # The simulation-based criteria are seeded to make the runs reproducible
 #' set.seed(42)
 #'
-#' # Correlation matrix: the default criteria except "CD", which needs raw data
-#' efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
+#' # Raw data: the default criteria
+#' efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
 #'            n_datasets_nest = 100)
 #'
-#' # Raw data: "CD" runs too
-#' efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
+#' # Correlation matrix: the default criteria except "CD", which needs raw data
+#' efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
 #'            n_datasets_nest = 100)
 #' }
 efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARALLEL"),
@@ -522,7 +522,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
 #'
 #' @examples
 #' \donttest{
-#' efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"), N = 500)
+#' efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 #' }
 print.efa_retain <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
@@ -542,8 +542,7 @@ print.efa_retain <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' nf <- efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"),
-#'                  N = 500)
+#' nf <- efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 #' writeLines(format(nf))
 #' }
 format.efa_retain <- function(x, ...) {
@@ -680,8 +679,7 @@ format.efa_retain <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' nf <- efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"),
-#'                  N = 500)
+#' nf <- efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 #' plot(nf)
 #' }
 plot.efa_retain <- function(x, ...) {

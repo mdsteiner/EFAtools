@@ -171,16 +171,16 @@ retention criteria in the \code{\link[=efa_retain]{efa_retain()}} function.
 }
 \examples{
 \donttest{
-# example without real data
-pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
-
-# example with correlation matrix with all eigen_types and PAF estimation
-pa_paf <- efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100,
+# example with raw data with all eigen_types and PAF estimation
+pa_paf <- efa_parallel(DOSPERT_raw[, 1:12], n_datasets = 100,
                        eigen_type = c("PCA", "SMC", "EFA"))
 
 # example with correlation matrix with all eigen_types and ML estimation
 pa_ml <- efa_parallel(test_models$case_11b$cormat, N = 500, estimator = "ML",
                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
+
+# example without real data
+pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
 }
 
 \donttest{

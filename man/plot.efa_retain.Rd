@@ -22,8 +22,7 @@ a plottable outcome (see \code{\link[=plot.efa_retention]{plot.efa_retention()}}
 }
 \examples{
 \donttest{
-nf <- efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"),
-                 N = 500)
+nf <- efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 plot(nf)
 }
 }

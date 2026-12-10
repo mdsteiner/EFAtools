@@ -291,7 +291,7 @@ test_that("plot.efa_group rejects an unmatched type with a classed error", {
 test_that("the correlation and inference arguments canonicalize a flipped spelling", {
   cmat <- test_models$baseline$cormat
 
-  fit <- efa_fit(cmat, n_factors = 3, N = 500, estimator = "ML",
+  fit <- efa_fit(cmat, n_factors = 3, N = 20000, estimator = "ML",
                  cor_method = "Pearson", use = "Complete.Obs", se = "Information")
   expect_identical(fit$settings$cor_method, "pearson")
   expect_identical(fit$settings$use, "complete.obs")

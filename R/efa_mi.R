@@ -131,6 +131,9 @@
 #'   component fits), `ci`, and `seed`. `se` is `"none"` if the standard errors could not
 #'   be pooled.}
 #' }
+#' As in [efa_fit()], with a rotation the pooled unrotated loading standard errors can be
+#' `NA` without a warning if an orientation is weakly determined. With the default
+#' alignment, all of them are then `NA`.
 #'
 #' @references
 #' Chan, K. W., & Meng, X.-L. (2022). Multiple improvements of multiple imputation
@@ -346,10 +349,10 @@ efa_mi <- function(data_list,
       tryCatch(do.call(efa_fit, c(list(x = data_list[[d]]), efa_args)),
                error = function(e) e),
       warning = function(w) {
-        # The sandwich route reports only the chi-square of the pooled fit, so a component
-        # without one is of no interest.
+        # The sandwich route reports only the chi-square and the SEs of the pooled fit, which
+        # gives its own warnings, so these component warnings are of no interest.
         if (!(identical(se_request, "sandwich") &&
-              inherits(w, "efa_scaled_chisq_unavailable"))) {
+              inherits(w, c("efa_scaled_chisq_unavailable", "efa_se_unreliable")))) {
           fit_warnings[[length(fit_warnings) + 1L]] <<- list(w = w, d = d)
         }
         invokeRestart("muffleWarning")
@@ -683,7 +686,8 @@ efa_mi <- function(data_list,
       procrustes_args = procrustes_args,
       h2 = h2,
       residuals = residuals,
-      alpha = 1 - ci
+      alpha = 1 - ci,
+      align_meta = unrot_align_meta
     )
   }
 

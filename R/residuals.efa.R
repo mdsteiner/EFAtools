@@ -17,7 +17,7 @@
 #' @method residuals efa
 #'
 #' @examples
-#' efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+#' efa <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 #' residuals(efa)
 residuals.efa <- function(object, type = c("raw", "standardized"), ...) {
   .local_fixed_notation()

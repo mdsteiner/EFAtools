@@ -170,21 +170,19 @@
 #' @export
 #'
 #' @examples
-#' # Weights and score diagnostics from an EFA on a correlation matrix
-#' efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-#'                estimator = "PAF", rotation = "oblimin")
-#' fs <- efa_scores(test_models$baseline$cormat, f = efa)
+#' # Factor scores and score diagnostics from raw data
+#' dospert <- DOSPERT_raw[, 1:12]
+#' efa <- efa_fit(dospert, n_factors = 3, estimator = "PAF", rotation = "oblimin")
+#' fs <- efa_scores(dospert, f = efa)
 #' fs
 #' summary(fs)
 #'
-#' # Factor scores from raw data (Bartlett method)
-#' \donttest{
-#' efa_raw <- efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF")
-#' efa_scores(GRiPS_raw, f = efa_raw, method = "Bartlett")
-#' }
+#' # Bartlett scores
+#' efa_scores(dospert, f = efa, method = "Bartlett")
 #'
-#' # Loadings supplied directly, with the factor intercorrelations
-#' efa_scores(test_models$baseline$cormat, f = efa$rot_loadings, Phi = efa$Phi)
+#' # From a correlation matrix: weights and score diagnostics only (no scores),
+#' # here with the loadings and factor intercorrelations supplied directly
+#' efa_scores(cor(dospert), f = efa$rot_loadings, Phi = efa$Phi)
 #'
 efa_scores <- function(x, f, Phi = NULL, rho = NULL,
                        method = c("regression", "Bartlett", "Anderson",
@@ -691,9 +689,9 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
 #' @method print efa_scores
 #'
 #' @examples
-#' efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-#'                estimator = "PAF", rotation = "oblimin")
-#' fs <- efa_scores(test_models$baseline$cormat, f = efa)
+#' dospert <- DOSPERT_raw[, 1:12]
+#' efa <- efa_fit(dospert, n_factors = 3, estimator = "PAF", rotation = "oblimin")
+#' fs <- efa_scores(dospert, f = efa)
 #' fs
 #' summary(fs)
 #'

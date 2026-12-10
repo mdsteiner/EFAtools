@@ -192,11 +192,11 @@
 #' @export
 #'
 #' @examples
-#' # From a correlation matrix (supply N for Bartlett's test of sphericity)
-#' efa_screen(test_models$baseline$cormat, N = 500)
-#'
 #' # From raw data (N is taken from the data)
 #' efa_screen(GRiPS_raw)
+#'
+#' # From a correlation matrix (supply N for Bartlett's test of sphericity)
+#' efa_screen(test_models$baseline$cormat, N = 500)
 #'
 efa_screen <- function(x, N = NA,
                        use = c("pairwise.complete.obs", "all.obs", "complete.obs",

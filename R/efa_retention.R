@@ -244,7 +244,7 @@
 #' @method print efa_retention
 #'
 #' @examples
-#' efa_ekc(test_models$baseline$cormat, N = 500)
+#' efa_ekc(DOSPERT_raw[, 1:12])
 print.efa_retention <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
   invisible(x)
@@ -263,7 +263,7 @@ print.efa_retention <- function(x, ...) {
 #' @method format efa_retention
 #'
 #' @examples
-#' writeLines(format(efa_ekc(test_models$baseline$cormat, N = 500)))
+#' writeLines(format(efa_ekc(DOSPERT_raw[, 1:12])))
 format.efa_retention <- function(x, ...) {
   .local_fixed_notation()
   cli::cli_format_method({
@@ -303,7 +303,7 @@ format.efa_retention <- function(x, ...) {
 #' @method plot efa_retention
 #'
 #' @examples
-#' plot(efa_ekc(test_models$baseline$cormat, N = 500))
+#' plot(efa_ekc(DOSPERT_raw[, 1:12]))
 plot.efa_retention <- function(x, ...) {
   .local_fixed_notation()
 

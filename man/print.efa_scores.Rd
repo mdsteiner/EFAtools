@@ -44,9 +44,9 @@ the active console theme, so they are plain when colours are disabled (for
 example when captured into a file or stripped with \code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
 }
 \examples{
-efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-               estimator = "PAF", rotation = "oblimin")
-fs <- efa_scores(test_models$baseline$cormat, f = efa)
+dospert <- DOSPERT_raw[, 1:12]
+efa <- efa_fit(dospert, n_factors = 3, estimator = "PAF", rotation = "oblimin")
+fs <- efa_scores(dospert, f = efa)
 fs
 summary(fs)
 

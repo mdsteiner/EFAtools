@@ -128,11 +128,11 @@ retention criteria in the \code{\link[=efa_retain]{efa_retain()}} function.
 }
 \examples{
 \donttest{
-# with correlation matrix
-efa_nest(test_models$baseline$cormat, N = 500)
-
 # with raw data
 efa_nest(GRiPS_raw)
+
+# with correlation matrix
+efa_nest(test_models$baseline$cormat, N = 500)
 }
 }
 \seealso{

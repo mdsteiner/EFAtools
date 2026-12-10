@@ -24,7 +24,7 @@ loadings, or the unrotated loadings if the solution has no rotation. There is no
 an \code{efa} solution; \code{plot()} gives an error.
 }
 \examples{
-mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 coef(mod)
 }
 \seealso{

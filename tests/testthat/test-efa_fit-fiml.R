@@ -37,11 +37,10 @@ fiml_mar_data <- function(n = 800, seed = 456, loadings = c(0.7, 0.7)) {
 # canonical variances diag(Lambda' Psi^-1 Lambda) that identify the unrotated ML solution coincide
 # exactly in the population: the loadings can then be rotated within that plane without leaving the
 # identifying constraint, so the unrotated orientation -- and with it the unrotated loading standard
-# errors -- has no well-defined sampling distribution, and a fitted solution sits right at the
-# detector's floor. Every test of an unrotated analytic standard error needs a solution where that
-# orientation is determined, which separating the two strengths provides (canonical variances 4.83
-# against 0.90, a transversal an order of magnitude clear of the floor). Rotated quantities are
-# gauge-invariant and need no such care.
+# errors -- has no well-defined sampling distribution, and the orientation check withholds them.
+# Every test of an unrotated analytic standard error needs a solution where that orientation is
+# determined, which separating the two strengths provides (canonical variances 4.83 against 0.90).
+# Rotated quantities are gauge-invariant and need no such care.
 fiml_mar_data_2f <- function(n = 800, seed = 456) {
   fiml_mar_data(n = n, seed = seed, loadings = c(0.8, 0.5))
 }
@@ -387,7 +386,7 @@ test_that("FIML fit indices ignore a fully-missing row (point-estimate filter)",
 test_that("FIML np-boot gives loading SEs but no fit-index intervals", {
   skip_on_cran()
 
-  X <- fiml_mar_data()
+  X <- fiml_mar_data_2f()  # separated strengths: the unrotated orientation is determined
   efa <- suppressWarnings(suppressMessages(
     EFA(X, n_factors = 2, method = "ML", cor_method = "fiml",
         se = "np-boot", b_boot = 20, seed = 42)
@@ -783,25 +782,25 @@ test_that("the FIML sandwich picks its gauge from the loadings, not from the est
   expect_gt(max(abs(ref_ltpil - ref_ltl)), 1e-3)
 })
 
-test_that("the FIML sandwich reports a degenerate rotational gauge", {
+test_that("the FIML sandwich withholds only the unrotated SEs of a degenerate gauge", {
   skip_on_cran()
 
   X <- fiml_mar_data_2f()
 
   # A weakly determined orientation inflates the unrotated loading SEs without bound while leaving
   # every gauge-invariant quantity intact. This fixture's orientation is well determined, so the
-  # transversal is forced below its floor: the mock is then the only cause, and what is under test
-  # is that the two-stage path acts on the diagnostic at all, which it previously could not.
+  # check is forced to flag both factors: the mock is then the only cause, and what is under test
+  # is that the two-stage path acts on the diagnostic at all.
   expect_true(all(is.finite(
     efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml",
             se = "sandwich")$SE$unrot_loadings)))
 
-  testthat::local_mocked_bindings(.gauge_transversal = function(...) 0)
+  testthat::local_mocked_bindings(.gauge_weak_columns = function(L, V) rep(TRUE, ncol(L)))
 
-  expect_warning(
-    fit <- efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml", se = "sandwich"),
-    class = "efa_se_unreliable"
-  )
+  # The fit is rotated (the default oblimin), so there is no condition.
+  expect_no_warning(expect_no_message(
+    fit <- efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml", se = "sandwich")
+  ))
 
   # The unrotated loadings alone are withheld ...
   expect_true(all(is.na(fit$SE$unrot_loadings)))
@@ -810,6 +809,13 @@ test_that("the FIML sandwich reports a degenerate rotational gauge", {
   expect_true(all(is.finite(fit$SE$uniquenesses)))
   expect_true(all(is.finite(fit$SE$communalities)))
   expect_true(all(is.finite(fit$vcov_unrot_loadings)))
+
+  # Without a rotation the unrotated SEs are the requested output, so this is a warning.
+  expect_warning(
+    efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml", se = "sandwich",
+            rotation = "none"),
+    class = "efa_se_unreliable"
+  )
 })
 
 test_that("the FIML sandwich withholds standard errors at a uniqueness pinned at the floor", {
@@ -947,7 +953,7 @@ test_that("use is ignored under cor_method = 'fiml' (classed warning)", {
 test_that("FIML np-boot returns the full SE/CI schema with finite SEs (oblique)", {
   skip_on_cran()
 
-  X <- fiml_mar_data()
+  X <- fiml_mar_data_2f()  # separated strengths: the unrotated orientation is determined
   b <- 20L
 
   efa <- suppressWarnings(suppressMessages(
@@ -1066,7 +1072,7 @@ test_that("FIML np-boot is reproducible given a fixed seed", {
 test_that("a degenerate FIML resample is dropped rather than aborting np-boot", {
   skip_on_cran()
 
-  X <- fiml_mar_data()
+  X <- fiml_mar_data_2f()  # separated strengths: the unrotated orientation is determined
   b <- 10L
 
   # Capture the real EM engine, then mock it: succeed on the point-estimate call (the first
@@ -1103,7 +1109,7 @@ test_that("FIML np-boot resamples the informative rows when a row is fully missi
   # (N = em$n < nrow), so the bootstrap must resample the rows with at least one
   # observed value -- not all row positions -- to keep each replicate's sample size
   # equal to N. The np-boot path runs cleanly and N stays the informative-row count.
-  X <- fiml_mar_data()
+  X <- fiml_mar_data_2f()  # separated strengths: the unrotated orientation is determined
   Xd <- rbind(X, NA)
 
   efa <- suppressWarnings(suppressMessages(

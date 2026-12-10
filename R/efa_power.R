@@ -757,6 +757,10 @@ format.efa_power <- function(x, digits = 3, ...) {
     } else {
       tgt <- num(s$power)
       cli::cli_text("{.strong Required N = {x$N}}{n_note} for a power of {tgt} (achieved {pw}).")
+      # This N is often read as the sample size of the study; it covers only the RMSEA test.
+      cli::cli_alert_info(paste(
+        "This N is for the RMSEA test only. For the recovery of the loadings or of the",
+        "number of factors, use {.code mode = \"simulation\"}."), wrap = TRUE)
     }
   })
 }

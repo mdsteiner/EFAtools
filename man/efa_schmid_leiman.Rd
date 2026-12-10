@@ -110,8 +110,8 @@ columns do not have unique names (or a name is \code{"g"}, \code{"h2"}, or \code
 factors are labelled \code{"F1"} to \code{"Fk"}.
 }
 \examples{
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
-                   estimator = "PAF", rotation = "promax")
+efa_mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
 efa_schmid_leiman(efa_mod)
 
 # A pattern matrix with its factor intercorrelations, for example from another

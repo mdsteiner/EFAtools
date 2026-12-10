@@ -20,6 +20,6 @@ Print method for efa_retain objects
 }
 \examples{
 \donttest{
-efa_retain(test_models$baseline$cormat, criteria = c("EKC", "SMT"), N = 500)
+efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"))
 }
 }

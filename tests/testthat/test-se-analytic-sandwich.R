@@ -848,7 +848,7 @@ test_that("the sandwich withholds standard errors when the observed bread is not
   rot_info <- list(rotation = "oblimin", rotmat = diag(2), rot_loadings = L2, Phi = diag(2),
                    normalize = FALSE, crit_args = list())
   se0 <- list(vcov = matrix(NA_real_, 12, 12), loadings_se = matrix(NA_real_, 6, 2),
-              uniquenesses_se = rep(NA_real_, 6), gauge_reliable = TRUE, bread_pd = FALSE)
+              uniquenesses_se = rep(NA_real_, 6), gauge_weak = c(FALSE, FALSE), bread_pd = FALSE)
   expect_warning(
     out <- EFAtools:::.se_information_rotated(list(unrot_loadings = L2), rot_info, N = 300,
                                               ci = 0.95, se0 = se0),

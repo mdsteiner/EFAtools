@@ -502,13 +502,42 @@ test_that("p, fit_pool_method, and rmsea_ci_level are deprecated", {
 })
 
 test_that("ci sets the level of the pooled intervals", {
-  narrow <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+  # N = 20000 so that no unrotated SE is withheld (the orientation of factors 2 and 3 of the
+  # baseline model is weakly determined at N = 500).
+  narrow <- efa_mi(cormat_list, n_factors = 3, N = 20000, estimator = "ML",
                    rotation = "none", se = "information", ci = .8)
   expect_equal(narrow$settings$ci, .8)
-  wide <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+  wide <- efa_mi(cormat_list, n_factors = 3, N = 20000, estimator = "ML",
                  rotation = "none", se = "information")
   width <- function(x) x$CI$unrot_loadings$upper - x$CI$unrot_loadings$lower
   expect_true(all(width(narrow) < width(wide)))
+})
+
+test_that("a weak orientation under a rotation gives no condition", {
+  # The baseline model at N = 500 has a weakly determined orientation of factors 2 and 3.
+  expect_no_warning(expect_no_message(
+    pooled <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML", se = "information")
+  ))
+  expect_true(anyNA(pooled$SE$unrot_loadings))
+  expect_false(anyNA(pooled$SE$rot_loadings))
+})
+
+test_that("the sandwich route gives the SE warning of the pooled fit only", {
+  skip_on_cran()
+  # The component SEs are not reported on this route, so their warnings are not passed on.
+  U <- chol(cormat)
+  imps <- lapply(1:3, function(i) {
+    withr::with_seed(300 + i, matrix(stats::rnorm(500 * ncol(cormat)), 500) %*% U)
+  })
+  w <- character()
+  withCallingHandlers(
+    efa_mi(imps, n_factors = 3, estimator = "ML", se = "sandwich", rotation = "none"),
+    warning = function(x) {
+      w <<- c(w, class(x)[[1L]])
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(sum(w == "efa_se_unreliable"), 1L)
 })
 
 test_that("one seed gives each imputation its own bootstrap resamples", {
@@ -1108,9 +1137,13 @@ test_that("an unreliable per-imputation SE still blanks the pooled element", {
   Ls <- lapply(fits, function(f) unclass(f$unrot_loadings))
   aligned <- .efa_pooled_align_unrotated_list(
     Ls, align_unrotated = "signed_tucker_congruence")
-  na_pool <- .efa_pooled_analytic_pool(
-    fits = fits, unrot_loadings_aligned = aligned$loadings,
-    align_meta = aligned$meta, ci = 0.95)
+  # A single NA SE is reported, not only a fully NA-filled imputation.
+  expect_warning(
+    na_pool <- .efa_pooled_analytic_pool(
+      fits = fits, unrot_loadings_aligned = aligned$loadings,
+      align_meta = aligned$meta, ci = 0.95),
+    class = "efa_pooled_unrotated_se_unreliable"
+  )
 
   expect_true(all(is.na(na_pool$SE$unrot_loadings[2, ])))
   expect_true(all(is.finite(na_pool$SE$unrot_loadings[3, ])))
@@ -1385,4 +1418,58 @@ test_that("a pooled RMSEA interval that misses its point estimate is reported as
                                   point = ci_ok[["upper"]] + .05)
   expect_true(is.na(outside[["lower"]]))
   expect_true(is.na(outside[["upper"]]))
+})
+
+test_that("np-boot pooling masks the unrotated SEs that a component fit withheld", {
+  skip_on_cran()
+  # Raw data from blocks of three items, one factor per block.
+  block_raw <- function(blocks, n, seed) {
+    L <- matrix(0, 3 * length(blocks), length(blocks))
+    for (j in seq_along(blocks)) L[3 * j - (2:0), j] <- blocks[[j]]
+    R <- tcrossprod(L)
+    diag(R) <- 1
+    X <- withr::with_seed(seed, matrix(stats::rnorm(n * nrow(L)), n) %*% chol(R))
+    colnames(X) <- paste0("V", seq_len(nrow(L)))
+    X
+  }
+  strong <- c(0.85, 0.80, 0.75)
+  mid <- c(0.65, 0.60, 0.55)
+
+  # Factors 2 and 3 have almost the same strength, so each component withholds their unrotated
+  # SEs. Pooling the replicates must not report them.
+  imps <- lapply(1:3, function(i) block_raw(list(strong, mid, mid * 0.98), 500, 40 + i))
+  expect_warning(
+    pooled <- suppressWarnings(efa_mi(imps, n_factors = 3, estimator = "ML", rotation = "none",
+                                      se = "np-boot", b_boot = 50, seed = 1,
+                                      align_unrotated = "none"),
+                               classes = "efa_se_unreliable"),
+    class = "efa_pooled_unrotated_se_unreliable"
+  )
+  se <- pooled$SE$unrot_loadings
+  expect_true(all(is.finite(se[, 1])))
+  expect_true(all(is.na(se[, 2:3])))
+  expect_true(all(is.na(pooled$CI$unrot_loadings$lower[, 2:3])))
+
+  # Under a rotation the unrotated SEs were not requested: no condition, and the rotated SEs stay.
+  expect_no_warning(expect_no_message(
+    pooled_rot <- efa_mi(imps, n_factors = 3, estimator = "ML", se = "np-boot", b_boot = 50,
+                         seed = 1, align_unrotated = "none")
+  ))
+  expect_true(all(is.na(pooled_rot$SE$unrot_loadings[, 2:3])))
+  expect_true(all(is.finite(pooled_rot$SE$rot_loadings)))
+
+  # The default alignment rotates the pooled solution into a common orientation, which mixes the
+  # columns, so the whole block is masked, as on the analytic route.
+  pooled_default <- suppressWarnings(efa_mi(imps, n_factors = 3, estimator = "ML",
+                                            rotation = "none", se = "np-boot", b_boot = 50,
+                                            seed = 1))
+  expect_true(all(is.na(pooled_default$SE$unrot_loadings)))
+
+  # A determined orientation keeps every pooled SE.
+  sep <- lapply(1:3, function(i) block_raw(list(strong, c(0.55, 0.50, 0.45)), 1000, 30 + i))
+  expect_no_warning(
+    pooled_sep <- efa_mi(sep, n_factors = 2, estimator = "ML", rotation = "none",
+                         se = "np-boot", b_boot = 50, seed = 1)
+  )
+  expect_true(all(is.finite(pooled_sep$SE$unrot_loadings)))
 })

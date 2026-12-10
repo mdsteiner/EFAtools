@@ -14,7 +14,9 @@
 
 cormat <- test_models$baseline$cormat
 p_vars <- ncol(cormat)
-N_id   <- 500L
+# N is large enough that the orientation of factors 2 and 3 (canonical variances 1.20 and 1.02)
+# is determined, so no unrotated SE is withheld (angle SD about .09; .55 at N = 500).
+N_id   <- 20000L
 k      <- 3L
 m_id   <- 5L
 identical_list <- replicate(m_id, cormat, simplify = FALSE)
@@ -257,11 +259,15 @@ test_that("FMI is in [0,1], RIV >= 0; per-element NA in any imputation propagate
   aligned <- EFAtools:::.efa_pooled_align_unrotated_list(
     unrot_list, align_unrotated = "signed_tucker_congruence"
   )
-  na_pool <- EFAtools:::.efa_pooled_analytic_pool(
-    fits = fits,
-    unrot_loadings_aligned = aligned$loadings,
-    align_meta = aligned$meta,
-    ci = 0.95
+  # The single NA SE is reported, not only a fully NA-filled imputation.
+  expect_warning(
+    na_pool <- EFAtools:::.efa_pooled_analytic_pool(
+      fits = fits,
+      unrot_loadings_aligned = aligned$loadings,
+      align_meta = aligned$meta,
+      ci = 0.95
+    ),
+    class = "efa_pooled_unrotated_se_unreliable"
   )
 
   expect_true(is.na(na_pool$SE$unrot_loadings[2, 1]))

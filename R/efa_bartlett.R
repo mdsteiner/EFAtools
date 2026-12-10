@@ -50,6 +50,10 @@
 #' @export
 #'
 #' @examples
+#' # with raw data
+#' efa_bartlett(DOSPERT_raw[, 1:12])
+#'
+#' # with a correlation matrix (give N)
 #' efa_bartlett(test_models$baseline$cormat, N = 500)
 #'
 efa_bartlett <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",

@@ -160,7 +160,7 @@
 #'
 #' @examples
 #' # One implementation each of PAF, ULS, and ML, with promax (3 EFAs)
-#' Aver_meth <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' Aver_meth <- efa_average(DOSPERT_raw[, 1:12], n_factors = 3,
 #'                          estimator = c("PAF", "ULS", "ML"), type = "EFAtools",
 #'                          start_method = "psych")
 #'

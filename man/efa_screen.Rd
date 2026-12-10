@@ -224,11 +224,11 @@ items).}
 }
 }
 \examples{
-# From a correlation matrix (supply N for Bartlett's test of sphericity)
-efa_screen(test_models$baseline$cormat, N = 500)
-
 # From raw data (N is taken from the data)
 efa_screen(GRiPS_raw)
+
+# From a correlation matrix (supply N for Bartlett's test of sphericity)
+efa_screen(test_models$baseline$cormat, N = 500)
 
 }
 \seealso{

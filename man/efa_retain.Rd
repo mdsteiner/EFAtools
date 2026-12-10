@@ -266,12 +266,12 @@ To make the results reproducible, call \code{\link[base:set.seed]{base::set.seed
 # The simulation-based criteria are seeded to make the runs reproducible
 set.seed(42)
 
-# Correlation matrix: the default criteria except "CD", which needs raw data
-efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
+# Raw data: the default criteria
+efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
            n_datasets_nest = 100)
 
-# Raw data: "CD" runs too
-efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
+# Correlation matrix: the default criteria except "CD", which needs raw data
+efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
            n_datasets_nest = 100)
 }
 }

@@ -20,5 +20,5 @@ console theme; plain when colours are disabled).
 Format method for efa_retention objects
 }
 \examples{
-writeLines(format(efa_ekc(test_models$baseline$cormat, N = 500)))
+writeLines(format(efa_ekc(DOSPERT_raw[, 1:12])))
 }

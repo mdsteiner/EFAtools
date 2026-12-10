@@ -84,8 +84,8 @@
 #' @method print efa
 #'
 #' @examples
-#' mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-#'                estimator = "PAF", rotation = "promax")
+#' mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, estimator = "PAF",
+#'                rotation = "promax")
 #' mod
 #'
 #' # The full diagnostics, CI tables, and residual diagnostics:
@@ -124,7 +124,7 @@ print.efa_mi <- function(x, ...) {
 #' @method coef efa
 #'
 #' @examples
-#' mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+#' mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 #' coef(mod)
 coef.efa <- function(object, ...) {
   .local_fixed_notation()
@@ -1210,7 +1210,8 @@ format.summary.efa <- function(x, ...) {
     return("bootstrap/MI")
   }
 
-  # Analytic intervals are Wald (estimate +/- z * SE); only the bootstrap CIs are percentile.
+  # Analytic intervals are Wald (estimate +/- z * SE); the bootstrap CIs are percentile, except
+  # the normal intervals of the unrotated loadings.
   if (!isTRUE(spec$np_boot)) {
     return("Wald")
   }

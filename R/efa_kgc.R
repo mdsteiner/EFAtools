@@ -82,6 +82,10 @@
 #' @export
 #'
 #' @examples
+#' # with raw data
+#' efa_kgc(DOSPERT_raw[, 1:12], eigen_type = c("PCA", "SMC"))
+#'
+#' # with a correlation matrix
 #' efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC"))
 efa_kgc <- function(x, eigen_type = "PCA",
                 use = c("pairwise.complete.obs", "all.obs", "complete.obs",

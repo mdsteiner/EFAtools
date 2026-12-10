@@ -23,6 +23,8 @@
       alpha = .050 · df = 100
       
       Required N = 132 for a power of .800 (achieved .802).
+      i This N is for the RMSEA test only. For the recovery of the loadings or of the
+      number of factors, use `mode = "simulation"`.
 
 ---
 

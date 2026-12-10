@@ -138,8 +138,8 @@
 # boundary the Wald approximation fails for every parameter however the covariance was estimated,
 # so every analytic path withholds on the same test and the policy lives here rather than being
 # restated at each of them. The marginals go, `reliable` goes with them (which makes the consumers
-# NA-fill the persisted covariance to match), and `gauge_reliable` is RESET to TRUE because the
-# gauge is not what withheld them -- the caller must not attach its gauge-specific message. What is
+# NA-fill the persisted covariance to match), and `gauge_weak` is RESET to all FALSE because the
+# gauge is not what withheld them -- the caller must not attach its gauge-specific hint. What is
 # deliberately NOT touched is the scaled chi-square: it is a discrepancy-function quantity rather
 # than a Wald one, the boundary does not invalidate it, and for DWLS it is the only chi-square block
 # the fit has. Returns the core unchanged at an interior solution.
@@ -148,7 +148,7 @@
   core$loadings_se[] <- NA_real_
   core$uniquenesses_se[] <- NA_real_
   core$reliable <- FALSE
-  core$gauge_reliable <- TRUE
+  core$gauge_weak <- rep(FALSE, ncol(core$loadings_se))
   core
 }
 
@@ -299,15 +299,15 @@
   info_reliable <- !anyNA(SE_unrot)
   if (!info_reliable) V[] <- NA_real_
 
-  # A degenerate rotational gauge is a strictly weaker signal: it diverges only along the gauge
-  # directions, which the rotation Jacobian annihilates, so the rotated loadings, Phi, the structure
-  # coefficients and the communalities all stay valid and V must NOT be NA'd here. Withhold the
-  # unrotated loadings alone -- and only after `info_reliable` has been read, so a degenerate gauge
-  # cannot masquerade as an unusable covariance and take the rotated quantities down with it.
-  # Every analytic path supplies the flag (they share the gauge constraint it describes); absent
-  # rather than FALSE would mean no diagnostic was available, which is then not treated as one.
-  gauge_degenerate <- isFALSE(se0$gauge_reliable)
-  if (gauge_degenerate) SE_unrot[] <- NA_real_
+  # A weakly determined orientation of a factor pair is a strictly weaker signal: it diverges only
+  # along the gauge directions, which the rotation Jacobian annihilates, so the rotated loadings,
+  # Phi, the structure coefficients and the communalities all stay valid and V must NOT be NA'd
+  # here. Withhold the unrotated loadings of the affected columns alone -- and only after
+  # `info_reliable` has been read, so a weak orientation cannot masquerade as an unusable covariance
+  # and take the rotated quantities down with it. Every analytic path supplies `gauge_weak`; absent
+  # means no diagnostic was available, which is then not treated as one.
+  gauge_weak <- se0$gauge_weak %||% rep(FALSE, k)
+  SE_unrot[, gauge_weak] <- NA_real_
 
   spec <- .rotation_se_method(rot_info$rotation, p, k, rot_info$crit_args)
   rotmat <- rot_info$rotmat
@@ -407,13 +407,14 @@
     CI$Structure <- .wald_ci(S_pt, SE_S, z)
   }
 
-  if (anyNA(SE_unrot) || anyNA(SE_psi) || anyNA(SE_rot) || anyNA(SE_h2) ||
+  # `!info_reliable` rather than `anyNA(SE_unrot)`: under a rotation, the unrotated loading SEs of
+  # a weakly determined orientation are a by-product the print does not show, and the rotated
+  # solution does not depend on that orientation. Their NA columns alone give no condition.
+  if (!info_reliable || anyNA(SE_psi) || anyNA(SE_rot) || anyNA(SE_h2) ||
       (oblique && (anyNA(SE_Phi) || anyNA(SE_S)))) {
     cli::cli_warn(
       c("Analytic standard errors could not be computed for all parameters.",
-        "i" = if (gauge_degenerate && info_reliable) {
-          "The factor solution's rotational orientation is only weakly determined (two canonical variances nearly coincide), so the unrotated loadings have no well-defined standard error. The rotated loadings and communalities are gauge-invariant and unaffected."
-        } else if (!info_reliable && .se_boundary_hint_applies(A)) {
+        "i" = if (!info_reliable && .se_boundary_hint_applies(A)) {
           # Named rather than listed among the possible causes: every analytic path
           # (`.se_sandwich_dispatch()` and `.se_fiml()`) withholds through `.withhold_at_boundary()`,
           # so where the hint applies it can be reported as a fact about the solution. Two things
@@ -427,6 +428,10 @@
           .se_bread_hint
         } else {
           "This occurs when the parameter covariance is singular, or when the rotation could not be reproduced for the standard-error Jacobian."
+        },
+        "i" = if (info_reliable && any(gauge_weak)) {
+          weak_nm <- .gauge_weak_names(A, gauge_weak)
+          .gauge_weak_hint
         }),
       class = "efa_se_unreliable"
     )
@@ -435,7 +440,7 @@
   # Surface the pk x pk unrotated loading vcov (whichever analytic covariance `se0` carried) so it
   # can be persisted on the efa_fit() object alongside the rotated SEs. It was already NA-filled
   # above when the unrotated SEs were unreliable, so the slot is consistent with the marginal SEs
-  # and downstream consumers can fail closed on `anyNA()`. A degenerate gauge does NOT
+  # and downstream consumers can fail closed on `anyNA()`. A weakly determined orientation does NOT
   # NA-fill it: the covariance is finite, PSD and correct, and only its gauge-dependent marginals
   # are unusable (see the matching note in `.se_sandwich_unrotated()`).
   lab <- .vec_loading_labels(A)
@@ -484,7 +489,7 @@
     se0 <- list(vcov = core$V_AA,
                 loadings_se = core$loadings_se,
                 uniquenesses_se = core$uniquenesses_se,
-                gauge_reliable = core$gauge_reliable,
+                gauge_weak = core$gauge_weak,
                 bread_pd = core$bread_pd)
     .se_information_rotated(fit_out, rot_info, N, ci, se0 = se0)
   }
@@ -527,70 +532,74 @@
   Cmat
 }
 
-# Smallest gauge-transversal conditioning a solution can have before its rotational orientation is
-# treated as degenerate. The quantity `.gauge_transversal()` returns is a cosine in [0, 1] -- the
-# smallest principal angle between the gauge-fixing constraint's row space and the gauge directions
-# it has to pin down -- so this is a dimensionless angle, not a parameter scale. Blow-ups in the
-# reported standard errors set in below about 0.05 and well-determined solutions sit above 0.2, so
-# the floor flags only a clearly degenerate orientation.
-.gauge_transversal_floor <- 0.05
+# Largest standard deviation (in radians) of the orientation angle of a factor pair at which the
+# unrotated loadings of that pair still get a standard error. North, Bell, Cahalan and Moeng's
+# (1982) separation rule for two eigenvalues, taken at two standard errors, corresponds to an angle
+# SD of about 0.18 rad (1 / (4 sqrt(2)) with the angle SD alpha* of Quadrelli, Bretherton & Wallace,
+# 2005). In a simulation over ML, ULS and DWLS fits (relative gaps
+# between the canonical variances .01-.2, N 250-4000), the 95 % Wald intervals of the unrotated
+# loadings covered .91-.96 when this SD was at most 0.2, and .85-.89 at 0.25-0.3.
+.gauge_angle_sd_max <- 0.2
 
-# Conditioning of the gauge-fixing constraint as a transversal to the rotational gauge orbit.
+# Columns of the unrotated loadings whose orientation is only weakly determined: TRUE for both
+# columns of every factor pair whose orientation angle has a delta-method SD above
+# `.gauge_angle_sd_max`.
 #
-# The bordered inverse of `A` under the constraint `Cmat` is the constrained (reflexive generalised)
-# inverse (Rao & Mitra, 1971, ch. 3; Silvey, 1959)
-#   A^- = (I - Z (C Z)^-1 C) A^+ (I - C' (C Z)^-1' Z'),
-# where Z spans null(A). The whole conditioning of the augmented system therefore sits in the
-# k(k-1)/2 x k(k-1)/2 matrix C Z, and the reported unrotated loading covariance is amplified by
-# ||(C Z)^-1||. The null space is available in closed form: the gauge directions are dLambda =
-# Lambda S for antisymmetric S, since d(Lambda Lambda') = Lambda (S + S') Lambda' = 0, so no
-# eigendecomposition of A is needed.
+# The unrotated solution is identified by a canonical orientation: Lambda'Lambda or Lambda'Psi^-1
+# Lambda is diagonal. Within the plane of factors u and v, a rotation by the angle theta moves the
+# loadings along w = vec(Lambda S_uv), where S_uv is the antisymmetric unit generator (column u of
+# Lambda S_uv is -Lambda[, v], column v is Lambda[, u]). For such a rotation the projection
+# theta = w' dvec(Lambda) / (w'w) is the angle to first order, so its delta-method SD is
+# sqrt(w' V w) / (w'w), with V the covariance of vec(Lambda). The angle variance grows as
+# 1 / (N (d_u - d_v)^2) when the two canonical variances d_u and d_v come close (Anderson, 1963).
+# For PCA with close d_u and d_v, this SD is approximately the eigenvector angle SD alpha* of
+# Quadrelli et al. (2005). The normal approximation of the unrotated loadings needs a large gap
+# relative to the
+# sampling error: when the gap shrinks like N^-1/2, the estimated orientation has a non-normal
+# limit (Anderson & Rubin, 1956; Paindaveine, Remy & Verdebout, 2020). The SD of the angle measures
+# this for each estimator and sample size, which a fixed gap between the canonical variances does
+# not. Only the unrotated loadings of the two columns depend on this angle: the other columns, the
+# rotated loadings, Phi, the structure coefficients and the communalities are invariant to it, so
+# the caller keeps them.
 #
-# C Z degenerates when the canonical orientation is not pinned down. Dropping the chain-rule term,
-# C Z is diagonal with entries (d_u - d_v) for d = diag(Lambda' Psi^-1 Lambda): when two of the
-# canonical variances that identify the ML solution collide (Lawley & Maxwell, 1971, sec. 2.3), the
-# orientation within that two-plane is arbitrary and the unrotated loadings have no well-defined
-# limiting distribution -- the classic rotational indeterminacy of the unrotated factor solution.
-# The divergence is genuine, not a numerical artefact -- but it is confined to the gauge, so it must
-# be reported rather than reported around: the rotated loadings, Phi and the structure coefficients
-# are gauge-invariant (the rotation Jacobian annihilates these directions) and the communalities
-# rowSums(Lambda^2) are likewise invariant, so all of them stay valid and are left untouched by the
-# caller.
-#
-# Returns the smallest singular value of the row-normalised constraint restricted to the gauge
-# directions -- dimensionless and in [0, 1] -- or Inf when there is no gauge freedom to fix (k = 1).
-.gauge_transversal <- function(L, Cmat) {
+# Returns a logical vector of length k; all FALSE for a single factor or a non-finite V.
+.gauge_weak_columns <- function(L, V) {
 
+  L <- unclass(L)
+  p <- nrow(L)
   k <- ncol(L)
-  if (nrow(Cmat) == 0L || k < 2L) return(Inf)
-  if (!all(is.finite(L)) || !all(is.finite(Cmat))) return(0)
+  weak <- rep(FALSE, k)
+  if (k < 2L || !all(is.finite(V))) return(weak)
 
-  # Z = [vec(L S_uv)] over the antisymmetric basis, in the same (u, v) order as the constraint rows.
-  # L %*% S_uv is just two sign-flipped column copies (column u becomes -L[, v], column v becomes
-  # L[, u]), so fill it directly rather than forming S and multiplying.
-  Z <- matrix(0, length(L), nrow(Cmat))
-  col <- 0L
-  for (v in 2:k) {
-    for (u in seq_len(v - 1L)) {
-      col <- col + 1L
-      Zc <- matrix(0, nrow(L), k)
-      Zc[, u] <- -L[, v]
-      Zc[, v] <- L[, u]
-      Z[, col] <- as.vector(Zc)
-    }
+  # One column of W per pair (u, v), in the same order as `pairs`.
+  pairs <- utils::combn(k, 2L)
+  W <- matrix(0, p * k, ncol(pairs))
+  for (s in seq_len(ncol(pairs))) {
+    u <- pairs[1L, s]
+    v <- pairs[2L, s]
+    W[(u - 1L) * p + seq_len(p), s] <- -L[, v]
+    W[(v - 1L) * p + seq_len(p), s] <- L[, u]
   }
-  # A rank-deficient Z means the loadings themselves are collinear across factors, so the gauge is
-  # not even a well-defined orbit; treat it as maximally degenerate.
-  qrZ <- qr(Z)
-  if (qrZ$rank < ncol(Z)) return(0)
-  Z <- qr.Q(qrZ)
+  ww <- colSums(W^2)
+  angle_sd <- sqrt(pmax(colSums(W * (V %*% W)), 0)) / ww
+  # Two all-zero columns (ww = 0) have no orientation at all.
+  bad <- !(ww > 0) | angle_sd > .gauge_angle_sd_max
+  weak[unique(as.vector(pairs[, bad, drop = FALSE]))] <- TRUE
+  weak
+}
 
-  # Normalise the constraint rows so the singular values measure orientation only: the constraint is
-  # a set of equations fixed at zero, so its overall row scaling is arbitrary and must not enter.
-  rn <- sqrt(rowSums(Cmat^2))
-  if (any(rn <= 0)) return(0)
+# Warning text for a weakly determined orientation; `weak_nm` comes from `.gauge_weak_names()`.
+.gauge_weak_hint <- paste(
+  "The unrotated loadings of factors {.val {weak_nm}} have no reliable standard errors. The",
+  "orientation of these unrotated factors is not clear at this sample size, because they have",
+  "almost the same strength."
+)
 
-  min(svd((Cmat / rn) %*% Z)$d)
+# Names of the weakly determined factors for a warning (column names, or F1, F2, ... without).
+.gauge_weak_names <- function(L, weak) {
+  nm <- colnames(L)
+  if (is.null(nm)) nm <- paste0("F", seq_len(ncol(L)))
+  nm[weak]
 }
 
 # Normal-theory asymptotic covariance of the off-diagonal Pearson correlations, on the unit scale
@@ -634,11 +643,11 @@
 
 # Shared geometry of every off-diagonal sandwich: the estimator's Stage-2 weight V (held as a
 # diagonal `vdiag` or a full `Vmat`, the other NULL), the weighted model Jacobian VD, the bordered
-# (constrained generalised) inverse of the bread A = Delta' V Delta, and the conditioning of the
-# gauge constraint that bordering used. The polychoric/ADF sandwich, the expected-information path
+# (constrained generalised) inverse of the bread A = Delta' V Delta, and the gauge constraint that
+# bordering used. The polychoric/ADF sandwich, the expected-information path
 # (`.se_sandwich_core()`) and the corrected two-stage FIML sandwich (`.se_fiml_core()`,
 # `.fiml_scaled_test()`) differ only in the meat they sandwich between these pieces, so they share
-# them, and the gauge choice and the gauge diagnostic stay the same on every path.
+# them, and the gauge choice stays the same on every path.
 #
 # `Gamma` is the asymptotic covariance on the UNIT scale (N * Var(rho-hat)) and is read only by the
 # two weights that need it: DWLS's diagonal inverse variances, and the efficient weight
@@ -647,12 +656,7 @@
 # ones -- pass `Gamma = NULL`. Returns NULL when the model-implied correlation, the efficient
 # weight, or the bordered system is singular, or when a weight that needs `Gamma` was asked for
 # without one; every caller NA-fills on that.
-#
-# `gauge = FALSE` skips the transversal diagnostic for a caller that does not read it (the
-# corrected two-stage chi-square, which is gauge-invariant), so that caller does not pay for a
-# QR and an SVD it discards.
-.offdiag_sandwich_pieces <- function(L, method, Gamma = NULL, optimal_weight = FALSE,
-                                     gauge = TRUE) {
+.offdiag_sandwich_pieces <- function(L, method, Gamma = NULL, optimal_weight = FALSE) {
 
   # The DWLS and efficient weights are built FROM `Gamma`, so neither is defined without one.
   # `.se_sandwich_core()` screens that out before calling, but the FIML callers pass `Gamma = NULL`
@@ -727,8 +731,8 @@
   # parameter-space boundary (where a Wald interval is invalid), this one only whether Psi^-1
   # exists. At a uniqueness pinned at the floor Psi^-1 is large but well defined, and the solution
   # is still oriented Lambda'Psi^-1 Lambda-diagonal -- so the Lambda'Lambda constraint there would
-  # mismatch the orientation the loadings are reported in and give `.gauge_transversal()` a
-  # near-tangent transversal, which withholds standard errors that are valid.
+  # mismatch the orientation the loadings are reported in, and the unrotated loading standard
+  # errors would then belong to a different orientation.
   psi <- 1 - rowSums(L^2)
   use_ltpil_gauge <- if (k < 2L || anyNA(psi) || any(psi <= 0)) {
     FALSE
@@ -748,22 +752,8 @@
   Abread <- .bordered_inverse_block(A, Cmat, pk)
   if (is.null(Abread)) return(NULL)
 
-  # Conditioning of that constraint as a transversal to the gauge orbit. A near-degenerate
-  # transversal amplifies the unrotated loading covariance by ||(C Z)^-1|| without making it
-  # non-finite or non-PSD, so it passes the callers' `.is_psd()` gate and would otherwise ship a
-  # silently meaningless standard error. Reported separately from a caller's `reliable` flag because
-  # the divergence lives purely in the gauge: everything gauge-invariant derived from the covariance
-  # stays valid. Computed after the bordered inverse so an exactly singular augmented system -- which
-  # returns NULL above and discards this flag -- does not pay for the decomposition, and skipped
-  # entirely for a caller that does not read it.
-  gauge_reliable <- if (gauge) {
-    .gauge_transversal(L, Cmat) >= .gauge_transversal_floor
-  } else {
-    NULL
-  }
-
   list(vdiag = vdiag, Vmat = Vmat, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
-       Cmat = Cmat, gauge_reliable = gauge_reliable)
+       Cmat = Cmat)
 }
 
 # Bordered inverse of the observed-information bread H: the full Hessian, in vec(Lambda), of half the
@@ -868,15 +858,15 @@
 }
 
 # All-NA loading-covariance core of the analytic SE paths (p variables, k factors).
-# `gauge_reliable = TRUE`: everything is already withheld and the gauge is not what withheld it,
-# so the caller's gauge-specific message must not be attached to this branch.
+# `gauge_weak` all FALSE: everything is already withheld and the gauge is not what withheld it,
+# so the caller's gauge-specific hint must not be attached to this branch.
 .se_na_core <- function(p, k) {
   list(
     V_AA = matrix(NA_real_, p * k, p * k),
     loadings_se = matrix(NA_real_, p, k),
     uniquenesses_se = rep(NA_real_, p),
     reliable = FALSE,
-    gauge_reliable = TRUE
+    gauge_weak = rep(FALSE, k)
   )
 }
 
@@ -907,7 +897,7 @@
   # final covariance and the N on the chi-square then follow lavaan's robust.sem conventions.
   Gamma <- N * Gamma
 
-  # Model Jacobian, estimator weight, bordered bread, and gauge conditioning; shared verbatim with
+  # Model Jacobian, estimator weight, bordered bread, and gauge constraint; shared verbatim with
   # the corrected two-stage FIML sandwich, which supplies a different meat below.
   pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma,
                                      optimal_weight = optimal_weight)
@@ -951,9 +941,10 @@
     uniquenesses_se = uniq_se,
     scaled_test = scaled_test,
     reliable = reliable,
-    # A withheld bread removes every standard error, so the gauge is not what withheld them (as in
+    # Factor pairs whose orientation is weakly determined. An unusable covariance (including a
+    # withheld bread) removes every standard error, so the gauge is not what withheld them (as in
     # `.withhold_at_boundary()`).
-    gauge_reliable = is.null(Sbread) || pieces$gauge_reliable,
+    gauge_weak = if (reliable) .gauge_weak_columns(L, V_AA) else rep(FALSE, k),
     bread_pd = !is.null(Sbread)
   )
 }
@@ -965,7 +956,7 @@
   p <- nrow(L)
   if (is.null(Gamma) || anyNA(Gamma) || nrow(Gamma) != p * (p - 1L) / 2L) return(NULL)
   Gamma <- N * Gamma
-  pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma, gauge = FALSE)
+  pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma)
   if (is.null(pieces)) return(NULL)
   .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$Delta, pieces$VD, pieces$vdiag, pieces$Vmat,
                 pieces$Abread, N, method)
@@ -1117,17 +1108,19 @@
   dimnames(SE_L) <- dimnames(L)
   names(SE_psi) <- rownames(L)
 
-  # A degenerate rotational gauge inflates the unrotated loading SEs without bound while leaving
-  # every gauge-invariant quantity intact, so withhold the unrotated loadings alone and keep the
-  # communalities and uniquenesses, which are invariant under Lambda -> Lambda T and unaffected.
-  gauge_degenerate <- isFALSE(core$gauge_reliable)
-  if (gauge_degenerate) SE_L[] <- NA_real_
+  # A weakly determined orientation of a factor pair makes the unrotated loading SEs of its two
+  # columns unreliable while leaving every gauge-invariant quantity intact, so withhold those
+  # columns alone and keep the other columns, the communalities and the uniquenesses, which are
+  # invariant under Lambda -> Lambda T.
+  gauge_weak <- core$gauge_weak %||% rep(FALSE, ncol(L))
+  SE_L[, gauge_weak] <- NA_real_
 
   if (anyNA(SE_L) || anyNA(SE_psi)) {
     cli::cli_warn(
       c("Analytic standard errors could not be computed for all parameters.",
-        "i" = if (gauge_degenerate) {
-          "The factor solution's rotational orientation is only weakly determined (two canonical variances nearly coincide), so the unrotated loadings have no well-defined standard error. The communalities and uniquenesses are unaffected; apply a rotation, or use {.code se = \"np-boot\"}, for loading-level uncertainty."
+        "i" = if (any(gauge_weak)) {
+          weak_nm <- .gauge_weak_names(L, gauge_weak)
+          paste(.gauge_weak_hint, "The communalities and uniquenesses are not affected. For loading-level uncertainty, apply a rotation.")
         } else if (anyNA(SE_L) && .se_boundary_hint_applies(L)) {
           # As in `.se_information_rotated()`: the hint claims a total withholding, so it is only
           # attached once the loading SEs are actually gone. And it claims a Heywood case, so a
@@ -1157,10 +1150,10 @@
   # only the marginal `loadings_se` that gets NA-filled in the unreliable branch). NA-fill the
   # persisted covariance to match, so a finite-but-not-PSD V_AA does not silently ship next to
   # NA SEs and propagate sqrt(NaN) into downstream pooling.
-  # A degenerate gauge does NOT NA-fill the persisted block. The documented contract for that slot
-  # is "NA-filled if the analytic covariance is unreliable (a Heywood case or a singular bordered
-  # information matrix)", and a weakly determined orientation is neither: the covariance is finite,
-  # PSD and correct. What is unusable is reading its diagonal as the standard error of a parameter
+  # A weakly determined orientation does NOT NA-fill the persisted block. The documented
+  # contract for that slot is "NA-filled if the analytic covariance is unreliable (a Heywood case
+  # or a singular bordered information matrix)", and a weakly determined orientation is neither:
+  # the covariance is finite, PSD and correct. What is unusable is reading its diagonal as the standard error of a parameter
   # the gauge does not pin down. Keeping it finite also lets consumers that pool in a COMMON gauge
   # across fits (`efa_mi()`) recover the gauge-invariant quantities.
   V_AA <- core$V_AA
@@ -1319,15 +1312,65 @@
   if (valid_reps < 2L) {
     cli::cli_warn(
       c("Bootstrap standard errors are not defined from {valid_reps} usable replicate{?s}.",
-        "i" = "The standard errors are {.val {NA}} and the confidence bounds collapse onto the single replicate; raise {.arg b_boot}, or check why the replicate fits failed."),
+        "i" = "The standard errors and the intervals of the unrotated loadings are {.val {NA}}, and the other percentile bounds collapse onto the single replicate; raise {.arg b_boot}, or check why the replicate fits failed."),
       class = "efa_se_unreliable"
     )
   }
 
   # se = sd of bootstrap replications (Zhang, 2014, Estimating Standard Errors
   # in Exploratory Factor Analysis)
-  L_unrot_se_ci <- .array_se_ci(L_unrot_boot, ps)
   residuals_se_ci <- .array_se_ci(residuals_boot, ps)
+
+  # The unrotated loadings get normal intervals, L +- z * SE, not percentile intervals. Near a
+  # weakly determined orientation, the replicates turn away from the sample orientation in both
+  # directions, and both turns make a large loading smaller. Thus its bootstrap distribution has
+  # a median bias toward zero, which the percentile interval copies in the wrong direction
+  # (DiCiccio & Efron, 1996, p. 193; Hall, 1988). The normal interval assumes an approximately
+  # normal estimator (DiCiccio & Efron, 1996, eq. 2.9), not normal data: its SE stays
+  # distribution-free (Ichikawa & Konishi, 1995). In a simulation (two-factor ML, N 250-4000,
+  # normal and non-normal continuous data), the normal intervals of the loadings that pass the
+  # check below covered at least as well as the percentile intervals in every cell, and the
+  # percentile intervals of the large loadings covered only .85-.90 in some cells with a true
+  # angle SD of .2-.3. For poly/DWLS, the two interval types gave the same overall coverage
+  # (normal better for the large loadings, percentile up to 3 points better for the small ones).
+  se_unrot <- apply(L_unrot_boot, c(1, 2), stats::sd, na.rm = TRUE)
+  z <- stats::qnorm(ps[[2L]])
+  lower <- upper <- se_unrot
+  lower[] <- unclass(L_unrot) - z * se_unrot
+  upper[] <- unclass(L_unrot) + z * se_unrot
+
+  # A weakly determined orientation (see `.gauge_weak_columns()`) is not repaired by the
+  # bootstrap: the naive bootstrap of an eigenvector is inconsistent near a tie (Beran &
+  # Srivastava, 1985; Hall, Lee, Park & Paul, 2009), and the column matching of
+  # `.align_solution()` folds the replicate angles into +-45 degrees, which caps their spread.
+  # Where the orientation is determined, the covariance of the aligned replicates estimates the
+  # same angle SD as the delta method, without an assumption on the data distribution, so the
+  # same rule applies to it. In the simulation it agreed with the analytic check in 80-100 % of
+  # the fits per cell, and withheld slightly more. The folding never let a weak fit pass: the
+  # folded angle SD reaches about .47, far above the threshold.
+  if (valid_reps >= 2L) {
+    reps <- matrix(L_unrot_boot, ncol = b)[, !failed, drop = FALSE]
+    # A replicate with a non-finite loading would make the covariance NA and switch the check off.
+    reps <- reps[, colSums(!is.finite(reps)) == 0L, drop = FALSE]
+    weak <- if (ncol(reps) >= 2L) {
+      .gauge_weak_columns(L_unrot, stats::cov(t(reps)))
+    } else {
+      rep(FALSE, ncol(L_unrot))
+    }
+    if (any(weak)) {
+      se_unrot[, weak] <- lower[, weak] <- upper[, weak] <- NA_real_
+      # As on the analytic path, only a fit without a rotation reports this.
+      if (boot_rot == "none") {
+        weak_nm <- .gauge_weak_names(L_unrot, weak)
+        cli::cli_warn(
+          c("Bootstrap standard errors of some unrotated loadings are not reported.",
+            "i" = paste(.gauge_weak_hint, "For loading-level uncertainty, apply a rotation.")),
+          class = "efa_se_unreliable"
+        )
+      }
+    }
+  }
+  L_unrot_se_ci <- list(se = se_unrot, ci = list(lower = lower, upper = upper))
 
   if(boot_rot == "oblique") {
 

@@ -74,6 +74,10 @@ The \code{efa_kmo} function can also be called together with the
 \code{\link[=efa_retain]{efa_retain()}} function.
 }
 \examples{
+# with raw data
+efa_kmo(DOSPERT_raw[, 1:12])
+
+# with a correlation matrix
 efa_kmo(test_models$baseline$cormat)
 }
 \seealso{

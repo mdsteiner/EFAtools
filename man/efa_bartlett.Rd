@@ -69,6 +69,10 @@ The \code{efa_bartlett} function can also be called together with the
 in the \code{\link[=efa_retain]{efa_retain()}} function.
 }
 \examples{
+# with raw data
+efa_bartlett(DOSPERT_raw[, 1:12])
+
+# with a correlation matrix (give N)
 efa_bartlett(test_models$baseline$cormat, N = 500)
 
 }

@@ -8,6 +8,36 @@
 \description{
 Provides a complete workflow for exploratory factor analysis (EFA). It covers data screening and factorability checks, a suite of factor retention criteria for choosing the number of factors, and factor extraction by principal axis factoring, maximum likelihood, unweighted least squares, or diagonally weighted least squares from Pearson, Spearman, Kendall, polychoric, tetrachoric, or two-stage full-information maximum likelihood correlations. A built-in rotation engine offers a range of orthogonal and oblique rotations, and standard errors for loadings and related quantities can be obtained by analytic, robust, or bootstrap methods. Further tools support model averaging across analytic choices, multigroup EFA with factor congruence, EFA on multiply imputed data, Schmid-Leiman transformation, reliability coefficients (including McDonald's omegas), factor score estimation, data simulation, and power analysis. Computationally intensive procedures are implemented in 'C++' for speed.
 }
+\section{Where to start}{
+
+Most functions accept raw data or a correlation matrix. With a correlation matrix, many
+functions also need the sample size \code{N}. The functions follow the stages of an analysis:
+\itemize{
+\item \strong{Screening}: \code{\link[=efa_screen]{efa_screen()}} checks if the data are suitable for factor analysis.
+\code{\link[=efa_kmo]{efa_kmo()}} and \code{\link[=efa_bartlett]{efa_bartlett()}} give the two classic tests alone.
+\item \strong{Number of factors}: \code{\link[=efa_retain]{efa_retain()}} runs several retention criteria in one call. Each
+criterion is also available alone: \code{\link[=efa_cd]{efa_cd()}}, \code{\link[=efa_ekc]{efa_ekc()}}, \code{\link[=efa_hull]{efa_hull()}}, \code{\link[=efa_kgc]{efa_kgc()}},
+\code{\link[=efa_map]{efa_map()}}, \code{\link[=efa_nest]{efa_nest()}}, \code{\link[=efa_parallel]{efa_parallel()}}, \code{\link[=efa_scree]{efa_scree()}}, and \code{\link[=efa_smt]{efa_smt()}}.
+\item \strong{Fitting}: \code{\link[=efa_fit]{efa_fit()}} extracts and rotates the factors. \code{\link[=estimate_control]{estimate_control()}} and
+\code{\link[=rotate_control]{rotate_control()}} set the details. \code{\link[=summary.efa]{summary.efa()}} and \code{\link[=residuals.efa]{residuals.efa()}} help you check
+the fit.
+\item \strong{After the fit}: \code{\link[=efa_scores]{efa_scores()}} (factor scores), \code{\link[=efa_reliability]{efa_reliability()}} (omegas and
+related coefficients), \code{\link[=efa_item_analysis]{efa_item_analysis()}} (item statistics per scale),
+\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} (general factor), \code{\link[=efa_procrustes]{efa_procrustes()}} (rotation to a target),
+\code{\link[=efa_compare]{efa_compare()}} (compares two solutions), and \code{\link[=efa_average]{efa_average()}} (averages over many
+analytic choices).
+\item \strong{Ordinal and missing data}: the \code{cor_method} argument of \code{\link[=efa_fit]{efa_fit()}} (for example
+\code{"poly"} or \code{"fiml"}) and \code{\link[=efa_mi]{efa_mi()}} (multiply imputed data).
+\item \strong{Groups}: \code{\link[=efa_group]{efa_group()}} fits and compares a solution for each group.
+\item \strong{Simulation and power}: \code{\link[=efa_simulate]{efa_simulate()}} and \code{\link[=efa_power]{efa_power()}}.
+}
+
+The vignettes show the full workflow: \code{vignette("EFAtools", package = "EFAtools")},
+\code{vignette("Ordinal_and_missing_data", package = "EFAtools")}, and
+\code{vignette("Migrating_to_efa", package = "EFAtools")} for code that uses the earlier
+uppercase functions.
+}
+
 \seealso{
 Useful links:
 \itemize{

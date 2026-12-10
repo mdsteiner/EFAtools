@@ -71,7 +71,9 @@ test_that("se = 'information' persists the full unrotated loading vcov (unrotate
   cormat <- test_models$baseline$cormat
   p <- nrow(cormat); k <- 3L; pk <- p * k
 
-  fit <- EFA(cormat, n_factors = k, N = 500, method = "ML", rotation = "none",
+  # N large enough that no unrotated SE is withheld (angle SD of factors 2 and 3 about .09; .55 at
+  # N = 500), so every marginal SE can be compared with the persisted covariance.
+  fit <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "none",
              se = "information")
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
@@ -91,7 +93,7 @@ test_that("se = 'information' persists the unrotated loading vcov under rotation
   cormat <- test_models$baseline$cormat
   p <- nrow(cormat); k <- 3L; pk <- p * k
 
-  fit <- EFA(cormat, n_factors = k, N = 500, method = "ML", rotation = "oblimin",
+  fit <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "oblimin",
              se = "information")
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
@@ -145,7 +147,9 @@ test_that("se = 'sandwich' persists the unrotated robust loading vcov on the con
 test_that("se = 'sandwich' under rotation also persists the unrotated block", {
   L <- matrix(0, 8, 2)
   L[1:4, 1] <- c(.7, .65, .6, .55)
-  L[5:8, 2] <- c(.7, .6, .65, .5)
+  # The second factor is weaker, so the unrotated orientation is determined (angle SD about .07)
+  # and no unrotated SE is withheld.
+  L[5:8, 2] <- c(.45, .4, .4, .35)
   dat <- make_adf_fixture(N = 700, loadings = L, seed = 12)
   p <- ncol(dat); k <- 2L; pk <- p * k
 
@@ -262,7 +266,7 @@ test_that("the top-level name vector under analytic SE is pinned", {
   # analytic-SE branch is skipped, so the order `..., settings, SE, CI, replicates,
   # vcov_unrot_loadings` is never asserted there. Pin it here so a future refactor that
   # reorders the slot assignments around `.compute_se_ci()` cannot silently drift.
-  fit <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500, method = "ML",
+  fit <- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
              rotation = "none", se = "information")
   expect_named(fit, c("orig_R", "h2", "orig_eigen", "final_eigen", "iter",
                       "convergence", "heywood", "unrot_loadings", "vars_accounted",
@@ -278,7 +282,7 @@ test_that("vcov_unrot_loadings labels its column-major vec(Lambda) ordering", {
   cormat <- test_models$baseline$cormat
   p <- nrow(cormat); k <- 3L
 
-  fit <- EFA(cormat, n_factors = k, N = 500, method = "ML", rotation = "oblimin",
+  fit <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "oblimin",
              se = "information")
   vars <- rownames(unclass(fit$unrot_loadings))
   facs <- colnames(unclass(fit$unrot_loadings))
@@ -290,7 +294,7 @@ test_that("vcov_unrot_loadings labels its column-major vec(Lambda) ordering", {
   expect_identical(expected[p + 1L], paste0(vars[1], "_", facs[2]))
 
   # The unrotated path assembles the block in a different function; it must label it identically.
-  unrot <- EFA(cormat, n_factors = k, N = 500, method = "ML", rotation = "none",
+  unrot <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "none",
                se = "information")
   expect_identical(rownames(unrot$vcov_unrot_loadings), expected)
   expect_identical(colnames(unrot$vcov_unrot_loadings), expected)
@@ -298,7 +302,7 @@ test_that("vcov_unrot_loadings labels its column-major vec(Lambda) ordering", {
 
 
 test_that("se = 'none' leaves vcov_unrot_loadings present but NULL", {
-  fit <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500, method = "ML",
+  fit <- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
              rotation = "none", se = "none")
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
@@ -375,9 +379,9 @@ test_that("Gamma is returned only while efa_mi() asks for it, and NULL outside t
                   rotation = "none", se = "sandwich")
   expect_false("Gamma" %in% names(fit_sand))
 
-  fit_none <- .with_gamma(EFA(cormat, n_factors = 3, N = 500, method = "ML",
+  fit_none <- .with_gamma(EFA(cormat, n_factors = 3, N = 20000, method = "ML",
                               rotation = "none", se = "none"))
-  fit_info <- .with_gamma(EFA(cormat, n_factors = 3, N = 500, method = "ML",
+  fit_info <- .with_gamma(EFA(cormat, n_factors = 3, N = 20000, method = "ML",
                               rotation = "none", se = "information"))
   for (fit in list(fit_none, fit_info)) {
     expect_true("Gamma" %in% names(fit))

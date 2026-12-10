@@ -64,6 +64,10 @@
 #' [efa_bartlett()] and several factor retention criteria.
 #'
 #' @examples
+#' # with raw data
+#' efa_kmo(DOSPERT_raw[, 1:12])
+#'
+#' # with a correlation matrix
 #' efa_kmo(test_models$baseline$cormat)
 efa_kmo <- function(x, use = c("pairwise.complete.obs", "all.obs", "complete.obs",
                                "everything", "na.or.complete"),

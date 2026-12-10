@@ -105,6 +105,10 @@
 #' @export
 #'
 #' @examples
+#' # with raw data
+#' efa_smt(GRiPS_raw)
+#'
+#' # with a correlation matrix (give N)
 #' SMT_base <- efa_smt(test_models$baseline$cormat, N = 500)
 #' SMT_base
 #'

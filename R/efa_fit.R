@@ -70,8 +70,8 @@
 #'  Must be at least 2, the smallest number from which a standard error is defined.
 #'  Under `cor_method = "fiml"` each bootstrap sample re-runs the EM moment
 #'  estimation, so a smaller value may be advisable.
-#' @param ci numeric. The level of the confidence intervals: the percentile intervals from
-#'  the bootstrap samples under `se = "np-boot"`, and the analytic Wald intervals under
+#' @param ci numeric. The level of the confidence intervals: the bootstrap intervals under
+#'  `se = "np-boot"`, and the analytic Wald intervals under
 #'  `se = "information"` and `se = "sandwich"`, the corrected two-stage intervals of
 #'  `cor_method = "fiml"` included. Must be greater than 0 and smaller than 1. Default is
 #'  .95 for 95% CIs.
@@ -179,7 +179,10 @@
 #'   `chi` is the scaled-and-shifted statistic (see `chi_scaled_type`), `chi_mean_adjusted` the mean-adjusted one. Except
 #'   under `"fiml"`, it uses the listwise-complete cases, so `N`, the correlation matrix,
 #'   and the estimate come from the complete cases whatever `use` is.
-#' - **"np-boot"**: a non-parametric case bootstrap with percentile intervals. It needs raw
+#' - **"np-boot"**: a non-parametric case bootstrap. It gives percentile intervals. The
+#'   unrotated loadings get normal intervals (estimate +/- z * SE) instead, because their
+#'   percentile intervals can miss the true value if the orientation is weakly determined.
+#'   It needs raw
 #'   data and works with every estimator, rotation, and `cor_method`, but it is the slowest
 #'   method. The replicates run in
 #'   the `future` framework; register a plan with [future::plan()] to run them in parallel.
@@ -208,10 +211,14 @@
 #' two-stage sandwich standard errors on all cases with an observed value (Yuan & Bentler,
 #' 2000; Savalei & Bentler, 2009), with the same outer part as `"sandwich"`.
 #'
-#' If the orientation of the unrotated solution is not well defined (e.g., two factors of
-#' near-equal strength), the analytic unrotated loading standard errors are `NA` with a
-#' warning. All other quantities do not depend on that orientation. For standard errors of
-#' the unrotated loadings, use `"np-boot"`. At a Heywood case the whole analytic `SE`/`CI`
+#' The orientation of two or more unrotated factors can be unclear for the sample size,
+#' e.g., if these factors have almost the same strength. Then their analytic unrotated
+#' loading standard errors are `NA`. Without a rotation, a warning (class
+#' `efa_se_unreliable`) tells you this. With a rotation, there is no warning, because the
+#' rotated solution does not depend on that orientation. No other quantity depends on it.
+#' The same rule applies to `"np-boot"`, with the covariance of the
+#' bootstrap replicates; the bootstrap does not make these standard errors reliable. For
+#' loading-level uncertainty, apply a rotation. At a Heywood case the whole analytic `SE`/`CI`
 #' block is `NA` with a warning; a scaled chi-square is still reported. To compare standard
 #' errors with other programs, see `vignette("Migrating_to_efa", package = "EFAtools")`.
 #'
@@ -390,7 +397,8 @@
 #' coefficients for oblique rotations. `"sandwich"` stays valid under non-normality;
 #' `"information"` assumes the model is correctly specified.}
 #' \item{CI}{A named list of confidence intervals of width `ci`, matching the
-#' components of `SE`: percentile intervals for `se = "np-boot"`, Wald intervals for
+#' components of `SE`: percentile intervals for `se = "np-boot"` (normal intervals for the
+#' unrotated loadings), Wald intervals for
 #' `se = "information"` and `se = "sandwich"`. Only returned if `se` is not `"none"`.
 #' See *Standard errors* in Details for when the bootstrap gives `fit_indices`.}
 #' \item{replicates}{A named list of raw bootstrap replicate arrays -- the aligned
@@ -406,7 +414,7 @@
 #' is unreliable (a Heywood case or a singular information matrix); `NULL` for
 #' `se = "np-boot"` and `se = "none"`. It can be populated even when
 #' `SE$unrot_loadings` is `NA`: a weakly determined rotational orientation invalidates
-#' only the marginal SEs, not the underlying covariance.}
+#' only the marginal SEs of the factors concerned, not the underlying covariance.}
 #'
 #' @source Grieder, S., & Steiner, M. D. (2022). Algorithmic jingle jungle: A comparison
 #' of implementations of principal axis factoring and promax rotation in R and SPSS.
@@ -508,12 +516,12 @@
 #'
 #' @examples
 #'
-#' # Principal axis factoring with oblimin rotation (the defaults)
-#' mod_paf <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+#' # Principal axis factoring with oblimin rotation (the defaults), from raw data
+#' mod_paf <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 #' mod_paf
 #' summary(mod_paf)
 #'
-#' # ML estimation with promax rotation
+#' # From a correlation matrix (give N): ML estimation with promax rotation
 #' mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
 #'                   estimator = "ML", rotation = "promax")
 #' mod_ml
@@ -527,15 +535,14 @@
 #' mod_spss
 #'
 #' # Analytic (expected-information) standard errors of an ML fit
-#' ML_info <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
-#'                    estimator = "ML", se = "information")
+#' ML_info <- efa_fit(DOSPERT_raw, n_factors = 6, estimator = "ML", se = "information")
 #' ML_info
 #' summary(ML_info)
 #'
 #' \donttest{
 #' # Robust (sandwich) standard errors and a scaled chi-square for ordinal raw data.
 #' # These need a polychoric/tetrachoric correlation method and estimator ML, ULS, or DWLS.
-#' DWLS_rob <- efa_fit(DOSPERT_raw, n_factors = 6, cor_method = "poly",
+#' DWLS_rob <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3, cor_method = "poly",
 #'                     estimator = "DWLS", se = "sandwich")
 #' DWLS_rob
 #' summary(DWLS_rob)

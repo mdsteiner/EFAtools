@@ -516,7 +516,7 @@ test_that("a ci at either end of the unit interval is rejected", {
 
   # A level inside the interval still passes.
   expect_no_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "ML", rotation = "none",
+    efa_fit(cm, n_factors = 3, N = 20000, estimator = "ML", rotation = "none",
             se = "information", ci = .99)
   )
 })
@@ -1030,4 +1030,81 @@ test_that("oblique np-boot runs end to end for a single-factor model", {
   expect_false(is.null(res$SE$rot_loadings))
   expect_true(all(is.finite(res$SE$rot_loadings)))
   expect_identical(dim(res$replicates$rot_loadings)[3], 8L)
+})
+
+# Raw data from two disjoint three-item blocks. With `second = first * 0.98` the two canonical
+# variances are close, so the unrotated orientation is weakly determined at N = 250.
+two_block_raw <- function(first, second, n, seed) {
+  L <- matrix(0, 6, 2)
+  L[1:3, 1] <- first
+  L[4:6, 2] <- second
+  R <- tcrossprod(L)
+  diag(R) <- 1
+  X <- withr::with_seed(seed, matrix(stats::rnorm(n * 6), n) %*% chol(R))
+  colnames(X) <- paste0("V", 1:6)
+  X
+}
+
+test_that("np-boot withholds the unrotated SEs of a weakly determined orientation", {
+  X <- two_block_raw(c(0.72, 0.65, 0.60), c(0.72, 0.65, 0.60) * 0.98, n = 250, seed = 11)
+
+  # Without a rotation the unrotated SEs are the requested output, so this is a warning.
+  expect_warning(
+    unrot <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none",
+                     se = "np-boot", b_boot = 100, seed = 1),
+    class = "efa_se_unreliable"
+  )
+  expect_true(all(is.na(unrot$SE$unrot_loadings)))
+  expect_true(all(is.na(unrot$CI$unrot_loadings$lower)))
+  expect_true(all(is.na(unrot$CI$unrot_loadings$upper)))
+  # The replicates stay: other functions read them.
+  expect_true(all(is.finite(unrot$replicates$unrot_loadings)))
+
+  # Under a rotation the rotated solution is valid, so there is no condition.
+  expect_no_warning(expect_no_message(
+    rot <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "oblimin",
+                   se = "np-boot", b_boot = 100, seed = 1)
+  ))
+  expect_true(all(is.na(rot$SE$unrot_loadings)))
+  expect_true(all(is.finite(rot$SE$rot_loadings)))
+  expect_true(all(is.finite(rot$SE$Phi)))
+})
+
+test_that("np-boot gives normal intervals for the unrotated loadings of a determined orientation", {
+  X <- two_block_raw(c(0.80, 0.75, 0.70), c(0.55, 0.50, 0.45), n = 1000, seed = 12)
+
+  expect_no_warning(
+    fit <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none",
+                   se = "np-boot", b_boot = 100, seed = 1)
+  )
+  se <- fit$SE$unrot_loadings
+  expect_true(all(is.finite(se)))
+  z <- stats::qnorm(0.975)
+  L <- unclass(fit$unrot_loadings)
+  expect_equal(unclass(fit$CI$unrot_loadings$lower), L - z * se, tolerance = 1e-10,
+               ignore_attr = TRUE)
+  expect_equal(unclass(fit$CI$unrot_loadings$upper), L + z * se, tolerance = 1e-10,
+               ignore_attr = TRUE)
+})
+
+test_that("np-boot withholds only the columns of the weakly determined pair", {
+  # Factor 1 is clearly the strongest; factors 2 and 3 have almost the same strength. The
+  # bootstrap angle SDs are about .05 for the pairs with factor 1 and about .4 for pair 2-3.
+  L <- matrix(0, 9, 3)
+  L[1:3, 1] <- c(0.85, 0.80, 0.75)
+  L[4:6, 2] <- c(0.65, 0.60, 0.55)
+  L[7:9, 3] <- c(0.65, 0.60, 0.55) * 0.98
+  R <- tcrossprod(L)
+  diag(R) <- 1
+  X <- withr::with_seed(13, matrix(stats::rnorm(500 * 9), 500) %*% chol(R))
+  colnames(X) <- paste0("V", 1:9)
+
+  expect_warning(
+    fit <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "none",
+                   se = "np-boot", b_boot = 100, seed = 1),
+    class = "efa_se_unreliable"
+  )
+  expect_true(all(is.finite(fit$SE$unrot_loadings[, 1])))
+  expect_true(all(is.na(fit$SE$unrot_loadings[, 2:3])))
+  expect_true(all(is.na(fit$CI$unrot_loadings$lower[, 2:3])))
 })

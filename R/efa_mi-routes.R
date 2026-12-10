@@ -209,25 +209,23 @@
   }
 
   # A component fit whose analytic covariance was unreliable at the loading level carries
-  # an NA-filled $SE$unrot_loadings while keeping a finite $vcov_unrot_loadings, so the
-  # whole-fit gate above passes and the fail-closed mask then blanks the entire pooled
-  # unrotated SE block. Name the affected imputations, as the rotated family does: an
-  # all-NA block returned in silence reads as a computation that succeeded. The
+  # NA unrotated loading SEs (all of them, or only the columns of factors whose orientation
+  # is weakly determined) while keeping a finite $vcov_unrot_loadings, so the whole-fit gate
+  # above passes and the fail-closed mask then blanks the matching pooled unrotated SEs.
+  # Name the affected imputations, as the rotated family does: NA SEs returned in silence
+  # read as a computation that succeeded. The
   # imputations already reported by the missing-covariance warning are excluded so a
   # single downgrade is not announced twice.
   unrot_se_unreliable <- setdiff(
-    which(apply(SE_mat, 1L, function(r) all(is.na(r)))),
+    which(apply(SE_mat, 1L, anyNA)),
     gauge_no_vcov
   )
-  if (length(unrot_se_unreliable) > 0L) {
-    n_bad <- length(unrot_se_unreliable)
-    cli::cli_warn(
-      c("Pooled unrotated standard errors could not be produced for {n_bad} imputation{?s}.",
-        "i" = "Affected: {.val {unrot_se_unreliable}} (each left an NA-filled unrotated standard error, typically the upstream {.code efa_se_unreliable} signal).",
-        "i" = "The pooled unrotated loading standard errors are returned as {.code NA}."),
-      class = "efa_pooled_unrotated_se_unreliable"
-    )
-  }
+  # `partial` reads the component SEs: the mixing branches above NA'd the whole row of `SE_mat`.
+  partial <- vapply(unrot_se_unreliable, function(d) {
+    na <- is.na(as.matrix(fits[[d]]$SE$unrot_loadings))
+    any(na) && !all(na)
+  }, logical(1))
+  .efa_pooled_signal_unrot_unreliable(unrot_se_unreliable, rotation_type, align_meta, partial)
 
   # Fail-closed NA mask and Rubin pooling are shared with the rotated families
   # below via .efa_pooled_analytic_marginal().
@@ -411,6 +409,27 @@
 }
 
 
+# Report the imputations `ids` whose NA unrotated loading SEs made pooled unrotated SEs NA. Only
+# a pooled fit without a rotation reports this, as `efa_fit()` does: under a rotation the
+# unrotated SEs are a by-product, and a failure that also affects the rotated SEs gets its own
+# warning. If an imputation has only some NA SEs (`partial`) and its alignment mixes the factors,
+# all pooled unrotated loading SEs are NA; say so, as the component condition names only some
+# factors.
+.efa_pooled_signal_unrot_unreliable <- function(ids, rotation_type, align_meta, partial) {
+  if (length(ids) == 0L || !identical(rotation_type, "none")) return(invisible(NULL))
+  n_bad <- length(ids)
+  mixed <- any(partial & vapply(ids, function(d) {
+    meta <- align_meta[[d]]
+    is.null(meta$factor_order) || !is.null(meta$C)
+  }, logical(1)))
+  cli::cli_warn(
+    c("Some pooled unrotated loading standard errors are {.code NA}.",
+      "i" = "{cli::qty(n_bad)}Imputation{?s} {.val {ids}} {cli::qty(n_bad)}{?has/have} {.code NA} unrotated loading standard errors. The condition from the fits of the imputations gives the cause.",
+      "i" = if (mixed) "The alignment of the unrotated solutions mixes the factors, so all pooled unrotated loading standard errors are {.code NA}. With {.code align_unrotated = \"none\"}, only the affected factors are {.code NA}."),
+    class = "efa_pooled_unrotated_se_unreliable"
+  )
+}
+
 .efa_pooled_align_unrot_boot <- function(L_boot, target, align_unrotated) {
   # Align one bootstrap unrotated loading matrix to the pooled unrotated target.
   if (align_unrotated == "none") {
@@ -475,7 +494,8 @@
                                        procrustes_args = list(),
                                        h2,
                                        residuals,
-                                       alpha = 0.05) {
+                                       alpha = 0.05,
+                                       align_meta = NULL) {
 
   rotation_type <- match.arg(rotation_type)
   align_unrotated <- match.arg(align_unrotated)
@@ -650,6 +670,38 @@
   }
 
   pool_unrot <- .efa_pooled_rubin_pool(q_unrot, boot_unrot, alpha = alpha)
+
+  # A component fit withholds the unrotated loading SEs of factors whose orientation is weakly
+  # determined, but keeps their replicates. Pooling those replicates would report the SEs the
+  # component withheld, so mask the matching pooled columns, as the analytic route does.
+  # `factor_order` maps the component columns onto the pooled ones. As on the analytic route, an
+  # alignment that rotates the columns (Procrustes, or the common orientation `C` of the default
+  # alignment) masks all columns. This is conservative: the replicates themselves are aligned by
+  # column order and sign only.
+  weak_pool <- rep(FALSE, k)
+  weak_imp <- integer()
+  weak_partial <- logical()
+  for (d in seq_len(m)) {
+    se_d <- fits[[d]]$SE$unrot_loadings
+    if (is.null(se_d)) next
+    na_col <- apply(is.na(as.matrix(se_d)), 2L, any)
+    if (!any(na_col)) next
+    weak_imp <- c(weak_imp, d)
+    weak_partial <- c(weak_partial, !all(na_col))
+    meta <- align_meta[[d]]
+    fo <- meta$factor_order
+    if (is.null(fo) || !is.null(meta$C)) {
+      weak_pool[] <- TRUE
+    } else {
+      weak_pool <- weak_pool | na_col[fo]
+    }
+  }
+  if (any(weak_pool)) {
+    idx <- which(rep(weak_pool, each = p_vars))
+    pool_unrot$se[idx] <- pool_unrot$ci$lower[idx] <- pool_unrot$ci$upper[idx] <- NA_real_
+    pool_unrot$RIV[idx] <- pool_unrot$FMI[idx] <- pool_unrot$df[idx] <- NA_real_
+  }
+  .efa_pooled_signal_unrot_unreliable(weak_imp, rotation_type, align_meta, weak_partial)
   pool_h2 <- .efa_pooled_rubin_pool(
     q_h2, boot_h2, alpha = alpha,
     est_override = as.vector(h2)

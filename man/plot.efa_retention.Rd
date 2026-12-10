@@ -22,5 +22,5 @@ Plots the result of a factor-retention criterion. Eigenvalue-based criteria
 a convex-hull plot. Criteria with more than one sub-variant are faceted.
 }
 \examples{
-plot(efa_ekc(test_models$baseline$cormat, N = 500))
+plot(efa_ekc(DOSPERT_raw[, 1:12]))
 }

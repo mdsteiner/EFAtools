@@ -94,6 +94,10 @@ moderate to high and the number of variables per factor is small, which is
 characteristic of many applications these days" (p.463-464).
 }
 \examples{
+# with raw data
+efa_ekc(DOSPERT_raw[, 1:12])
+
+# with a correlation matrix (give N)
 efa_ekc(test_models$baseline$cormat, N = 500)
 }
 \seealso{

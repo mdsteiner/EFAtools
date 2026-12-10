@@ -67,11 +67,13 @@
 # 54 x 54 bordered information matrix, so each is computed once and shared. The memoisation is
 # lazy so that a block skipped before it asks never pays for the fit, and so that the oblimin fit's
 # random rotation starts are drawn at the point in the RNG stream where the first consumer runs.
+# N = 20000 makes the orientation of factors 2 and 3 (canonical variances 1.20 and 1.02) determined:
+# their angle SD is about .09, against .55 at N = 500, where the unrotated SEs are withheld.
 .info_fit_unrot <- local({
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- EFA(test_models$baseline$cormat, n_factors = 3, N = 500, method = "ML",
+      cache <<- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
                     rotation = "none", se = "information")
     }
     cache
@@ -82,7 +84,7 @@
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- EFA(test_models$baseline$cormat, n_factors = 3, N = 500, method = "ML",
+      cache <<- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
                     rotation = "oblimin", se = "information")
     }
     cache
@@ -136,9 +138,11 @@ test_that("information uniqueness and loading SEs agree with the robust sandwich
   # check on the uniqueness SEs within the correlation metric. lavaan's default fit is NOT the
   # comparator here: it analyses a covariance structure, so its uniqueness SEs carry the sampling
   # variability of a diagonal that is fixed at 1 in the model EFAtools fits (and under
-  # `correlation = TRUE` lavaan derives the uniquenesses and reports their SE as 0).
+  # `correlation = TRUE` lavaan derives the uniquenesses and reports their SE as 0). The
+  # population has well-separated canonical variances (angle SDs below .01 for factors 1 and 2 and
+  # .07 for factors 2 and 3 at this N), so no unrotated SE is withheld.
   set.seed(11)
-  R0 <- test_models$baseline$cormat
+  R0 <- test_models$case_6b$cormat
   X <- matrix(stats::rnorm(3000 * ncol(R0)), 3000) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
@@ -179,14 +183,14 @@ test_that("information loading SEs track the bootstrap on an identifiable soluti
   skip_on_cran()
   skip_if_not_slow()
 
-  # Well-separated three-factor structure at a large N, so the unrotated solution is
-  # cleanly identified and the bootstrap alignment is stable. The data are multivariate
+  # Well-separated three-factor structure at a large N (angle SDs at most .07), so the unrotated
+  # solution is cleanly identified and the bootstrap alignment is stable. The data are multivariate
   # normal and the model is correctly specified, the regime in which the expected-information
   # and the bootstrap SE are both consistent and coincide (Yuan & Hayashi, 2006); they are
   # different finite-sample estimators, so they agree in structure (strong correlation)
   # rather than to a tight per-element tolerance.
   set.seed(123)
-  R0 <- test_models$baseline$cormat
+  R0 <- test_models$case_6b$cormat
   X <- matrix(rnorm(2500 * ncol(R0)), 2500) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
@@ -292,7 +296,7 @@ test_that("an unusable covariance NAs the communality SEs along with the uniquen
 
 test_that("information SEs under an orthogonal rotation omit Phi and the structure matrix", {
   R <- test_models$baseline$cormat
-  fit <- EFA(R, n_factors = 3, N = 500, method = "ML", rotation = "varimax", se = "information")
+  fit <- EFA(R, n_factors = 3, N = 20000, method = "ML", rotation = "varimax", se = "information")
 
   expect_setequal(names(fit$SE),
                   c("unrot_loadings", "uniquenesses", "rot_loadings", "communalities"))
@@ -320,7 +324,7 @@ test_that("information SEs are produced for every supported native rotation", {
     # the loop which local optimum is tested depends on the RNG state left by the preceding
     # iteration (and by preceding test blocks).
     set.seed(51)
-    fit <- EFA(R, n_factors = 3, N = 500, method = "ML", rotation = rot, se = "information")
+    fit <- EFA(R, n_factors = 3, N = 20000, method = "ML", rotation = rot, se = "information")
     expect_false(anyNA(fit$SE$rot_loadings), info = rot)
     expect_equal(dim(fit$SE$rot_loadings), dim(fit$rot_loadings), info = rot)
     expect_false(anyNA(fit$SE$communalities), info = rot)
@@ -506,13 +510,15 @@ test_that("a Heywood case under a rotation yields NA rotated SEs with a classed 
 
 
 test_that("information SEs are available from a correlation matrix and match the raw fit", {
+  # A population whose unrotated orientation is determined at this N (angle SDs at most .09), so
+  # no unrotated SE is withheld.
   set.seed(5)
-  R0 <- test_models$baseline$cormat
-  X <- matrix(rnorm(800 * ncol(R0)), 800) %*% chol(R0)
+  R0 <- test_models$case_6b$cormat
+  X <- matrix(rnorm(2000 * ncol(R0)), 2000) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
   raw <- EFA(X, n_factors = 3, method = "ML", rotation = "none", se = "information")
-  cmat <- EFA(stats::cor(X), n_factors = 3, N = 800, method = "ML",
+  cmat <- EFA(stats::cor(X), n_factors = 3, N = 2000, method = "ML",
               rotation = "none", se = "information")
 
   expect_equal(raw$SE$unrot_loadings, cmat$SE$unrot_loadings, tolerance = 1e-5)
@@ -589,19 +595,15 @@ test_that("a Heywood case from an actual fit withholds the analytic SEs", {
 
 test_that("a weakly determined rotational gauge withholds only the unrotated loading SEs", {
   # When two ML canonical variances diag(Lambda' Psi^-1 Lambda) coincide, the orientation within
-  # that two-plane is arbitrary: the gauge-fixing constraint stops being a transversal to the gauge
-  # orbit, the reflexive inverse is amplified by ||(C Z)^-1||, and the unrotated loadings have no
-  # well-defined limiting distribution. The covariance stays finite and PSD, so it passes the
-  # PSD gate -- without the transversal check the path would report a standard error of order 10 or
-  # 100 for a parameter bounded in [-1, 1].
+  # that two-plane is arbitrary and the unrotated loadings have no well-defined limiting
+  # distribution. The covariance stays finite and PSD, so it passes the PSD gate -- without the
+  # orientation check the path would report a standard error of order 10 or 100 for a parameter
+  # bounded in [-1, 1].
   L <- matrix(c(0.70, 0.60, 0.50, 0.10, 0.00, 0.20,
                 0.10, 0.05, 0.20, 0.70, 0.60, 0.50), 6, 2)
   psi <- 1 - rowSums(L^2)
   canon <- diag(crossprod(L, L / psi))
   expect_lt(abs(diff(canon)) / max(canon), 1e-2)       # the two-plane really is degenerate
-
-  Cmat <- EFAtools:::.se_sandwich_constraint(L, psi = psi)
-  expect_lt(EFAtools:::.gauge_transversal(L, Cmat), EFAtools:::.gauge_transversal_floor)
 
   expect_warning(
     out <- EFAtools:::.se_information(list(unrot_loadings = L), rot_info = NULL,
@@ -635,11 +637,11 @@ test_that("a weakly determined gauge leaves the rotated SEs intact", {
   diag(R) <- 1
   colnames(R) <- rownames(R) <- paste0("V", seq_len(6))
 
-  expect_warning(
+  # The rotated solution was requested and is valid, so there is no condition.
+  expect_no_warning(expect_no_message(
     fit <- efa_fit(R, n_factors = 2, N = 250, estimator = "ML", rotation = "oblimin",
-                   se = "information"),
-    class = "efa_se_unreliable"
-  )
+                   se = "information")
+  ))
   expect_true(all(is.na(fit$SE$unrot_loadings)))
   expect_false(anyNA(fit$SE$rot_loadings))
   expect_false(anyNA(fit$SE$communalities))
@@ -649,16 +651,19 @@ test_that("a weakly determined gauge leaves the rotated SEs intact", {
   # The covariance the rotated SEs were propagated from stays intact, so consumers that pool in a
   # common gauge across fits (efa_mi) keep the gauge-invariant quantities.
   expect_false(anyNA(fit$vcov_unrot_loadings))
+  # Without a rotation the unrotated SEs are the requested output, so the same solution warns.
+  expect_warning(
+    efa_fit(R, n_factors = 2, N = 250, estimator = "ML", rotation = "none", se = "information"),
+    class = "efa_se_unreliable"
+  )
 })
 
 
 test_that("a well-separated gauge is not flagged and reports finite SEs", {
-  # Guard the other direction: the transversal check must not fire on an ordinary solution.
+  # Guard the other direction: the orientation check must not fire on an ordinary solution (angle
+  # SD about .07 at N = 250).
   L <- matrix(c(0.80, 0.75, 0.70, 0.10, 0.00, 0.20,
                 0.10, 0.05, 0.20, 0.55, 0.50, 0.45), 6, 2)
-  psi <- 1 - rowSums(L^2)
-  Cmat <- EFAtools:::.se_sandwich_constraint(L, psi = psi)
-  expect_gt(EFAtools:::.gauge_transversal(L, Cmat), EFAtools:::.gauge_transversal_floor)
 
   expect_no_warning(
     out <- EFAtools:::.se_information(list(unrot_loadings = L), rot_info = NULL,
@@ -670,52 +675,105 @@ test_that("a well-separated gauge is not flagged and reports finite SEs", {
 })
 
 
-test_that("the gauge transversal is the exact conditioning of the bordered inverse", {
-  # `.gauge_transversal()` restricts the constraint to null(A) = {vec(Lambda S) : S antisymmetric},
-  # using that basis in closed form rather than decomposing A. The claim rests on the gauge
-  # direction leaving the modelled off-diagonal of Sigma = Lambda Lambda' unchanged, which is
-  # checked here directly: the change along Lambda S must be second order in the step, so the
-  # information A = Delta' Gamma^-1 Delta annihilates it whatever Gamma is.
-  L <- matrix(c(0.70, 0.60, 0.50, 0.10, 0.00, 0.20,
-                0.10, 0.05, 0.20, 0.66, 0.58, 0.47), 6, 2)
-  psi <- 1 - rowSums(L^2)
-  k <- ncol(L)
-  nc <- k * (k - 1L) / 2L
+test_that("the orientation check flags a factor pair by the SD of its rotation angle", {
+  # A covariance that holds only a rotation of factors 1 and 2 by an angle with SD s is
+  # V = s^2 w w', with w = vec(Lambda S_12) the direction such a rotation moves the loadings in.
+  # The check must then read back s for pair (1, 2) and zero for the other pairs, whose directions
+  # are orthogonal to w for loadings on disjoint items.
+  L <- matrix(0, 9, 3)
+  L[1:3, 1] <- c(0.8, 0.7, 0.6)
+  L[4:6, 2] <- c(0.7, 0.6, 0.5)
+  L[7:9, 3] <- c(0.6, 0.5, 0.4)
+  w <- as.vector(cbind(-L[, 2], L[, 1], 0))
 
-  S <- matrix(c(0, -1, 1, 0), 2, 2)
-  off <- function(M) { diag(M) <- 0; max(abs(M)) }
-  step <- vapply(c(1e-2, 1e-3), function(e) off(tcrossprod(L + e * (L %*% S)) - tcrossprod(L)),
-                 numeric(1))
-  # Halving the step ten-fold cuts the deviation a hundred-fold: second order, no first-order part.
-  expect_equal(step[1] / step[2], 100, tolerance = 1e-3)
+  expect_identical(EFAtools:::.gauge_weak_columns(L, 0.1^2 * tcrossprod(w)),
+                   c(FALSE, FALSE, FALSE))
+  expect_identical(EFAtools:::.gauge_weak_columns(L, 0.4^2 * tcrossprod(w)),
+                   c(TRUE, TRUE, FALSE))
 
-  # The value agrees with a basis obtained by decomposing the information matrix instead. Build A
-  # through the package's own assembly via the sandwich core at the efficient weight, then read its
-  # null space off the smallest `nc` eigenvectors.
-  Sigma <- tcrossprod(L); diag(Sigma) <- 1
-  prs <- utils::combn(nrow(L), 2L)
-  Gamma <- EFAtools:::.normal_theory_gamma(Sigma, prs)
-  Delta <- t(vapply(seq_len(ncol(prs)), function(s) {
-    G <- matrix(0, nrow(L), k)
-    G[prs[1, s], ] <- L[prs[2, s], ]
-    G[prs[2, s], ] <- G[prs[2, s], ] + L[prs[1, s], ]
-    as.vector(G)
-  }, numeric(length(L))))
-  A <- crossprod(Delta, solve(Gamma) %*% Delta)
-  ev <- eigen((A + t(A)) / 2, symmetric = TRUE)
-  Z_eig <- ev$vectors[, seq(ncol(A) - nc + 1L, ncol(A)), drop = FALSE]
+  # A single factor has no orientation to determine, and a non-finite covariance is left to the
+  # callers' own reliability gate.
+  expect_identical(EFAtools:::.gauge_weak_columns(L[, 1, drop = FALSE], diag(9)), FALSE)
+  expect_identical(EFAtools:::.gauge_weak_columns(L, matrix(NA_real_, 27, 27)),
+                   c(FALSE, FALSE, FALSE))
+})
 
-  Cmat <- EFAtools:::.se_sandwich_constraint(L, psi = psi)
-  rn <- sqrt(rowSums(Cmat^2))
-  expect_equal(EFAtools:::.gauge_transversal(L, Cmat),
-               min(svd((Cmat / rn) %*% Z_eig)$d), tolerance = 1e-8)
 
-  # A single factor has no rotational freedom, so there is no transversal to condition.
-  expect_identical(
-    EFAtools:::.gauge_transversal(L[, 1, drop = FALSE],
-                                  EFAtools:::.se_sandwich_constraint(L[, 1, drop = FALSE])),
-    Inf
+test_that("the orientation check depends on the sample size", {
+  # The angle SD shrinks as 1 / sqrt(N), so the same near-equal canonical variances withhold the
+  # unrotated loading SEs at a small N (angle SD about 1.2) and keep them at a large N (about .06).
+  Lp <- matrix(0, 6, 2)
+  Lp[1:3, 1] <- c(0.72, 0.65, 0.60)
+  Lp[4:6, 2] <- c(0.72, 0.65, 0.60) * 0.98
+  R <- tcrossprod(Lp)
+  diag(R) <- 1
+  colnames(R) <- rownames(R) <- paste0("V", seq_len(6))
+
+  expect_warning(
+    small <- efa_fit(R, n_factors = 2, N = 250, estimator = "ML", rotation = "none",
+                     se = "information"),
+    class = "efa_se_unreliable"
   )
+  expect_true(all(is.na(small$SE$unrot_loadings)))
+
+  expect_no_warning(
+    large <- efa_fit(R, n_factors = 2, N = 1e5, estimator = "ML", rotation = "none",
+                     se = "information"),
+    class = "efa_se_unreliable"
+  )
+  expect_true(all(is.finite(large$SE$unrot_loadings)))
+})
+
+
+test_that("only the factors of a weakly determined pair lose their unrotated loading SEs", {
+  # Factors 2 and 3 have near-equal canonical variances (angle SD about 1.6 at N = 250); factor 1
+  # is well separated from both (about .05). Only columns 2 and 3 depend on the weak angle.
+  L <- matrix(0, 9, 3)
+  L[1:3, 1] <- 0.85
+  L[4:6, 2] <- c(0.65, 0.60, 0.55)
+  L[7:9, 3] <- c(0.65, 0.60, 0.55) * 0.98
+  R <- tcrossprod(L)
+  diag(R) <- 1
+  colnames(R) <- rownames(R) <- paste0("V", seq_len(9))
+
+  expect_warning(
+    fit <- efa_fit(R, n_factors = 3, N = 250, estimator = "ML", rotation = "none",
+                   se = "information"),
+    class = "efa_se_unreliable"
+  )
+  expect_true(all(is.finite(fit$SE$unrot_loadings[, 1])))
+  expect_true(all(is.na(fit$SE$unrot_loadings[, 2:3])))
+  expect_true(all(is.finite(fit$SE$uniquenesses)))
+})
+
+
+test_that("the orientation check withholds near-equal canonical variances in repeated samples", {
+  skip_on_cran()
+
+  # Two blocks of six items; the relative gap between the column sums of squared loadings of the
+  # two blocks is 0.01 or 0.2. In a simulation with 300 samples of N = 1000, the rule withheld the
+  # unrotated SEs in 92 % and 0 % of the samples; without the rule, their 95 % intervals covered
+  # .74 and .95.
+  share_withheld <- function(gap, reps = 25, N = 1000) {
+    L <- matrix(0, 12, 2)
+    L[1:6, 1] <- 0.7
+    L[7:12, 2] <- sqrt(0.7^2 * (1 - gap) / (1 + gap))
+    S <- tcrossprod(L)
+    diag(S) <- 1
+    U <- chol(S)
+    withr::with_seed(2026, {
+      mean(vapply(seq_len(reps), function(r) {
+        X <- matrix(stats::rnorm(N * 12), N) %*% U
+        colnames(X) <- paste0("V", seq_len(12))
+        fit <- suppressWarnings(efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none",
+                                        se = "information"))
+        anyNA(fit$SE$unrot_loadings)
+      }, logical(1)))
+    })
+  }
+
+  expect_gte(share_withheld(0.01), 0.7)
+  expect_lte(share_withheld(0.2), 0.05)
 })
 
 

@@ -110,6 +110,10 @@ The \code{efa_kgc} function can also be called together with other factor
 retention criteria in the \code{\link[=efa_retain]{efa_retain()}} function.
 }
 \examples{
+# with raw data
+efa_kgc(DOSPERT_raw[, 1:12], eigen_type = c("PCA", "SMC"))
+
+# with a correlation matrix
 efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC"))
 }
 \seealso{

@@ -149,6 +149,18 @@ offers two principled alternatives that assume only that the data are missing at
 (MAR): a single-analysis route via full-information maximum likelihood, and a
 multiple-imputation route via `efa_mi()`.
 
+Know the defaults before you choose. Functions that compute the correlations from raw data
+use pairwise deletion (`use = "pairwise.complete.obs"`). Examples are `efa_fit()`,
+`efa_screen()`, and the retention criteria except comparison data (`efa_cd()` uses only the
+complete rows). The normality tests and the outlier search of `efa_screen()` also use only the
+complete rows. With pairwise deletion, each correlation uses the cases that answered both
+items. The sample size `N` is then the number of rows, which is more than most correlations
+use. Thus, `efa_fit()` warns that the chi-square test rejects the model too often and that the
+standard errors are too small. `efa_reliability()` and `efa_item_analysis()` with raw data use
+FIML instead (`missing = "fiml"`). Without FIML, a fit with `estimator = "DWLS"` or
+`se = "sandwich"` uses only the complete rows (listwise deletion; see "The Effective Sample
+of a Polychoric DWLS Fit" below). Thus, the same data can go through different missing-data methods.
+
 We simulate 250 continuous cases. On each of nine items, about 15% of the values are missing
 at random (about 8% overall). Each item's missingness depends on another item's value.
 By default, `efa_simulate()` would make

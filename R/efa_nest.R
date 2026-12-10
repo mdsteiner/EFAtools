@@ -101,11 +101,11 @@
 #'
 #' @examples
 #' \donttest{
-#' # with correlation matrix
-#' efa_nest(test_models$baseline$cormat, N = 500)
-#'
 #' # with raw data
 #' efa_nest(GRiPS_raw)
+#'
+#' # with correlation matrix
+#' efa_nest(test_models$baseline$cormat, N = 500)
 #' }
 efa_nest <- function(x, N = NA,
                  alpha = .05,
