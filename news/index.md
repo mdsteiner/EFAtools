@@ -287,12 +287,16 @@ New errors and changed result elements:
 - DWLS gives the scaled chi-square and the robust CFI, TLI, and RMSEA
   also without `se = "sandwich"`; before, they were `NA`. The fit uses
   the full covariance of the polychoric correlations, so a fit with many
-  variables takes much longer (for 90 variables, minutes instead of
-  seconds).
+  variables takes longer and needs more memory (for 90 variables and
+  1000 cases, about 20 seconds and 1 GB of memory).
   [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
   with DWLS pools these statistics with D2.
   [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md)
   changes too.
+- With many variables, `se = "sandwich"` is faster and needs less
+  memory. For example, an ML fit of 90 variables and 1000 cases on
+  polychoric correlations takes about 25 seconds. The results do not
+  change.
 - When an asymptotic covariance (`estimator = "DWLS"` or
   `se = "sandwich"`) drops rows with missing values, the condition
   `efa_acov_listwise` is a warning, not a message.
