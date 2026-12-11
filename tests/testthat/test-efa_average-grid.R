@@ -1,228 +1,68 @@
-# Guards .build_avg_grid() against the previous explicit, per-(estimator, type)
-# construction of the efa_average implementation grid. `ref_build_avg_grid()` is
-# the earlier construction (with the psych normalization below); the test asserts the current builder
-# produces a byte-identical grid (values, column types, and row names) for every
-# combination of estimators, types, and rotations, including vector-valued
-# user arguments. Both implementations call the same .type_grid() helper, so any
-# difference can only come from the arguments assembled per cell.
-
-# psych normalizes only varimax and promax, so its other rotations carry normalize = FALSE.
-psych_norm <- function(g) {
-  g$normalize[!(g$rotation %in% c("none", "varimax", "promax"))] <- FALSE
-  g
+# .build_avg_grid() with user values that differ from every preset, so a user value that
+# reaches a named type is visible.
+grid_of <- function(estimator, type, rotation, ...) {
+  args <- list(init_comm = "mac", criterion = 1e-4, criterion_type = "sum", abs_eigen = TRUE,
+               max_iter = 500, start_method = "factanal", k_promax = 3, normalize = TRUE,
+               P_type = "norm", precision = 1e-4, varimax_type = "kaiser", k_simplimax = 1e-6)
+  do.call(.build_avg_grid, c(list(estimator = estimator, type = type, rotation = rotation),
+                             utils::modifyList(args, list(...))))
 }
 
-ref_build_avg_grid <- function(estimator, type, rotation, init_comm, criterion,
-                               criterion_type, abs_eigen, max_iter, start_method,
-                               k_promax, normalize, P_type, precision, varimax_type,
-                               k_simplimax) {
+test_that(".build_avg_grid takes the named types from the presets and drops duplicate rows", {
+  g <- grid_of(c("PAF", "ML", "ULS"), c("EFAtools", "psych", "SPSS"), c("promax", "oblimin"))
+  # For ML and ULS, the SPSS rows hold the same settings as the EFAtools rows, so they are
+  # fitted once.
+  expect_identical(rownames(g), paste0(
+    rep(c("ftls_pf", "psch_pf", "spss_pf", "ftls_ml", "psch_ml", "ftls_ls", "psch_ls"),
+        each = 2), ".blq2.", c("prmx", "oblq")))
 
-  grid_list <- list()
+  paf <- g[g$estimator == "PAF" & g$rotation == "promax", ]
+  expect_identical(paf$max_iter, c(300, 50, 25))
+  expect_identical(paf$criterion_type, c("sum", "sum", "max_individual"))
+  expect_identical(paf$abs_eigen, c(TRUE, FALSE, TRUE))
+  expect_identical(unique(paf$init_comm), "smc")
+  expect_identical(unique(paf$criterion), 1e-3)
+  expect_true(all(is.na(g$max_iter[g$estimator != "PAF"])))
+  expect_identical(g$start_method[g$estimator == "ML"], rep("psych", 4))
 
-  if ("PAF" %in% estimator) {
+  promax <- g[g$rotation == "promax", ]
+  psych_row <- grepl("^psch", rownames(promax))
+  expect_identical(promax$P_type, ifelse(psych_row, "unnorm", "norm"))
+  expect_identical(promax$varimax_type, ifelse(psych_row, "svd", "kaiser"))
+  expect_identical(unique(promax$k_promax), 4)
+  # psych normalizes only varimax and promax.
+  expect_identical(g$normalize, !(grepl("^psch", rownames(g)) & g$rotation == "oblimin"))
+  expect_identical(unique(g$precision), 1e-5)
 
-    if ("EFAtools" %in% type) {
-      grid_list[["ftls_pf"]] <- .type_grid(estimator = "PAF", init_comm = "smc",
-                                           criterion = 1e-3, criterion_type = "sum",
-                                           abs_eigen = TRUE, max_iter = 300,
-                                           start_method = NA,
-                                           rotation = rotation, k_promax = 4,
-                                           normalize = TRUE, P_type = "norm",
-                                           precision = 1e-5,
-                                           varimax_type = "kaiser",
-                                           k_simplimax = k_simplimax)
-    }
+  orth <- grid_of("ML", c("EFAtools", "psych", "SPSS"), c("varimax", "quartimax"))
+  expect_identical(rownames(orth),
+                   paste0(rep(c("ftls_ml", "psch_ml"), each = 2), ".rth2.", c("vrmx", "orth")))
+  expect_identical(orth$normalize, c(TRUE, TRUE, TRUE, FALSE))
+  expect_identical(orth$varimax_type, c("kaiser", NA, "svd", NA))
 
-    if ("psych" %in% type) {
-      grid_list[["psch_pf"]] <- psych_norm(.type_grid(estimator = "PAF", init_comm = "smc",
-                                           criterion = 1e-3, criterion_type = "sum",
-                                           abs_eigen = FALSE, max_iter = 50,
-                                           start_method = NA,
-                                           rotation = rotation, k_promax = 4,
-                                           normalize = TRUE, P_type = "unnorm",
-                                           precision = 1e-5,
-                                           varimax_type = "svd",
-                                           k_simplimax = k_simplimax))
-    }
+  # k_simplimax has no preset: every type takes the user value.
+  smp <- grid_of("ML", c("EFAtools", "psych", "SPSS"), c("simplimax", "oblimin"))
+  expect_identical(smp$k_simplimax, c(1e-6, NA, 1e-6, NA))
 
-    if ("SPSS" %in% type) {
-      grid_list[["spss_pf"]] <- .type_grid(estimator = "PAF", init_comm = "smc",
-                                           criterion = 1e-3, criterion_type = "max_individual",
-                                           abs_eigen = TRUE, max_iter = 25,
-                                           start_method = NA,
-                                           rotation = rotation, k_promax = 4,
-                                           normalize = TRUE, P_type = "norm",
-                                           precision = 1e-5,
-                                           varimax_type = "kaiser",
-                                           k_simplimax = k_simplimax)
-    }
-
-    if ("none" %in% type) {
-
-        grid_list[["nn_pf"]] <- .type_grid(estimator = "PAF", init_comm = init_comm,
-                                           criterion = criterion, criterion_type = criterion_type,
-                                           abs_eigen = abs_eigen, max_iter = max_iter,
-                                           start_method = NA,
-                                           rotation = rotation, k_promax = k_promax,
-                                           normalize = normalize, P_type = P_type,
-                                           precision = precision,
-                                           varimax_type = varimax_type,
-                                           k_simplimax = k_simplimax)
-    }
-  }
-
-    if ("ML" %in% estimator) {
-
-      if ("EFAtools" %in% type) {
-        grid_list[["ftls_ml"]] <- .type_grid(estimator = "ML", init_comm = NA,
-                                             criterion = NA, criterion_type = NA,
-                                             abs_eigen = NA, max_iter = NA,
-                                             start_method = "psych",
-                                             rotation = rotation, k_promax = 4,
-                                             normalize = TRUE, P_type = "norm",
-                                             precision = 1e-5,
-                                             varimax_type = "kaiser",
-                                             k_simplimax = k_simplimax)
-      }
-
-      if ("psych" %in% type) {
-        grid_list[["psch_ml"]] <- psych_norm(.type_grid(estimator = "ML", init_comm = NA,
-                                             criterion = NA, criterion_type = NA,
-                                             abs_eigen = NA, max_iter = NA,
-                                             start_method = "psych",
-                                             rotation = rotation, k_promax = 4,
-                                             normalize = TRUE, P_type = "unnorm",
-                                             precision = 1e-5,
-                                             varimax_type = "svd",
-                                             k_simplimax = k_simplimax))
-      }
-
-      if ("SPSS" %in% type) {
-        grid_list[["spss_ml"]] <- .type_grid(estimator = "ML", init_comm = NA,
-                                             criterion = NA, criterion_type = NA,
-                                             abs_eigen = NA, max_iter = NA,
-                                             start_method = "psych",
-                                             rotation = rotation, k_promax = 4,
-                                             normalize = TRUE, P_type = "norm",
-                                             precision = 1e-5,
-                                             varimax_type = "kaiser",
-                                             k_simplimax = k_simplimax)
-      }
-
-      if ("none" %in% type) {
-          grid_list[["nn_ml"]] <- .type_grid(estimator = "ML", init_comm = NA,
-                                             criterion = NA, criterion_type = NA,
-                                             abs_eigen = NA, max_iter = NA,
-                                             start_method = start_method,
-                                             rotation = rotation, k_promax = k_promax,
-                                             normalize = normalize, P_type = P_type,
-                                             precision = precision,
-                                             varimax_type = varimax_type,
-                                             k_simplimax = k_simplimax)
-
-      }
-    }
-
-      if ("ULS" %in% estimator) {
-
-        if ("EFAtools" %in% type) {
-          grid_list[["ftls_ls"]] <- .type_grid(estimator = "ULS", init_comm = NA,
-                                               criterion = NA, criterion_type = NA,
-                                               abs_eigen = NA, max_iter = NA,
-                                               start_method = NA,
-                                               rotation = rotation, k_promax = 4,
-                                               normalize = TRUE, P_type = "norm",
-                                               precision = 1e-5,
-                                               varimax_type = "kaiser",
-                                               k_simplimax = k_simplimax)
-        }
-
-        if ("psych" %in% type) {
-          grid_list[["psch_ls"]] <- psych_norm(.type_grid(estimator = "ULS", init_comm = NA,
-                                               criterion = NA, criterion_type = NA,
-                                               abs_eigen = NA, max_iter = NA,
-                                               start_method = NA,
-                                               rotation = rotation, k_promax = 4,
-                                               normalize = TRUE, P_type = "unnorm",
-                                               precision = 1e-5,
-                                               varimax_type = "svd",
-                                               k_simplimax = k_simplimax))
-        }
-
-        if ("SPSS" %in% type) {
-          grid_list[["spss_ls"]] <- .type_grid(estimator = "ULS", init_comm = NA,
-                                               criterion = NA, criterion_type = NA,
-                                               abs_eigen = NA, max_iter = NA,
-                                               start_method = NA,
-                                               rotation = rotation, k_promax = 4,
-                                               normalize = TRUE, P_type = "norm",
-                                               precision = 1e-5,
-                                               varimax_type = "kaiser",
-                                               k_simplimax = k_simplimax)
-        }
-
-        if ("none" %in% type) {
-
-            grid_list[["nn_ls"]] <- .type_grid(estimator = "ULS", init_comm = NA,
-                                               criterion = NA, criterion_type = NA,
-                                               abs_eigen = NA, max_iter = NA,
-                                               start_method = NA,
-                                               rotation = rotation, k_promax = k_promax,
-                                               normalize = normalize, P_type = P_type,
-                                               precision = precision,
-                                               varimax_type = varimax_type,
-                                               k_simplimax = k_simplimax)
-
-        }
-      }
-
-  unique(do.call(rbind, grid_list))
-}
-
-test_that(".build_avg_grid reproduces the original grid construction", {
-
-  estimator_sets <- list("PAF", "ML", "ULS", c("PAF", "ML", "ULS"))
-  type_sets   <- list("EFAtools", "psych", "SPSS", "none",
-                      c("EFAtools", "psych", "SPSS", "none"))
-  # Each set is a single rotation kind (none / oblique / orthogonal), as required.
-  rot_sets    <- list("none", "oblique", "orthogonal", "promax", "varimax",
-                      "simplimax", c("oblimin", "geominQ"),
-                      c("varimax", "quartimax"))
-
-  # A non-preset max_iter for the type "none" rows, so the assembled grid carries a
-  # genuinely varying max_iter column on the PAF rows (25/50/300 for the named types,
-  # 500 here); it stays NA on the ML and ULS rows, which never use the cap.
-  base_args <- list(init_comm = "smc", criterion = 1e-3, criterion_type = "sum",
-                    abs_eigen = TRUE, max_iter = 500, start_method = "psych",
-                    k_promax = 4, normalize = TRUE, P_type = "norm", precision = 1e-5,
-                    varimax_type = "kaiser", k_simplimax = 1e-6)
-
-  for (mm in estimator_sets) {
-    for (tt in type_sets) {
-      for (rr in rot_sets) {
-        args <- c(list(estimator = mm, type = tt, rotation = rr), base_args)
-        desc <- paste(paste(mm, collapse = "+"), "|", paste(tt, collapse = "+"),
-                      "|", paste(rr, collapse = "+"))
-        expect_equal(do.call(.build_avg_grid, args),
-                     do.call(ref_build_avg_grid, args), info = desc)
-      }
-    }
-  }
-
-  # Vector-valued user arguments are only forwarded by type "none"; they must
-  # expand to the same multi-row grid through both implementations.
-  vec_args <- list(estimator = c("PAF", "ML", "ULS"), type = "none",
-                   rotation = c("oblimin", "geominQ"),
-                   init_comm = c("smc", "mac"), criterion = c(1e-3, 1e-4),
-                   criterion_type = "sum", abs_eigen = TRUE, max_iter = 500,
-                   start_method = c("psych", "factanal"), k_promax = c(3, 4),
-                   normalize = TRUE, P_type = c("norm", "unnorm"),
-                   precision = c(1e-4, 1e-5), varimax_type = "kaiser",
-                   k_simplimax = c(1e-5, 1e-6))
-  expect_equal(do.call(.build_avg_grid, vec_args),
-               do.call(ref_build_avg_grid, vec_args))
+  # Without a rotation, the named types differ only in the PAF settings.
+  none <- grid_of(c("PAF", "ML", "ULS"), c("EFAtools", "psych", "SPSS"), "none")
+  expect_identical(rownames(none), c("ftls_pf", "psch_pf", "spss_pf", "ftls_ml", "ftls_ls"))
 })
 
+test_that(".build_avg_grid crosses the user arguments for type none", {
+  g <- grid_of(c("PAF", "ML", "ULS"), "none", c("oblimin", "geominQ"),
+               init_comm = c("smc", "mac"), criterion = c(1e-3, 1e-4),
+               start_method = c("psych", "factanal"), k_promax = c(3, 4),
+               P_type = c("norm", "unnorm"), precision = c(1e-4, 1e-5),
+               k_simplimax = c(1e-5, 1e-6))
+  # PAF: 2 init_comm x 2 criterion x 2 rotations x 2 precision; ML: 2 start_method x
+  # 2 rotations x 2 precision; ULS: 2 rotations x 2 precision. The promax and simplimax
+  # settings do not apply to these rotations.
+  expect_identical(as.vector(table(g$estimator)[c("PAF", "ML", "ULS")]), c(16L, 8L, 4L))
+  expect_identical(unique(g$max_iter[g$estimator == "PAF"]), 500)
+  expect_setequal(g$start_method[g$estimator == "ML"], c("psych", "factanal"))
+  expect_setequal(g$precision, c(1e-4, 1e-5))
+})
 
 ### test .oblq_grid
 
@@ -451,5 +291,5 @@ test_that(".type_grid works", {
 })
 
 
-rm(obl_grid_1, obl_grid_2, obl_grid_3, obl_grid_4, orth_grid_1, orth_grid_2,
+rm(grid_of, obl_grid_1, obl_grid_2, obl_grid_3, obl_grid_4, orth_grid_1, orth_grid_2,
    orth_grid_3, orth_grid_4, tg_ob, tg_ob2, tg_orth, tg_orth2, tg_nn)

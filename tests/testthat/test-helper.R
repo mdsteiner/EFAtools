@@ -78,9 +78,8 @@ test_that(".decimals works", {
   expect_equal(.decimals(c(1.23, NA, 4.5)), 2)
   expect_equal(.decimals(matrix(c(1.23, NA, 4.5, 6), ncol = 2)), 2)
 
-  # Small magnitudes that R renders in scientific notation (e.g. "3e-05") used to
-  # abort with "subscript out of bounds"; the decimal count must be taken from the
-  # fixed-notation representation instead.
+  # R renders small magnitudes in scientific notation (e.g. "3e-05"); the decimal count
+  # must come from the fixed-notation representation.
   expect_equal(.decimals(3e-5), 5)
   expect_equal(.decimals(1e-4), 4)
   expect_equal(.decimals(1e-6), 6)

@@ -1,6 +1,6 @@
 # Automatic routing of EFA_POOLED()'s standard-error pooling by the SE method of
-# its component fits, and the classed conditions that replace the former silent
-# `settings$se <- "none"` downgrade.
+# its component fits, and the classed conditions raised where no pooled SE can be formed
+# (never a silent `settings$se <- "none"`).
 #
 #   - .efa_pooled_route() maps the (identical) component se onto one of
 #     "none" / "information" / "sandwich" / "np-boot", or "mixed".
@@ -212,8 +212,8 @@ test_that("the reliability gate aborts on an NA-filled vcov under any alignment"
     unrot_list, align_unrotated = "signed_tucker_congruence"
   )
 
-  # The default alignment now aborts too (previously only "procrustes" did), so
-  # the dispatcher can fall back cleanly instead of emitting all-NA pooled SEs.
+  # The default alignment aborts too, as "procrustes" does, so the dispatcher can
+  # fall back cleanly instead of emitting all-NA pooled SEs.
   expect_error(
     EFAtools:::.efa_pooled_analytic_pool(
       fits = fits,

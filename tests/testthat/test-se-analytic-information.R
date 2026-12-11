@@ -551,7 +551,7 @@ test_that("a uniqueness pinned at the fitter's floor is treated as a Heywood cas
                 0.00, 0.05, 0.20, 0.30), 4, 2)
   psi <- 1 - rowSums(L^2)
   expect_lte(min(psi), EFAtools:::.uniqueness_floor + sqrt(.Machine$double.eps))
-  expect_gt(min(psi), 0)                       # strictly interior to the old psi <= 0 gate
+  expect_gt(min(psi), 0)                       # strictly above zero
 
   expect_warning(
     out <- EFAtools:::.se_information(list(unrot_loadings = L), rot_info = NULL,
@@ -582,7 +582,7 @@ test_that("a Heywood case from an actual fit withholds the analytic SEs", {
   ))
   skip_if(length(fit$heywood) == 0L, "this platform's optimiser did not land on the boundary")
 
-  # The uniqueness is pinned AT the floor, strictly above the zero the old gate tested for.
+  # The uniqueness is pinned AT the floor, strictly above zero.
   psi <- 1 - rowSums(unclass(fit$unrot_loadings)^2)
   expect_lte(min(psi), EFAtools:::.uniqueness_floor + sqrt(.Machine$double.eps))
   expect_gt(min(psi), 0)

@@ -1066,7 +1066,7 @@ test_that("missing_vars is validated and gated", {
                          missing_vars = c(2L, 5L), seed = 44)$data
   expect_true(all(colMeans(is.na(d_mnar))[c(2, 5)] > 0))
   expect_equal(unname(colSums(is.na(d_mnar))[c(1, 3, 4, 6)]), rep(0L, 4L))
-  # missing_predictor is now one entry per holed variable, not per variable.
+  # missing_predictor has one entry per holed variable, not per variable.
   expect_error(efa_simulate(N = 100, R = R_vm, missing = "MAR", missing_prop = 0.1,
                             missing_vars = 1:3, missing_predictor = seq_len(p)),
                class = "efa_simulate_input")

@@ -2105,7 +2105,7 @@ test_that("print output is stable", {
 
 test_that("the model error names the averaged matrix an efa_average object carries", {
   # An efa_average object is rejected while "a bifactor loading matrix" is listed as
-  # acceptable, and its averaged loadings are a matrix. The message now says where they are.
+  # acceptable, and its averaged loadings are a matrix. The message says where they are.
   avg <- suppressWarnings(suppressMessages(
     efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                 estimator = c("PAF", "ULS"), rotation = "promax", type = "EFAtools",

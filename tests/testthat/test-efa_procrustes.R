@@ -34,7 +34,7 @@ test_that("efa_procrustes matches psych::Procrustes and GPArotation::targetQ out
     )
   # The default single start of GPArotation::targetQ() is itself trapped in a
   # local minimum on this matrix; random starts are needed for it to reach the
-  # global oblique target-rotation optimum that efa_procrustes() now finds.
+  # global oblique target-rotation optimum that efa_procrustes() finds.
   skip_if_not_installed("GPArotation")
   set.seed(42)
   oracle <- suppressWarnings(

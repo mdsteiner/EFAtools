@@ -321,8 +321,8 @@ test_that("the deprecated rmsr_upper is accepted, warned about, and ignored", {
   )
   expect_equal(flipped$fit_indices$RMSR, pooled_obl$fit_indices$RMSR)
 
-  # It no longer records a setting, and the frozen wrapper still accepts it without
-  # passing it on, so legacy calls stay silent.
+  # The deprecated argument records no setting, and the frozen wrapper accepts it without
+  # passing it on, so calls of the superseded name stay silent.
   expect_null(pooled_obl$settings$rmsr_upper)
   expect_no_warning(
     legacy <- EFA_POOLED(cormat_list, n_factors = 3, N = 500, method = "PAF",
@@ -922,8 +922,8 @@ test_that("a failed bootstrap replicate is skipped, not fatal", {
 
 test_that("the pooled bootstrap sample count reports the usable replicates when they differ", {
   # A pooled fit records per-imputation FAILURE counts rather than a survivor count, so without a
-  # fallback the printed sample count states the requested b_boot whatever the survival rate -- the
-  # same claim of an unearned precision that a single fit used to make.
+  # fallback the printed sample count states the requested b_boot whatever the survival rate, a
+  # claim of an unearned precision.
   spec <- list(b_boot = 4L, is_pooled = TRUE, np_boot = TRUE)
   x <- list(MI = list(bootstrap_source_failures = c(1L, 0L)),
             settings = list(b_boot = 4L))

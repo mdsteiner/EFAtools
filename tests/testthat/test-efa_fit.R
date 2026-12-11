@@ -50,8 +50,8 @@ efa_uls_moderate <- EFA(cormat_moderate, 3, 500, method = "ULS",
 
 
 test_that("output class and dimensions are correct", {
-  # Objects carry the new `efa` class first and keep the legacy `EFA` string for
-  # inherits()/back-compat; the loading matrices are dual-classed the same way.
+  # Objects carry the `efa` class first and the `EFA` class of the superseded name for
+  # inherits(); the loading matrices are dual-classed the same way.
   expect_identical(class(efa_cor), c("efa", "EFA"))
   expect_identical(class(efa_cor$unrot_loadings), c("efa_loadings", "LOADINGS"))
   expect_identical(class(efa_psych$rot_loadings), c("efa_loadings", "LOADINGS"))
@@ -236,9 +236,8 @@ test_that("an unusable N is rejected or reported, and never left silent", {
                  class = "efa_fit_na_n")
 
   # A valid but very small N relative to p turns Bartlett's small-sample multiplier
-  # non-positive, so the chi-square block is undefined. That was previously silent and
-  # indistinguishable from a PAF fit; it now warns exactly once, and the residual summaries
-  # and df it leaves behind are still populated.
+  # non-positive, so the chi-square block is undefined. The fit warns, and the residual
+  # summaries and df stay populated.
   expect_warning(fit_small <- efa_fit(R, n_factors = 3, N = 8, estimator = "ML"),
                  class = "efa_fit_indices_undefined")
   expect_true(is.na(fit_small$fit_indices$chi))

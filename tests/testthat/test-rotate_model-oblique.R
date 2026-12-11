@@ -82,8 +82,8 @@ test_that("the non-convergence warning names the knobs that move the outcome", {
   skip_on_cran()
 
   # Both knobs are reachable on this path: the iteration budget through `maxit` and the
-  # convergence tolerance through `precision`. The warning used to report only the budget it
-  # had exhausted, leaving the reader to find either of them.
+  # convergence tolerance through `precision`. The warning names both, not only the exhausted
+  # budget.
   w <- tryCatch(
     efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
             rotation = "geominQ", rotate_control = rotate_control(maxit = 1)),

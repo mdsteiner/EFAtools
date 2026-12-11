@@ -346,7 +346,7 @@ test_that("the superseded uppercase functions keep matching their choices exactl
 # .match_arg_ci() resolves a NULL argument to the caller's formal default, not to the first
 # admissible value. The two differ wherever an argument takes several values at once, or
 # wherever its choices are listed in another order than its default, and taking the first
-# choice there silently ran something narrower than the help page documents.
+# choice there would silently run something narrower than the help page documents.
 
 test_that(".match_arg_ci resolves NULL to the caller's formal default", {
   f <- function(estimator = c("ML", "PAF", "ULS")) .match_arg_ci(estimator)

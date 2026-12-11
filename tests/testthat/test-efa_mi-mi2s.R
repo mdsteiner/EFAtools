@@ -328,9 +328,8 @@ test_that("the pooled fit indices share one schema and order across routes", {
 
 
 test_that("estimate_control and rotate_control reach the pooled MI2S fit", {
-  # Regression test: the pooled .efa_core() fit must run with the same tuning as
-  # the component fits; the control objects used to land unread in .efa_core()'s
-  # dots, so the pooled solution was silently computed with the preset defaults.
+  # The pooled .efa_core() fit must run with the same tuning as the component fits,
+  # not with the preset defaults.
   quiet <- function(expr) suppressMessages(suppressWarnings(expr))
   # Two IDENTICAL imputations: (x + x) / 2 is exact in IEEE arithmetic and the
   # between-imputation covariance is exactly zero, so the pooled inputs are

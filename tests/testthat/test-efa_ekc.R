@@ -66,8 +66,8 @@ test_that("the retained count is always an integer", {
   # The count is derived with cumprod(), which coerces the comparison to double, so pin
   # that it comes back in the integer storage mode a count belongs in. An empty solution
   # is checked alongside a retained one because a single expression has to cover both.
-  # (How the count is rendered no longer depends on this: the report and the plot label
-  # both go through .retention_count(); see test-efa_retention.R.)
+  # (The report and the plot label render the count through .retention_count(); see
+  # test-efa_retention.R.)
   some <- efa_ekc(test_models$baseline$cormat, N = 500)
   expect_identical(some$results[[1]]$n_factors, 3L)
   expect_identical(some$results[[1]]$highlight, 3L)

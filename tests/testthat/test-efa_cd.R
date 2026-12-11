@@ -123,7 +123,7 @@ test_that("errors etc. are thrown correctly", {
   expect_error(efa_cd(grips_rare, N_pop = 10, N_samples = 2),
                class = "efa_cd_degenerate_population")
 
-  # Zero-length loops used to fall through to invalid indexing/replacement errors.
+  # A zero count is refused up front, not left to fail inside a zero-length loop.
   expect_error(efa_cd(GRiPS_raw, n_factors_max = 0), class = "efa_invalid_argument")
   expect_error(efa_cd(GRiPS_raw, N_samples = 0), class = "efa_invalid_argument")
   expect_error(efa_cd(GRiPS_raw, max_iter = 0), class = "efa_invalid_argument")

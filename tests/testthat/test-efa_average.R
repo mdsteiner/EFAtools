@@ -255,7 +255,7 @@ test_that("errors are thrown correctly", {
   skip_if_not_slow()
   expect_error(efa_average(1:5, show_progress = FALSE), class = "efa_input_not_matrix")
   # Extracting two factors from the unidimensional GRiPS overshoots, and psych's
-  # 50-iteration cap now stops that solution short of convergence, so it is
+  # 50-iteration cap stops that solution short of convergence, so it is
   # excluded with a warning; suppress that incidental warning to assert the target
   # condition (as the n_factors = 1 cases below already do).
   expect_warning(suppressWarnings(

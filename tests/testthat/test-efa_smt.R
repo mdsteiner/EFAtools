@@ -90,8 +90,7 @@ test_that("null-model statistics are computed from R and N, not the fitted model
   # The zero-factor (null) statistics depend only on the correlation matrix and
   # N. SMT must derive them directly so they stay finite even when the
   # max-factor model is degenerate (a Heywood / non-positive-definite case
-  # leaves that model's fit_indices NA, which previously crashed the p_null and
-  # RMSEA_LB_null comparisons).
+  # leaves that model's fit_indices NA).
   R <- test_models$baseline$cormat
   N <- 500
 

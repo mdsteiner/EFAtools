@@ -308,7 +308,7 @@ test_that("MAP() adds no condition and stays transparent", {
 test_that("N_FACTORS() forwards to efa_retain() identically", {
   old <- N_FACTORS(test_models$baseline$cormat, N = 500, suitability = FALSE,
                    criteria = c("EKC", "MAP"))
-  # the wrapper keeps its own frozen defaults for these, which efa_retain() no longer uses
+  # the wrapper keeps its own frozen defaults for these, which efa_retain() does not use
   new <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
                     criteria = c("EKC", "MAP"), gof = c("CAF", "CFI", "RMSEA"),
                     eigen_type_HULL = "SMC", eigen_type_other = "SMC",
@@ -577,7 +577,7 @@ superseded_contract <- list(
                 "show_progress", "...")),
   SL = list(
     callee = "efa_schmid_leiman",
-    # `type` is frozen here but is no longer a bare formal of the successor: it is repacked
+    # `type` is frozen here but is not a bare formal of the successor: it is repacked
     # into the estimation control alongside any flat knob the dots carry.
     translating = TRUE,
     formals = c("x", "Phi", "type", "method", "g_name", "...")),
@@ -747,7 +747,7 @@ test_that("PARALLEL() still tunes the EFA eigenvalues through its dots", {
 test_that("SL() still routes a non-default `type` into the second-order fit", {
   efa_mod <- oblique_efa
 
-  # `efa_schmid_leiman()` has no `type` formal any more, so the frozen argument only reaches the
+  # `efa_schmid_leiman()` has no `type` formal, so the frozen argument only reaches the
   # second-order fit if the wrapper repacks it into the estimation control. A default-valued
   # `type` would pass either way, so the preset pinned here has to be a non-default one.
   # The second-order fit is the only place the preset and the estimator take effect, so

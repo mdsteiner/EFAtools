@@ -144,10 +144,10 @@ test_that("efa_retain() threads the estimation control into every criterion that
 })
 
 test_that("efa_retain() rejects a flat knob that R would partial-match to a formal", {
-  # `max_iter` is a unique prefix of the `max_iter_CD` formal, so R matched it there: the knob
-  # silently capped the comparison-data iterations instead of tuning the fits, and never
-  # reached the dots -- or the guard. `max_iter_CD` now sits behind `...`, where R matches it by
-  # its full name only, so the knob lands in the dots and is named for what it is.
+  # `max_iter` is a unique prefix of `max_iter_CD`. As a formal before `...`, R would match the
+  # knob there and silently cap the comparison-data iterations. `max_iter_CD` sits behind `...`,
+  # where R matches it by its full name only, so the knob lands in the dots and is named for
+  # what it is.
   expect_error(efa_retain(cormat, N = 500, criteria = "EKC", max_iter = 500),
                class = "efa_flat_knob_in_dots")
 
@@ -184,7 +184,7 @@ test_that("a bare flat knob is rejected even when the call runs no fit", {
 
 test_that("an unknown dot is rejected even when the call runs no fit", {
   # the mirror of the flat-knob guard above: with eigen_type = "PCA" no model is fitted, so a
-  # misspelled name never reached efa_fit()'s guard and the criterion silently ran the default
+  # misspelled name never reaches efa_fit()'s guard, and the criterion would run the default
   expect_error(efa_kgc(cormat, eigen_type = "PCA", cor_methd = "poly"),
                class = "efa_unused_dots")
   expect_error(efa_scree(cormat, eigen_type = "PCA", percnt = 99),
@@ -233,8 +233,8 @@ test_that("the retention criteria refuse a rotation setting and its engine extra
 })
 
 test_that("the retention criteria refuse efa_fit()'s inference arguments", {
-  # `se`, `b_boot`, `ci` and `seed` are efa_fit() formals, so they used to pass the dots
-  # whitelist and reach the criterion fits, where nothing can come of them: the criteria keep
+  # `se`, `b_boot`, `ci` and `seed` are efa_fit() formals, so a plain dots whitelist would let
+  # them reach the criterion fits, where nothing can come of them: the criteria keep
   # only eigenvalues and fit measures from those fits, so a standard error is computed and
   # discarded, and `seed` is spent on a fit that draws no random numbers while the simulated
   # reference data -- the only stochastic part -- are still drawn from the caller's stream.
@@ -250,8 +250,8 @@ test_that("the retention criteria refuse efa_fit()'s inference arguments", {
                           n_datasets = 2, seed = 42),
                class = "efa_unused_dots")
 
-  # refused even when the selected criteria run no fit at all -- that is the case the old
-  # whitelist dropped in total silence, so it is the one a regression would restore first
+  # refused even when the selected criteria run no fit at all, where a dropped argument would
+  # leave no trace
   expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP", seed = 42),
                class = "efa_unused_dots")
   expect_error(efa_kgc(cormat, eigen_type = "PCA", se = "information"),
@@ -326,9 +326,9 @@ test_that("an estimation control that is not a control object is rejected", {
                class = "efa_control_input")
 })
 
-test_that("N_FACTORS() now tunes the criteria its dots always claimed to reach", {
-  # NEST and SMT never received the repacked control (the registry did not pass it on), so a
-  # legacy call silently ran the default preset there. A coarse `criterion` ends the PAF
+test_that("N_FACTORS() tunes the criteria its dots claim to reach", {
+  # The repacked control must reach NEST and SMT too, or a call of the superseded name runs
+  # the default preset there without a message. A coarse `criterion` ends the PAF
   # iterations almost at once; unlike `max_iter`, which R partial-matches to the frozen
   # `max_iter_CD` formal, it really does travel through the wrapper's dots.
   # the frozen wrapper still selects the estimator with `method`; the successor takes

@@ -97,16 +97,15 @@ test_that("a non-Pearson EFA with rho = NULL on raw data warns", {
 test_that("components scores work on a raw data.frame and Anderson guards single factor", {
   skip_on_cran()
 
-  # psych's components path does `x %*% w` without coercing, so a data.frame raw
-  # input must be coerced to a matrix by the wrapper; this previously errored.
+  # A data.frame raw input must be coerced to a matrix before `x %*% w`.
   # EFA_raw (file top) is the matching 10-factor DOSPERT fit and is still in scope.
   fs_comp <- FACTOR_SCORES(DOSPERT_raw, f = EFA_raw, method = "components")
   expect_s3_class(fs_comp, "FACTOR_SCORES")
   expect_equal(dim(fs_comp$scores), c(nrow(DOSPERT_raw), 10L))
   expect_false(anyNA(fs_comp$scores))
 
-  # Anderson-Rubin orthogonalisation is undefined for a single factor (and psych
-  # aborts opaquely); the wrapper raises a classed error instead.
+  # Anderson-Rubin orthogonalisation is undefined for a single factor; the wrapper raises
+  # a classed error.
   efa_1f <- suppressMessages(EFA(GRiPS_raw, n_factors = 1, type = "EFAtools",
                                  method = "PAF"))
   expect_error(FACTOR_SCORES(GRiPS_raw, f = efa_1f, method = "Anderson"),

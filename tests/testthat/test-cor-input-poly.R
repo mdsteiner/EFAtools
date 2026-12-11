@@ -102,9 +102,8 @@ test_that("a Frechet-bound polychoric pair refuses DWLS and withholds the sandwi
 
   # The first pair's response table is at a Frechet bound, so it has no asymptotic variance (see
   # test-polychoric.R). DWLS weights each element by the inverse of that variance, so it cannot be
-  # formed and the fit is refused rather than run on a weight invented from rounding noise -- which
-  # previously either dropped the pair from the solution or let it dominate, depending on the
-  # platform.
+  # formed and the fit is refused rather than run on a weight invented from rounding noise, which
+  # would drop the pair from the solution or let it dominate, depending on the platform.
   expect_error(
     suppressWarnings(
       efa_fit(x, n_factors = 2, estimator = "DWLS", cor_method = "poly", rotation = "none")),
@@ -124,8 +123,8 @@ test_that("a Frechet-bound polychoric pair refuses DWLS and withholds the sandwi
 
   # The boundary pair is named, and reporting its correlation at the boundary makes this matrix
   # indefinite, so it is smoothed. Both are asserted because both are consequences of the boundary
-  # estimate that a change to it would silently alter: at the old (lower) estimate this matrix was
-  # positive definite and no smoothing happened.
+  # estimate that a change to it would silently alter: at a lower estimate this matrix is
+  # positive definite and no smoothing happens.
   expect_true("efa_cor_boundary" %in% cl)
   expect_true("efa_cor_smoothed" %in% cl)
 
@@ -162,7 +161,7 @@ test_that("a continuity-corrected binary pair still refuses DWLS", {
     class = "efa_dwls_degenerate_weight")
 
   # ULS needs no asymptotic covariance, so the corrected matrix still fits -- which is the point
-  # of the correction: these data are analysable now, where the boundary estimate made every
+  # of the correction: these data are analysable, where the boundary estimate makes every
   # correlation 0.9999.
   cl <- character()
   fit <- withCallingHandlers(

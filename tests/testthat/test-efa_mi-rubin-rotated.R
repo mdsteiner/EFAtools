@@ -19,7 +19,7 @@
 #   1. Identity-imputation invariance (orthogonal): pooled rotated SE equals the
 #      per-fit criterion-aware delta SE; B = 0; FMI = 0.
 #   2. Point-estimate / orthogonal-Procrustes sanity.
-#   3. Regression guard: orthogonal rotated SE is the delta SE, not the inflated
+#   3. Orthogonal rotated SE is the delta SE, not the inflated
 #      fixed-Q propagation.
 #   4. Communalities pooling (gauge-invariant, no alignment).
 #   5. np-boot cross-check on an orthogonal solution (informational).
@@ -95,13 +95,12 @@ test_that("orthogonal rotated SE is the criterion-aware delta SE, not the inflat
   expect_equal(unname(pooled_varimax$SE$rot_loadings),
                unname(oracle_varimax$SE$rot_loadings), tolerance = 1e-6)
 
-  # Regression guard: the former fixed-Q Kronecker propagation of the
-  # unrotated covariance is a DISTINCT matrix from the reported (criterion-aware)
-  # SE -- an orthogonal Q preserves each row's total variance, so it redistributes
-  # the rotational-indeterminacy variance the criterion otherwise pins down (and is
-  # never smaller). Confirm the reported SE is not that propagated quantity; the
-  # gap grows from modest on this well-separated structure to several-fold when
-  # factors are weakly separated.
+  # A fixed-Q Kronecker propagation of the unrotated covariance is a DISTINCT matrix
+  # from the reported (criterion-aware) SE -- an orthogonal Q preserves each row's total
+  # variance, so it redistributes the rotational-indeterminacy variance the criterion
+  # otherwise pins down (and is never smaller). Confirm the reported SE is not that
+  # propagated quantity; the gap grows from modest on this well-separated structure to
+  # several-fold when factors are weakly separated.
   A      <- unclass(oracle_varimax$unrot_loadings)
   V      <- oracle_varimax$vcov_unrot_loadings
   target <- unclass(oracle_varimax$rot_loadings)

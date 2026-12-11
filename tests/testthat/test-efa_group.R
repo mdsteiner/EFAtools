@@ -670,8 +670,8 @@ test_that("efa_group guards its inputs with classed conditions", {
 test_that("a failing group names the group and hands the cause on unaltered", {
   # The re-label carries the cause as the condition's parent, which rlang renders in full
   # under "Caused by error:" with its own bullets intact. Repeating the parent's message as a
-  # bullet of this one used to flatten it: every marker of a multi-bullet cause -- most of
-  # efa_fit()'s input guards raise one -- was rendered inline, mid-sentence.
+  # bullet of this one would flatten it: every marker of a multi-bullet cause -- most of
+  # efa_fit()'s input guards raise one -- would show inline, mid-sentence.
   e <- tryCatch(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500,
                           estimator = "DWLS"),
                 efa_group_fit_failed = function(e) e)

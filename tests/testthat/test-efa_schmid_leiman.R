@@ -557,8 +557,8 @@ test_that("oblique solutions with unlabelled factor columns keep all factors", {
 
   # A loading matrix whose columns carry no labels leaves the first-order factors to be
   # taken in the order they come in. Reordering them by a factor number parsed from
-  # absent labels used to subset the loadings and Phi down to zero columns, which made
-  # the second-order EFA see no variables. efa_fit() labels every rotation's columns, so
+  # absent labels would subset the loadings and Phi down to zero columns, and the
+  # second-order EFA would see no variables. efa_fit() labels every rotation's columns, so
   # strip the labels to reach the path an externally built or bare-matrix input takes.
   cormat <- test_models$baseline$cormat
   cormat_list <- list(cormat, cormat, cormat)
@@ -586,8 +586,8 @@ test_that("oblique solutions with unlabelled factor columns keep all factors", {
       expect_identical(nrow(sl$sl), ncol(cormat))
       expect_false(anyNA(sl$sl))
 
-      # the second-order EFA saw all k first-order factors: this is what the
-      # zero-column subset destroyed, so it is the assertion that pins the bug
+      # the second-order EFA sees all k first-order factors (a zero-column subset
+      # would leave it none)
       expect_identical(dim(sl$L2), c(k, 1L))
 
       # loadings are real rather than the all-zero block a collapsed L1 produces
@@ -700,7 +700,7 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
 
 test_that("the input error names the averaged matrix an efa_average object carries", {
   # An efa_average object is rejected while "a matrix" is listed as acceptable, and its
-  # averaged loadings are exactly that. The message now says where they are, together with
+  # averaged loadings are exactly that. The message says where they are, together with
   # the averaged factor correlations, which this transformation always needs.
   avg <- suppressWarnings(suppressMessages(
     efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,

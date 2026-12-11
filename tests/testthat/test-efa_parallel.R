@@ -157,7 +157,7 @@ test_that("errors are thrown correctly", {
 
 test_that("the n_vars override names the input instead of assuming raw data", {
   # The override runs for any non-NULL `x`, so a correlation matrix reaches it as well. The
-  # message used to call that input "raw data", which is the one thing a correlation matrix
+  # message must not call that input "raw data", which is the one thing a correlation matrix
   # is not. The handler exits at the warning, so no reference datasets are simulated.
   w <- tryCatch(
     efa_parallel(test_models$baseline$cormat, N = 500, n_vars = 18, n_datasets = 20),
@@ -208,7 +208,7 @@ test_that("the simulated PCA reference matches psych::fa.parallel", {
 
 test_that(".parallel_chunks splits exactly into non-negative integer chunks", {
   # the documented degenerate case: 11 datasets across 7 workers must not yield a
-  # negative chunk (the old round-and-backfill produced c(2, 2, 2, 2, 2, 2, -1))
+  # negative chunk (rounding and backfilling gives c(2, 2, 2, 2, 2, 2, -1))
   chunks_11_7 <- .parallel_chunks(11, 7)
   expect_length(chunks_11_7, 7)
   expect_equal(sum(chunks_11_7), 11)

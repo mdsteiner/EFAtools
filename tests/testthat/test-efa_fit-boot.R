@@ -73,7 +73,7 @@ test_that("np-boot resamples only the complete cases under listwise deletion", {
   dat[1:35, 1] <- NA
 
   expect_equal(sum(stats::complete.cases(dat)), 25)        # complete cases are rows 36-60
-  expect_true(all(!stats::complete.cases(dat[1:25, ])))    # the old 1:N pool was all-missing
+  expect_true(all(!stats::complete.cases(dat[1:25, ])))    # a 1:N resampling pool is all-missing
 
   set.seed(123)
   res <- suppressWarnings(suppressMessages(
@@ -464,8 +464,8 @@ test_that("a singular replicate is dropped unless the point estimate skips that 
 
 test_that("b_boot below two is rejected", {
   # A bootstrap standard error is the dispersion across replicates: at b_boot = 1 every SE is the
-  # sd() of a single value and comes back NA, and the interval collapses onto that replicate. That
-  # used to happen silently -- the only route on which an SE returned NA with no condition at all.
+  # sd() of a single value and comes back NA, and the interval collapses onto that replicate.
+  # Without the check, an SE would be NA with no condition at all.
   expect_error(
     efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF", rotation = "none",
             se = "np-boot", b_boot = 1),

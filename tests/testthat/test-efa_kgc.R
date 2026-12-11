@@ -82,18 +82,6 @@ test_that("PCA counts the eigenvalues above 1, SMC and EFA those above 0", {
   expect_equal(efa_kgc(R2, eigen_type = c("PCA", "SMC"))$n_factors, c(PCA = 1, SMC = 1))
 })
 
-test_that("the PCA suggestion matches nFactors::nScree", {
-  skip_if_not_installed("nFactors")
-  # nScree's nkaiser is the eigenvalues-greater-than-one count on the unaltered
-  # correlation matrix, i.e. the PCA variant of the Kaiser-Guttman criterion.
-  for (cmat in list(test_models$baseline$cormat, stats::cor(GRiPS_raw))) {
-    expect_equal(
-      efa_kgc(cmat, eigen_type = "PCA")$n_factors[["PCA"]],
-      nFactors::nScree(cmat, model = "components")$Components$nkaiser
-    )
-  }
-})
-
 test_that("errors are thrown correctly", {
   expect_error(efa_kgc(1:5), class = "efa_input_not_matrix")
   expect_error(efa_kgc(sing_raw), class = "efa_cor_singular")

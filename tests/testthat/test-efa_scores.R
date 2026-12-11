@@ -194,7 +194,7 @@ test_that("a correlation matrix in `x` is checked against the model it is scored
                class = "efa_scores_matrix_names")
 
   # Named on one axis only, which identifies neither by name nor by position: refused
-  # here as it is for `rho`, rather than passed over as it was when `x` went unchecked.
+  # here as it is for `rho`, not passed over.
   half <- cm
   colnames(half) <- NULL
   expect_error(suppressMessages(efa_scores(half, f = efa_ob)),
@@ -575,12 +575,11 @@ test_that("print and summary output are stable", {
 
 # --- FACTOR_SCORES delegation: byte-identical regression against psych --------
 #
-# The rewritten FACTOR_SCORES() delegates to efa_scores(). Its weights/scores/
-# r.scores must reproduce the original psych::factor.scores() pass-through
-# bit-for-bit on the non-Heywood fixtures; only the R2 slot changes, now the
-# corrected native determinacy^2 (which for oblique fits diverges from psych's
-# rowSums(pattern^2) approximation but equals the textbook diag(S' R^-1 S)).
-test_that("FACTOR_SCORES reproduces the original psych engine bit-for-bit", {
+# FACTOR_SCORES() delegates to efa_scores(). Its weights/scores/r.scores must
+# reproduce psych::factor.scores() bit-for-bit on the non-Heywood fixtures; only the
+# R2 slot differs: it is the determinacy^2 diag(S' R^-1 S), which for oblique fits
+# diverges from psych's rowSums(pattern^2) approximation.
+test_that("FACTOR_SCORES reproduces the psych engine bit-for-bit", {
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -651,7 +650,7 @@ test_that("FACTOR_SCORES keeps its legacy output shape and Thurstone alias", {
 
 test_that("the f error names the averaged matrix an efa_average object carries", {
   # An efa_average object is rejected while "a matrix" is listed as acceptable, and its
-  # averaged loadings are exactly that. The message now says where they are.
+  # averaged loadings are exactly that. The message says where they are.
   avg <- suppressWarnings(suppressMessages(
     efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                 estimator = c("PAF", "ULS"), rotation = "promax", type = "EFAtools",

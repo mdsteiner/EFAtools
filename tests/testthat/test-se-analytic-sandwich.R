@@ -932,7 +932,7 @@ test_that(".is_psd accepts PSD covariances and rejects non-PSD ones with a non-n
 
 
 test_that("the sandwich core degrades gracefully when the gauge is undefined or undetermined", {
-  # Regression: an NA loading or a Heywood uniqueness (psi <= 0) makes the Lambda'Psi^-1 Lambda
+  # An NA loading or a Heywood uniqueness (psi <= 0) makes the Lambda'Psi^-1 Lambda
   # orientation undefined. Gauge detection must rule it out and fall back to the Lambda'Lambda gauge
   # without erroring on the comparison, and must not abort the (gauge-invariant) rest of the
   # computation.
@@ -1058,7 +1058,7 @@ test_that("the sandwich withholds standard errors at a uniqueness pinned at the 
 test_that("a Heywood case from an actual fit withholds the sandwich SEs but keeps the fit indices", {
   # The companion test above drives the dispatcher with a hand-built psi. Drive the public path on
   # data that fits an improper solution, so the gate is exercised against a uniqueness the fitter
-  # actually produced -- the case a user meets, where the sandwich previously reported a standard
+  # actually produced -- the case a user meets, where an ungated sandwich would report a standard
   # error of 0.42 for a uniqueness of 0.005.
   set.seed(2)
   Lh <- matrix(0, 6, 2)

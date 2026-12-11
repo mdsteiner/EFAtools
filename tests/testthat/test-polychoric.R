@@ -462,10 +462,10 @@ test_that("a Frechet-bound pair is detected exactly and reported at the boundary
 test_that("a Frechet-bound pair is reproducible under a one-count perturbation", {
   # Moving a single observation between populated cells leaves the table at the bound (the
   # marginals change, but the monotone rearrangement of the new marginals is again this table), so
-  # every member of this family is the same boundary problem. It is precisely where the old
-  # arbitrary-stopping-point estimate made the asymptotic variance vary by 39 orders of magnitude
-  # across the family, non-monotonically, and differ between platforms. All of them must now give
-  # the identical answer. The probe is only meaningful among perturbations that stay on the same
+  # every member of this family is the same boundary problem. An estimate that stops at an
+  # arbitrary point makes the asymptotic variance vary by 39 orders of magnitude across the
+  # family, non-monotonically, and differ between platforms. All of them must give the
+  # identical answer. The probe is only meaningful among perturbations that stay on the same
   # side of the bound -- one that moved a count INTO a structurally empty cell would leave the
   # family, and is expected to be estimated in the interior instead (covered above).
   tab <- rbind(c(41, 0), c(13, 0), c(28, 0), c(171, 47))
@@ -641,7 +641,7 @@ test_that("the continuity-correction warning names the offending pairs and caps 
   # Two monotone binary items give exactly one corrected pair, which is the singular branch of
   # every plural in the message. The correction constant is interpolated as a number, and a
   # number sets the pluralisation quantity for everything after it, so the last plural of the
-  # opening line used to read "their correlation" over a single pair.
+  # opening line could read "their correlation" over a single pair.
   one <- cbind(a = as.integer((0:199L) %% 4L >= 1L),
                b = as.integer((0:199L) %% 4L >= 2L))
   expect_snapshot(cat(zero_cell_msg(one)))

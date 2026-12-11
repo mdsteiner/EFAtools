@@ -550,7 +550,7 @@ test_that("a covariance matrix is rejected with a pointer to cov2cor()", {
   expect_lt(min(eigen(S_ind, symmetric = TRUE, only.values = TRUE)$values), 0)
   expect_error(.assert_cor_input(S_ind), class = "efa_input_is_covmat")
 
-  # a non-finite entry must not abort inside the classifier (eigen() is no longer called);
+  # a non-finite entry must not abort inside the classifier;
   # the matrix is simply not classified as a covariance matrix
   S_inf <- S
   S_inf[1, 2] <- S_inf[2, 1] <- Inf

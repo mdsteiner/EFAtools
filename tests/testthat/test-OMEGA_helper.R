@@ -137,7 +137,7 @@ lav_fit_ho_2 <- suppressWarnings(lavaan::cfa(lav_mod_ho_2,
 
 test_that("errors are thrown correctly", {
   skip_if_not_installed("lavaan")
-  # OMEGA's lavaan path now delegates spec-building (and its validation) to the
+  # OMEGA's lavaan path delegates spec-building (and its validation) to the
   # shared reliability adapter, so the aborts carry the adapter's
   # efa_reliability_* classes; the informational notices remain OMEGA's own
   # efa_omega_* conditions.
@@ -437,11 +437,11 @@ test_that("an inconsistent cormat triggers an out-of-range warning", {
     class = "efa_omega_out_of_range")
 
   # And the coefficients stay in range on solutions whose loadings came from the
-  # correlation matrix they are scored against. Every omega total is now the composite's
+  # correlation matrix they are scored against. Every omega total is the composite's
   # model-implied common variance, which is weakly larger than the general-plus-own-column
-  # term it replaced, so this is the direction in which the guard could start firing on
-  # ordinary input. Asserted on the values rather than on the absence of the warning,
-  # because an over-extracted solution legitimately raises the empty-factor one.
+  # term, so this is the direction in which the guard could fire on ordinary input. Asserted
+  # on the values rather than on the absence of the warning, because an over-extracted
+  # solution legitimately raises the empty-factor one.
   tol_range <- sqrt(.Machine$double.eps)
   for (k in 2:5) {
     mod_k <- suppressWarnings(EFA(test_models$baseline$cormat, N = 500, n_factors = k,
