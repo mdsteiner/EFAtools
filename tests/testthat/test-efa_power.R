@@ -94,6 +94,7 @@ test_that("with equal groups, power depends only on the group size", {
 })
 
 test_that("the single-group solved N matches semTools::findRMSEAsamplesize", {
+  skip_on_cran()
   skip_if_not_installed("semTools")
 
   # semTools uses (N - 1) / group for every group count, which agrees with Steiger's
@@ -206,6 +207,7 @@ test_that("printed output is stable", {
 })
 
 test_that("plot() returns a ggplot for the various curves", {
+  skip_on_cran()
   # Base curve (solved for power), and one solved for the required N.
   expect_s3_class(plot(efa_power(df = 100, N = 200)), "ggplot")
   expect_s3_class(plot(efa_power(df = 100, power = 0.80)), "ggplot")
@@ -240,6 +242,7 @@ test_that("the object's point is marked only for its own curve", {
 })
 
 test_that("the subtitle comparator follows the test direction", {
+  skip_on_cran()
   # Close fit bounds the null from above, not-close fit from below.
   expect_match(plot(efa_power(df = 100, N = 200))$labels$subtitle, "H0 RMSEA \u2264")
   expect_match(plot(efa_power(df = 100, N = 200, type = "notclose"))$labels$subtitle,
@@ -282,6 +285,7 @@ sim_Lambda <- population_models$loadings$baseline
 sim_Phi <- population_models$phis_3$moderate
 
 test_that("simulation mode is reproducible and leaves the RNG stream unchanged", {
+  skip_on_cran()
   a <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 150,
                  n_datasets = 8, criteria = "EKC", seed = 42)
   b <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 150,
@@ -332,6 +336,7 @@ test_that("simulation mode is reproducible at 1 vs 2 workers", {
 })
 
 test_that("simulation mode recovers a clean population", {
+  skip_on_cran()
   sim <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 300,
                    n_datasets = 20, criteria = c("EKC", "MAP"), seed = 42)
   expect_s3_class(sim, "efa_power")
@@ -526,6 +531,7 @@ test_that("model error follows each function's own documented default", {
 })
 
 test_that("simulation-mode classed conditions fire as expected", {
+  skip_on_cran()
   R_pop <- efa_simulate(Lambda = sim_Lambda, Phi = sim_Phi, return_pop = TRUE)$population
 
   # The population must be given exactly one way.

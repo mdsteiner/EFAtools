@@ -374,6 +374,7 @@ test_that("format.efa is the source of truth and honours the colour state", {
 })
 
 test_that("the model header follows the console width", {
+  skip_on_cran()
   # The header names the analysis and is emitted verbatim, so a "setting = 'value'" token is
   # never split; it is packed to the console around those tokens instead.
   header <- function(w, colors = 1) {

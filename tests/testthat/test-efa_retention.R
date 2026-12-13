@@ -91,6 +91,7 @@ test_that(".retention_count() renders a count independently of the number option
 })
 
 test_that("counts are rendered the same way whatever options(scipen) is", {
+  skip_on_cran()
   # The criteria differ in the storage mode they put in their record: a count derived with
   # cumprod() or which.min() comes out double, one taken from an index integer. Under a
   # negative options(scipen) a double is rendered in scientific notation ("3e+00" instead

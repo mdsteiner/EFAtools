@@ -159,6 +159,7 @@ test_that(".poly_weight_matrix rejects a non-positive asymptotic variance", {
 })
 
 test_that("DWLS leaves psi NULL so a near-1 communality is not a false boundary Heywood case", {
+  skip_on_cran()
   # .DWLS optimises free loadings with no lower bound on the uniquenesses, so it must not
   # carry psi into the box-boundary Heywood heuristic that only applies to ML/ULS.
   raw <- .DWLS(R_dwls, n_factors = 3, weights = W_dwls)

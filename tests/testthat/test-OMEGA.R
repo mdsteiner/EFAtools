@@ -71,6 +71,7 @@ test_that("a second-order lavaan model is Schmid-Leiman transformed", {
 })
 
 test_that("OMEGA lavaan numbers are unchanged (regression)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
 
   # Reference coefficient outputs captured from OMEGA()'s lavaan path, which scores

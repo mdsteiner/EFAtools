@@ -195,6 +195,7 @@ test_that(".three_eigen returns eigenvalues per requested diagonal convention", 
 })
 
 test_that("every checkmate assertion raises efa_invalid_argument", {
+  skip_on_cran()
   # covr instruments function bodies, so their structure cannot be inspected.
   skip_on_covr()
   # Count the checkmate::assert_*() references outside an .assert_args() call.

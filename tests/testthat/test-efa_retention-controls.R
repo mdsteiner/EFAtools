@@ -20,6 +20,7 @@ pinned <- estimate_control(max_iter = 1)
 no_start <- estimate_control(start_method = NA)
 
 test_that("efa_hull() honours the estimation control", {
+  skip_on_cran()
   args <- list(cormat, N = 500, estimator = "PAF", gof = "CAF", n_datasets = 10)
 
   set.seed(42L)

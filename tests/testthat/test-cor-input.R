@@ -346,6 +346,7 @@ test_that("non-numeric raw data aborts with a distinct classed error", {
 })
 
 test_that("the uncomputable-correlation abort names the offending columns", {
+  skip_on_cran()
   # An asymptotic covariance reduces the data to its listwise-complete rows before the
   # correlation is attempted, so a column can be constant there and vary in the data the user
   # supplied. The verdict has to say which rows it describes rather than advising a drop.

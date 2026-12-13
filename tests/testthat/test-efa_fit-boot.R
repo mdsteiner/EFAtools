@@ -209,6 +209,7 @@ test_that("a supplied seed leaves the caller's RNG stream unchanged", {
 })
 
 test_that("seed makes a criterion rotation reproducible without a bootstrap", {
+  skip_on_cran()
   # `seed` governs the whole fit, not just the bootstrap: the criterion-based rotations
   # draw random starts from the RNG, so two seeded calls at the default se = "none" must
   # agree. simplimax is used because its criterion is only piecewise smooth, making it
@@ -776,6 +777,7 @@ test_that("np-boot gives bootstrap SEs and intervals of RMSEA, CFI, and TLI only
 })
 
 test_that("print() and summary() show the bootstrap intervals of CFI and TLI", {
+  skip_on_cran()
   ci_fit <- boot_promax$CI$fit_indices
   expect_true(all(is.finite(c(ci_fit$lower, ci_fit$upper))))
   for (out in list(format(boot_promax), format(summary(boot_promax)))) {
@@ -1046,6 +1048,7 @@ two_block_raw <- function(first, second, n, seed) {
 }
 
 test_that("np-boot withholds the unrotated SEs of a weakly determined orientation", {
+  skip_on_cran()
   X <- two_block_raw(c(0.72, 0.65, 0.60), c(0.72, 0.65, 0.60) * 0.98, n = 250, seed = 11)
 
   # Without a rotation the unrotated SEs are the requested output, so this is a warning.

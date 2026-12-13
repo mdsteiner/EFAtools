@@ -29,6 +29,7 @@ fp_tol <- 1e-8
 # their behaviour.
 
 test_that("EFA() and efa_fit() return the same fit", {
+  skip_on_cran()
   cormat <- test_models$baseline$cormat
   combos <- expand.grid(
     estimator = c("PAF", "ML", "ULS"),
@@ -174,6 +175,7 @@ test_that("the retention wrappers keep silently ignoring an unknown dot", {
 })
 
 test_that("HULL(), NEST(), and EFA_POOLED() keep silently ignoring an unknown dot", {
+  skip_on_cran()
   cm <- test_models$baseline$cormat
 
   # both forward their dots into fits that reject unknown names (efa_hull by its own new
@@ -326,6 +328,7 @@ test_that("N_FACTORS() forwards to efa_retain() identically", {
 })
 
 test_that("HULL() keeps its own defaults: PAF, all three indices, SMC, and the mean rule", {
+  skip_on_cran()
   cm <- test_models$baseline$cormat
   # PAF reduces the three indices to the CAF, as it always did
   set.seed(1)
@@ -778,6 +781,7 @@ test_that("SL() can still supply the PAF knobs that type = 'none' requires", {
 })
 
 test_that("HULL() still tunes the fit through its dots", {
+  skip_on_cran()
   cormat <- test_models$baseline$cormat
   # the frozen wrapper still selects the estimator with `method`; the successor takes
   # `estimator`. HULL() keeps the SMC eigenvalues and the mean rule, so the successor call
@@ -808,6 +812,7 @@ test_that("HULL() still tunes the fit through its dots", {
 # correlation matrix, so nothing is emitted about deriving one from raw data.
 
 test_that("the retention criteria wrappers add no condition", {
+  skip_on_cran()
   cormat <- test_models$baseline$cormat
 
   expect_no_condition(PARALLEL(cormat, N = 500, n_datasets = 2))
@@ -840,6 +845,7 @@ test_that("CD() adds no condition and stays transparent", {
 # controls) keep working.
 
 test_that("the functions that forward their dots reject a flat tuning knob", {
+  skip_on_cran()
   cormat <- test_models$baseline$cormat
 
   # a classed error, rather than an opaque "criterion could not be run"

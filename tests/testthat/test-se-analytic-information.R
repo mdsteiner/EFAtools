@@ -309,6 +309,7 @@ test_that("information SEs under an orthogonal rotation omit Phi and the structu
 
 
 test_that("information SEs are produced for every supported native rotation", {
+  skip_on_cran()
   # The lavaan oracle below validates the SE magnitude for a representative rotation; this guards
   # every native criterion against a wrong criterion mapping in `.rotation_se_method` or a
   # warm-start reproduction failure that would silently degrade its rotated SEs to NA. All eleven

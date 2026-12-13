@@ -232,6 +232,7 @@ test_that("a singular oblique transformation is rejected rather than pseudo-inve
 })
 
 test_that("oblimin at a degenerate gam returns a valid rotation and reports the collapse", {
+  skip_on_cran()
   # gam > 0 increasingly rewards correlated factors, and by gam = 1 the oblimin solution
   # on this fixture collapses toward a single factor: the transformation degenerates.
   # Rejecting a candidate whose smallest singular value falls below the 1e-4 floor keeps

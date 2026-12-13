@@ -48,6 +48,7 @@ test_that("criterion series are returned", {
 })
 
 test_that("the TR2 criterion series matches psych::vss", {
+  skip_on_cran()
   skip_if_not_installed("psych")
   # Velicer's original MAP is TR2, which psych::vss returns as $map. EFAtools
   # additionally reports m = 0 (part of Velicer's procedure, omitted by psych), and

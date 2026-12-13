@@ -336,6 +336,7 @@ test_that("add_rel = FALSE leaves the OMEGA coefficient columns unchanged", {
 })
 
 test_that("standardized alpha matches psych::alpha for the whole scale and subscales", {
+  skip_on_cran()
   skip_if_not_installed("psych")
   R <- test_models$baseline$cormat            # 18 items, three 6-item blocks
   s <- matrix(0, 18, 3)

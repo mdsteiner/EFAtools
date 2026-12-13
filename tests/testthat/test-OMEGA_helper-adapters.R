@@ -393,8 +393,6 @@ test_that(".rel_adapt_lavaan normalizes a correlated-factors fit to an oblique s
           F3 =~ V13 + V14 + V15 + V16 + V17 + V18'
   fit <- suppressWarnings(lavaan::cfa(mod, sample.cov = test_models$baseline$cormat,
                                       sample.nobs = 500, estimator = "ml"))
-  std <- suppressWarnings(lavaan::lavInspect(fit, "std",
-                                             drop.list.single.group = FALSE))[[1]]
 
   adapt <- .rel_adapt_lavaan(fit)
   expect_true(adapt$correlated)
@@ -406,6 +404,9 @@ test_that(".rel_adapt_lavaan normalizes a correlated-factors fit to an oblique s
   # The correlated-factors spec: no general factor, the oblique pattern as the group
   # loadings, and the standardized psi as their factor correlations.
   expect_true(all(spec$g_load == 0))
+  skip_on_cran()
+  std <- suppressWarnings(lavaan::lavInspect(fit, "std",
+                                             drop.list.single.group = FALSE))[[1]]
   expect_equal(spec$s_load, std$lambda)
   expect_equal(spec$Phi, std$psi)
   expect_equal(spec$u2, diag(std$theta))

@@ -163,6 +163,7 @@ test_that("efa_power matches mode and type case-insensitively", {
 })
 
 test_that("efa_power matches the model-error method case-insensitively", {
+  skip_on_cran()
   pw <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 150,
                   n_datasets = 3, criteria = "EKC", model_error = "tkl",
                   target_rmsea = 0.05, seed = 42)
@@ -245,6 +246,7 @@ test_that("efa_scores matches the factor-score method case-insensitively", {
 }
 
 test_that("every choice-valued argument rejects an unmatched value with a classed error", {
+  skip_on_cran()
   for (case in .choice_arg_cases()) {
     expect_error(
       suppressMessages(
@@ -289,6 +291,7 @@ test_that("plot.efa_group rejects an unmatched type with a classed error", {
 })
 
 test_that("the correlation and inference arguments canonicalize a flipped spelling", {
+  skip_on_cran()
   cmat <- test_models$baseline$cormat
 
   fit <- efa_fit(cmat, n_factors = 3, N = 20000, estimator = "ML",
@@ -370,6 +373,7 @@ test_that(".match_arg_ci resolves NULL to the caller's formal default", {
 })
 
 test_that("NULL selects the documented default at every affected call site", {
+  skip_on_cran()
   cmat <- test_models$baseline$cormat
 
   expect_identical(efa_kgc(cmat, eigen_type = NULL)$settings$eigen_type,

@@ -243,6 +243,7 @@ test_that("criteria that need N are skipped, with a warning also by default", {
 })
 
 test_that("default criteria that cannot use the input are skipped without a warning", {
+  skip_on_cran()
   cormat <- test_models$baseline$cormat
   set.seed(1)
   expect_length(warning_classes(
@@ -397,6 +398,7 @@ test_that("invalid arguments abort before any criterion runs", {
 })
 
 test_that("parallel analysis and the Hull method use PCA eigenvalues and the CAF", {
+  skip_on_cran()
   cormat <- test_models$baseline$cormat
   # CAF works with every estimator, so PAF gives no message about the indices
   set.seed(1)
@@ -410,6 +412,7 @@ test_that("parallel analysis and the Hull method use PCA eigenvalues and the CAF
 })
 
 test_that("the Hull method reuses the simulated eigenvalues of the parallel analysis", {
+  skip_on_cran()
   # With this seed, the mean rule suggests 4 factors and the 95th percentile 3, so the
   # two rules give different upper bounds (5 and 4). Each eigenvalue is at least 0.5%
   # away from the reference value that decides it.

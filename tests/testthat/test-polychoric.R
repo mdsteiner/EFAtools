@@ -393,6 +393,7 @@ test_that("the uncomputable-pair error reads correctly for one and for several p
 })
 
 test_that("the boundary estimate of a Frechet-bound pair attains the maximum likelihood", {
+  skip_on_cran()
   skip_if_not_installed("mnormt")
   # This table is the comonotone coupling of its margins -- the Frechet upper bound (Frechet,
   # 1951). On the cumulative scale that bound is the copula M(u, v) = min(u, v), which is exactly

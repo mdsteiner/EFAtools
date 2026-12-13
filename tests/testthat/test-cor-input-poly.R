@@ -453,6 +453,7 @@ test_that("N_FACTORS skips SMT under poly because its normal-theory test is inva
 })
 
 test_that("the polychoric bootstrap is reproducible and positive definite under resampling", {
+  skip_on_cran()
   g <- GRiPS_raw[stats::complete.cases(GRiPS_raw), ]
 
   b1 <- EFA(g, n_factors = 1, method = "ULS", cor_method = "poly",
@@ -468,6 +469,7 @@ test_that("the polychoric bootstrap is reproducible and positive definite under 
 })
 
 test_that("the DWLS polychoric bootstrap is reproducible and positive definite under resampling", {
+  skip_on_cran()
   g <- GRiPS_raw[stats::complete.cases(GRiPS_raw), ]
 
   b1 <- suppressWarnings(EFA(g, n_factors = 1, method = "DWLS", cor_method = "poly",

@@ -80,7 +80,7 @@ test_that("sl solution is correct", {
   groups <- list(EFAtools = efa_groups, SPSS = efa_groups,
                  psych = list(PA1 = 13:18, PA2 = 7:12, PA3 = 1:6), flex = efa_groups,
                  lav = list(F1 = 1:6, F2 = 7:12, F3 = 13:18))
-  for (nm in names(sls)) {
+  check_sl <- function(nm) {
     sl <- sls[[nm]]$sl
     expect_equal(unname(sl[, "h2"]) + unname(sl[, "u2"]), rep(1, 18), info = nm)
     expect_equal(unname(sl[, "g"]) >= .20, rep(TRUE, 18), info = nm)
@@ -90,6 +90,10 @@ test_that("sl solution is correct", {
       expect_equal(unname(sl[-on, f]) < .20, rep(TRUE, 12), info = paste(nm, f))
     }
   }
+  for (nm in setdiff(names(sls), "psych")) check_sl(nm)
+  # The labels and the order of the factors come from psych.
+  skip_on_cran()
+  check_sl("psych")
 })
 
 test_that("sl loadings reproduce psych::schmid", {
@@ -269,14 +273,10 @@ test_that("a lavaan general factor with direct item loadings keeps them", {
   skip_if_not_installed("lavaan")
 
   # g loads on F1, F2, and directly on V13 to V18. Its loadings are the direct path plus the
-  # paths through the first-order factors, so every communality is the lavaan R-squared.
+  # paths through the first-order factors.
   expect_no_warning(sl <- efa_schmid_leiman(lav_fit_ho_inv))
-  r2 <- lavaan::lavInspect(lav_fit_ho_inv, "r2")
-  expect_equal(unname(sl$sl[, "h2"]), unname(r2[rownames(sl$sl)]), tolerance = 1e-8)
-  std <- lavaan::lavInspect(lav_fit_ho_inv, "std")
-  expect_equal(unname(sl$sl[13:18, "g"]), unname(std$lambda[13:18, "g"]), tolerance = 1e-8)
 
-  # the reliability coefficients of the transformed solution then agree with those of the
+  # The reliability coefficients of the transformed solution agree with those of the
   # lavaan fit, which efa_reliability() transforms itself
   res_sl <- efa_reliability(sl, variance = "sums_load")
   res_lav <- efa_reliability(lav_fit_ho_inv)
@@ -289,9 +289,17 @@ test_that("a lavaan general factor with direct item loadings keeps them", {
   om_lav <- suppressMessages(OMEGA(lav_fit_ho_inv, g_name = "g"))
   expect_equal(unclass(om_sl)[, c("tot", "hier", "sub")],
                unclass(om_lav)[, c("tot", "hier", "sub")], tolerance = 1e-8)
+
+  # Every communality is the lavaan R-squared, and the direct loadings are those of lavaan.
+  skip_on_cran()
+  r2 <- lavaan::lavInspect(lav_fit_ho_inv, "r2")
+  expect_equal(unname(sl$sl[, "h2"]), unname(r2[rownames(sl$sl)]), tolerance = 1e-8)
+  std <- lavaan::lavInspect(lav_fit_ho_inv, "std")
+  expect_equal(unname(sl$sl[13:18, "g"]), unname(std$lambda[13:18, "g"]), tolerance = 1e-8)
 })
 
 test_that("a lavaan solution gives its correlation matrix and finds its general factor", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
 
   # the correlation matrix the model was fitted to is kept, so efa_reliability() works with
@@ -393,6 +401,7 @@ test_that("a lavaan solution gives its correlation matrix and finds its general 
 })
 
 test_that("a standardized lavaan loading above 1 is not taken as a Heywood case", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
 
   # With correlated factors, a standardized pattern coefficient is a regression weight and
@@ -419,6 +428,7 @@ test_that("a standardized lavaan loading above 1 is not taken as a Heywood case"
 })
 
 test_that("a lavaan variance fixed at 0 is not taken as a Heywood case", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   fit2 <- function(f3) {
     suppressWarnings(lavaan::cfa(

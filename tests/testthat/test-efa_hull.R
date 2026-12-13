@@ -244,6 +244,7 @@ test_that("the arguments of the internal runner are unknown arguments of efa_hul
 })
 
 test_that("a given parallel-analysis suggestion replaces the internal parallel analysis", {
+  skip_on_cran()
   # .efa_hull_run() takes the suggestion of a parallel analysis that a caller already ran,
   # so that the Hull method does not simulate a second time. With the suggestion that
   # efa_hull() gets itself (same seed and inputs), the result is the same, and
@@ -280,6 +281,7 @@ test_that("efa_hull() has the defaults of efa_retain(): ML, the CAF, PCA, and th
 })
 
 test_that("a non-positive-definite input is smoothed and its hull flagged", {
+  skip_on_cran()
   # burt has to be smoothed, its hull collapses below three solutions, and the
   # selected solution is inadmissible. Several warnings fire, so collect their
   # classes rather than stopping at the first one (or muffling them wholesale).

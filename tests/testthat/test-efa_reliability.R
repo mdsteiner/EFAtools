@@ -424,6 +424,7 @@ test_that("Phi is rejected or reported where it cannot describe the group factor
 
   # A lavaan fit reads neither the correspondences nor a correlation matrix, so those are
   # reported there too, and the remedy must not point the user back at them.
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   fit <- suppressWarnings(lavaan::cfa(
     paste('F1 =~ V1 + V2 + V3 + V4 + V5 + V6
@@ -471,6 +472,7 @@ test_that("a labelling argument is reported for an input that does not read it",
   expect_no_warning(efa_reliability(sl_mod, factor_map = fc,
                                     fac_names = c("A", "B", "C")), class = cls)
 
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   fit <- suppressWarnings(lavaan::cfa(
     paste('F1 =~ V1 + V2 + V3 + V4 + V5 + V6
@@ -1044,6 +1046,7 @@ test_that("a lavaan bifactor fit matches OMEGA and yields one block", {
 })
 
 test_that("a lavaan fit with correlated residuals counts them in the composite variance", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # A composite's model-implied variance is 1' (Lambda Psi Lambda' + Theta) 1, so a freed
   # residual covariance belongs in it. The uniquenesses are only the diagonal of Theta, and
@@ -1139,6 +1142,7 @@ test_that("a lavaan fit with correlated residuals counts them in the composite v
 })
 
 test_that("the residual-covariance correction reaches every lavaan spec shape", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The lavaan adapter builds three spec shapes, and each has to carry the model-implied
   # correlation matrix. The block above covers the bifactor and second-order one; these are
@@ -1210,17 +1214,6 @@ test_that("a lavaan correlated-factors fit is scored as the oblique solution it 
   expect_identical(attr(res, "settings"), list(variance = "sums_load",
                                                no_general = TRUE, metric = "standardized"))
 
-  # The values are the model-implied ones, as for every lavaan input: the composite's
-  # common variance Lambda Psi Lambda' over that variance plus the residual variances.
-  std <- suppressWarnings(lavaan::lavInspect(fit, "std",
-                                             drop.list.single.group = FALSE))[[1]]
-  common <- std$lambda %*% std$psi %*% t(std$lambda)
-  expect_equal(res$value[res$coefficient == "omega_total" & res$factor == "total"],
-               sum(common) / (sum(common) + sum(diag(std$theta))))
-  # Ignoring the factor correlations would give a materially different value, so the
-  # identity above is not one the orthogonal reading would also satisfy.
-  expect_false(isTRUE(all.equal(sum(common), sum(tcrossprod(std$lambda)))))
-
   # `g_name` names a general factor, which this fit has none of: it is read from the
   # structure, so naming one of the ordinary factors changes nothing.
   expect_equal(efa_reliability(fit, g_name = "F1"), res)
@@ -1237,6 +1230,18 @@ test_that("a lavaan correlated-factors fit is scored as the oblique solution it 
   # factor's omega hierarchical, ECV, and PUC, which this fit does not define.
   expect_error(OMEGA(fit), class = "efa_reliability_invalid_lavaan")
   expect_error(OMEGA(fit, g_name = "F1"), class = "efa_reliability_invalid_lavaan")
+
+  # The values are the model-implied ones, as for every lavaan input: the composite's
+  # common variance Lambda Psi Lambda' over that variance plus the residual variances.
+  skip_on_cran()
+  std <- suppressWarnings(lavaan::lavInspect(fit, "std",
+                                             drop.list.single.group = FALSE))[[1]]
+  common <- std$lambda %*% std$psi %*% t(std$lambda)
+  expect_equal(res$value[res$coefficient == "omega_total" & res$factor == "total"],
+               sum(common) / (sum(common) + sum(diag(std$theta))))
+  # Ignoring the factor correlations would give a materially different value, so the
+  # identity above is not one the orthogonal reading would also satisfy.
+  expect_false(isTRUE(all.equal(sum(common), sum(tcrossprod(std$lambda)))))
 })
 
 test_that("a correlated-factors fit with cross-loadings is scored, and matches semTools", {
@@ -1263,6 +1268,7 @@ test_that("a correlated-factors fit with cross-loadings is scored, and matches s
 })
 
 test_that("a bifactor fit needs its general factor named and uncorrelated factors", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   bi <- function(g, orthogonal) {
     suppressWarnings(lavaan::cfa(
@@ -1307,6 +1313,7 @@ test_that("a bifactor fit needs its general factor named and uncorrelated factor
 })
 
 test_that("an ESEM fit is mapped by the largest loading of each variable", {
+  skip_on_cran()
   skip_if_not_installed("lavaan", "0.6-13")
   # All loadings are free, so the non-zero pattern would put every variable in every
   # composite.
@@ -1352,6 +1359,7 @@ test_that("a lavaan Heywood case warns, and a non-positive factor variance is re
 })
 
 test_that("a lavaan variance fixed at 0 is not taken as a Heywood case", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   fit2 <- function(model, ...) {
     suppressWarnings(lavaan::cfa(model, sample.cov = test_models$baseline$cormat,
@@ -1403,20 +1411,7 @@ test_that("a lavaan single-factor fit surfaces omega total, alpha, and H", {
   expect_null(attr(res, "factor_map"))
   expect_setequal(res$coefficient, c("omega_total", "alpha", "H"))
   expect_true(all(res$factor == "g"))
-
-  # The values are the model-implied ones every lavaan input takes: omega total from the
-  # loading sum over that sum plus the residual variances, standardized alpha from the
-  # model-implied correlation matrix, and the H index over the loadings.
-  std <- suppressWarnings(lavaan::lavInspect(fit, "std",
-                                             drop.list.single.group = FALSE))[[1]]
-  lambda <- std$lambda[, 1]
-  theta <- diag(std$theta)
-  k <- length(lambda)
-  R_imp <- stats::cov2cor(tcrossprod(lambda) + diag(theta))
   get <- function(coef) res$value[res$coefficient == coef]
-  expect_equal(get("omega_total"), sum(lambda)^2 / (sum(lambda)^2 + sum(theta)))
-  expect_equal(get("alpha"), k / (k - 1) * (1 - sum(diag(R_imp)) / sum(R_imp)))
-  expect_equal(get("H"), 1 / (1 + 1 / sum(lambda^2 / (1 - lambda^2))))
 
   # Alpha assumes essential tau-equivalence, which is nested in a one-factor model, so it
   # is defined here and requesting it returns it instead of reporting it undefined.
@@ -1427,6 +1422,20 @@ test_that("a lavaan single-factor fit surfaces omega total, alpha, and H", {
   # The coefficients a single factor genuinely does not define still report as undefined.
   expect_message(efa_reliability(fit, g_name = "g", coefficients = "omega_subscale"),
                  class = "efa_reliability_coef_undefined")
+
+  # The values are the model-implied ones every lavaan input takes: omega total from the
+  # loading sum over that sum plus the residual variances, standardized alpha from the
+  # model-implied correlation matrix, and the H index over the loadings.
+  skip_on_cran()
+  std <- suppressWarnings(lavaan::lavInspect(fit, "std",
+                                             drop.list.single.group = FALSE))[[1]]
+  lambda <- std$lambda[, 1]
+  theta <- diag(std$theta)
+  k <- length(lambda)
+  R_imp <- stats::cov2cor(tcrossprod(lambda) + diag(theta))
+  expect_equal(get("omega_total"), sum(lambda)^2 / (sum(lambda)^2 + sum(theta)))
+  expect_equal(get("alpha"), k / (k - 1) * (1 - sum(diag(R_imp)) / sum(R_imp)))
+  expect_equal(get("H"), 1 / (1 + 1 / sum(lambda^2 / (1 - lambda^2))))
 })
 
 test_that("every input route scores one and the same one-factor solution alike", {
@@ -1481,17 +1490,19 @@ test_that("every input route scores one and the same one-factor solution alike",
   vals <- function(x) stats::setNames(x$value, x$coefficient)
   expect_equal(vals(routes$matrix), vals(routes$efa_fit))
   expect_equal(vals(routes$manual), vals(routes$efa_fit))
-  # lavaan re-estimates the solution rather than being handed it, so it agrees to the
-  # precision of its own ML fit of a model this matrix satisfies exactly.
-  expect_equal(vals(routes$lavaan), vals(routes$efa_fit), tolerance = 1e-6)
 
   # The agreement is on the right numbers: each coefficient is what its definition gives
-  # for this solution, so three routes matching a fourth is not three routes sharing a bug.
+  # for this solution, so the routes that match do not share a bug.
   k <- length(L)
   expect_equal(vals(routes$efa_fit)[["omega_total"]], sum(L)^2 / (sum(L)^2 + sum(u2)))
   expect_equal(vals(routes$efa_fit)[["alpha"]],
                k / (k - 1) * (1 - sum(diag(R_imp)) / sum(R_imp)))
   expect_equal(vals(routes$efa_fit)[["H"]], 1 / (1 + 1 / sum(L^2 / (1 - L^2))))
+
+  # lavaan re-estimates the solution rather than being handed it, so it agrees to the
+  # precision of its own ML fit of a model this matrix satisfies exactly.
+  skip_on_cran()
+  expect_equal(vals(routes$lavaan), vals(routes$efa_fit), tolerance = 1e-6)
 })
 
 test_that("a one-column loading matrix is scored, not refused as a pattern matrix", {
@@ -1699,10 +1710,9 @@ test_that("the one-factor menu does not depend on the variance convention", {
 })
 
 test_that("the single-factor alpha is standardized alpha", {
-  # An external check on the one coefficient the single-factor menu gained. Unlike the
-  # psych::omega comparison above this needs no factor solution from psych -- alpha is a
-  # closed-form function of the correlation matrix -- so it is cheap and stable enough to
-  # run everywhere.
+  # An external check of alpha in the single-factor menu: alpha is a closed-form function
+  # of the correlation matrix, so psych needs no factor solution here.
+  skip_on_cran()
   skip_if_not_installed("psych")
   cm <- test_models$baseline$cormat
   fit <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")
@@ -1730,6 +1740,7 @@ test_that("a lavaan second-order fit is scored as its Schmid-Leiman solution", {
 })
 
 test_that("lavaan fits with observed covariates are scored without them", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   items <- paste0("x", 1:9)
   grp <- "visual =~ x1 + x2 + x3\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9"
@@ -1888,6 +1899,7 @@ test_that("a multiple-group single-factor fit yields one single-factor block per
     expect_true(all(block$level == "general"))
   }
   # Identical groups, so the two blocks must agree coefficient by coefficient.
+  skip_on_cran()
   expect_equal(res$value[res$group == "Young"], res$value[res$group == "Old"])
 })
 

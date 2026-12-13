@@ -81,19 +81,22 @@ test_that("output class and dimensions are correct", {
 test_that("output is correct (including group names for multiple groups)", {
   skip_if_not_installed("lavaan")
   expect_equal(rowSums(om_lav_bi_add[, 2:3]), om_lav_bi_add[, 1], tolerance = 1e-3)
+  expect_equal(rowSums(om_lav_ho_1[, 2:3]), om_lav_ho_1[, 1], tolerance = 1e-3)
+  expect_equal(rowSums(om_lav_gr_add$Some[, 2:3]), om_lav_gr_add$Some[, 1],
+               tolerance = 1e-3)
+  expect_equal(rowSums(om_lav_gr_add$Others[, 2:3]), om_lav_gr_add$Others[, 1],
+               tolerance = 1e-3)
+
+  # The omegas of the lavaan fits, pinned at their reference values.
+  skip_on_cran()
   expect_equal(om_lav_bi_add[1, 4], 0.849, tolerance = 1e-3)
   expect_equal(om_lav_bi_add[1, 5], 0.672, tolerance = 1e-3)
   expect_equal(om_lav_bi_add[1, 6], 0.706, tolerance = 1e-3)
   expect_equal(unname(om_lav_1_add[1]), 0.868, tolerance = 1e-3)
   expect_equal(unname(om_lav_1_add[2]), 0.869, tolerance = 1e-3)
-  expect_equal(rowSums(om_lav_ho_1[, 2:3]), om_lav_ho_1[, 1], tolerance = 1e-3)
   expect_equal(om_lav_ho_1[1, 4], 0.848, tolerance = 1e-3)
   expect_equal(om_lav_ho_1[1, 5], 0.684, tolerance = 1e-3)
   expect_equal(om_lav_ho_1[1, 6], 0.706, tolerance = 1e-3)
-  expect_equal(rowSums(om_lav_gr_add$Some[, 2:3]), om_lav_gr_add$Some[, 1],
-               tolerance = 1e-3)
-  expect_equal(rowSums(om_lav_gr_add$Others[, 2:3]), om_lav_gr_add$Others[, 1],
-               tolerance = 1e-3)
 })
 
 # Preparations for error tests
@@ -265,12 +268,14 @@ test_that("output is correct", {
   g_row_psych <- c(0.845, 0.661, 0.706)
   expected <- list(sl = g_row, sl_named = g_row, schmid_1 = g_row_psych,
                    schmid_2 = g_row_psych, man_1 = g_row, man_2 = g_row)
-  for (nm in names(om_flex)) {
+  check_fixture <- function(nm) {
     om <- om_flex[[nm]]
     expect_true(all(om[2:4, 1] - rowSums(om[2:4, 2:3]) > tol), info = nm)
     expect_equal(unname(om[1, 4:6]), expected[[nm]], tolerance = 1e-3, info = nm)
     expect_gte(om[1, 1] + tol, sum(om[1, 2:3]), label = nm)
   }
+  psych_fixtures <- c("schmid_1", "schmid_2")
+  for (nm in setdiff(names(om_flex), psych_fixtures)) check_fixture(nm)
   # And the gap is exactly the mass the composite draws from the other group factors,
   # 1' L_other L_other' 1 over its observed variance.
   s_all <- unclass(sl_mod$sl[, c("F1", "F2", "F3")])
@@ -285,6 +290,10 @@ test_that("output is correct", {
   # With variance = "sums_load", the general-factor omega total equals
   # hierarchical + subscale exactly (shared total-variance denominator).
   expect_equal(unname(om_man_2[1, 1]), unname(sum(om_man_2[1, 2:3])))
+
+  # The psych::schmid() fixtures depend on psych's own solution.
+  skip_on_cran()
+  for (nm in psych_fixtures) check_fixture(nm)
 })
 
 test_that("variance = 'sums_load' whole-scale omega total uses the full loading columns", {

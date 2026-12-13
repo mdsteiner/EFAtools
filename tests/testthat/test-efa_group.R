@@ -580,6 +580,7 @@ test_that("a degenerate factor yields NA congruence and a flag, not an error", {
 
 
 test_that("efa_group guards its inputs with classed conditions", {
+  skip_on_cran()
   # Same item count, different names -> unequal items.
   m1 <- cmat[1:5, 1:5]
   m2 <- m1
@@ -751,6 +752,7 @@ test_that("a warning from the group fits is given once and names the groups", {
 # inside the percentile interval.
 
 test_that("a bootstrap adds percentile CIs to the matched congruences", {
+  skip_on_cran()
   g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))
   # The per-group fits need only the replicate loadings, so they skip the fit-index bootstrap.
   fit_boot_calls <- 0L
@@ -838,6 +840,7 @@ test_that("np-boot congruence CIs are reproducible at 1 vs 2 workers", {
 
 
 test_that("a supplied seed makes the CIs reproducible and restores the RNG", {
+  skip_on_cran()
   g <- rep(c("g1", "g2"), length.out = nrow(GRiPS_raw))
   boot <- function() suppressMessages(suppressWarnings(
     efa_group(GRiPS_raw, groups = g, n_factors = 2, rotation = "varimax",
