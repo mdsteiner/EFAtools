@@ -224,6 +224,19 @@ test_that("errors are thrown correctly", {
   expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, rotation = "quartimax", N = 500, type = "SPSS"), class = "efa_spss_rotation_untested")
 })
 
+test_that("efa_fit() forwards to .efa_fit() with the same formals and its own error call", {
+  internal <- c("keep_gamma", "unrot_boot_only", "error_call")
+  expect_identical(as.list(formals(.efa_fit))[setdiff(names(formals(.efa_fit)), internal)],
+                   as.list(formals(efa_fit)))
+  cnd <- expect_error(efa_fit(GRiPS_raw), class = "efa_missing_n_factors")
+  expect_identical(rlang::call_name(cnd$call), "efa_fit")
+  expect_error(efa_fit(GRiPS_raw, 1, keep_gamma = TRUE), class = "efa_unused_dots")
+  # A missing argument that a wrapper passes on stays missing.
+  wrap <- function(dat, nf, rotation) efa_fit(dat, nf, rotation = rotation)
+  expect_identical(wrap(GRiPS_raw, 1)$settings$rotation, "none")
+  expect_error(wrap(GRiPS_raw), class = "efa_missing_n_factors")
+})
+
 test_that("an unusable N is rejected or reported, and never left silent", {
   R <- test_models$baseline$cormat
 

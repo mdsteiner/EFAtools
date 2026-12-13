@@ -298,9 +298,6 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
     )
   }
   boot_cubes <- if (do_boot) stats::setNames(vector("list", m), group_names)
-  old_unrot_boot_only <- .efa_state$unrot_boot_only
-  .efa_state$unrot_boot_only <- TRUE
-  on.exit(.efa_state$unrot_boot_only <- old_unrot_boot_only, add = TRUE)
 
   # The fits give the same warning once per group; collect them and give each kind once,
   # with the groups that raised it. The missing-N warning concerns fit indices, which
@@ -309,14 +306,15 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
   fit_warnings <- list()
   fits <- stats::setNames(vector("list", m), group_names)
   for (g in seq_len(m)) {
+    # Only the unrotated replicates are read, so the other bootstraps are skipped.
     fit_args <- c(list(x = group_data[[g]], n_factors = n_factors, N = Ns_in[[g]]),
-                  efa_args)
+                  efa_args, list(unrot_boot_only = TRUE))
     if (do_boot) {
       fit_args <- c(fit_args,
                     list(se = "np-boot", b_boot = b_boot, ci = ci, seed = NULL))
     }
     fit_g <- withCallingHandlers(
-      tryCatch(do.call(efa_fit, fit_args), error = function(e) e),
+      tryCatch(do.call(.efa_fit, fit_args), error = function(e) e),
       warning = function(w) {
         if (!inherits(w, muffled)) {
           fit_warnings[[length(fit_warnings) + 1L]] <<- list(w = w, d = group_names[[g]])

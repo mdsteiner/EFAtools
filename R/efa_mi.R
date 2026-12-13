@@ -193,7 +193,7 @@ efa_mi <- function(data_list,
   # here so the message names the function the user called.
   .reject_flat_knobs(...names(), fn = "efa_mi")
 
-  # The per-imputation do.call(efa_fit, ...) binds the dots by R's argument matching,
+  # The per-imputation do.call(.efa_fit, ...) binds the dots by R's argument matching,
   # which accepts unique abbreviations of efa_fit()'s formals (e.g. `rotate_c =` for
   # `rotate_control`), but the pooling routes below read `efa_args` by exact name.
   # Canonicalize abbreviated names up front with the same exact-first, unique-prefix
@@ -336,17 +336,15 @@ efa_mi <- function(data_list,
   # leaves a long `data_list` to be bisected by hand. The original condition is kept as
   # the parent so its own diagnosis stays visible.
   fits <- vector("list", m_imp)
-  # The sandwich route pools the per-imputation covariance of the correlations, which
-  # efa_fit() otherwise drops.
-  old_keep_gamma <- .efa_state$keep_gamma
-  .efa_state$keep_gamma <- TRUE
-  on.exit(.efa_state$keep_gamma <- old_keep_gamma, add = TRUE)
   # The component fits raise the same warning once per imputation; collect them and give
   # each kind once, with the imputations that raised it.
   fit_warnings <- list()
   for (d in seq_len(m_imp)) {
+    # The sandwich route pools the per-imputation covariance of the correlations, which
+    # efa_fit() otherwise drops.
     fits[[d]] <- withCallingHandlers(
-      tryCatch(do.call(efa_fit, c(list(x = data_list[[d]]), efa_args)),
+      tryCatch(do.call(.efa_fit, c(list(x = data_list[[d]]), efa_args,
+                                   list(keep_gamma = TRUE))),
                error = function(e) e),
       warning = function(w) {
         # The sandwich route reports only the chi-square and the SEs of the pooled fit, which

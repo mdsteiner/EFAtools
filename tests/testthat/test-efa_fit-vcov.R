@@ -5,16 +5,10 @@
 #     se = "sandwich" (in both unrotated and rotated paths), NA-filled at a Heywood/unreliable
 #     fit, NULL for se = "none" and se = "np-boot".
 #   * `Gamma`: n x n asymptotic covariance of the off-diagonal correlations on the
-#     variance scale (n = p(p-1)/2, ordered by utils::combn(p, 2)). Kept only while efa_mi()
-#     fits its imputations (`.efa_state$keep_gamma`, set by .with_gamma() below); then
-#     populated for se = "sandwich" and NULL otherwise.
+#     variance scale (n = p(p-1)/2, ordered by utils::combn(p, 2)). Kept only on request
+#     (`.efa_fit(keep_gamma = TRUE)`, as efa_mi() fits its imputations); then populated for
+#     se = "sandwich" and NULL otherwise.
 # Downstream MI pooling depends on these slots; the assertions below are the storage contract.
-
-.with_gamma <- function(expr) {
-  .efa_state$keep_gamma <- TRUE
-  on.exit(.efa_state$keep_gamma <- FALSE)
-  expr
-}
 
 # Self-contained continuous fixture (skewed simple-structure factor model, ~unit variance per
 # column). Independent of test-se-analytic-sandwich.R so the file can run in isolation.
@@ -59,8 +53,9 @@ make_adf_fixture <- function(N, loadings, seed) {
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- .with_gamma(EFA(DOSPERT_raw[, 1:8], n_factors = 1, cor_method = "poly",
-                                method = "ULS", rotation = "none", se = "sandwich"))
+      cache <<- .efa_fit(DOSPERT_raw[, 1:8], n_factors = 1, cor_method = "poly",
+                         estimator = "ULS", rotation = "none", se = "sandwich",
+                         keep_gamma = TRUE)
     }
     cache
   }
@@ -353,8 +348,8 @@ test_that("se = 'sandwich' persists Gamma on the continuous Pearson path with th
                           seed = 14)
   p <- ncol(dat); n_pairs <- p * (p - 1L) / 2L
 
-  fit <- .with_gamma(EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
-                         rotation = "none", se = "sandwich"))
+  fit <- .efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                  rotation = "none", se = "sandwich", keep_gamma = TRUE)
 
   G <- fit$Gamma
   expect_true(is.matrix(G) && is.numeric(G))
@@ -379,10 +374,10 @@ test_that("Gamma is returned only while efa_mi() asks for it, and NULL outside t
                   rotation = "none", se = "sandwich")
   expect_false("Gamma" %in% names(fit_sand))
 
-  fit_none <- .with_gamma(EFA(cormat, n_factors = 3, N = 20000, method = "ML",
-                              rotation = "none", se = "none"))
-  fit_info <- .with_gamma(EFA(cormat, n_factors = 3, N = 20000, method = "ML",
-                              rotation = "none", se = "information"))
+  fit_none <- .efa_fit(cormat, n_factors = 3, N = 20000, estimator = "ML",
+                       rotation = "none", se = "none", keep_gamma = TRUE)
+  fit_info <- .efa_fit(cormat, n_factors = 3, N = 20000, estimator = "ML",
+                       rotation = "none", se = "information", keep_gamma = TRUE)
   for (fit in list(fit_none, fit_info)) {
     expect_true("Gamma" %in% names(fit))
     expect_null(fit$Gamma)
@@ -400,8 +395,8 @@ test_that("Gamma matches lavaan's correlation NACOV up to the N scale (continuou
   vn <- colnames(dat)
   N <- nrow(dat)
 
-  fit <- .with_gamma(EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
-                         rotation = "none", se = "sandwich"))
+  fit <- .efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                  rotation = "none", se = "sandwich", keep_gamma = TRUE)
 
   # The persisted Gamma is the variance-scale ADF covariance; lavaan's NACOV is N * Gamma.
   # Use WLS. From lavaan 0.7-3, an ML-family estimator fits correlation structures in the

@@ -747,8 +747,6 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
 test_that("the unrotated sandwich loading SEs match the estimator's reporting gauge", {
   # The reference SEs need the covariance of the correlations, which efa_fit() keeps only
   # on request.
-  .efa_state$keep_gamma <- TRUE
-  withr::defer(.efa_state$keep_gamma <- FALSE)
   # A two-factor structure with cross-loadings, so the Lambda'Lambda and Lambda'Psi^-1 Lambda
   # orientations differ noticeably (and a wrong gauge would be caught).
   set.seed(2024)
@@ -761,8 +759,8 @@ test_that("the unrotated sandwich loading SEs match the estimator's reporting ga
 
   # ML reports loadings in the Lambda'Psi^-1 Lambda orientation, so its robust unrotated loading
   # SEs must be scaled in that gauge -- and are materially different from the Lambda'Lambda gauge.
-  fit_ml <- EFA(X, n_factors = 2, cor_method = "pearson", method = "ML",
-                rotation = "none", se = "sandwich")
+  fit_ml <- .efa_fit(X, n_factors = 2, cor_method = "pearson", estimator = "ML",
+                     rotation = "none", se = "sandwich", keep_gamma = TRUE)
   L_ml <- unclass(fit_ml$unrot_loadings)
   R_ml <- unclass(fit_ml$orig_R)
   ref_ml_correct <- .ref_sandwich_loading_se(L_ml, fit_ml$Gamma, N, "ML", "LtPiL", R = R_ml)
@@ -773,8 +771,8 @@ test_that("the unrotated sandwich loading SEs match the estimator's reporting ga
 
   # ULS reports loadings in the (eigen-based) Lambda'Lambda orientation, so its robust unrotated
   # loading SEs stay in that gauge.
-  fit_uls <- EFA(X, n_factors = 2, cor_method = "pearson", method = "ULS",
-                 rotation = "none", se = "sandwich")
+  fit_uls <- .efa_fit(X, n_factors = 2, cor_method = "pearson", estimator = "ULS",
+                      rotation = "none", se = "sandwich", keep_gamma = TRUE)
   L_uls <- unclass(fit_uls$unrot_loadings)
   ref_uls_correct <- .ref_sandwich_loading_se(L_uls, fit_uls$Gamma, N, "ULS", "LtL",
                                               R = unclass(fit_uls$orig_R))
@@ -785,8 +783,6 @@ test_that("the unrotated sandwich loading SEs match the estimator's reporting ga
 
 test_that("both sandwich breads match a finite-difference reference (DWLS, ULS, ML)", {
   skip_on_cran()
-  .efa_state$keep_gamma <- TRUE
-  withr::defer(.efa_state$keep_gamma <- FALSE)
 
   # Two factors on polychoric correlations: the model does not fit these data exactly, so the
   # observed and the expected bread give different standard errors.
@@ -794,8 +790,9 @@ test_that("both sandwich breads match a finite-difference reference (DWLS, ULS, 
   rel_off <- function(M) max(abs(M[upper.tri(M)])) / max(abs(diag(M)))
   for (m in c("DWLS", "ULS", "ML")) {
     fits <- lapply(c(observed = "observed", expected = "expected"), function(b) {
-      efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = m, rotation = "none",
-              se = "sandwich", estimate_control = estimate_control(sandwich_bread = b))
+      .efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = m, rotation = "none",
+               se = "sandwich", estimate_control = estimate_control(sandwich_bread = b),
+               keep_gamma = TRUE)
     })
     L <- unclass(fits$observed$unrot_loadings)
     psi <- 1 - rowSums(L^2)

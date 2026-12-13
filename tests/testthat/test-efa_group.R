@@ -785,9 +785,8 @@ test_that("a bootstrap adds percentile CIs to the matched congruences", {
   expect_equal(diag(cong$matched_ci$lower[, , 1]), c(1, 1), ignore_attr = TRUE)
   expect_equal(diag(cong$matched_ci$upper[, , 1]), c(1, 1), ignore_attr = TRUE)
 
-  # The fit-index bootstrap is skipped only while efa_group() runs.
+  # The fit-index bootstrap is skipped.
   expect_identical(fit_boot_calls, 0L)
-  expect_false(isTRUE(.efa_state$unrot_boot_only))
 })
 
 

@@ -592,6 +592,45 @@ efa_fit <- function(x, n_factors, N = NA,
                     rotate_control = NULL,
                     b_boot = 1000, ci = .95, seed = NULL, ...) {
   .local_fixed_notation()
+  # The internal arguments of .efa_fit() are not arguments of efa_fit().
+  internal <- intersect(...names(), c("keep_gamma", "unrot_boot_only", "error_call"))
+  if (length(internal) > 0L) {
+    cli::cli_abort(
+      c("{.arg {internal}} {?is/are} not {?an argument/arguments} of {.fn efa_fit}.",
+        "i" = "Check for a misspelled argument name."),
+      class = "efa_unused_dots"
+    )
+  }
+  # Forward only the supplied arguments, so that missing() stays usable in .efa_fit(), and
+  # show this call in its errors. Evaluate in the caller's frame itself: missing() looks for an
+  # argument symbol only in that frame, so a child frame breaks a missing argument that a
+  # wrapper passes on.
+  call <- match.call()
+  call[[1L]] <- .efa_fit
+  call$error_call <- environment()
+  eval(call, parent.frame())
+}
+
+# The fit behind efa_fit(). It has the formals of efa_fit() and three internal arguments.
+# `keep_gamma` keeps the asymptotic covariance of the correlations, which efa_mi() pools.
+# `unrot_boot_only` skips the bootstrap of the fit indices and of the rotated replicates;
+# efa_group() reads only the unrotated replicates. `error_call` is the call that the errors
+# show (no call when NULL).
+.efa_fit <- function(x, n_factors, N = NA,
+                     estimator = c("PAF", "ML", "ULS", "MINRES", "DWLS"),
+                     rotation = c("oblimin", "none", "varimax", "equamax", "quartimax",
+                                  "geominT", "bentlerT", "bifactorT", "promax", "quartimin",
+                                  "simplimax", "bentlerQ", "geominQ", "bifactorQ"),
+                     se = c("none", "information", "sandwich", "np-boot"),
+                     cor_method = c("pearson", "spearman", "kendall", "poly", "tetra",
+                                    "fiml"),
+                     use = c("pairwise.complete.obs", "all.obs", "complete.obs",
+                             "everything", "na.or.complete"),
+                     estimate_control = NULL,
+                     rotate_control = NULL,
+                     b_boot = 1000, ci = .95, seed = NULL, ...,
+                     keep_gamma = FALSE, unrot_boot_only = FALSE, error_call = NULL) {
+  rlang::local_error_call(error_call)
 
   # A literal `estimate_control = estimate_control()` default would recurse into its own
   # promise, so the controls default to NULL and are built here.
@@ -843,12 +882,12 @@ efa_fit <- function(x, n_factors, N = NA,
     order_type = rc$order_type, varimax_type = rc$varimax_type, P_type = rc$p_type,
     k = rc$k, randomStarts = rc$random_starts,
     # A control object saved by an earlier version has no `sandwich_bread`.
-    sandwich_bread = ec$sandwich_bread %||% "observed")
+    sandwich_bread = ec$sandwich_bread %||% "observed", unrot_boot_only = unrot_boot_only)
   out <- do.call(.efa_core, c(core_args, rc$extra_args))
 
   # Bootstrap intervals of RMSEA, CFI, and TLI from transformed cases (.yhy_fit_boot()). The
   # transformation is linear, so it needs Pearson correlations.
-  if (se == "np-boot" && cor_method == "pearson" && !isTRUE(.efa_state$unrot_boot_only)) {
+  if (se == "np-boot" && cor_method == "pearson" && !unrot_boot_only) {
     out <- .yhy_fit_boot(out, x, rows, boot_idx, use = use, ci = ci,
                          check_singular = check_singular, posdef_abort = posdef_abort,
                          method = estimator, n_factors = n_factors, N = N, type = ec$type,
@@ -885,16 +924,10 @@ efa_fit <- function(x, n_factors, N = NA,
   if (!is.null(out$item_sd)) names(out$item_sd) <- colnames(out$orig_R)
   if (!is.null(out$fiml$mu)) names(out$fiml$mu) <- colnames(out$orig_R)
   # The asymptotic covariance of the correlations is large (about 11 MB at p = 50) and only
-  # efa_mi() reads it, so it is kept only on request (see .efa_state).
-  if (!isTRUE(.efa_state$keep_gamma)) out$Gamma <- NULL
+  # efa_mi() reads it, so it is kept only on request.
+  if (!keep_gamma) out$Gamma <- NULL
   out
 }
-
-# Package-level state of efa_fit(): `keep_gamma` is set by efa_mi() while it fits the
-# imputations, because its sandwich route pools the per-imputation `Gamma` that efa_fit()
-# otherwise drops. `unrot_boot_only` is set by efa_group(), which reads only the unrotated
-# replicate loadings, to skip the bootstrap of the fit indices and the rotated replicates.
-.efa_state <- new.env(parent = emptyenv())
 
 # Reject the estimator, rotation, standard-error, and correlation-method combinations that
 # efa_fit() cannot fit, before any computation. Expected-information SEs come from the ML
@@ -1032,7 +1065,7 @@ efa_fit <- function(x, n_factors, N = NA,
                       criterion_type = NA, abs_eigen = NA, start_method = "psych",
                       normalize = NA, precision = 1e-5, order_type = NA,
                       varimax_type = NA, P_type = NA, k = NA, randomStarts = 100,
-                      sandwich_bread = "observed", ...) {
+                      sandwich_bread = "observed", unrot_boot_only = FALSE, ...) {
 
   m <- ncol(R)
   df <- .efa_df(m, n_factors)
@@ -1220,7 +1253,7 @@ efa_fit <- function(x, n_factors, N = NA,
       }
     }
     # efa_group() reads only the unrotated replicates, so it skips the rotated alignment.
-    if (isTRUE(.efa_state$unrot_boot_only)) boot_rot <- "none"
+    if (unrot_boot_only) boot_rot <- "none"
     boot_out <- .compute_se_ci(fit_out, L_rot, se_method = se,
                                boot_fits = boot_fits, boot_rot = boot_rot,
                                ci = ci, b = b_boot, N = N, rot_info = rot_info,
