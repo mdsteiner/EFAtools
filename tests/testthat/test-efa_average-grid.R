@@ -43,6 +43,8 @@ test_that(".build_avg_grid takes the named types from the presets and drops dupl
   # k_simplimax has no preset: every type takes the user value.
   smp <- grid_of("ML", c("EFAtools", "psych", "SPSS"), c("simplimax", "oblimin"))
   expect_identical(smp$k_simplimax, c(1e-6, NA, 1e-6, NA))
+  expect_identical(rownames(smp),
+                   paste0(rep(c("ftls_ml", "psch_ml"), each = 2), ".blq2.", c("smplmx", "oblq")))
 
   # Without a rotation, the named types differ only in the PAF settings.
   none <- grid_of(c("PAF", "ML", "ULS"), c("EFAtools", "psych", "SPSS"), "none")
@@ -64,26 +66,27 @@ test_that(".build_avg_grid crosses the user arguments for type none", {
   expect_setequal(g$precision, c(1e-4, 1e-5))
 })
 
-### test .oblq_grid
+### test .rot_grid
 
-obl_grid_1 <- .oblq_grid(c("PAF"), c("smc", "mac"), .001,
-                         c("sum", "max_individual"), c(FALSE, TRUE),
-                         500, NA, c("promax", "simplimax", "oblimin"),
-                         c(3, 4), TRUE, c("norm", "unnorm"), 1e-5, c("kaiser", "svd"),
-                         30)
-obl_grid_2 <- .oblq_grid(c("PAF"), c("smc", "mac"), .001,
-                         c("sum", "max_individual"), c(FALSE, TRUE),
-                         500, NA, c("simplimax", "oblimin"),
-                         c(3, 4), TRUE, c("norm", "unnorm"), 1e-5, c("kaiser", "svd"),
-                         30)
-obl_grid_3 <- .oblq_grid(c("PAF"), c("smc", "mac"), .001,
-                         c("sum", "max_individual"), c(FALSE, TRUE),
-                         500, NA, c("simplimax", "oblimin"),
-                         NA, TRUE, NA, 1e-5, NA, 30)
-obl_grid_4 <- .oblq_grid("ML", NA, NA, NA, NA, 500, c("psych", "factanal"),
-                         "oblimin", NA, TRUE, NA, 1e-5, NA, NA)
+paf_base <- list(estimator = "PAF", init_comm = c("smc", "mac"), criterion = .001,
+                 criterion_type = c("sum", "max_individual"), abs_eigen = c(FALSE, TRUE),
+                 max_iter = 500, start_method = NA)
+ml_base <- list(estimator = "ML", init_comm = NA, criterion = NA, criterion_type = NA,
+                abs_eigen = NA, max_iter = 500, start_method = c("psych", "factanal"))
 
-test_that(".oblq_grid works", {
+obl_grid_1 <- .rot_grid(paf_base, c("promax", "simplimax", "oblimin"), "oblq",
+                        k_promax = c(3, 4), normalize = TRUE, P_type = c("norm", "unnorm"),
+                        precision = 1e-5, varimax_type = c("kaiser", "svd"), k_simplimax = 30)
+obl_grid_2 <- .rot_grid(paf_base, c("simplimax", "oblimin"), "oblq",
+                        k_promax = c(3, 4), normalize = TRUE, P_type = c("norm", "unnorm"),
+                        precision = 1e-5, varimax_type = c("kaiser", "svd"), k_simplimax = 30)
+obl_grid_3 <- .rot_grid(paf_base, c("simplimax", "oblimin"), "oblq",
+                        k_promax = NA, normalize = TRUE, P_type = NA, precision = 1e-5,
+                        varimax_type = NA, k_simplimax = 30)
+obl_grid_4 <- .rot_grid(ml_base, "oblimin", "oblq", k_promax = NA, normalize = TRUE,
+                        P_type = NA, precision = 1e-5, varimax_type = NA, k_simplimax = NA)
+
+test_that(".rot_grid works for oblique rotations", {
   ### tests for obl_grid_1 with vector-valued PAF arguments
   expect_s3_class(obl_grid_1, "data.frame")
   expect_named(obl_grid_1, c("estimator", "init_comm", "criterion", "criterion_type",
@@ -122,23 +125,17 @@ test_that(".oblq_grid works", {
 
 
 })
-### test .orth_grid
 
-orth_grid_1 <- .orth_grid(c("PAF"), c("smc", "mac"), .001,
-                         c("sum", "max_individual"), c(FALSE, TRUE),
-                         500, NA, c("varimax", "quartimax"),
-                         TRUE, 1e-5, c("kaiser", "svd"))
-orth_grid_2 <- .orth_grid(c("PAF"), c("smc", "mac"), .001,
-                          c("sum", "max_individual"), c(FALSE, TRUE),
-                          500, NA, c("quartimax"), TRUE, 1e-5,
-                          c("kaiser", "svd"))
-orth_grid_3 <- .orth_grid(c("PAF"), c("smc", "mac"), .001,
-                          c("sum", "max_individual"), c(FALSE, TRUE),
-                          500, NA, c("quartimax"), TRUE, 1e-5, NA)
-orth_grid_4 <- .orth_grid("ML", NA, NA, NA, NA, 500, c("psych", "factanal"),
-                         "quartimax", TRUE, 1e-5, NA)
+orth_grid <- function(base, rotation, varimax_type) {
+  .rot_grid(base, rotation, "orth", k_promax = NA, normalize = TRUE, P_type = NA,
+            precision = 1e-5, varimax_type = varimax_type, k_simplimax = NA)
+}
+orth_grid_1 <- orth_grid(paf_base, c("varimax", "quartimax"), c("kaiser", "svd"))
+orth_grid_2 <- orth_grid(paf_base, "quartimax", c("kaiser", "svd"))
+orth_grid_3 <- orth_grid(paf_base, "quartimax", NA)
+orth_grid_4 <- orth_grid(ml_base, "quartimax", NA)
 
-test_that(".orth_grid works", {
+test_that(".rot_grid works for orthogonal rotations", {
   ### tests for orth_grid_1 with vector-valued PAF arguments
   expect_s3_class(orth_grid_1, "data.frame")
   expect_named(orth_grid_1, c("estimator", "init_comm", "criterion", "criterion_type",
@@ -291,5 +288,5 @@ test_that(".type_grid works", {
 })
 
 
-rm(grid_of, obl_grid_1, obl_grid_2, obl_grid_3, obl_grid_4, orth_grid_1, orth_grid_2,
-   orth_grid_3, orth_grid_4, tg_ob, tg_ob2, tg_orth, tg_orth2, tg_nn)
+rm(grid_of, paf_base, ml_base, orth_grid, obl_grid_1, obl_grid_2, obl_grid_3, obl_grid_4,
+   orth_grid_1, orth_grid_2, orth_grid_3, orth_grid_4, tg_ob, tg_ob2, tg_orth, tg_orth2, tg_nn)

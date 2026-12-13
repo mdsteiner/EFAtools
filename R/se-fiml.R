@@ -112,7 +112,7 @@
                 uniquenesses_se = core$uniquenesses_se,
                 gauge_weak = core$gauge_weak,
                 bread_pd = core$bread_pd)
-    .se_information_rotated(fit_out, rot_info, N, ci, se0 = se0)
+    .se_information_rotated(fit_out, rot_info, ci, se0 = se0)
   }
 }
 
@@ -126,7 +126,7 @@
 # other than ML or ULS (.gof() passes PAF as ULS), a just/under-identified model, a missing N, or
 # a degenerate/non-PD saturated covariance, where the plain likelihood-ratio / NA fallback is
 # reported instead.
-.fiml_scaled_test <- function(L, R, N, method, df, m, fiml) {
+.fiml_scaled_test <- function(L, R, N, method, df, fiml) {
 
   if (!(method %in% c("ML", "ULS")) || is.na(N) ||
       is.null(df) || is.na(df) || df <= 0) {

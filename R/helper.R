@@ -1,30 +1,6 @@
-#' Extract a list object by its name
-#'
-#' Consider a list of named sub-lists. This function extracts, for each sub-list,
-#' the sub-list element that is specified by the user. This function is useful
-#' for extracting results from [efa_fit()] for each imputation in
-#' [efa_mi()].
-#'
-#' @param alist A list of sub-lists, typically a list of \eqn{m} objects of class
-#' `"efa"`, where \eqn{m} is the number of imputations passed to
-#' [efa_mi()].
-#' @param object String of length 1. The name of the object to extract e.g.
-#' `"h2"` or `"vars_accounted"`.
-#'
-#' @return A list of length \eqn{m}, with each element containing the extracted
-#' `object` for the \eqn{k}th element (\eqn{k = 1,..., m}).
-#'
-#' @author Andreas Soteriades
-#'
-#' @keywords internal
-.extract_list_object <- function(alist, object) {
-  lapply(
-    alist,
-    function(x) {
-      x[[object]]
-    }
-  )
-}
+# Get the element `object` (for example "rot_loadings") from each list in `alist`, such as each
+# component fit of efa_mi().
+.extract_list_object <- function(alist, object) lapply(alist, `[[`, object)
 
 # Set `seed` for the duration of the *calling* function and restore the caller's
 # global RNG state when that function returns, so `.Random.seed` carries no lasting
@@ -192,23 +168,7 @@
 # .rel_adapt_lavaan().
 .lavaan_improper <- function(v, free) names(v)[v < 0 | (free != 0 & v == 0)]
 
-#' Convert an `"efa_loadings"` table to matrix or a matrix to `"efa_loadings"`
-#'
-#' The loadings tables returned by [efa_fit()] are of class
-#' `c("efa_loadings", "LOADINGS")`, which prevents applying functions on them.
-#' This function changes their class to `"matrix"`, and changes it back to
-#' `"efa_loadings"` when done.
-#'
-#' @param x A table of class `"matrix"` or `"efa_loadings"`.
-#' @param cl A character vector with the class to change the table to. Should be
-#' `c("efa_loadings", "LOADINGS")` or `"matrix"`.
-#'
-#' @return A table with the loadings, of class either `"efa_loadings"` or
-#' `"matrix"`.
-#'
-#' @author Andreas Soteriades
-#'
-#' @keywords internal
+# Set the class of `x` to `cl`, e.g. an "efa_loadings" table to a plain "matrix" and back.
 .change_class <- function(x, cl = 'matrix') {
   class(x) <- cl
   return(x)

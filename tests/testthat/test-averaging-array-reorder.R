@@ -13,9 +13,9 @@ va_in <- array(c(rep(c(.2, .3, .4), each = 3), rep(c(.2, .3, .4), each = 3),
 Phi <- matrix(c(1, .3, .4, .3, 1, .2, .4, .2, 1), 3)
 
 arr_re_NA <- .array_reorder(L = L_in, vars_accounted = va_in, L_corres = corres_in,
-                            phi = NA, extract_phi = FALSE, n_factors = 3)
+                            phi = NA, extract_phi = FALSE)
 arr_re <- .array_reorder(L = L_in, vars_accounted = va_in, L_corres = corres_in,
-                         phi = array(Phi, c(3, 3, 3)), extract_phi = TRUE, n_factors = 3)
+                         phi = array(Phi, c(3, 3, 3)), extract_phi = TRUE)
 
 test_that(".array_reorder works", {
   for (res in list(arr_re_NA, arr_re)) {
@@ -52,7 +52,7 @@ test_that(".array_reorder uses an optimal permutation alignment", {
   va_arr <- array(1, dim = c(3, 3, 2))
 
   res <- .array_reorder(vars_accounted = va_arr, L = L_arr, L_corres = corres_arr,
-                        phi = NA, extract_phi = FALSE, n_factors = 3)
+                        phi = NA, extract_phi = FALSE)
 
   aligned <- res$L[, , 2]
   # All three source factors are retained (no duplicated/dropped column) ...

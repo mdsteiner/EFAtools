@@ -247,22 +247,9 @@
   s$u %*% t(s$v)
 }
 
-#' Closed-form orthogonal Procrustes rotation
-#'
-#' Rotate `A` to the orthogonal target `B` by minimizing
-#' `||A %*% T - B||_F^2` subject to `t(T) %*% T = I`.
-#'
-#' @param A Numeric matrix to be rotated.
-#' @param B Numeric target matrix with the same dimensions as `A`.
-#'
-#' @returns A list with the rotated loadings, orthogonal transformation matrix,
-#'   target criterion value, and basic diagnostics.
-#'
-#' @references
-#' Schoenemann, P. H. (1966). A generalized solution of the orthogonal
-#' Procrustes problem. *Psychometrika*, 31, 1-10.
-#'
-#' @keywords internal
+# Closed-form orthogonal Procrustes rotation of `A` to the target `B`: minimizes
+# ||A %*% T - B||_F^2 subject to t(T) %*% T = I. Returns the rotated loadings, T, Phi = I, the
+# value 0.5 * ||A %*% T - B||_F^2, and diagnostics. Schoenemann (1966, Psychometrika, 31, 1-10).
 .orthogonal_procrustes <- function(A, B) {
   mats <- .procrustes_validate_matrix_pair(A, B)
   A <- mats$A

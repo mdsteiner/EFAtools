@@ -874,7 +874,7 @@ test_that("the FIML sandwich withholds standard errors at a uniqueness pinned at
 
   # The corrected two-stage chi-square is a discrepancy-function quantity, not a Wald one, so the
   # boundary does not invalidate it: it is built outside the standard-error route and is kept.
-  st <- .fiml_scaled_test(L, R, N = em$n, method = "ML", df = 4, m = 6, fiml = fiml)
+  st <- .fiml_scaled_test(L, R, N = em$n, method = "ML", df = 4, fiml = fiml)
   expect_false(is.null(st))
   expect_true(is.finite(st$chi))
 })

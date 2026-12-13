@@ -1,25 +1,13 @@
 # Goodness-of-fit indices for a fitted factor solution: explained-variance accounting,
 # RMSR, the KMO-based CAF, and the chi-square / CFI / RMSEA / AIC / BIC block from `.gof()`.
 
-#' Compute explained variances from loadings
-#'
-#' From unrotated loadings compute the communalities and uniquenesses for total
-#' variance. Compute explained variances per factor from rotated loadings (and
-#' factor intercorrelations Phi if oblique rotation was used).
-#'
-#' @param L_unrot matrix. Unrotated factor loadings.
-#' @param L_rot matrix. Rotated factor loadings.
-#' @param Phi matrix. Factor intercorrelations. Provide only if oblique rotation
-#'  is used.
-#'
-#' @return A matrix with sum of squared loadings, proportion explained variance
-#'  from total variance per factor, same as previous but cumulative, Proportion
-#'  of explained variance from total explained variance, and same as previous but
-#'  cumulative. The three cumulative and common-variance rows are omitted when
-#'  `L_rot` has a single column, where they would only repeat the two above them,
-#'  so the result has two rows there and five otherwise.
-#'
-#' @keywords internal
+# Explained variances per factor from the rotated loadings `L_rot`, with `Phi` for an oblique
+# rotation (NULL otherwise). The total variance is the sum of the communalities and
+# uniquenesses of `L_unrot`, which is the number of variables. Rows: sum of squared loadings,
+# proportion of the total variance,
+# its cumulative sum, proportion of the common variance, its cumulative sum. A single factor
+# gets only the first two rows: the third row would repeat the second, and the last two would
+# be 1.
 .compute_vars <- function(L_unrot, L_rot, Phi = NULL) {
 
   if (is.null(Phi)) {
@@ -627,7 +615,7 @@
     out$AIC <- NA_real_
     out$BIC <- NA_real_
     out$ECVI <- NA_real_
-    st <- .fiml_scaled_test(L, R, N, method, df, m, fiml)
+    st <- .fiml_scaled_test(L, R, N, method, df, fiml)
     if (!is.null(st)) {
       # Thread `ci` on: the scaled block replaces the whole chi-square-derived block, so it must
       # honour the caller's request not to solve the RMSEA bounds.

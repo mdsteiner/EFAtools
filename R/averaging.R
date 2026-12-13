@@ -385,7 +385,7 @@
 
 
 ### reorder arrays according to factor congruence
-.array_reorder <- function(vars_accounted, L, L_corres, phi, extract_phi, n_factors) {
+.array_reorder <- function(vars_accounted, L, L_corres, phi, extract_phi) {
 
   if (dim(L)[3] > 1) {
   	L1 <- L[,, 1]
@@ -418,91 +418,36 @@
 
 }
 
-### create grid for oblique rotations in efa_average()
-.oblq_grid <- function(estimator, init_comm, criterion, criterion_type,
-                       abs_eigen, max_iter, start_method, rotation, k_promax, normalize,
-                       P_type, precision, varimax_type, k_simplimax){
+### create the grid rows of one kind of rotation (all oblique or all orthogonal) in efa_average()
+# `base` holds the estimation settings. A setting that a rotation does not read is NA. Thus, two
+# types that differ only in this setting give the same row. Promax, simplimax and
+# varimax each get a block; the other rotations share the block `rest_name`. The block names
+# prefix the row names.
+.rot_grid <- function(base, rotation, rest_name, k_promax, normalize, P_type, precision,
+                      varimax_type, k_simplimax) {
+
+  block <- function(rot, k_promax = NA, P_type = NA, varimax_type = NA, k_simplimax = NA) {
+    do.call(expand.grid, c(base, list(rotation = rot, k_promax = k_promax,
+                                      normalize = normalize, P_type = P_type,
+                                      precision = precision, varimax_type = varimax_type,
+                                      k_simplimax = k_simplimax, stringsAsFactors = FALSE)))
+  }
 
   g_list <- list()
-
   if ("promax" %in% rotation) {
-
-    g_list[["prmx"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                    criterion = criterion, criterion_type = criterion_type,
-                                    abs_eigen = abs_eigen, max_iter = max_iter,
-                                    start_method = start_method,
-                                    rotation = "promax",
-                                    k_promax = k_promax, normalize = normalize, P_type = P_type,
-                                    precision = precision, varimax_type = varimax_type,
-                                    k_simplimax = NA, stringsAsFactors = FALSE)
-
+    g_list[["prmx"]] <- block("promax", k_promax = k_promax, P_type = P_type,
+                              varimax_type = varimax_type)
   }
-
   if ("simplimax" %in% rotation) {
-
-    g_list[["smplmx"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                      criterion = criterion, criterion_type = criterion_type,
-                                      abs_eigen = abs_eigen, max_iter = max_iter,
-                                      start_method = start_method,
-                                      rotation = "simplimax",
-                                      k_promax = NA, normalize = normalize, P_type = NA,
-                                      precision = precision, varimax_type = NA,
-                                      k_simplimax = k_simplimax, stringsAsFactors = FALSE)
-
+    g_list[["smplmx"]] <- block("simplimax", k_simplimax = k_simplimax)
   }
-
-  rotation_temp <- rotation[!(rotation %in% c("promax", "simplimax"))]
-
-  if (length(rotation_temp) > 0) {
-    g_list[["oblq"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                    criterion = criterion, criterion_type = criterion_type,
-                                    abs_eigen = abs_eigen, max_iter = max_iter,
-                                    start_method = start_method,
-                                    rotation = rotation_temp,
-                                    k_promax = NA, normalize = normalize, P_type = NA,
-                                    precision = precision, varimax_type = NA,
-                                    k_simplimax = NA, stringsAsFactors = FALSE)
-  }
-
-  return(do.call(rbind, g_list))
-
-}
-
-### create grid for orthogonal rotations in efa_average()
-.orth_grid <- function(estimator, init_comm, criterion, criterion_type,
-                       abs_eigen, max_iter, start_method, rotation, normalize,
-                       precision, varimax_type){
-
-  g_list <- list()
-
   if ("varimax" %in% rotation) {
-
-    g_list[["vrmx"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                    criterion = criterion, criterion_type = criterion_type,
-                                    abs_eigen = abs_eigen, max_iter = max_iter,
-                                    start_method = start_method,
-                                    rotation = "varimax",
-                                    k_promax = NA, normalize = normalize, P_type = NA,
-                                    precision = precision, varimax_type = varimax_type,
-                                    k_simplimax = NA, stringsAsFactors = FALSE)
-
+    g_list[["vrmx"]] <- block("varimax", varimax_type = varimax_type)
   }
+  rest <- rotation[!(rotation %in% c("promax", "simplimax", "varimax"))]
+  if (length(rest) > 0) g_list[[rest_name]] <- block(rest)
 
-  rotation_temp <- rotation[!(rotation %in% c("varimax"))]
-
-  if (length(rotation_temp) > 0) {
-    g_list[["orth"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                    criterion = criterion, criterion_type = criterion_type,
-                                    abs_eigen = abs_eigen, max_iter = max_iter,
-                                    start_method = start_method,
-                                    rotation = rotation_temp,
-                                    k_promax = NA, normalize = normalize, P_type = NA,
-                                    precision = precision, varimax_type = NA,
-                                    k_simplimax = NA, stringsAsFactors = FALSE)
-  }
-
-  return(do.call(rbind, g_list))
-
+  do.call(rbind, g_list)
 }
 
 # Grid of one estimator and type for the requested rotations. "oblique" and "orthogonal" select
@@ -529,39 +474,28 @@
     )
   }
 
-  oblq <- function(rot) {
-    .oblq_grid(estimator = estimator, init_comm = init_comm, criterion = criterion,
-               criterion_type = criterion_type, abs_eigen = abs_eigen,
-               max_iter = max_iter, start_method = start_method, rotation = rot,
-               k_promax = k_promax, normalize = normalize, P_type = P_type,
-               precision = precision, varimax_type = varimax_type,
-               k_simplimax = k_simplimax)
-  }
-  orth <- function(rot) {
-    .orth_grid(estimator = estimator, init_comm = init_comm, criterion = criterion,
-               criterion_type = criterion_type, abs_eigen = abs_eigen,
-               max_iter = max_iter, start_method = start_method, rotation = rot,
-               normalize = normalize, precision = precision, varimax_type = varimax_type)
+  base <- list(estimator = estimator, init_comm = init_comm, criterion = criterion,
+               criterion_type = criterion_type, abs_eigen = abs_eigen, max_iter = max_iter,
+               start_method = start_method)
+  rot <- function(rotation, rest_name) {
+    .rot_grid(base, rotation = rotation, rest_name = rest_name, k_promax = k_promax,
+              normalize = normalize, P_type = P_type, precision = precision,
+              varimax_type = varimax_type, k_simplimax = k_simplimax)
   }
 
   t_grid_list <- list()
   if ("none" %in% rotation) {
-    t_grid_list[["nn"]] <- expand.grid(estimator = estimator, init_comm = init_comm,
-                                       criterion = criterion, criterion_type = criterion_type,
-                                       abs_eigen = abs_eigen, max_iter = max_iter,
-                                       start_method = start_method,
-                                       rotation = "none",
-                                       k_promax = NA, normalize = NA, P_type = NA,
-                                       precision = NA, varimax_type = NA,
-                                       k_simplimax = NA, stringsAsFactors = FALSE)
+    t_grid_list[["nn"]] <- do.call(expand.grid, c(base, list(
+      rotation = "none", k_promax = NA, normalize = NA, P_type = NA, precision = NA,
+      varimax_type = NA, k_simplimax = NA, stringsAsFactors = FALSE)))
   } else if ("oblique" %in% rotation) {
-    t_grid_list[["blq"]] <- oblq(setdiff(.oblq_rotations, "bifactorQ"))
+    t_grid_list[["blq"]] <- rot(setdiff(.oblq_rotations, "bifactorQ"), "oblq")
   } else if ("orthogonal" %in% rotation) {
-    t_grid_list[["rth"]] <- orth(setdiff(.orth_rotations, "bifactorT"))
+    t_grid_list[["rth"]] <- rot(setdiff(.orth_rotations, "bifactorT"), "orth")
   } else if (all(rotation %in% .oblq_rotations)) {
-    t_grid_list[["blq2"]] <- oblq(rotation)
+    t_grid_list[["blq2"]] <- rot(rotation, "oblq")
   } else {
-    t_grid_list[["rth2"]] <- orth(rotation)
+    t_grid_list[["rth2"]] <- rot(rotation, "orth")
   }
 
   do.call(rbind, t_grid_list)

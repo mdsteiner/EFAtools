@@ -13,7 +13,8 @@ test_that(".compute_vars works", {
     .compute_vars(efa_temp$unrot_loadings, efa_temp$unrot_loadings)
   )
   checkmate::expect_matrix(
-    .compute_vars(efa_pro$rot_loadings, efa_pro$unrot_loadings, efa_pro$Phi)
+    .compute_vars(L_unrot = efa_pro$unrot_loadings, L_rot = efa_pro$rot_loadings,
+                  Phi = efa_pro$Phi)
   )
 })
 

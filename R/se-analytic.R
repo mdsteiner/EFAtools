@@ -270,7 +270,7 @@
 # classed warning) at a Heywood case, a singular information matrix, or a rotation the warm start
 # cannot reproduce (e.g. a non-converged transformation). References: Jennrich (1973); Zhang &
 # Preacher (2015).
-.se_information_rotated <- function(fit_out, rot_info, N, ci, se0) {
+.se_information_rotated <- function(fit_out, rot_info, ci, se0) {
 
   A <- unclass(fit_out$unrot_loadings)
   p <- nrow(A)
@@ -491,7 +491,7 @@
                 uniquenesses_se = core$uniquenesses_se,
                 gauge_weak = core$gauge_weak,
                 bread_pd = core$bread_pd)
-    .se_information_rotated(fit_out, rot_info, N, ci, se0 = se0)
+    .se_information_rotated(fit_out, rot_info, ci, se0 = se0)
   }
 
   res$scaled_test <- core$scaled_test

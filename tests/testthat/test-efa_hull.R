@@ -144,7 +144,7 @@ test_that("the convex-hull elimination tests every interior triplet", {
   # geometry is set so the last interior solution (two factors) lies below the
   # line connecting its neighbours and must be dropped from the hull.
   s <- cbind(0:3, c(0.00, 0.80, 0.85, 1.00), c(10, 6, 3, 1), 0)
-  out <- .hull_calc(s, J = 3, gof_t = "CAF")
+  out <- .hull_calc(s, gof_t = "CAF")
 
   # the below-chord last interior solution is off the hull (NA st) ...
   expect_true(is.na(out$s_complete[3, 4]))
@@ -159,13 +159,13 @@ test_that("the convex-hull elimination tests every interior triplet", {
 
   # a last interior solution lying above its neighbours' chord is kept
   s2 <- cbind(0:3, c(0.00, 0.85, 0.95, 1.00), c(10, 6, 3, 1), 0)
-  out2 <- .hull_calc(s2, J = 3, gof_t = "CAF")
+  out2 <- .hull_calc(s2, gof_t = "CAF")
   expect_false(is.na(out2$s_complete[3, 4]))
 
   # a fully convex fit curve collapses the hull below three solutions; the
   # max-fit fallback is used instead of indexing past the remaining solutions
   s3 <- cbind(0:4, c(0.00, 0.10, 0.25, 0.55, 1.00), c(10, 8, 6, 3, 1), 0)
-  expect_warning(out3 <- .hull_calc(s3, J = 4, gof_t = "CAF"),
+  expect_warning(out3 <- .hull_calc(s3, gof_t = "CAF"),
                  class = "efa_hull_few_solutions")
   expect_equal(out3$retain, 4)
 })
@@ -175,7 +175,7 @@ test_that("a non-finite goodness-of-fit value is dropped with a classed warning"
   # near-singular solution) cannot lie on the hull; it must be excluded with a
   # classed warning instead of crashing the elimination comparisons.
   s <- cbind(0:4, c(0.00, 0.80, NA, 0.90, 1.00), c(10, 8, 6, 3, 1), 0)
-  expect_warning(out <- .hull_calc(s, J = 4, gof_t = "CFI"),
+  expect_warning(out <- .hull_calc(s, gof_t = "CFI"),
                  class = "efa_hull_na_fit")
   expect_false(is.na(out$retain))
   # the dropped (NA-fit) solution carries no hull membership
@@ -321,7 +321,7 @@ test_that("a hull with no finite goodness-of-fit value aborts", {
   # matrix. The excluded-solutions warning fires first.
   s <- cbind(0:3, rep(NA_real_, 4), c(10, 6, 3, 1), 0)
   expect_error(
-    suppressWarnings(.hull_calc(s, J = 3, gof_t = "CFI")),
+    suppressWarnings(.hull_calc(s, gof_t = "CFI")),
     class = "efa_hull_no_fit"
   )
 })

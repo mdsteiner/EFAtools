@@ -444,7 +444,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
 
     if (n_factors > 1) {
       re_list <- .array_reorder(ext_list$vars_accounted, ext_list$L, ext_list$L_corres,
-                                ext_list$phi, ext_list$extract_phi, n_factors)
+                                ext_list$phi, ext_list$extract_phi)
     } else {
       re_list <- ext_list
     }

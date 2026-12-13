@@ -384,13 +384,13 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
   out_RMSEA <- list(s_complete = NA, retain = NA)
 
   if("CAF" %in% gof) {
-    out_CAF <- .hull_calc(s = s_CAF, J = J, gof_t = "CAF")
+    out_CAF <- .hull_calc(s = s_CAF, gof_t = "CAF")
   }
   if("CFI" %in% gof) {
-    out_CFI <- .hull_calc(s = s_CFI, J = J, gof_t = "CFI")
+    out_CFI <- .hull_calc(s = s_CFI, gof_t = "CFI")
   }
   if("RMSEA" %in% gof) {
-    out_RMSEA <- .hull_calc(s = s_RMSEA, J = J, gof_t = "RMSEA")
+    out_RMSEA <- .hull_calc(s = s_RMSEA, gof_t = "RMSEA")
   }
 
   gof_results <- list(CAF = out_CAF, CFI = out_CFI, RMSEA = out_RMSEA)
@@ -474,7 +474,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
 }
 
 
-.hull_calc <- function(s, J, gof_t){
+.hull_calc <- function(s, gof_t){
 
   # 3) sort n solutions by their df values and denoted by s (already done)
 

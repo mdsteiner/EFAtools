@@ -915,7 +915,7 @@ test_that("a boundary solution can still report unrotated SEs when only the rota
 
   expect_warning(
     out <- EFAtools:::.se_information_rotated(list(unrot_loadings = L), rot_info,
-                                              N = 250, ci = 0.95, se0 = se0),
+                                              ci = 0.95, se0 = se0),
     class = "efa_se_unreliable"
   )
   expect_true(all(is.finite(out$SE$unrot_loadings)))

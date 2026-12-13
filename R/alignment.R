@@ -91,23 +91,9 @@
   )
 }
 
-#' Tucker congruence between factors
-#'
-#' Compute the Tucker congruence matrix between the columns of two loading
-#' matrices.
-#'
-#' @param L1 Numeric matrix.
-#' @param L2 Numeric matrix with the same dimensions as `L1`.
-#'
-#' @returns A square matrix whose `(i, j)` entry is the Tucker congruence
-#'   between column `i` of `L1` and column `j` of `L2`.
-#'
-#' @references
-#' Lorenzo-Seva, U., and ten Berge, J. M. F. (2006). Tucker's congruence
-#' coefficient as a meaningful index of factor similarity. *Methodology*, 2,
-#' 57-64.
-#'
-#' @keywords internal
+# Tucker congruence matrix of two loading matrices with the same dimensions. Entry (i, j) is the
+# congruence of column i of `L1` and column j of `L2`. Lorenzo-Seva & ten Berge (2006,
+# Methodology, 2, 57-64).
 .tucker_congruence <- function(L1, L2) {
   L1 <- .procrustes_as_matrix(L1, "L1")
   L2 <- .procrustes_as_matrix(L2, "L2")
