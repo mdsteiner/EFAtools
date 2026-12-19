@@ -660,12 +660,14 @@ test_that("point-estimate non-convergence is surfaced for the iterative estimato
   # DWLS needs raw ordinal data with cor_method = "poly". The mocked fitter makes
   # the real estimation irrelevant, so a minimal fit carrying only the fields EFA()
   # reads after the fit suffices (the polychoric matrix is still built inside EFA()). The
-  # minimal fit has no loadings for the scaled chi-square, so that step is mocked too.
+  # minimal fit has no loadings for the scaled chi-square and not the slots of a result
+  # object, so those two steps are mocked too.
   local({
     xo <- DOSPERT_raw[, 1:6]
     testthat::local_mocked_bindings(
       .estimate_model = function(...) list(convergence = 1L, heywood = integer(0)),
-      .scaled_test_only = function(...) NULL
+      .scaled_test_only = function(...) NULL,
+      .new_efa = function(x, ...) x
     )
     expect_warning(EFA(xo, 2, method = "DWLS", cor_method = "poly"),
                    class = "efa_nonconvergence")

@@ -1104,11 +1104,23 @@
 
   kind <- stats::setNames(reg$kind, reg$coefficient)[unique(out$coefficient)]
 
-  attr(out, "settings") <- settings
-  attr(out, "kind") <- kind
-  class(out) <- c("efa_reliability", "data.frame")
-  out
+  .new_efa_reliability(out, settings, kind)
 
+}
+
+# Give a long coefficient table its class and its `settings` and `kind` attributes, after a
+# check that it has the columns that the efa_reliability methods read. A missing column is a
+# defect in EFAtools.
+.new_efa_reliability <- function(x, settings, kind) {
+  missing_cols <- setdiff(c("coefficient", "level", "factor", "group", "value"), names(x))
+  if (length(missing_cols) > 0L) {
+    cli::cli_abort("The {.cls efa_reliability} result has no {.field {missing_cols}} column{?s}.",
+                   class = "efa_invalid_result", .internal = TRUE)
+  }
+  attr(x, "settings") <- settings
+  attr(x, "kind") <- kind
+  class(x) <- c("efa_reliability", "data.frame")
+  x
 }
 
 # Flexible omega function (e.g. to use with loadings obtained by MacOrtho)------

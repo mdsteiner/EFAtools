@@ -25,6 +25,18 @@ expect_field_contract <- function(fit, expected_SE, expected_CI,
 }
 
 
+test_that(".new_efa() checks the required slots and sets the class", {
+  fit <- unclass(efa_fit(R, n_factors = 2, N = N, estimator = "ML"))
+  expect_identical(class(.new_efa(fit)), c("efa", "EFA"))
+  expect_identical(class(.new_efa(fit, subclass = c("efa_mi", "EFA_POOLED"))),
+                   c("efa_mi", "EFA_POOLED", "efa", "EFA"))
+  # A slot that is absent and a slot that is present but NULL both fail the check.
+  expect_error(.new_efa(fit[names(fit) != "orig_R"]), class = "efa_invalid_result")
+  fit["h2"] <- list(NULL)
+  expect_error(.new_efa(fit), class = "efa_invalid_result")
+})
+
+
 test_that("se = 'none' leaves no SE/CI/replicates/MI slot on the fit", {
   fit <- EFA(R, n_factors = 2, N = N, method = "ML", rotation = "none",
              se = "none")

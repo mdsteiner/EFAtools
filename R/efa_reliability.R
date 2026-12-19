@@ -746,8 +746,5 @@ efa_reliability <- function(model = NULL,
   kind <- attr(res, "kind")
   out <- res[res$coefficient %in% coefficients, , drop = FALSE]
   rownames(out) <- NULL
-  attr(out, "settings") <- settings
-  attr(out, "kind") <- kind[names(kind) %in% coefficients]
-  class(out) <- c("efa_reliability", "data.frame")
-  out
+  .new_efa_reliability(out, settings, kind[names(kind) %in% coefficients])
 }

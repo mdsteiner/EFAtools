@@ -1049,6 +1049,21 @@ efa_fit <- function(x, n_factors, N = NA,
   }
 }
 
+# Give a fitted solution its class, after a check that the slots that the efa methods and the
+# functions that take an efa object read are not NULL. `subclass` goes before c("efa", "EFA").
+# A missing slot is a defect in EFAtools.
+.new_efa <- function(x, subclass = character()) {
+  required <- c("orig_R", "h2", "unrot_loadings", "vars_accounted", "fit_indices",
+                "model_implied_R", "residuals", "settings")
+  missing_slots <- required[vapply(x[required], is.null, logical(1))]
+  if (length(missing_slots) > 0L) {
+    cli::cli_abort("The {.cls efa} result has no {.field {missing_slots}} slot{?s}.",
+                   class = "efa_invalid_result", .internal = TRUE)
+  }
+  class(x) <- c(subclass, "efa", "EFA")
+  x
+}
+
 # Fit the common-factor model from already-prepared inputs: a correlation matrix R, the
 # sample size N, optional DWLS weights, the optional sandwich meat Gamma, the optional FIML
 # moments, and -- for the bootstrap -- `boot_rep`, the per-replicate input function from
@@ -1309,9 +1324,7 @@ efa_fit <- function(x, n_factors, N = NA,
     }
   }
 
-  class(output) <- c("efa", "EFA")
-
-  return(output)
+  .new_efa(output)
 
 }
 

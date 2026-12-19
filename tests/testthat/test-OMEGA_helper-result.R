@@ -43,6 +43,11 @@ test_that("the result is a long data.frame with the documented schema", {
   expect_true(all(is.na(res$group)))
 })
 
+test_that(".new_efa_reliability() aborts on a table without a required column", {
+  expect_error(.new_efa_reliability(data.frame(unclass(res))[, -5], NULL, NULL),
+               class = "efa_invalid_result")
+})
+
 test_that("only the surfaced menu is carried; CR/AVE/GLB/beta never appear", {
   # Neither the core nor the result carries CR, AVE, or any deferred surrogate.
   expect_false(any(c("CR", "AVE") %in% colnames(mat)))

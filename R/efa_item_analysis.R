@@ -560,10 +560,9 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
   out <- out[order(match(out$coefficient, reg$coefficient), match(out$factor, labels)), ,
              drop = FALSE]
   rownames(out) <- NULL
-  attr(out, "settings") <- list(variance = variance, no_general = FALSE, metric = metric)
-  attr(out, "kind") <- stats::setNames(reg$kind, reg$coefficient)[unique(out$coefficient)]
-  class(out) <- c("efa_reliability", "data.frame")
-  out
+  .new_efa_reliability(out,
+                       settings = list(variance = variance, no_general = FALSE, metric = metric),
+                       kind = stats::setNames(reg$kind, reg$coefficient)[unique(out$coefficient)])
 }
 
 

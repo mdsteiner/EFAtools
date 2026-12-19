@@ -783,8 +783,7 @@ efa_mi <- function(data_list,
   # The trailing legacy classes are load-bearing: "EFA_POOLED" keeps
   # `inherits(x, "EFA_POOLED")` resolving, and "efa"/"EFA" keep the shared print,
   # format, summary, and residuals methods (and the single-fit accessors) working.
-  class(results) <- c("efa_mi", "EFA_POOLED", "efa", "EFA")
-  results
+  .new_efa(results, subclass = c("efa_mi", "EFA_POOLED"))
 }
 
 ## =============================================================================
@@ -1233,8 +1232,7 @@ efa_mi <- function(data_list,
   results["replicates"] <- list(NULL)
 
   # Same load-bearing legacy classes as the Rubin/bootstrap return above.
-  class(results) <- c("efa_mi", "EFA_POOLED", "efa", "EFA")
-  results
+  .new_efa(results, subclass = c("efa_mi", "EFA_POOLED"))
 }
 
 .efa_pooled_get_Ns <- function(data_list, fits, efa_args) {
