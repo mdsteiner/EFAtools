@@ -272,11 +272,11 @@
                 BIC = NA_real_, ECVI = NA_real_, p_null = NA_real_))
   }
 
-  p_null <- stats::pchisq(chi_null, df_null, lower.tail = F)
+  p_null <- stats::pchisq(chi_null, df_null, lower.tail = FALSE)
   # A just-identified model (df = 0) has no chi-square test: pchisq(chi, 0) returns 0 for
   # any chi > 0, i.e. a spurious "p < .001". Report the p-value as undefined instead,
   # matching the df == 0 handling of CFI/TLI/RMSEA below.
-  p_chi <- if (df == 0) NA_real_ else stats::pchisq(chi, df, lower.tail = F)
+  p_chi <- if (df == 0) NA_real_ else stats::pchisq(chi, df, lower.tail = FALSE)
 
   # CFI and TLI compare the model and baseline noncentralities, which their definitions
   # (Bentler, 1990; Tucker & Lewis, 1973) require on a single scaling constant. `chi_cfi`

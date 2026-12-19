@@ -338,7 +338,7 @@ OMEGA <- function(model = NULL, type = c("EFAtools", "psych"), g_name = "g",
   variance <- match.arg(variance)
 
   # Determine which function to use
-  if(!is.null(model) & (!is.null(var_names) || !is.null(g_load) || !is.null(s_load)
+  if(!is.null(model) && (!is.null(var_names) || !is.null(g_load) || !is.null(s_load)
      || !is.null(u2))){
 
     cli::cli_warn(

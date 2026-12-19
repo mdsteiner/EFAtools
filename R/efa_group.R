@@ -1132,7 +1132,6 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
   group_names <- dn[[1L]]
   fac_names <- dn[[3L]]
   m <- dim(matched)[1L]
-  k <- dim(matched)[3L]
   ci <- congruence$matched_ci
 
   rows <- vector("list", m * (m - 1L) / 2L)

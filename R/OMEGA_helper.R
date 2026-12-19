@@ -1157,7 +1157,7 @@
 
       if(is.null(cormat)){
 
-        if(is.null(Phi) | is.null(pattern)) {
+        if(is.null(Phi) || is.null(pattern)) {
           cli::cli_abort(
             c("Specify either {.arg cormat}, or {.arg Phi} and {.arg pattern}.",
               "i" = "Alternatively, set {.code variance = \"sums_load\"}."),
@@ -1200,7 +1200,7 @@
   colnames(input) <- factor_names
   rownames(input) <- var_names
 
-  if(type == "EFAtools" & is.null(factor_corres)){
+  if(type == "EFAtools" && is.null(factor_corres)){
 
     cli::cli_abort("Specify {.arg factor_corres}, or set {.code type = \"psych\"} to derive variable-to-factor correspondences from the highest group-factor loading per variable.",
                    class = "efa_omega_need_corres")

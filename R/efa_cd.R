@@ -189,7 +189,7 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
 
   if (is.na(n_factors_max) || n_factors_max > m_possible) {
 
-    if (!is.na(n_factors_max) & n_factors_max > m_possible) {
+    if (!is.na(n_factors_max) && n_factors_max > m_possible) {
       cli::cli_warn(
         c("{.arg n_factors_max} was set to {n_factors_max}, but at most {m_possible} factor{?s} can be extracted.",
           "i" = "Setting {.arg n_factors_max} to {m_possible}."),
