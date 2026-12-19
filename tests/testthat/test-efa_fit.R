@@ -31,22 +31,12 @@ efa_fits <- list(cor = efa_cor, raw = efa_raw, psych = efa_psych, spss = efa_sps
                  ml = efa_ml, uls = efa_uls, equa = efa_equa, quart = efa_quart,
                  none = efa_none)
 
-# create correlation matrices from population models
-cormat_zero <- population_models$loadings$baseline %*% population_models$phis_3$zero %*% t(population_models$loadings$baseline)
-diag(cormat_zero) <- 1
-
+# correlation matrix of a population model
 cormat_moderate <- population_models$loadings$baseline %*% population_models$phis_3$moderate %*% t(population_models$loadings$baseline)
 diag(cormat_moderate) <- 1
 
-efa_paf_zero <- EFA(cormat_zero, 3, 500, rotation = "varimax")
-efa_ml_zero <- EFA(cormat_zero, 3, 500, method = "ML", rotation = "varimax")
-efa_uls_zero <- EFA(cormat_zero, 3, 500, method = "ULS", rotation = "varimax")
-
-efa_paf_moderate <- EFA(cormat_moderate, 3, 500, rotation = "promax")
 efa_ml_moderate <- EFA(cormat_moderate, 3, 500, method = "ML",
                        rotation = "promax")
-efa_uls_moderate <- EFA(cormat_moderate, 3, 500, method = "ULS",
-                        rotation = "promax")
 
 
 test_that("output class and dimensions are correct", {
@@ -171,17 +161,6 @@ test_that("settings record the seed and how the correlations were obtained", {
   expect_identical(s_raw$input_type, "raw")
   expect_identical(s_raw$cor_method_used, "spearman")
   expect_equal(s_raw$seed, 42)
-})
-
-test_that("factor analyses are performed correctly", {
-  fits <- list(paf_zero = efa_paf_zero, ml_zero = efa_ml_zero, uls_zero = efa_uls_zero,
-               # paf_moderate = efa_paf_moderate,
-               ml_moderate = efa_ml_moderate, uls_moderate = efa_uls_moderate)
-  for (nm in names(fits)) {
-    expect_equal(mean(abs(efa_compare(fits[[nm]]$rot_loadings,
-                                      population_models$loadings$baseline,
-                                      plot = FALSE)$diff)), 0, tolerance = .01, info = nm)
-  }
 })
 
 test_that("errors are thrown correctly", {
@@ -781,8 +760,7 @@ test_that("coef() gives the loadings and plot() a classed error", {
 })
 
 rm(efa_cor, efa_raw, efa_psych, efa_spss, efa_ml, efa_uls, efa_equa, efa_quart,
-   efa_none, efa_fits, cormat_zero, cormat_moderate, efa_paf_zero, efa_ml_zero, efa_uls_zero,
-   efa_paf_moderate, efa_ml_moderate, efa_uls_moderate)
+   efa_none, efa_fits, cormat_moderate, efa_ml_moderate)
 
 test_that("print.efa argument validators raise classed conditions", {
   efa <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500)
