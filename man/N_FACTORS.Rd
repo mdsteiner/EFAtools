@@ -122,10 +122,10 @@ for the first factor and the mean afterwards (based on Crawford et al., 2010).}
 \item{ekc_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored (see
 the \code{type} argument of \code{\link[=efa_ekc]{efa_ekc()}}).}
 
-\item{n_datasets_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}}. The number of reference
-correlation matrices to simulate. Default is 1000.}
+\item{n_datasets_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{n_datasets}. The number of
+reference correlation matrices to simulate. Default is 1000.}
 
-\item{alpha_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}}. The alpha level to use.
+\item{alpha_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{alpha}. The alpha level to use.
 The reference values are the eigenvalues at the (1 - alpha_nest)
 percentile. Default is .05.}
 

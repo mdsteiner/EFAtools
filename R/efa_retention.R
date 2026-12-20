@@ -76,8 +76,8 @@
     needs_N = TRUE,
     fun = function(x, ctl) {
       do.call(efa_nest, c(list(x, N = ctl$N, use = ctl$use,
-                           cor_method = ctl$cor_method, alpha = ctl$alpha_nest,
-                           n_datasets = ctl$n_datasets_nest, estimator = ctl$estimator,
+                           cor_method = ctl$cor_method, alpha = ctl$alpha_NEST,
+                           n_datasets = ctl$n_datasets_NEST, estimator = ctl$estimator,
                            estimate_control = ctl$estimate_control),
                       ctl$dots))
     }),
@@ -121,7 +121,7 @@
                            decision_rule_HULL = "percentile", eigen_type_other = "PCA",
                            n_factors = 1, n_datasets = 1000, percent = 95,
                            decision_rule = "means",
-                           n_datasets_nest = 1000, alpha_nest = .05,
+                           n_datasets_NEST = 1000, alpha_NEST = .05,
                            estimate_control = NULL, dots = list()) {
   list(N = N, use = use, cor_method = cor_method,
        n_factors_max = n_factors_max, N_pop = N_pop,
@@ -131,7 +131,7 @@
        eigen_type_other = eigen_type_other, n_factors = n_factors,
        n_datasets = n_datasets, percent = percent,
        decision_rule = decision_rule,
-       n_datasets_nest = n_datasets_nest, alpha_nest = alpha_nest,
+       n_datasets_NEST = n_datasets_NEST, alpha_NEST = alpha_NEST,
        estimate_control = estimate_control, dots = dots)
 }
 

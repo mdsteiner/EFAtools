@@ -76,7 +76,8 @@ pure rename: the arguments are identical and only the name changes.
 they replace, but they cover the same use cases and are the recommended way to obtain those
 quantities going forward.
 
-`efa_retain()` takes `estimator` and `alpha_CD` where `N_FACTORS()` takes `method` and `alpha`.
+`efa_retain()` takes `estimator`, `alpha_CD`, `n_datasets_NEST`, and `alpha_NEST` where
+`N_FACTORS()` takes `method`, `alpha`, `n_datasets_nest`, and `alpha_nest`.
 Its parallel analysis, Kaiser-Guttman criterion, and scree plot use PCA eigenvalues, and its
 Hull method uses the CAF and the 95th percentile in its parallel analysis by default. Thus,
 its results can differ from those of `N_FACTORS()`, which keeps its own defaults. In the same

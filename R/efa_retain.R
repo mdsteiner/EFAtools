@@ -85,11 +85,13 @@
 #'  afterwards (based on Crawford et al., 2010).
 #' @param ekc_type `r lifecycle::badge("deprecated")` Accepted and ignored (see
 #'   the `type` argument of [efa_ekc()]).
-#' @param n_datasets_nest numeric. Passed to [efa_nest()]. The number of reference
-#'   correlation matrices to simulate. Default is 1000.
-#' @param alpha_nest numeric. Passed to [efa_nest()]. The alpha level to use.
-#'   The reference values are the eigenvalues at the (1 - alpha_nest)
+#' @param n_datasets_NEST numeric. Passed to [efa_nest()] as `n_datasets`. The number of
+#'   reference correlation matrices to simulate. Default is 1000.
+#' @param alpha_NEST numeric. Passed to [efa_nest()] as `alpha`. The alpha level to use.
+#'   The reference values are the eigenvalues at the (1 - alpha_NEST)
 #'   percentile. Default is .05.
+#' @param n_datasets_nest `r lifecycle::badge("deprecated")` Use `n_datasets_NEST` instead.
+#' @param alpha_nest `r lifecycle::badge("deprecated")` Use `alpha_NEST` instead.
 #' @param show_progress logical. Whether the name of each criterion is shown in the
 #'   console while it runs. Default is `rlang::is_interactive()`: shown in an interactive
 #'   session, not in a non-interactive session, R Markdown, or tests.
@@ -208,11 +210,11 @@
 #'
 #' # Raw data: the default criteria
 #' efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
-#'            n_datasets_nest = 100)
+#'            n_datasets_NEST = 100)
 #'
 #' # Correlation matrix: the default criteria except "CD", which needs raw data
 #' efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
-#'            n_datasets_nest = 100)
+#'            n_datasets_NEST = 100)
 #' }
 efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARALLEL"),
                        suitability = TRUE, N = NA,
@@ -233,7 +235,9 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                        percent = 95,
                        decision_rule = c("means", "percentile", "crawford"),
                        ekc_type = lifecycle::deprecated(),
-                       n_datasets_nest = 1000, alpha_nest = .05,
+                       n_datasets_NEST = 1000, alpha_NEST = .05,
+                       n_datasets_nest = lifecycle::deprecated(),
+                       alpha_nest = lifecycle::deprecated(),
                        show_progress = rlang::is_interactive(),
                        estimate_control = NULL){
   .local_fixed_notation()
@@ -243,22 +247,22 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
 
   # refuse here the dots that the criterion fits cannot take (see R/control.R)
   .reject_flat_knobs(...names(), fn = "efa_retain")
-  .reject_unknown_fit_dots(...names(), fn = "efa_retain", unrotated = TRUE)
+  .reject_unknown_fit_dots(...names(), fn = "efa_retain", unrotated = TRUE,
+                           own = names(formals(efa_retain)))
   .reject_rotation_dots(list(...), fn = "efa_retain")
   .assert_cor_input(x)
   .assert_estimate_control(estimate_control)
 
   if (lifecycle::is_present(alpha)) {
-    if (!missing(alpha_CD)) {
-      cli::cli_abort(
-        c("{.arg alpha} and {.arg alpha_CD} cannot both be supplied.",
-          "i" = "{.arg alpha} is the former name of {.arg alpha_CD}; pass only one."),
-        class = "efa_renamed_arg"
-      )
-    }
-    lifecycle::deprecate_warn(when = "1.2.0", what = "efa_retain(alpha)",
-                              with = "efa_retain(alpha_CD)")
-    alpha_CD <- alpha
+    alpha_CD <- .retain_renamed(alpha, !missing(alpha_CD), "alpha", "alpha_CD")
+  }
+  if (lifecycle::is_present(n_datasets_nest)) {
+    n_datasets_NEST <- .retain_renamed(n_datasets_nest, !missing(n_datasets_NEST),
+                                       "n_datasets_nest", "n_datasets_NEST")
+  }
+  if (lifecycle::is_present(alpha_nest)) {
+    alpha_NEST <- .retain_renamed(alpha_nest, !missing(alpha_NEST),
+                                  "alpha_nest", "alpha_NEST")
   }
 
   criteria <- .match_arg_ci(criteria, several.ok = TRUE,
@@ -288,8 +292,8 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
     checkmate::assert_count(n_factors, positive = TRUE)
     checkmate::assert_count(n_datasets, positive = TRUE)
     checkmate::assert_number(percent, lower = 0, upper = 100)
-    checkmate::assert_count(n_datasets_nest, positive = TRUE)
-    checkmate::assert_number(alpha_nest, lower = 0, upper = 1)
+    checkmate::assert_count(n_datasets_NEST, positive = TRUE)
+    checkmate::assert_number(alpha_NEST, lower = 0, upper = 1)
     checkmate::assert_flag(show_progress)
   })
 
@@ -333,8 +337,8 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                         eigen_type_other = eigen_type_other,
                         n_factors = n_factors, n_datasets = n_datasets,
                         percent = percent, decision_rule = decision_rule,
-                        n_datasets_nest = n_datasets_nest,
-                        alpha_nest = alpha_nest,
+                        n_datasets_NEST = n_datasets_NEST,
+                        alpha_NEST = alpha_NEST,
                         estimate_control = estimate_control, dots = list(...))
 
   run <- intersect(names(.retention_registry), criteria)
@@ -473,8 +477,11 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                    n_datasets = n_datasets,
                    percent = percent,
                    decision_rule = decision_rule,
-                   n_datasets_nest = n_datasets_nest,
-                   alpha_nest = alpha_nest,
+                   n_datasets_NEST = n_datasets_NEST,
+                   alpha_NEST = alpha_NEST,
+                   # back-compat aliases of the two keys above
+                   n_datasets_nest = n_datasets_NEST,
+                   alpha_nest = alpha_NEST,
                    estimate_control = estimate_control)
 
   # Aggregate the suggested numbers of factors as "<id>" or "<id>_<variant>".
@@ -499,6 +506,24 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
 
   return(output)
 
+}
+
+# Resolve an efa_retain() argument that has a new name: abort if the caller gave both names,
+# else warn and return the value of the old name. `user_env` is the caller of efa_retain(),
+# so lifecycle attributes the warning to the user (see .deprecate_ekc_type()).
+.retain_renamed <- function(old_value, new_given, old, new,
+                            call = rlang::caller_env(),
+                            user_env = rlang::caller_env(2)) {
+  if (new_given) {
+    cli::cli_abort(
+      c("{.arg {old}} and {.arg {new}} cannot both be supplied.",
+        "i" = "{.arg {old}} is the former name of {.arg {new}}; pass only one."),
+      class = "efa_renamed_arg", call = call
+    )
+  }
+  lifecycle::deprecate_warn(when = "1.2.0", what = paste0("efa_retain(", old, ")"),
+                            with = paste0("efa_retain(", new, ")"), user_env = user_env)
+  old_value
 }
 
 # One cli bullet "<id>: <reason>" per element of a named character vector, with the

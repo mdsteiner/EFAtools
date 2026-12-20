@@ -40,8 +40,9 @@ test_that("output class and dimensions are correct", {
                                     "estimator", "method", "gof", "gof_used",
                                     "eigen_type_HULL", "decision_rule_HULL",
                                     "eigen_type_other", "n_factors", "n_datasets",
-                                    "percent", "decision_rule", "n_datasets_nest",
-                                    "alpha_nest", "estimate_control"))
+                                    "percent", "decision_rule", "n_datasets_NEST",
+                                    "alpha_NEST", "n_datasets_nest", "alpha_nest",
+                                    "estimate_control"))
 })
 
 test_that("the summary line counts one vote per criterion", {
@@ -247,14 +248,14 @@ test_that("default criteria that cannot use the input are skipped without a warn
   cormat <- test_models$baseline$cormat
   set.seed(1)
   expect_length(warning_classes(
-    nf <- efa_retain(cormat, N = 500, n_datasets = 20, n_datasets_nest = 20)), 0L)
+    nf <- efa_retain(cormat, N = 500, n_datasets = 20, n_datasets_NEST = 20)), 0L)
   expect_named(nf$not_run, "CD")
   expect_named(nf$outputs, c("EKC", "HULL", "MAP", "NEST", "PARALLEL"))
 
   # NULL selects the default criteria, so it skips silently too
   expect_length(warning_classes(
     nf_null <- efa_retain(cormat, N = 500, criteria = NULL, suitability = FALSE,
-                          n_datasets = 20, n_datasets_nest = 20)), 0L)
+                          n_datasets = 20, n_datasets_NEST = 20)), 0L)
   expect_named(nf_null$not_run, "CD")
 })
 
@@ -374,7 +375,7 @@ test_that("a failed Hull method reports its own error", {
   set.seed(1)
   expect_identical(
     warning_classes(nf <- efa_retain(GRiPS_raw[, 1:5], N_pop = 500, N_samples = 20,
-                                     n_datasets = 20, n_datasets_nest = 20)),
+                                     n_datasets = 20, n_datasets_NEST = 20)),
     "efa_criterion_failed")
   hull_cnd <- expect_error(efa_hull(GRiPS_raw[, 1:5]), class = "efa_hull_min_indicators")
   expect_identical(nf$not_run[["HULL"]], unname(hull_cnd$message))
@@ -385,7 +386,7 @@ test_that("invalid arguments abort before any criterion runs", {
   bad <- list(list(n_datasets = 0), list(N_pop = -1), list(N_pop = 1),
               list(N_samples = 0), list(alpha_CD = 2), list(max_iter_CD = 0),
               list(n_factors_max = 0), list(n_fac_theor = -1), list(n_factors = 0),
-              list(percent = 101), list(n_datasets_nest = 0), list(alpha_nest = -1),
+              list(percent = 101), list(n_datasets_NEST = 0), list(alpha_NEST = -1),
               list(show_progress = NA), list(suitability = "yes"), list(N = 0))
   for (b in bad) {
     expect_error(do.call(efa_retain, c(list(cormat, criteria = "MAP"), b)),
@@ -473,6 +474,40 @@ test_that("alpha is deprecated in favour of alpha_CD", {
   nf_cd <- efa_retain(GRiPS_raw, criteria = "CD", suitability = FALSE, alpha_CD = .1,
                       N_pop = 500, N_samples = 20)
   expect_identical(nf_cd$outputs$CD$settings$alpha, .1)
+})
+
+test_that("n_datasets_nest and alpha_nest are deprecated in favour of the NEST names", {
+  cormat <- test_models$baseline$cormat
+  set.seed(1)
+  expect_warning(
+    expect_warning(
+      nf <- efa_retain(cormat, N = 500, criteria = "NEST", suitability = FALSE,
+                       n_datasets_nest = 20, alpha_nest = .1),
+      class = "lifecycle_warning_deprecated"),
+    class = "lifecycle_warning_deprecated")
+  # the values reach efa_nest(), and the former settings keys stay as aliases
+  expect_identical(nf$outputs$NEST$settings$n_datasets, 20)
+  expect_identical(nf$outputs$NEST$settings$alpha, .1)
+  expect_identical(nf$settings[c("n_datasets_NEST", "alpha_NEST")],
+                   list(n_datasets_NEST = 20, alpha_NEST = .1))
+  expect_identical(nf$settings[c("n_datasets_nest", "alpha_nest")],
+                   list(n_datasets_nest = 20, alpha_nest = .1))
+  expect_error(efa_retain(cormat, N = 500, criteria = "NEST", n_datasets_nest = 20,
+                          n_datasets_NEST = 20),
+               class = "efa_renamed_arg")
+  expect_error(efa_retain(cormat, N = 500, criteria = "NEST", alpha_nest = .1,
+                          alpha_NEST = .1),
+               class = "efa_renamed_arg")
+})
+
+test_that("an argument name in the wrong case is refused", {
+  # R matches argument names case-sensitively, so `alpha_cd` lands in the dots
+  expect_error(efa_retain(test_models$baseline$cormat, criteria = "MAP", alpha_cd = .2),
+               class = "efa_unused_dots")
+  # the error names the intended arguments
+  expect_snapshot(efa_retain(test_models$baseline$cormat, criteria = "MAP",
+                             alpha_cd = .2, n_pop = 10),
+                  error = TRUE)
 })
 
 burt <- matrix(c(1.00,  0.83,  0.81,  0.80,   0.71, 0.70, 0.54, 0.53,  0.59,  0.24, 0.13,

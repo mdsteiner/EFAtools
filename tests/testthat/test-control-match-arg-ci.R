@@ -406,7 +406,7 @@ test_that("efa_retain(criteria = NULL) runs the six documented default criteria"
   # CD is one of the six defaults and needs raw data, so a correlation matrix skips it --
   # which is itself evidence that all six were requested
   out <- efa_retain(test_models$baseline$cormat, N = 500, criteria = NULL,
-                    suitability = FALSE, n_datasets = 50, n_datasets_nest = 50,
+                    suitability = FALSE, n_datasets = 50, n_datasets_NEST = 50,
                     show_progress = FALSE)
   expect_named(out$not_run, "CD")
   expect_identical(out$settings$criteria,

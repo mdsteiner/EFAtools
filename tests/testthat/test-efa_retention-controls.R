@@ -119,7 +119,7 @@ test_that("efa_schmid_leiman() honours the estimation control", {
 test_that("efa_retain() threads the estimation control into every criterion that fits", {
   ids <- c("KGC", "NEST", "PARALLEL", "SCREE")
   args <- list(cormat, N = 500, suitability = FALSE, criteria = ids, estimator = "PAF",
-               eigen_type_other = "EFA", n_datasets = 2, n_datasets_nest = 2)
+               eigen_type_other = "EFA", n_datasets = 2, n_datasets_NEST = 2)
 
   set.seed(42L)
   default <- suppressWarnings(suppressMessages(do.call(efa_retain, args)))
@@ -334,10 +334,9 @@ test_that("N_FACTORS() tunes the criteria its dots claim to reach", {
   # `max_iter_CD` formal, it really does travel through the wrapper's dots.
   # the frozen wrapper still selects the estimator with `method`; the successor takes
   # `estimator`
-  args <- list(cormat, N = 500, suitability = FALSE, criteria = "NEST",
-               n_datasets_nest = 2)
-  args_old <- c(args, list(method = "PAF"))
-  args_new <- c(args, list(estimator = "PAF"))
+  args <- list(cormat, N = 500, suitability = FALSE, criteria = "NEST")
+  args_old <- c(args, list(method = "PAF", n_datasets_nest = 2))
+  args_new <- c(args, list(estimator = "PAF", n_datasets_NEST = 2))
 
   set.seed(42L)
   old <- suppressWarnings(suppressMessages(

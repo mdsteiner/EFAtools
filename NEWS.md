@@ -134,7 +134,8 @@ New errors and changed result elements:
 
 * With `cor_method = "poly"` or `"tetra"`, `CD` and Bartlett's test use Pearson correlations (Ruscio & Roche, 2012).
 * All skipped criteria share one warning, and all failed criteria share one more.
-* `alpha` is deprecated; use `alpha_CD`.
+* `alpha`, `n_datasets_nest`, and `alpha_nest` are deprecated; use `alpha_CD`, `n_datasets_NEST`, and `alpha_NEST`.
+* An argument name in the wrong case (for example, `alpha_cd`) gives an error that names the correct argument.
 * `show_progress` defaults to `rlang::is_interactive()`, so the running criterion shows in an interactive session.
 
 ## efa_schmid_leiman()

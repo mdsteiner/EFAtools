@@ -536,7 +536,11 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 # It must stay lenient for the superseded wrappers, which repack their flat tuning knobs into
 # `estimate_control` / `rotate_control` objects and splice those into these same dots: both
 # control names are efa_fit() formals, so they are in the accepted set by construction.
-.reject_unknown_fit_dots <- function(nms, fn, unrotated = FALSE,
+#
+# `own`: the caller's formal names. R matches argument names case-sensitively, so a formal
+# given in another case (e.g. `alpha_cd` for `alpha_CD`) lands in the dots; the error then
+# names it.
+.reject_unknown_fit_dots <- function(nms, fn, unrotated = FALSE, own = NULL,
                                      call = rlang::caller_env()) {
   nms <- nms[nzchar(nms)]
   if (length(nms) == 0L) return(invisible(NULL))
@@ -548,8 +552,10 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   bad <- setdiff(nms, .efa_fit_arg_names())
   if (length(bad) == 0L) return(invisible(NULL))
   extra <- intersect(bad, .rotation_extra_union)
+  near <- unique(own[match(tolower(bad), tolower(own), nomatch = 0L)])
   cli::cli_abort(
     c("{.arg {bad}} {?is/are} not {?an argument/arguments} of {.fn {fn}} or {.fn efa_fit}.",
+      "i" = if (length(near) > 0L) "Did you mean {.arg {near}}?",
       "i" = if (length(extra) > 0L && !unrotated) {
         "Give rotation engine extras to {.fn rotate_control}, for example
          {.code rotate_control = rotate_control(gam = 0.5)}."

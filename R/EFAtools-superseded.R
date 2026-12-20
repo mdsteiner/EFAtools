@@ -448,6 +448,11 @@ CD <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .3
 #'  Default is `"means"`, which uses the average simulated eigenvalues. `"percentile"`
 #'  uses the percentiles specified in `percent`. `"crawford"` uses the 95th percentile
 #'  for the first factor and the mean afterwards (based on Crawford et al., 2010).
+#' @param n_datasets_nest numeric. Passed to [efa_nest()] as `n_datasets`. The number of
+#'   reference correlation matrices to simulate. Default is 1000.
+#' @param alpha_nest numeric. Passed to [efa_nest()] as `alpha`. The alpha level to use.
+#'   The reference values are the eigenvalues at the (1 - alpha_nest)
+#'   percentile. Default is .05.
 #' @param ... Further arguments passed on to the [efa_fit()] fits, including the
 #'  estimation tuning knobs (`type`, `init_comm`, `criterion`, `criterion_type`,
 #'  `abs_eigen`, `start_method`), which are repacked into an [estimate_control()] object
@@ -495,7 +500,7 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
                  eigen_type_other = eigen_type_other, n_factors = n_factors,
                  n_datasets = n_datasets, percent = percent,
                  decision_rule = decision_rule, ekc_type = ekc_type,
-                 n_datasets_nest = n_datasets_nest, alpha_nest = alpha_nest,
+                 n_datasets_NEST = n_datasets_nest, alpha_NEST = alpha_nest,
                  show_progress = show_progress),
             .repack_flat_dots(.drop_unknown_frozen_dots(list(...)))))
 }

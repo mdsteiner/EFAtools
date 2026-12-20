@@ -49,8 +49,10 @@ efa_retain(
   percent = 95,
   decision_rule = c("means", "percentile", "crawford"),
   ekc_type = lifecycle::deprecated(),
-  n_datasets_nest = 1000,
-  alpha_nest = 0.05,
+  n_datasets_NEST = 1000,
+  alpha_NEST = 0.05,
+  n_datasets_nest = lifecycle::deprecated(),
+  alpha_nest = lifecycle::deprecated(),
   show_progress = rlang::is_interactive(),
   estimate_control = NULL
 )
@@ -164,12 +166,16 @@ afterwards (based on Crawford et al., 2010).}
 \item{ekc_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored (see
 the \code{type} argument of \code{\link[=efa_ekc]{efa_ekc()}}).}
 
-\item{n_datasets_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}}. The number of reference
-correlation matrices to simulate. Default is 1000.}
+\item{n_datasets_NEST}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{n_datasets}. The number of
+reference correlation matrices to simulate. Default is 1000.}
 
-\item{alpha_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}}. The alpha level to use.
-The reference values are the eigenvalues at the (1 - alpha_nest)
+\item{alpha_NEST}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{alpha}. The alpha level to use.
+The reference values are the eigenvalues at the (1 - alpha_NEST)
 percentile. Default is .05.}
+
+\item{n_datasets_nest}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{n_datasets_NEST} instead.}
+
+\item{alpha_nest}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{alpha_NEST} instead.}
 
 \item{show_progress}{logical. Whether the name of each criterion is shown in the
 console while it runs. Default is \code{rlang::is_interactive()}: shown in an interactive
@@ -268,11 +274,11 @@ set.seed(42)
 
 # Raw data: the default criteria
 efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
-           n_datasets_nest = 100)
+           n_datasets_NEST = 100)
 
 # Correlation matrix: the default criteria except "CD", which needs raw data
 efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
-           n_datasets_nest = 100)
+           n_datasets_NEST = 100)
 }
 }
 \seealso{
