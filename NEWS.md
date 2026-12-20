@@ -42,6 +42,7 @@ New errors and changed result elements:
 * The function excludes a solution whose rotation did not converge (column `rot_converged` of `implementations_grid`). Before, it averaged this solution.
 * `rotation = "oblique"` and `"orthogonal"` no longer include the bifactor rotations. A mix of bifactor and other rotations gives the warning `efa_avg_bifactor_mixed`.
 * `se` gives the error `efa_se_unsupported`; before, it was taken as `seed`. `P_type` is deprecated; use `p_type`.
+* New arguments `estimate_control` and `rotate_control` for the settings that are the same in all fits: `fiml_max_iter` and `fiml_tol` for `cor_method = "fiml"`, and `random_starts` and the rotation engine extras `maxit`, `gam`, and `delta`. The settings that change between the fits stay arguments of `efa_average()`. A control object that changes another field gives the error `efa_control_input`. `settings` records `fiml_max_iter`, `fiml_tol`, `random_starts`, and `extra_args`. The abbreviations `est` and `rot` now match two arguments each; write `estimator` and `rotation`.
 
 ## efa_cd()
 

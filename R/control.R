@@ -283,7 +283,7 @@
 #'
 #' @seealso [efa_fit()], which takes both controls; [efa_retain()], the retention
 #'   criteria, and [efa_schmid_leiman()], which take an `estimate_control` for the
-#'   fits they run.
+#'   fits they run; [efa_average()], which uses some fields of both controls.
 #'
 #' @family Control functions
 #'

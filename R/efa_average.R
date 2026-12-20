@@ -68,6 +68,15 @@
 #'   "pairwise.complete.obs". Not used for `cor_method = "fiml"`.
 #' @param cor_method character. The correlation for raw data: "pearson" (default),
 #'   "spearman", "kendall", "poly", "tetra", or "fiml" (see [efa_fit()] and Details).
+#' @param estimate_control An [estimate_control()] object or `NULL` (default). Only
+#'   `fiml_max_iter` and `fiml_tol` are used, for `cor_method = "fiml"`. Keep the other
+#'   fields at their defaults. Its `type` and `start_method` have no effect: use the
+#'   arguments `type` and `start_method`.
+#' @param rotate_control A [rotate_control()] object or `NULL` (default). Only
+#'   `random_starts` and the engine extras (`maxit`, `gam`, and `delta`) are used, the
+#'   same for all fits. An extra applies only to the rotations that use it. Default
+#'   `maxit` is 50,000. Keep the other fields at their defaults. Its `type` has no
+#'   effect: use the argument `type`.
 #' @param show_progress logical. If TRUE (default), a progress bar is shown.
 #' @param seed numeric or `NULL`. A seed that makes the result reproducible, also with
 #'   parallel workers (set a plan with [future::plan()]). Necessary only for
@@ -83,7 +92,8 @@
 #' correlation matrix is calculated one time and used for all fits. The arguments
 #' from `max_iter` to `start_method` apply only to `type = "none"`, except
 #' `k_simplimax`, which applies to all types. Each argument applies only to the
-#' estimators and rotations that use it.
+#' estimators and rotations that use it. The settings in `estimate_control` and
+#' `rotate_control` are the same for all fits and all types.
 #'
 #' Before the solutions are averaged, the factors of each solution are matched in
 #' order and sign to the first solution that is not excluded, by Tucker congruence.
@@ -181,6 +191,13 @@
 #' Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
 #'                          estimator = "ML", rotation = "oblique", type = "EFAtools",
 #'                          start_method = "psych")
+#'
+#' # The same, with more random starts and a larger geomin delta
+#' Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+#'                            estimator = "ML", rotation = "oblique", type = "EFAtools",
+#'                            start_method = "psych",
+#'                            rotate_control = rotate_control(random_starts = 200,
+#'                                                            delta = 0.05))
 #'}
 #'
 #' \donttest{
@@ -208,6 +225,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
                                 "complete.obs", "everything", "na.or.complete"),
                         cor_method = c("pearson", "spearman", "kendall", "poly",
                                        "tetra", "fiml"),
+                        estimate_control = NULL, rotate_control = NULL,
                         show_progress = TRUE, seed = NULL,
                         P_type = lifecycle::deprecated(), se = NULL) {
   .local_fixed_notation()
@@ -295,9 +313,11 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
     cor_method <- .match_arg_ci(cor_method)
     checkmate::assert_flag(show_progress)
   })
+  fixed <- .avg_controls(estimate_control, rotate_control)
 
   prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
-                             N_policy = "optional")
+                             N_policy = "optional", fiml_max_iter = fixed$fiml_max_iter,
+                             fiml_tol = fixed$fiml_tol)
   R <- prep$R
   N <- prep$N
 
@@ -370,7 +390,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
   if (nrow(arg_grid) == 1) {
     cli::cli_warn("There was only one combination of arguments; returning a normal EFA output.",
                   class = "efa_avg_single_combination")
-    single <- .avg_fit_row(arg_grid, R, n_factors, N)
+    single <- .avg_fit_row(arg_grid, R, n_factors, N, fixed)
     # `[<-` keeps a NULL seed in the list; `$<-` would remove the field.
     single$settings["seed"] <- list(seed)
     return(single)
@@ -385,7 +405,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
   runs <- progressr::with_progress({
     tick <- progressr::progressor(steps = n_efa)
     future.apply::future_lapply(seq_len(n_efa), .avg_run_row, grid = arg_grid, R = R,
-                                n_factors = n_factors, N = N, tick = tick,
+                                n_factors = n_factors, N = N, fixed = fixed, tick = tick,
                                 future.seed = TRUE)
   })
 
@@ -482,6 +502,10 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
     start_method = start_method,
     use = use,
     cor_method = cor_method,
+    fiml_max_iter = fixed$fiml_max_iter,
+    fiml_tol = fixed$fiml_tol,
+    random_starts = fixed$random_starts,
+    extra_args = fixed$extra_args,
     max_iter = max_iter,
     averaging = averaging,
     trim = trim,

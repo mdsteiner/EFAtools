@@ -210,10 +210,9 @@
 
   if (!converged) {
     # Every remedy named here has to be reachable from every entry point that estimates FIML
-    # correlations, not only from the ones that take an `estimate_control()`: this warning is
-    # raised during correlation preparation, which `efa_average()` also runs and which exposes no
-    # control object. So the remedy that always applies is stated first and unconditionally, and
-    # the knobs are named together with where they can be supplied.
+    # correlations, not only from the ones that take an `estimate_control()`. So the remedy that
+    # always applies is stated first and unconditionally, and the knobs are named together with
+    # where they can be supplied.
     cli::cli_warn(
       c("FIML EM did not converge in {max_iter} iteration{?s}; the last iterate is returned and
          analysed in place of the FIML estimate.",

@@ -45,6 +45,8 @@ efa_average(
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra", "fiml"),
+  estimate_control = NULL,
+  rotate_control = NULL,
   show_progress = TRUE,
   seed = NULL,
   P_type = lifecycle::deprecated(),
@@ -137,6 +139,17 @@ the ML starting values of \code{\link[psych:fa]{psych::fa()}} or \code{\link[sta
 \item{cor_method}{character. The correlation for raw data: "pearson" (default),
 "spearman", "kendall", "poly", "tetra", or "fiml" (see \code{\link[=efa_fit]{efa_fit()}} and Details).}
 
+\item{estimate_control}{An \code{\link[=estimate_control]{estimate_control()}} object or \code{NULL} (default). Only
+\code{fiml_max_iter} and \code{fiml_tol} are used, for \code{cor_method = "fiml"}. Keep the other
+fields at their defaults. Its \code{type} and \code{start_method} have no effect: use the
+arguments \code{type} and \code{start_method}.}
+
+\item{rotate_control}{A \code{\link[=rotate_control]{rotate_control()}} object or \code{NULL} (default). Only
+\code{random_starts} and the engine extras (\code{maxit}, \code{gam}, and \code{delta}) are used, the
+same for all fits. An extra applies only to the rotations that use it. Default
+\code{maxit} is 50,000. Keep the other fields at their defaults. Its \code{type} has no
+effect: use the argument \code{type}.}
+
 \item{show_progress}{logical. If TRUE (default), a progress bar is shown.}
 
 \item{seed}{numeric or \code{NULL}. A seed that makes the result reproducible, also with
@@ -193,7 +206,8 @@ models, fits each model with \code{\link[=efa_fit]{efa_fit()}}, and summarises t
 correlation matrix is calculated one time and used for all fits. The arguments
 from \code{max_iter} to \code{start_method} apply only to \code{type = "none"}, except
 \code{k_simplimax}, which applies to all types. Each argument applies only to the
-estimators and rotations that use it.
+estimators and rotations that use it. The settings in \code{estimate_control} and
+\code{rotate_control} are the same for all fits and all types.
 
 Before the solutions are averaged, the factors of each solution are matched in
 order and sign to the first solution that is not excluded, by Tucker congruence.
@@ -245,6 +259,13 @@ Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500
 Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
                          estimator = "ML", rotation = "oblique", type = "EFAtools",
                          start_method = "psych")
+
+# The same, with more random starts and a larger geomin delta
+Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                           estimator = "ML", rotation = "oblique", type = "EFAtools",
+                           start_method = "psych",
+                           rotate_control = rotate_control(random_starts = 200,
+                                                           delta = 0.05))
 }
 
 \donttest{

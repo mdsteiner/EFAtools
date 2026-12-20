@@ -222,7 +222,7 @@ rotate_control(type = "EFAtools", k = 3, gam = 0.5)
 \seealso{
 \code{\link[=efa_fit]{efa_fit()}}, which takes both controls; \code{\link[=efa_retain]{efa_retain()}}, the retention
 criteria, and \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}}, which take an \code{estimate_control} for the
-fits they run.
+fits they run; \code{\link[=efa_average]{efa_average()}}, which uses some fields of both controls.
 
 Other Control functions:
 \code{\link{print.efa_control}}

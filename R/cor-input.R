@@ -510,11 +510,10 @@
                                dwls = FALSE,
                                # EM budget for the two-stage FIML moments; ignored by every other
                                # cor_method. Taken FROM the control constructor rather than
-                               # restated, so the entry points that thread an `estimate_control()`
-                               # (efa_fit(), and what forwards to it) and those that cannot
-                               # (efa_average()) can never estimate different correlations from the
-                               # same data because one default was changed and the other was not.
-                               # Both are evaluated lazily, inside the FIML branch only.
+                               # restated, so a caller that passes no value and a caller that
+                               # passes the `estimate_control()` default always estimate the same
+                               # correlations. Both are evaluated lazily, inside the FIML branch
+                               # only.
                                fiml_max_iter = estimate_control()$fiml_max_iter,
                                fiml_tol = estimate_control()$fiml_tol,
                                check_singular = TRUE,

@@ -186,8 +186,13 @@ test_that("settings are returned correctly", {
                                    "abs_eigen", "varimax_type", "normalize",
                                    "k_promax", "k_simplimax", "P_type",
                                    "precision", "start_method", "use",
-                                   "cor_method", "max_iter", "averaging",
+                                   "cor_method", "fiml_max_iter", "fiml_tol",
+                                   "random_starts", "extra_args", "max_iter", "averaging",
                                    "trim", "salience_threshold", "seed"))
+  expect_equal(efa_def$settings$fiml_max_iter, 500)
+  expect_equal(efa_def$settings$fiml_tol, 1e-5)
+  expect_equal(efa_def$settings$random_starts, 100)
+  expect_identical(efa_def$settings$extra_args, list(maxit = 5e4))
 
   # the seed is part of the record, so a saved object says how its grid was seeded
   expect_null(efa_def$settings$seed)
@@ -554,6 +559,65 @@ test_that("argument errors are not hidden in the grid", {
                 estimator = c("ML", "ULS"), type = "EFAtools", start_method = "psych",
                 show_progress = FALSE),
     class = "efa_avg_all_failed")
+})
+
+test_that("the control objects reach every fit", {
+  # Record the rotation control of each fit and stop it. The effect of these settings on a
+  # fit is tested with efa_fit().
+  seen <- list()
+  local_mocked_bindings(efa_fit = function(..., rotate_control) {
+    seen[[length(seen) + 1L]] <<- rotate_control
+    rlang::abort("Recorded.", class = "test_recorded")
+  })
+  avg <- function(rotation) {
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+                rotation = rotation, start_method = "psych",
+                rotate_control = rotate_control(random_starts = 5, gam = 0.2,
+                                                delta = 0.05),
+                show_progress = FALSE)
+  }
+  expect_error(avg(c("oblimin", "geominQ")), class = "efa_avg_all_failed")
+  # the one-fit shortcut gets them too
+  expect_warning(expect_error(avg("oblimin"), class = "test_recorded"),
+                 class = "efa_avg_single_combination")
+  expect_length(seen, 3L)
+  for (rc in seen) {
+    expect_identical(rc$random_starts, 5)
+    expect_identical(rc$extra_args, list(maxit = 5e4, gam = 0.2, delta = 0.05))
+  }
+})
+
+test_that("the FIML settings reach the correlation step", {
+  x_miss <- GRiPS_raw
+  x_miss[cbind(1:20, 1)] <- NA
+  expect_warning(
+    avg <- efa_average(x_miss, n_factors = 1, estimator = c("PAF", "ML"),
+                       cor_method = "fiml", type = "EFAtools",
+                       estimate_control = estimate_control(fiml_max_iter = 1),
+                       show_progress = FALSE),
+    class = "efa_fiml_em_nonconvergence")
+  expect_identical(avg$settings$fiml_max_iter, 1)
+})
+
+test_that("a control object that changes a grid setting is an error", {
+  avg <- function(...) {
+    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+                show_progress = FALSE, ...)
+  }
+  expect_error(avg(estimate_control = estimate_control(init_comm = "smc")),
+               class = "efa_control_input")
+  expect_error(avg(estimate_control = estimate_control(sandwich_bread = "expected")),
+               class = "efa_control_input")
+  expect_error(avg(rotate_control = rotate_control(type = "SPSS")),
+               class = "efa_control_input")
+  expect_error(avg(rotate_control = rotate_control(k = 3)), class = "efa_control_input")
+  expect_error(avg(rotate_control = list(random_starts = 5)), class = "efa_control_input")
+  expect_error(avg(estimate_control = list()), class = "efa_control_input")
+  # a typed NA is unset, as in the constructors
+  expect_warning(avg(estimator = "ML", rotation = "none", start_method = "psych",
+                     estimate_control = estimate_control(init_comm = NA_character_),
+                     rotate_control = rotate_control(k = NA_real_)),
+                 class = "efa_avg_single_combination")
 })
 
 test_that("a fit that gave an error has no rotation convergence flag", {

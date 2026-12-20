@@ -2,23 +2,68 @@
 # extract and align the factors across the fits by congruence, and aggregate loadings,
 # communalities, variances, and fit indices.
 
+# Check the control objects of efa_average() and return the settings it takes from them, which
+# are the same in every fit: the FIML knobs, `random_starts`, and the engine extras. The extras
+# get a large default `maxit`, so that a criterion-based rotation can reach `precision`. Every
+# other field must keep its constructor default: efa_average() sets it per grid row or does not
+# use it, so a changed value would have no effect. A value equal to the constructor default
+# cannot be told apart from it, so `type` and `start_method` are documented as having no effect.
+.avg_controls <- function(ec, rc, call = rlang::caller_env()) {
+  ok <- c(estimate_control = is.null(ec) || inherits(ec, "efa_estimate_control"),
+          rotate_control = is.null(rc) || inherits(rc, "efa_rotate_control"))
+  if (!all(ok)) {
+    arg <- names(ok)[!ok][1L]
+    cli::cli_abort("{.arg {arg}} must be a control object from {.fn {arg}}.",
+                   class = "efa_control_input", call = call)
+  }
+  ec_def <- estimate_control()
+  rc_def <- rotate_control()
+  ec <- ec %||% ec_def
+  rc <- rc %||% rc_def
+  # A typed NA (e.g. NA_character_) is unset too, as in the constructors.
+  same <- function(a, b) identical(a, b) || (.is_control_unset(a) && .is_control_unset(b))
+  changed <- function(x, def, used) {
+    f <- setdiff(names(def), used)
+    f[!vapply(f, function(nm) same(x[[nm]], def[[nm]]), logical(1))]
+  }
+  bad <- c(sprintf("estimate_control$%s", changed(ec, ec_def, c("fiml_max_iter", "fiml_tol"))),
+           sprintf("rotate_control$%s", changed(rc, rc_def, c("random_starts", "extra_args"))))
+  if (length(bad) > 0L) {
+    cli::cli_abort(
+      c("{.fn efa_average} does not use {.code {bad}}.",
+        "i" = "Set the settings that change between the fits with the arguments of
+               {.fn efa_average}, for example {.arg type}, {.arg init_comm}, and
+               {.arg k_promax}.",
+        "i" = "From the control objects, {.fn efa_average} uses only {.arg fiml_max_iter},
+               {.arg fiml_tol}, {.arg random_starts}, and the engine extras ({.arg maxit},
+               {.arg gam}, and {.arg delta}). Keep the other fields at their defaults."),
+      class = "efa_control_input", call = call
+    )
+  }
+  extra_args <- rc$extra_args
+  if (is.null(extra_args[["maxit"]])) extra_args <- c(list(maxit = 5e4), extra_args)
+  list(fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol,
+       random_starts = rc$random_starts, extra_args = extra_args)
+}
+
 # Fit one row of the averaging grid with efa_fit(). Settings that the grid leaves NA (not used by
 # that estimator or rotation) fall back to the efa_fit() defaults. All fits use the eigenvalue
-# order, because the averaging realigns the factors anyway, and a large iteration budget, so
-# that a criterion-based rotation can reach `precision`.
-.avg_fit_row <- function(row, R, n_factors, N) {
+# order, because the averaging realigns the factors anyway. `fixed` holds the settings that are
+# the same in every fit (from .avg_controls()); only its rotation part is used here.
+.avg_fit_row <- function(row, R, n_factors, N, fixed) {
   na_or <- function(x, default) if (is.na(x)) default else x
   efa_fit(R, n_factors, N = N, estimator = row$estimator, rotation = row$rotation,
           estimate_control = estimate_control(
             type = "none", init_comm = row$init_comm, criterion = row$criterion,
             criterion_type = row$criterion_type, max_iter = row$max_iter,
             abs_eigen = row$abs_eigen, start_method = na_or(row$start_method, "psych")),
-          rotate_control = rotate_control(
-            type = "none", normalize = na_or(row$normalize, TRUE),
-            precision = na_or(row$precision, 1e-5), order_type = "eigen",
-            varimax_type = row$varimax_type, p_type = row$P_type,
-            k = if (row$rotation == "promax") row$k_promax else row$k_simplimax,
-            maxit = 5e4))
+          rotate_control = do.call(rotate_control, c(
+            list(type = "none", normalize = na_or(row$normalize, TRUE),
+                 precision = na_or(row$precision, 1e-5), order_type = "eigen",
+                 varimax_type = row$varimax_type, p_type = row$P_type,
+                 k = if (row$rotation == "promax") row$k_promax else row$k_simplimax,
+                 random_starts = fixed$random_starts),
+            fixed$extra_args)))
 }
 
 # Fit row `i` of the averaging grid for future_lapply(). The warnings and the efa_smc_adjusted
@@ -27,11 +72,11 @@
 # `rot_converged` is NA without a rotation or when the fit gave an error. A namespace
 # function, so that the workers do not get the environment of efa_average(), which can hold
 # large raw data.
-.avg_run_row <- function(i, grid, R, n_factors, N, tick) {
+.avg_run_row <- function(i, grid, R, n_factors, N, fixed, tick) {
   rot_converged <- if (grid$rotation[i] == "none") NA else TRUE
   smc <- FALSE
   fit <- try(withCallingHandlers(
-    .avg_fit_row(grid[i, ], R, n_factors, N),
+    .avg_fit_row(grid[i, ], R, n_factors, N, fixed),
     warning = function(w) {
       if (inherits(w, "efa_rotation_no_convergence")) rot_converged <<- FALSE
       invokeRestart("muffleWarning")
