@@ -302,9 +302,11 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
   boot_cubes <- if (do_boot) stats::setNames(vector("list", m), group_names)
 
   # The fits give the same warning once per group; collect them and give each kind once,
-  # with the groups that raised it. The missing-N warning concerns fit indices, which
-  # efa_group() does not report, and efa_group() reports failed replicates itself.
-  muffled <- c("efa_fit_na_n", "efa_boot_replicate_failed", "efa_se_unreliable")
+  # with the groups that raised it. The missing-N and the missing-chi-square warnings concern
+  # fit indices, which efa_group() does not report, and efa_group() reports failed replicates
+  # itself.
+  muffled <- c("efa_fit_na_n", "efa_scaled_chisq_unavailable", "efa_boot_replicate_failed",
+               "efa_se_unreliable")
   fit_warnings <- list()
   fits <- stats::setNames(vector("list", m), group_names)
   for (g in seq_len(m)) {

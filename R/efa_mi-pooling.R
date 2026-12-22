@@ -485,7 +485,8 @@
   if (!is.null(pool_null)) {
     chi_null <- pool_null$chi
     p_null <- pool_null$p
-  } else if (is.finite(N) && N > 1) {
+  } else if (is.finite(N) && N > 1 &&
+             !isFALSE(.has_nt_chisq(fits[[1L]]$settings$cor_method_used))) {
     chi_null <- .null_chisq(pooled_R, N)
     p_null <- stats::pchisq(chi_null, df_null, lower.tail = FALSE)
   } else {

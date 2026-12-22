@@ -116,7 +116,9 @@
 #' Likewise, the fit indices are averages of the fit indices of the solutions, not
 #' the fit of the averaged loadings. The averaged `p_chi` is descriptive only. Without
 #' `n_obs`, only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
-#' available.
+#' available. The same applies to `cor_method = "poly"`, `"tetra"`, and `"kendall"`, with a
+#' warning, because the normal-theory chi-square is not valid for these correlations (see
+#' *Fit indices* in [efa_fit()]).
 #'
 #' With `cor_method = "fiml"`, the EM algorithm estimates the saturated moments one
 #' time, with the assumption that the data are missing at random. The chi-square and
@@ -335,6 +337,10 @@ efa_average <- function(x, n_factors, n_obs = NA, estimator = "PAF", rotation = 
       class = "efa_just_identified"
     )
   }
+
+  fixed$cor_method_used <- if (prep$is_cormat) NA_character_ else cor_method
+  # Without N there is no chi-square, and with df = 0 there is no test of fit.
+  if (!.has_nt_chisq(fixed$cor_method_used) && df > 0 && !is.na(N)) .warn_no_nt_chisq(cor_method)
 
   if (n_factors == 1 && !all(rotation == "none")) {
     if (!rotation_missing) {

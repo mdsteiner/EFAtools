@@ -414,14 +414,16 @@ polychoric correlation (Muthén, du Toit, & Spisic, 1997). It needs raw data wit
 \itemize{
 \item \strong{"pearson"} (default), \strong{"spearman"}, and \strong{"kendall"} go to \code{\link[stats:cor]{stats::cor()}}. A rank
 correlation is analyzed on its own scale, not converted to the Pearson scale; Kendall's
-tau gives the most attenuated loadings. For ordinal items, use \code{"poly"} / \code{"tetra"}.
+tau gives the most attenuated loadings and no test of fit. For ordinal items, use
+\code{"poly"} / \code{"tetra"}.
 \item \strong{"poly"} / \strong{"tetra"} estimate polychoric / tetrachoric correlations of ordinal /
 binary data with a two-step estimator, assuming bivariate-normal latent variables.
 Their asymptotic covariance, which the DWLS weights and the sandwich statistic use,
 relies on large samples: with small samples and rare categories, interpret the weights
 and standard errors with caution or collapse rare categories. Each variable pair is a
 separate optimization, so the time grows quadratically with the number of variables;
-\code{se = "np-boot"} repeats it for each replicate.
+\code{se = "np-boot"} repeats it for each replicate. For a test of fit, use DWLS or
+\code{se = "sandwich"}.
 \item \strong{"fiml"} is a two-stage full-information maximum-likelihood correlation for raw data
 with missing values. An EM algorithm estimates the saturated mean and covariance,
 assuming the data are missing at random (Yuan, Marshall, & Bentler, 2002; Little &
@@ -536,9 +538,9 @@ errors with other programs, see \code{vignette("Migrating_to_efa", package = "EF
 
 \subsection{Fit indices}{
 
-For ML, ULS, and PAF, \code{efa_fit()} returns the model chi-square with df and p-value, CFI
-(Bentler, 1990), TLI (also NNFI; Tucker & Lewis, 1973), RMSEA with its 90\% interval (Browne &
-Cudeck, 1992), AIC, BIC, ECVI (Browne & Cudeck, 1989), RMSR, SRMR (Bentler, 1995), and
+For ML, ULS, and PAF (exceptions below), \code{efa_fit()} returns the model chi-square with df and
+p-value, CFI (Bentler, 1990), TLI (also NNFI; Tucker & Lewis, 1973), RMSEA with its 90\%
+interval (Browne & Cudeck, 1992), AIC, BIC, ECVI (Browne & Cudeck, 1989), RMSR, SRMR (Bentler, 1995), and
 CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), plus the baseline \code{chi_null}, \code{df_null}
 (\eqn{p(p - 1)/2} for \eqn{p} variables), and \code{p_null}. On the unscaled paths \code{chi_null}
 is Bartlett's test of sphericity; a scaled or FIML chi-square has its own baseline.
@@ -553,6 +555,15 @@ printed: a correct model gives a CAF near 0.5 (the KMO of residuals that hold on
 sampling noise), so read it as a relative measure. RMSR and SRMR are \code{NA} if a residual
 is unavailable; CAF is \code{NA} where that KMO is undefined.
 \itemize{
+\item \strong{Polychoric, tetrachoric, and Kendall correlations} have no valid normal-theory
+chi-square, because their sampling variances are not those of Pearson correlations. In a
+simulation (10 items, N = 500), the test rejected a correct model in 100\% (tetrachoric),
+33\% (polychoric, five categories), and 0\% (Kendall) of the samples, not in 5\%. Thus, with
+PAF, ML, or ULS and without \code{se = "sandwich"}, the chi-square and the indices built on it
+are \code{NA} with a warning (class \code{efa_scaled_chisq_unavailable}). For polychoric and
+tetrachoric correlations, use DWLS, or ML or ULS with \code{se = "sandwich"}. \code{efa_fit()} does
+not know how a correlation matrix in \code{x} was calculated: if you give such a matrix with
+\code{n_obs}, do not interpret the chi-square and these indices.
 \item \strong{DWLS} returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and RMSEA (see
 below), with or without \code{se = "sandwich"}. It has no unscaled chi-square, because the ML
 discrepancy is not its fit function. The scaled chi-square needs the full covariance of
@@ -586,8 +597,8 @@ indices are \code{NA}, each with a warning, when \code{n_obs} is not
 given, when df < 0, or when \code{n_obs} is too small for the small-sample correction. RMSR, SRMR,
 CAF, and df are still returned, but below zero df a near-zero residual comes from
 over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
-method shows only SRMR and df; with \code{se = "sandwich"} (except under \code{"fiml"}) its
-chi-square block is \code{NA}.
+method shows only SRMR and df; with \code{se = "sandwich"} (except under \code{"fiml"}) and for
+polychoric, tetrachoric, and Kendall correlations, its chi-square block is \code{NA}.
 
 For how these statistics compare with those of \pkg{psych}, \pkg{lavaan}, and Mplus, see
 \code{vignette("Migrating_to_efa", package = "EFAtools")}.

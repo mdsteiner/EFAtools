@@ -53,7 +53,9 @@ test_that("efa_fit() runs ordinal factor analysis and matches psych::fa on a pol
   N <- nrow(x)
   k <- 3L
 
-  efa <- efa_fit(x, n_factors = k, estimator = "ULS", cor_method = "poly", rotation = "none")
+  efa <- .muffle(efa_fit(x, n_factors = k, estimator = "ULS", cor_method = "poly",
+                         rotation = "none"),
+                 "efa_scaled_chisq_unavailable")
 
   # Reference: psych's unweighted least squares factor analysis of psych's own
   # polychoric matrix, with correct = FALSE so psych applies no empty-cell continuity
@@ -82,10 +84,10 @@ test_that("cor_method = 'tetra' equals 'poly' on binary data", {
   # warnings rather than blanket-suppressing every condition.
   e_poly  <- .muffle(efa_fit(gb, n_factors = 2, estimator = "ULS", cor_method = "poly",
                              rotation = "none"),
-                     "efa_heywood", "efa_cor_smoothed")
+                     "efa_heywood", "efa_cor_smoothed", "efa_scaled_chisq_unavailable")
   e_tetra <- .muffle(efa_fit(gb, n_factors = 2, estimator = "ULS", cor_method = "tetra",
                              rotation = "none"),
-                     "efa_heywood", "efa_cor_smoothed")
+                     "efa_heywood", "efa_cor_smoothed", "efa_scaled_chisq_unavailable")
 
   expect_equal(e_tetra$unrot_loadings, e_poly$unrot_loadings)
   expect_equal(e_tetra$orig_R, e_poly$orig_R)
@@ -457,10 +459,13 @@ test_that("the polychoric bootstrap is reproducible and positive definite under 
   skip_on_cran()
   g <- GRiPS_raw[stats::complete.cases(GRiPS_raw), ]
 
-  b1 <- efa_fit(g, n_factors = 1, estimator = "ULS", rotation = "none", cor_method = "poly",
-                se = "np-boot", b_boot = 6, seed = 42)
-  b2 <- efa_fit(g, n_factors = 1, estimator = "ULS", rotation = "none", cor_method = "poly",
-                se = "np-boot", b_boot = 6, seed = 42)
+  boot <- function() {
+    .muffle(efa_fit(g, n_factors = 1, estimator = "ULS", rotation = "none", cor_method = "poly",
+                    se = "np-boot", b_boot = 6, seed = 42),
+            "efa_scaled_chisq_unavailable")
+  }
+  b1 <- boot()
+  b2 <- boot()
 
   # Same seed -> the same bootstrap SEs, independent of how many replicates were fit.
   expect_equal(b1$SE$unrot_loadings, b2$SE$unrot_loadings, tolerance = fp_tol)
@@ -482,4 +487,125 @@ test_that("the DWLS polychoric bootstrap is reproducible and positive definite u
   # matrix and diagonal-ACOV weights, and the surviving replicates yield finite SEs.
   expect_equal(b1$SE$unrot_loadings, b2$SE$unrot_loadings, tolerance = fp_tol)
   expect_true(all(is.finite(b1$SE$unrot_loadings)))
+})
+
+# ---- The normal-theory chi-square of these correlations ----
+
+# The chi-square, its baseline, and every index built on them.
+.chi_block <- c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
+                "ECVI", "chi_null", "p_null")
+.chi_items <- GRiPS_raw[1:400, 1:6]
+.chi_binary <- as.data.frame(lapply(.chi_items, function(v) as.integer(v > 2)))
+
+test_that("poly, tetra, and Kendall fits give no normal-theory chi-square", {
+  for (cm in c("poly", "tetra", "kendall")) {
+    x <- if (cm == "tetra") .chi_binary else .chi_items
+    for (est in c("PAF", "ML", "ULS")) {
+      info <- paste(cm, est)
+      cl <- .warn_classes(fit <- efa_fit(x, n_factors = 1, estimator = est, cor_method = cm))
+      expect_identical(cl[startsWith(cl, "efa_")], "efa_scaled_chisq_unavailable", info = info)
+      fi <- fit$fit_indices
+      expect_true(all(is.na(unlist(fi[.chi_block]))), info = info)
+      expect_true(all(is.finite(c(fi$df, fi$CAF, fi$RMSR, fi$SRMR))), info = info)
+
+      # Only the chi-square block differs from the fit to the same matrix, which has one.
+      ref <- expect_no_warning(efa_fit(fit$orig_R, n_factors = 1, n_obs = 400, estimator = est))
+      expect_true(all(is.finite(unlist(ref$fit_indices[.chi_block]))), info = info)
+      expect_equal(fit$unrot_loadings, ref$unrot_loadings, tolerance = fp_tol, info = info)
+      keep <- c("df", "CAF", "RMSR", "SRMR")
+      expect_equal(fi[keep], ref$fit_indices[keep], tolerance = fp_tol, info = info)
+    }
+  }
+})
+
+test_that("correlations with a valid chi-square keep it", {
+  for (cm in c("pearson", "spearman")) {
+    expect_no_warning(fit <- efa_fit(.chi_items, n_factors = 1, estimator = "ULS",
+                                     cor_method = cm))
+    expect_true(all(is.finite(unlist(fit$fit_indices[.chi_block]))), info = cm)
+  }
+  # `cor_method` applies to raw data only.
+  expect_no_warning(fit <- efa_fit(stats::cor(.chi_items), n_factors = 1, n_obs = 400,
+                                   cor_method = "poly"))
+  expect_true(is.finite(fit$fit_indices$chi))
+  # The sandwich gives the scaled statistic.
+  expect_no_warning(fit <- efa_fit(.chi_items, n_factors = 1, estimator = "ULS",
+                                   cor_method = "poly", se = "sandwich"))
+  expect_identical(fit$fit_indices$chi_scaled_type, "scaled.shifted")
+})
+
+test_that("the missing chi-square gives one warning, and none without a test of fit", {
+  # df = 0: there is no test to lose.
+  cl <- .warn_classes(fit <- efa_fit(.chi_items[, 1:3], n_factors = 1, estimator = "ULS",
+                                     cor_method = "poly"))
+  expect_false("efa_scaled_chisq_unavailable" %in% cl)
+  expect_true(all(is.na(unlist(fit$fit_indices[.chi_block]))))
+
+  # An N that is too small for the Bartlett multiplier (N - 1 - 15/6 - 2/3 < 0) is not the
+  # reason for the missing chi-square, so it is not reported. Four cases can give a
+  # non-singular Kendall matrix of five variables (smallest eigenvalue .13).
+  small <- cbind(a = c(3, 2, 4, 1), b = c(4, 1, 3, 2), c = c(3, 1, 4, 2), d = c(2, 1, 4, 3),
+                 e = c(1, 2, 4, 3))
+  cl <- .warn_classes(efa_fit(small, n_factors = 1, cor_method = "kendall"))
+  expect_false("efa_fit_indices_undefined" %in% cl)
+  expect_true("efa_scaled_chisq_unavailable" %in% cl)
+
+  # With missing values, the pairwise-N warning does not speak of a chi-square test.
+  miss <- .chi_items
+  miss[1:20, 1] <- NA
+  w <- expect_warning(suppressWarnings(efa_fit(miss, n_factors = 1, cor_method = "poly"),
+                                       classes = "efa_scaled_chisq_unavailable"),
+                      class = "efa_pairwise_n")
+  expect_no_match(conditionMessage(w), "chi-square", fixed = TRUE)
+})
+
+test_that("efa_average(), efa_mi(), and efa_group() withhold the same block", {
+  skip_on_cran()
+  avg <- function(...) {
+    efa_average(.chi_items, n_factors = 1, rotation = "none", type = "EFAtools",
+                cor_method = "poly", show_progress = FALSE, ...)
+  }
+  cl <- .warn_classes(av <- avg(estimator = c("PAF", "ULS")))
+  expect_identical(sum(cl == "efa_scaled_chisq_unavailable"), 1L)
+  chi_rows <- c("chisq", "p_chi", "cfi", "tli", "rmsea", "aic", "bic", "ecvi")
+  expect_true(all(is.na(av$fit_indices[av$fit_indices$index %in% chi_rows, "average"])))
+  expect_true(all(is.finite(
+    av$fit_indices[!av$fit_indices$index %in% chi_rows, "average"])))
+  expect_true(all(is.na(unlist(av$efa_list[[1]]$fit_indices[.chi_block]))))
+  # One combination returns the fit itself.
+  one <- .muffle(avg(estimator = "ULS"), "efa_scaled_chisq_unavailable",
+                 "efa_avg_single_combination")
+  expect_true(all(is.na(unlist(one$fit_indices[.chi_block]))))
+  # Its print takes the reason from this setting.
+  expect_identical(one$settings$cor_method_used, "poly")
+
+  imps <- list(.chi_items, GRiPS_raw[401:800, 1:6])
+  cl <- .warn_classes(mi <- efa_mi(imps, n_factors = 1, estimator = "ULS", cor_method = "poly"))
+  expect_identical(sum(cl == "efa_scaled_chisq_unavailable"), 1L)
+  # The baseline is not computed from the pooled correlation matrix either.
+  expect_true(all(is.na(unlist(mi$fit_indices[.chi_block]))))
+  expect_true(is.finite(mi$fit_indices$SRMR))
+
+  # efa_group() reports no fit indices, so it gives no warning; its fits do not have them.
+  cl <- .warn_classes(gr <- efa_group(list(a = imps[[1]], b = imps[[2]]), n_factors = 1,
+                                      estimator = "ULS", cor_method = "poly"))
+  expect_false("efa_scaled_chisq_unavailable" %in% cl)
+  expect_true(all(is.na(unlist(gr$efa$a$fit_indices[.chi_block]))))
+})
+
+test_that("the print says why the chi-square is missing", {
+  fit_section <- function(x) {
+    lines <- cli::ansi_strip(format(x))
+    cat(lines[seq(grep("Model Fit", lines), length(lines))], sep = "\n")
+  }
+  quiet <- function(expr) .muffle(expr, "efa_scaled_chisq_unavailable")
+  expect_snapshot({
+    fit_section(quiet(efa_fit(.chi_items, n_factors = 1, cor_method = "poly")))
+    fit_section(quiet(efa_average(.chi_items, n_factors = 1, estimator = c("PAF", "ULS"),
+                                  rotation = "none", type = "EFAtools", cor_method = "kendall",
+                                  show_progress = FALSE)))
+    # The advice depends on the correlation.
+    x <- efa_fit(.chi_items, n_factors = 1, cor_method = "poly")
+    x <- efa_fit(.chi_items, n_factors = 1, cor_method = "kendall")
+  }, transform = scrub_num)
 })

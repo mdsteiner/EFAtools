@@ -158,7 +158,9 @@ from the pooled residuals. If the component fits use \code{cor_method = "fiml"} 
 is also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
 descriptive values from the pooled chi-square; they are \code{NA} when the component fits do
 not give them. With
-\code{se = "sandwich"}, all fit indices come from the one fit to the pooled values.
+\code{se = "sandwich"}, all fit indices come from the one fit to the pooled values. For
+polychoric, tetrachoric, and Kendall correlations, the chi-square and the indices built on
+it are \code{NA}, except with DWLS or \code{se = "sandwich"} (see \emph{Fit indices} in \code{\link[=efa_fit]{efa_fit()}}).
 
 A warning that the component fits give is shown once, with the imputations that
 gave it.

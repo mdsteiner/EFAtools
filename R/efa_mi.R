@@ -65,7 +65,9 @@
 #' is also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
 #' descriptive values from the pooled chi-square; they are `NA` when the component fits do
 #' not give them. With
-#' `se = "sandwich"`, all fit indices come from the one fit to the pooled values.
+#' `se = "sandwich"`, all fit indices come from the one fit to the pooled values. For
+#' polychoric, tetrachoric, and Kendall correlations, the chi-square and the indices built on
+#' it are `NA`, except with DWLS or `se = "sandwich"` (see *Fit indices* in [efa_fit()]).
 #'
 #' A warning that the component fits give is shown once, with the imputations that
 #' gave it.

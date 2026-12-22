@@ -50,21 +50,30 @@
 # Fit one row of the averaging grid with efa_fit(). Settings that the grid leaves NA (not used by
 # that estimator or rotation) fall back to the efa_fit() defaults. All fits use the eigenvalue
 # order, because the averaging realigns the factors anyway. `fixed` holds the settings that are
-# the same in every fit (from .avg_controls()); only its rotation part is used here.
+# the same in every fit: the settings from .avg_controls(), of which only the rotation part is
+# used here, and `cor_method_used`. The fit gets a correlation matrix, so it cannot know that the
+# normal-theory chi-square is not valid for the correlation (.has_nt_chisq()).
 .avg_fit_row <- function(row, R, n_factors, N, fixed) {
   na_or <- function(x, default) if (is.na(x)) default else x
-  efa_fit(R, n_factors, n_obs = N, estimator = row$estimator, rotation = row$rotation,
-          estimate_control = estimate_control(
-            type = "none", init_comm = row$init_comm, criterion = row$criterion,
-            criterion_type = row$criterion_type, max_iter = row$max_iter,
-            abs_eigen = row$abs_eigen, start_method = na_or(row$start_method, "psych")),
-          rotate_control = do.call(rotate_control, c(
-            list(type = "none", normalize = na_or(row$normalize, TRUE),
-                 precision = na_or(row$precision, 1e-5), order_type = "eigen",
-                 varimax_type = row$varimax_type, p_type = row$P_type,
-                 k = if (row$rotation == "promax") row$k_promax else row$k_simplimax,
-                 random_starts = fixed$random_starts),
-            fixed$extra_args)))
+  fit <- efa_fit(
+    R, n_factors, n_obs = N, estimator = row$estimator, rotation = row$rotation,
+    estimate_control = estimate_control(
+      type = "none", init_comm = row$init_comm, criterion = row$criterion,
+      criterion_type = row$criterion_type, max_iter = row$max_iter,
+      abs_eigen = row$abs_eigen, start_method = na_or(row$start_method, "psych")),
+    rotate_control = do.call(rotate_control, c(
+      list(type = "none", normalize = na_or(row$normalize, TRUE),
+           precision = na_or(row$precision, 1e-5), order_type = "eigen",
+           varimax_type = row$varimax_type, p_type = row$P_type,
+           k = if (row$rotation == "promax") row$k_promax else row$k_simplimax,
+           random_starts = fixed$random_starts),
+      fixed$extra_args)))
+  if (!.has_nt_chisq(fixed$cor_method_used)) {
+    fit$fit_indices <- .drop_chisq_block(fit$fit_indices)
+    # The print of the fit gives the reason.
+    fit$settings$cor_method_used <- fixed$cor_method_used
+  }
+  fit
 }
 
 # Fit row `i` of the averaging grid for future_lapply(). The warnings of the fit are muffled;

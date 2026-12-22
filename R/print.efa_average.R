@@ -142,10 +142,12 @@ format.efa_average <- function(x, stat = c("average", "range"), ...) {
 
       # A solution can have the residual-based indices without a chi-square (e.g., when its
       # model-implied correlation matrix is not positive definite).
-      chisq_based <- !is.na(N)
       n_avg <- sum(!excluded)
       n_chisq <- sum(!is.na(grid$chisq))
-      if (chisq_based && n_chisq < n_avg) {
+      chisq_based <- !is.na(N) && n_chisq > 0
+      if (!chisq_based && !is.na(N) && !.has_nt_chisq(settings$cor_method)) {
+        cli::cli_text(.fit_unavailable_text("no_nt_chisq"))
+      } else if (!is.na(N) && n_chisq < n_avg) {
         cli::cli_text("The chi-square-based indices are available for {n_chisq} of the {n_avg} averaged solutions.")
       }
       cli::cli_text("")

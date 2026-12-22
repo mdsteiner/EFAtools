@@ -259,6 +259,12 @@
 # computation and to reject the criteria that do not support these correlations.
 .is_poly_cor <- function(cor_method) cor_method %in% c("poly", "tetra")
 
+# TRUE if the normal-theory chi-square can be used for this correlation. It assumes the sampling
+# covariance of Pearson correlations of normal data. Polychoric and tetrachoric correlations vary
+# more, so a correct model is rejected too often. Kendall's tau varies less, so the test has less
+# power and RMSEA is too small. Spearman correlations vary almost as Pearson correlations.
+.has_nt_chisq <- function(cor_method) !cor_method %in% c("poly", "tetra", "kendall")
+
 # Labels for the off-diagonal variable pairs in utils::combn(p, 2) column order
 # ("name_i-name_j"), shared by every routine that names a pair-indexed vector or matrix
 # (the polychoric and ADF asymptotic covariances and DWLS weights).

@@ -230,7 +230,9 @@ matrices are not fitted solutions: they do not reproduce the correlation matrix.
 Likewise, the fit indices are averages of the fit indices of the solutions, not
 the fit of the averaged loadings. The averaged \code{p_chi} is descriptive only. Without
 \code{n_obs}, only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
-available.
+available. The same applies to \code{cor_method = "poly"}, \code{"tetra"}, and \code{"kendall"}, with a
+warning, because the normal-theory chi-square is not valid for these correlations (see
+\emph{Fit indices} in \code{\link[=efa_fit]{efa_fit()}}).
 
 With \code{cor_method = "fiml"}, the EM algorithm estimates the saturated moments one
 time, with the assumption that the data are missing at random. The chi-square and

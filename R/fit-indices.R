@@ -85,6 +85,29 @@
 # (N - 1) rescaling so all three use one definition.
 .bartlett_mult <- function(N, p, q = 0) N - 1 - (2 * p + 5) / 6 - (2 * q) / 3
 
+# Set the chi-square, the baseline chi-square, and all indices built on them to NA. The
+# residual-based indices and the degrees of freedom stay.
+.drop_chisq_block <- function(fit_indices) {
+  fit_indices[c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
+                "ECVI", "chi_null", "p_null")] <- NA_real_
+  fit_indices
+}
+
+# The warning for a correlation without a valid normal-theory chi-square (.has_nt_chisq()).
+.warn_no_nt_chisq <- function(cor_method) {
+  cli::cli_warn(
+    c(.fit_unavailable_text("no_nt_chisq"),
+      "i" = .fit_unavailable_text("residuals_kept"),
+      "i" = if (.is_poly_cor(cor_method)) {
+        "For a valid test, use {.code estimator = \"DWLS\"}, or {.code se = \"sandwich\"} with
+         {.val ML} or {.val ULS}, in {.fn efa_fit} or {.fn efa_mi}."
+      } else {
+        "For a chi-square test, use {.code cor_method = \"spearman\"} or {.val pearson}."
+      }),
+    class = "efa_scaled_chisq_unavailable"
+  )
+}
+
 # Shared wording for the situations in which the chi-square-derived quantities are
 # unavailable. efa_fit(), efa_bartlett(), and efa_screen() raise the warnings, and their print
 # methods repeat the same fact, so the sentences live here once instead of being restated (and
@@ -92,7 +115,8 @@
 # numbers where the caller has them (the warnings) and are omitted where it does not (the print
 # methods, which see only the resulting NA).
 .fit_unavailable_text <- function(what = c("chisq_block", "residuals_kept",
-                                           "residuals_not_identification", "bartlett_mult"),
+                                           "residuals_not_identification", "bartlett_mult",
+                                           "no_nt_chisq"),
                                   N = NULL, p = NULL, q = NULL) {
   what <- match.arg(what)
   switch(
@@ -100,6 +124,10 @@
     # What becomes unavailable: the chi-square test itself and every index built on it.
     chisq_block = paste("the chi-square test and the fit indices derived from it (CFI, TLI,",
                         "RMSEA, AIC, BIC, ECVI) are not available"),
+    # A correlation whose sampling covariance is not the one the chi-square assumes.
+    no_nt_chisq = paste0("The normal-theory chi-square is not valid for polychoric, tetrachoric, ",
+                         "and Kendall correlations, so ", .fit_unavailable_text("chisq_block"),
+                         "."),
     # What is still there, so a reader does not conclude that nothing was computed. Says
     # "in the returned object" rather than "reported", because the print methods suppress
     # the fit and residual sections in exactly the cases that use this sentence.

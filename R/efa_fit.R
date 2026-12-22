@@ -109,14 +109,16 @@
 #'
 #' - **"pearson"** (default), **"spearman"**, and **"kendall"** go to [stats::cor()]. A rank
 #'   correlation is analyzed on its own scale, not converted to the Pearson scale; Kendall's
-#'   tau gives the most attenuated loadings. For ordinal items, use `"poly"` / `"tetra"`.
+#'   tau gives the most attenuated loadings and no test of fit. For ordinal items, use
+#'   `"poly"` / `"tetra"`.
 #' - **"poly"** / **"tetra"** estimate polychoric / tetrachoric correlations of ordinal /
 #'   binary data with a two-step estimator, assuming bivariate-normal latent variables.
 #'   Their asymptotic covariance, which the DWLS weights and the sandwich statistic use,
 #'   relies on large samples: with small samples and rare categories, interpret the weights
 #'   and standard errors with caution or collapse rare categories. Each variable pair is a
 #'   separate optimization, so the time grows quadratically with the number of variables;
-#'   `se = "np-boot"` repeats it for each replicate.
+#'   `se = "np-boot"` repeats it for each replicate. For a test of fit, use DWLS or
+#'   `se = "sandwich"`.
 #' - **"fiml"** is a two-stage full-information maximum-likelihood correlation for raw data
 #'   with missing values. An EM algorithm estimates the saturated mean and covariance,
 #'   assuming the data are missing at random (Yuan, Marshall, & Bentler, 2002; Little &
@@ -225,9 +227,9 @@
 #'
 #' ## Fit indices
 #'
-#' For ML, ULS, and PAF, `efa_fit()` returns the model chi-square with df and p-value, CFI
-#' (Bentler, 1990), TLI (also NNFI; Tucker & Lewis, 1973), RMSEA with its 90% interval (Browne &
-#' Cudeck, 1992), AIC, BIC, ECVI (Browne & Cudeck, 1989), RMSR, SRMR (Bentler, 1995), and
+#' For ML, ULS, and PAF (exceptions below), `efa_fit()` returns the model chi-square with df and
+#' p-value, CFI (Bentler, 1990), TLI (also NNFI; Tucker & Lewis, 1973), RMSEA with its 90%
+#' interval (Browne & Cudeck, 1992), AIC, BIC, ECVI (Browne & Cudeck, 1989), RMSR, SRMR (Bentler, 1995), and
 #' CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), plus the baseline `chi_null`, `df_null`
 #' (\eqn{p(p - 1)/2} for \eqn{p} variables), and `p_null`. On the unscaled paths `chi_null`
 #' is Bartlett's test of sphericity; a scaled or FIML chi-square has its own baseline.
@@ -242,6 +244,15 @@
 #' sampling noise), so read it as a relative measure. RMSR and SRMR are `NA` if a residual
 #' is unavailable; CAF is `NA` where that KMO is undefined.
 #'
+#' - **Polychoric, tetrachoric, and Kendall correlations** have no valid normal-theory
+#'   chi-square, because their sampling variances are not those of Pearson correlations. In a
+#'   simulation (10 items, N = 500), the test rejected a correct model in 100% (tetrachoric),
+#'   33% (polychoric, five categories), and 0% (Kendall) of the samples, not in 5%. Thus, with
+#'   PAF, ML, or ULS and without `se = "sandwich"`, the chi-square and the indices built on it
+#'   are `NA` with a warning (class `efa_scaled_chisq_unavailable`). For polychoric and
+#'   tetrachoric correlations, use DWLS, or ML or ULS with `se = "sandwich"`. `efa_fit()` does
+#'   not know how a correlation matrix in `x` was calculated: if you give such a matrix with
+#'   `n_obs`, do not interpret the chi-square and these indices.
 #' - **DWLS** returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and RMSEA (see
 #'   below), with or without `se = "sandwich"`. It has no unscaled chi-square, because the ML
 #'   discrepancy is not its fit function. The scaled chi-square needs the full covariance of
@@ -274,8 +285,8 @@
 #' given, when df < 0, or when `n_obs` is too small for the small-sample correction. RMSR, SRMR,
 #' CAF, and df are still returned, but below zero df a near-zero residual comes from
 #' over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
-#' method shows only SRMR and df; with `se = "sandwich"` (except under `"fiml"`) its
-#' chi-square block is `NA`.
+#' method shows only SRMR and df; with `se = "sandwich"` (except under `"fiml"`) and for
+#' polychoric, tetrachoric, and Kendall correlations, its chi-square block is `NA`.
 #'
 #' For how these statistics compare with those of \pkg{psych}, \pkg{lavaan}, and Mplus, see
 #' `vignette("Migrating_to_efa", package = "EFAtools")`.
@@ -817,6 +828,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
                              fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol,
                              check_singular = check_singular, posdef_abort = posdef_abort)
   N <- prep$N
+  nt_chisq <- is_cormat || .has_nt_chisq(cor_method)
 
   # Pairwise deletion estimates each correlation from its own subset of cases, but N counts every
   # row (as in psych and lavaan). The chi-square is then too large and the standard errors too
@@ -829,8 +841,11 @@ efa_fit <- function(x, n_factors, n_obs = NA,
     cli::cli_warn(
       c("The sample size is the number of rows ({N}), but with pairwise deletion each correlation
          uses only {n_text} cases.",
-        "!" = "The chi-square test therefore rejects the model too often, and the standard
-               errors are too small.",
+        # Without a normal-theory chi-square, the fit has no analytic standard errors either.
+        "!" = if (nt_chisq) {
+          "The chi-square test therefore rejects the model too often, and the standard errors
+           are too small."
+        },
         "i" = if (.is_poly_cor(cor_method)) {
           "For ordinal data with missing values, use multiple imputation with {.fn efa_mi}."
         } else {
@@ -878,7 +893,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
     boot_rep = boot_rep, boot_idx = boot_idx, np_boot = se == "np-boot", b_boot = b_boot,
     estimator = estimator, rotation = rotation, estimate_control = ec, rotate_control = rc,
     n_factors = n_factors, se = se, ci = ci, use = use, cor_method = cor_method,
-    unrot_boot_only = unrot_boot_only)
+    unrot_boot_only = unrot_boot_only, nt_chisq = nt_chisq)
 
   # Bootstrap intervals of RMSEA, CFI, and TLI from transformed cases (.yhy_fit_boot()). The
   # transformation is linear, so it needs Pearson correlations.
@@ -1063,13 +1078,14 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 # .boot_rep_maker(), with `boot_idx`, the list of resample indices it takes. The settings come
 # from the two control objects. It is a separate function so that efa_mi() can run the same
 # estimate -> rotate -> standard-error pipeline on pooled inputs without the raw-data preparation.
+# `nt_chisq = FALSE` withholds the normal-theory chi-square block (.has_nt_chisq()).
 .efa_core <- function(R, N, weights = NULL, Gamma = NULL, fiml = NULL, boot_rep = NULL,
                       boot_idx = NULL,
                       np_boot = FALSE, b_boot = 1000, estimator, rotation,
                       estimate_control, rotate_control,
                       n_factors, se = "none", ci = .95,
                       use = "pairwise.complete.obs", cor_method = "pearson",
-                      unrot_boot_only = FALSE) {
+                      unrot_boot_only = FALSE, nt_chisq = TRUE) {
 
   type <- estimate_control$type
   # A control object saved by an earlier version has no `sandwich_bread`.
@@ -1115,7 +1131,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
         "i" = "Provide the sample size ({.arg n_obs}) or raw data to compute all fit indices."),
       class = "efa_fit_na_n"
     )
-  } else if (estimator != "DWLS" && is.null(fiml) && se != "sandwich" &&
+  } else if (estimator != "DWLS" && is.null(fiml) && se != "sandwich" && nt_chisq &&
              df >= 0 && .bartlett_mult(N, m, n_factors) <= 0) {
     # A very small N turns Bartlett's multiplier non-positive, so .gof() leaves the chi-square
     # block undefined. Warn here, not in .gof(), which runs once per bootstrap replicate. The
@@ -1287,20 +1303,20 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   # ML/ULS the unscaled discrepancy chi-square is not robust to non-normal or ordinal data.
   if (scaled_fit && !is.null(scaled_test)) {
     output$fit_indices <- .apply_scaled_test(output$fit_indices, scaled_test, N)
-  } else if (scaled_fit && is.null(fiml) && isTRUE(output$fit_indices$df >= 0) &&
-             !is.na(N)) {
-    # No scaled test: the model is just identified (df = 0), or the test could not be formed
-    # (an unusable Gamma or bordered information matrix, or degenerate trace coefficients). The
-    # normal-theory statistics that .gof() gives (model and baseline) assume the sample
-    # correlations have the Wishart covariance, which `se = "sandwich"` does not assume, so
-    # they are not a valid substitute: report the chi-square block as NA. The FIML fallback
+  } else if ((scaled_fit || !nt_chisq) && is.null(fiml) &&
+             isTRUE(output$fit_indices$df >= 0) && !is.na(N)) {
+    # No scaled test: it was not requested, the model is just identified (df = 0), or the test
+    # could not be formed (an unusable Gamma or bordered information matrix, or degenerate trace
+    # coefficients). The normal-theory statistics that .gof() gives (model and baseline) assume
+    # the sample correlations have the Wishart covariance. `se = "sandwich"` does not assume it,
+    # and polychoric, tetrachoric, and Kendall correlations do not have it, so these statistics
+    # are not a valid substitute: report the chi-square block as NA. The FIML fallback
     # (.gof()) differs: its plain statistic is the likelihood ratio of the fitted estimator.
-    fi <- output$fit_indices
-    fi[c("chi", "p_chi", "CFI", "TLI", "RMSEA", "RMSEA_LB", "RMSEA_UB", "AIC", "BIC",
-         "ECVI", "chi_null", "p_null")] <- NA_real_
-    output$fit_indices <- fi
+    output$fit_indices <- .drop_chisq_block(output$fit_indices)
     # A just-identified model has no test of fit to lose, so it gets no warning.
-    if (fi$df > 0) {
+    if (df > 0 && !scaled_fit) {
+      .warn_no_nt_chisq(cor_method)
+    } else if (df > 0) {
       chisq_block <- .fit_unavailable_text("chisq_block")
       cli::cli_warn(
         c("The scaled chi-square could not be formed, so {chisq_block}.",

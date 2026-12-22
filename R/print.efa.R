@@ -709,12 +709,18 @@ format.summary.efa <- function(x, ...) {
   if (!is_finite_fit("chi") || !is.finite(df) || df == 0 || .efa_is_missing_number(spec$N)) {
     df_note <- if (isTRUE(df == 0)) " (just identified; no test of fit is possible)" else ""
     .efa_emit_lines(c(srmr_line, paste0("df: ", df_text, df_note)))
-    # The sandwich and DWLS report only a scaled chi-square, so say why it is missing.
-    if ((identical(spec$se, "sandwich") || identical(spec$estimator, "DWLS")) &&
-        is.null(spec$fiml) && is.finite(df) && df > 0 && !.efa_is_missing_number(spec$N)) {
-      chisq_block <- .fit_unavailable_text("chisq_block")
+    # Say why the chi-square is missing: the sandwich and DWLS report only a scaled one, and some
+    # correlations have no valid normal-theory one.
+    note <- if (identical(spec$se, "sandwich") || identical(spec$estimator, "DWLS")) {
+      paste0("The scaled chi-square could not be formed, so ",
+             .fit_unavailable_text("chisq_block"), ".")
+    } else if (isFALSE(.has_nt_chisq(spec$cor_method_used))) {
+      .fit_unavailable_text("no_nt_chisq")
+    }
+    if (!is.null(note) && is.null(spec$fiml) && is.finite(df) && df > 0 &&
+        !.efa_is_missing_number(spec$N)) {
       cli::cli_text("")
-      cli::cli_text("{.emph Note:} The scaled chi-square could not be formed, so {chisq_block}.")
+      cli::cli_text("{.emph Note:} {note}")
     }
     return(invisible(NULL))
   }
