@@ -53,7 +53,7 @@
 #' range that the function evaluated; `m_last` gives the end of that range.
 #'
 #' A non-positive-definite input correlation matrix (e.g. from sampling error) is
-#' smoothed with [psych::cor.smooth()].
+#' smoothed as in [psych::cor.smooth()].
 #'
 #' @inheritParams efa_kmo
 #'

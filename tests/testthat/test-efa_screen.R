@@ -483,6 +483,7 @@ test_that("the corrected Mardia skewness statistic matches psych below 20 observ
 
 test_that("Mardia's skewness correction applies at every sample size", {
   skip_on_cran()
+  skip_if_not_installed("psych")
   # Mardia's (1974) correction k, eq. (5.5), is what makes the statistic's expectation
   # equal its degrees of freedom; it is not a small-sample device. psych and most other
   # implementations apply it only below 20 observations, so above that the two diverge by

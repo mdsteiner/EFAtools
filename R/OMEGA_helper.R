@@ -521,6 +521,23 @@
 
 }
 
+# The correlation matrix that a pattern matrix and its factor correlations imply: the common
+# part pattern Phi pattern' with a unit diagonal. A NULL Phi means uncorrelated factors. A
+# factor correlation matrix has a unit diagonal, so a rounded diagonal of Phi is set to 1.
+.implied_cor <- function(pattern, Phi) {
+  pattern <- as.matrix(pattern)
+  if (!is.null(Phi)) {
+    Phi <- as.matrix(Phi)
+    diag(Phi) <- 1
+    pattern_phi <- pattern %*% Phi
+  } else {
+    pattern_phi <- pattern
+  }
+  R <- tcrossprod(pattern_phi, pattern)
+  diag(R) <- 1
+  R
+}
+
 # Adapter: a psych::schmid() object. Without a supplied `cormat`, the correlation matrix is
 # rebuilt from the oblique pattern and its factor correlations.
 .rel_adapt_schmid <- function(model, factor_corres = NULL, cormat = NULL, fac_names = NULL) {
@@ -536,7 +553,7 @@
   u2 <- sl[, "u2"]
 
   if (is.null(cormat)) {
-    cormat <- psych::factor.model(f = pattern, Phi = Phi, U2 = FALSE)
+    cormat <- .implied_cor(pattern, Phi)
   } else {
     cormat <- .rel_check_cormat(cormat, var_names, nrow(sl))
   }
@@ -599,7 +616,7 @@
 
   if (is.null(cormat)) {
     if (!is.null(Phi) && !is.null(pattern)) {
-      cormat <- psych::factor.model(f = pattern, Phi = Phi, U2 = FALSE)
+      cormat <- .implied_cor(pattern, Phi)
     }
   } else {
     # Matched to the loadings' row names; `var_names` only labels the output.
@@ -1180,7 +1197,7 @@
 
           # Create the correlation matrix from the pattern coefficients and factor
           # intercorrelations
-          cormat <- psych::factor.model(f = pattern, Phi = Phi, U2 = FALSE)
+          cormat <- .implied_cor(pattern, Phi)
 
         }
 

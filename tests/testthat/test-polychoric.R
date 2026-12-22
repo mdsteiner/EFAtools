@@ -260,6 +260,7 @@ test_that("an observed near-impossible cell does not bias a strongly-correlated 
 test_that("polychoric matrix matches polycor and psych on GRiPS", {
   skip_on_cran()
   skip_if_not_installed("polycor")
+  skip_if_not_installed("psych")
 
   ours <- poly_g$R
 
@@ -273,6 +274,7 @@ test_that("polychoric matrix matches polycor and psych on GRiPS", {
 test_that("tetrachoric (2 categories) matches polycor and psych", {
   skip_on_cran()
   skip_if_not_installed("polycor")
+  skip_if_not_installed("psych")
 
   # Pinned against the UNcorrected references even though binary pairs are continuity-corrected:
   # no pair of this median split has an empty cell, so the correction never fires and the two
@@ -657,6 +659,7 @@ test_that("polychoric matches polycor on DOSPERT and UPPS", {
   skip_on_cran()
   skip_if_not_slow()
   skip_if_not_installed("polycor")
+  skip_if_not_installed("psych")
 
   for (data in list(DOSPERT_raw, UPPS_raw)) {
     x <- data[stats::complete.cases(data), ]

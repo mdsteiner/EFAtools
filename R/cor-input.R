@@ -404,11 +404,10 @@
 
 # Project a symmetric matrix onto the positive definite correlation matrices: floor the
 # eigenvalues, rescale the spectrum to keep the trace at p, rebuild, and standardise back to a
-# unit diagonal. Same construction and same floor as psych::cor.smooth(), so the two agree
-# wherever both act; used where cor.smooth() declines to act on a matrix that is still not
-# positive definite (see .screen_cor()).
+# unit diagonal. Same construction and same floor as psych::cor.smooth(). Used by
+# .screen_cor().
 .project_cor_pd <- function(R) {
-  eig_tol <- 1e-12                       # cor.smooth()'s own `eig.tol`, and its 100x floor
+  eig_tol <- 1e-12                       # eigenvalues below it are set to 100 * eig_tol
   e <- eigen(R, symmetric = TRUE)
   ev <- e$values
   ev[ev < eig_tol] <- 100 * eig_tol
@@ -452,7 +451,7 @@
   # eigenvalue test sees it, which is why the singularity test takes the absolute value and
   # the smoothing test does not), and a positive definite matrix can be numerically singular
   # (it is refused before any smoothing is attempted). The smoothing threshold stays at a bare
-  # eps because it is pinned to psych::cor.smooth()'s own trigger, not to a rank tolerance.
+  # eps, as in psych::cor.smooth(), not at a rank tolerance.
   ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
 
   if (check_singular &&
@@ -460,39 +459,15 @@
     return(list(R = R, status = "singular"))
   }
 
-  # The threshold matches psych::cor.smooth()'s own trigger (smallest eigenvalue below
-  # .Machine$double.eps), so a matrix that has already been smoothed - whose eigenvalue floor
-  # sits well above this - is not re-flagged on each downstream call (e.g. inside efa_hull()
-  # -> efa_parallel() -> efa_fit()).
+  # The threshold (smallest eigenvalue below .Machine$double.eps) is far below the eigenvalue
+  # floor of the smoothing, so a matrix that has already been smoothed is not re-flagged on
+  # each downstream call (e.g. inside efa_hull() -> efa_parallel() -> efa_fit()).
   if (min(ev) >= .Machine$double.eps) return(list(R = R, status = "ok"))
   if (posdef_abort) return(list(R = R, status = "not_posdef"))
 
-  # Muffle only cor.smooth's routine "smoothing was done" note (the caller reports the
-  # smoothing in its own terms); let its serious "eigen values are NA" failure warning
-  # propagate so an unrepairable matrix is not silently accepted.
-  R <- withCallingHandlers(
-    psych::cor.smooth(R),
-    warning = function(w) {
-      if (grepl("smoothing was done", conditionMessage(w), fixed = TRUE)) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
-
-  # cor.smooth() decides for itself whether to act, and it decides from an eigendecomposition
-  # that asks for the eigenvectors, whereas the eigenvalues above are values-only. LAPACK runs
-  # a different driver for each, so their smallest eigenvalues differ by the rounding of the
-  # decomposition itself (of order eps * ||R||). For a matrix that is singular to working
-  # precision that rounding IS the eigenvalue, so the two verdicts can disagree, and
-  # cor.smooth() then returns the matrix untouched, still indefinite. Which side of the
-  # disagreement a build lands on is a property of its LAPACK, so verify the result here and
-  # project it on the same eigenvalue floor when it was left alone.
-  if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) <
-      .Machine$double.eps) {
-    R <- .project_cor_pd(R)
-  }
-
-  list(R = R, status = "smoothed")
+  # This test is the only decision. The projection does not decide again on a second
+  # eigendecomposition, whose smallest eigenvalue can differ at the rounding level.
+  list(R = .project_cor_pd(R), status = "smoothed")
 }
 
 # Detect or compute the correlation matrix, check invertibility, and smooth a
@@ -668,7 +643,7 @@
       # "pairwise.complete.obs" maps to the per-pair handling. The wrapper owns the
       # ordinal validation and classed conditions (including the NA-pair abort); a
       # non-positive-definite result is smoothed below by the shared
-      # psych::cor.smooth() step. The returned matrix already carries the variable
+      # .screen_cor() step. The returned matrix already carries the variable
       # names, so the colnames step that the Pearson branch needs is not repeated.
       if (.is_listwise_use(use)) {
         x <- x[stats::complete.cases(x), , drop = FALSE]
@@ -897,8 +872,6 @@
 
   if (screened$status == "smoothed") {
     R <- screened$R
-    # The remedy is named as the eigenvalue floor rather than as cor.smooth(), because
-    # .screen_cor() may have applied it through .project_cor_pd() instead.
     cli::cli_warn(
       c("The correlation matrix was not positive definite; it has been smoothed.",
         "i" = "Its smallest eigenvalues were floored, as in {.fun psych::cor.smooth}; inspect the results carefully."),

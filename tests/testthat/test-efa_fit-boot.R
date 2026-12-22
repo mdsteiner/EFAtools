@@ -305,7 +305,7 @@ test_that("a failed bootstrap replicate is skipped with a warning", {
   expect_equal(res$SE$valid_replicates, b - 1)
 })
 
-test_that(".boot_fun gives the psych::smc() message once for all replicates", {
+test_that(".boot_fun gives the singular-matrix SMC message once for all replicates", {
   n_msg <- 0L
   # PAF does not converge on the singular matrix, so .boot_fun() also warns about the replicates
   expect_warning(

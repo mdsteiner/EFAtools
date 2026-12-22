@@ -32,7 +32,7 @@
 # expression only respects that bound for a positive definite R: on an indefinite or
 # ill-conditioned matrix (one singular to working precision, say) it escapes the range and
 # would otherwise be written straight onto a correlation diagonal or handed to the
-# optimiser as a start outside its box. Clamp it, as psych::smc() does.
+# optimiser as a start outside its box. Clamp it to [0, 1].
 #
 # The inverse diagonal comes from a Cholesky factorisation, which uses the symmetry and
 # positive definiteness that solve()'s LU ignores. Two cases fall back to solve(): a
@@ -62,6 +62,32 @@
     d <- diag(solve(R))
   }
   unname(pmin(pmax(1 - 1 / d, 0), 1))
+}
+
+# Squared multiple correlations of a correlation matrix that can be singular (PAF under the
+# psych preset, which skips the singularity check). R must be positive semi-definite up to
+# rounding; the callers smooth an indefinite R first. Returns list(smc, dependent), where
+# `dependent` flags the variables that are linear combinations of the others.
+#
+# SMC_i = 1 - 1 / [R^-1]_ii, and with R = V diag(lambda) V', [R^-1]_ii = sum_k v_ik^2 / lambda_k.
+# The residual variance 1 / [R^-1]_ii of a variable in a linear dependency goes to 0, so its SMC
+# goes to 1. Here the eigenvalues are floored at the rank tolerance p * eps * max|lambda| of
+# .screen_cor(), so the sum stays finite on a singular R and does not depend on how the
+# rounding falls: a dependent variable gets a residual variance near that floor, and a
+# variable outside the dependency keeps its regression SMC, because its weight on the
+# floored directions is rounding. A pseudo-inverse (as in psych::smc()) drops these directions
+# instead and so gives a dependent variable an SMC below 1, often 0. A residual variance below
+# sqrt(eps) marks a variable as dependent (its SMC is then set to 1). This also marks the
+# dependent variables of a singular R that .screen_cor() has smoothed, whose smallest
+# eigenvalues are about 1e-10.
+.smc_singular <- function(R) {
+  e <- eigen(R, symmetric = TRUE)
+  ev <- pmax(e$values, ncol(R) * .Machine$double.eps * max(abs(e$values)))
+  resid <- 1 / drop(e$vectors^2 %*% (1 / ev))
+  dependent <- resid < sqrt(.Machine$double.eps)
+  smc <- pmin(pmax(1 - resid, 0), 1)
+  smc[dependent] <- 1
+  list(smc = smc, dependent = dependent)
 }
 
 # Sign convention shared by the unrotated (.finalize_fit) and rotated (.reflect_and_order)

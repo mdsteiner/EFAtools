@@ -28,6 +28,7 @@ rot_loadings <- function(d) efa_at(d)$rot_loadings
 
 test_that("efa_procrustes matches psych::Procrustes and GPArotation::targetQ outputs", {
   skip_on_cran()
+  skip_if_not_installed("psych")
   expect_equal(
     psych::Procrustes(unrot_loadings(2), rot_loadings(1))$loadings,
     efa_procrustes(unrot_loadings(2), rot_loadings(1))$loadings,

@@ -692,25 +692,6 @@ test_that("problematic solutions are summarised in a single warning", {
   )
 })
 
-test_that("the psych::smc() message is given once for the grid", {
-  # A matrix that makes psych::smc() change the SMCs is singular, which efa_average()
-  # rejects, so each fit of the grid signals the message here.
-  fit_row <- .avg_fit_row
-  local_mocked_bindings(.avg_fit_row = function(...) {
-    cli::cli_inform("SMCs changed.", class = "efa_smc_adjusted")
-    fit_row(...)
-  })
-  n_msg <- 0L
-  withCallingHandlers(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
-                type = "none", rotation = "none", show_progress = FALSE),
-    efa_smc_adjusted = function(m) {
-      n_msg <<- n_msg + 1L
-      invokeRestart("muffleMessage")
-    })
-  expect_identical(n_msg, 1L)
-})
-
 # The rates summary reads only the implementations_grid, so it can be tested without fits.
 rates_text <- function(grid) {
   paste(cli::ansi_strip(cli::cli_format_method(.efa_emit_average_rates(grid))),

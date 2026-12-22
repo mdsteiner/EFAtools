@@ -297,6 +297,7 @@ test_that(".compute_caf returns NA, silently, when KMO is not computable", {
 
 test_that("CAF equals 1 minus the psych KMO of the residual matrix with a unit diagonal", {
   skip_on_cran()
+  skip_if_not_installed("psych")
   # CAF = 1 - KMO of the residual matrix (Lorenzo-Seva, Timmerman, & Kiers, 2011, Eq. 3).
   # EFA.MRFA::hullEFA() (Navarro-Gonzalez & Lorenzo-Seva) sets the diagonal of R - LL' to 1
   # and uses psych::KMO().

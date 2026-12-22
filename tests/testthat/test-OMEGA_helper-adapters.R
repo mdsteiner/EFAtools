@@ -5,8 +5,10 @@
 efa_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
                type = "EFAtools", method = "PAF", rotation = "promax")
 sl_mod <- efa_schmid_leiman(efa_mod, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF")
-schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
-                            n.obs = 500, fm = "pa", rotate = "Promax")
+if (requireNamespace("psych", quietly = TRUE)) {
+  schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
+                              n.obs = 500, fm = "pa", rotate = "Promax")
+}
 fc <- sl_mod$sl[, c("F1", "F2", "F3")] >= .2
 
 test_that(".rel_adapt_SL reproduces the SL OMEGA path", {
@@ -29,7 +31,20 @@ test_that(".rel_adapt_SL reproduces the SL OMEGA path", {
   expect_identical(spec$cormat, sl_mod$orig_R)
 })
 
+test_that("the implied correlation matrix equals psych::factor.model()", {
+  L <- unclass(efa_mod$rot_loadings)
+  Phi <- efa_mod$Phi
+  R <- .implied_cor(L, Phi)
+  expect_equal(diag(R), rep(1, nrow(L)), ignore_attr = TRUE)
+  expect_equal(R[upper.tri(R)], (L %*% Phi %*% t(L))[upper.tri(R)])
+  expect_equal(.implied_cor(L, NULL), .implied_cor(L, diag(ncol(L))))
+  skip_on_cran()
+  skip_if_not_installed("psych")
+  expect_equal(R, psych::factor.model(L, Phi, U2 = FALSE), tolerance = 1e-12)
+})
+
 test_that(".rel_adapt_schmid reproduces the psych::schmid OMEGA path", {
+  skip_if_not_installed("psych")
   # Cormat reconstructed from the schmid pattern and Phi.
   expect_equal(
     .reliability_core(.rel_adapt_schmid(schmid_mod), "correlation"),
@@ -460,4 +475,5 @@ test_that(".rel_adapt_lavaan reads the model structure, not the factor names", {
   expect_error(.rel_adapt_lavaan(fit_bi, g_name = "g"), class = "efa_reliability_g_name")
 })
 
-rm(efa_mod, sl_mod, schmid_mod, fc)
+rm(efa_mod, sl_mod, fc)
+if (requireNamespace("psych", quietly = TRUE)) rm(schmid_mod)

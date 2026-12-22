@@ -77,6 +77,34 @@ test_that("the PAF kernel extracts the leading eigenpairs", {
   }
 })
 
+test_that("the SMCs of a singular matrix equal the regression R-squared", {
+  # Each variable regressed on the others; x1, x2, and x10 are an exact linear dependency.
+  r2 <- vapply(seq_len(ncol(sing_raw)), function(i) {
+    res <- qr.resid(qr(cbind(1, sing_raw[, -i])), sing_raw[, i])
+    1 - sum(res^2) / sum((sing_raw[, i] - mean(sing_raw[, i]))^2)
+  }, numeric(1))
+  smc <- .smc_singular(sing_cor)
+  expect_identical(smc$dependent, seq_len(10) %in% c(1, 2, 10))
+  expect_equal(smc$smc, r2, tolerance = 1e-8)
+  # Whether the screen smooths an exactly singular R depends on the rounding of its smallest
+  # eigenvalue. The smoothed matrix must give the same flags.
+  expect_identical(.smc_singular(.project_cor_pd(sing_cor))$dependent, smc$dependent)
+
+  # A non-singular matrix gives the SMCs of the inverse, and no dependent variable.
+  R <- test_models$baseline$cormat
+  smc_ns <- .smc_singular(R)
+  expect_false(any(smc_ns$dependent))
+  expect_equal(smc_ns$smc, .smc_start(R), tolerance = 1e-12)
+})
+
+test_that("the SMCs equal psych::smc() on a non-singular matrix", {
+  skip_on_cran()
+  skip_if_not_installed("psych")
+  for (R in list(test_models$baseline$cormat, IDS2_R)) {
+    expect_equal(.smc_singular(R)$smc, unname(psych::smc(R)), tolerance = 1e-12)
+  }
+})
+
 test_that("fit indices are returned correctly", {
   # PAF converges to the ULS solution, so it gets the same ML-discrepancy chi-square block
   # (with N known); only its own objective value Fm is undefined.

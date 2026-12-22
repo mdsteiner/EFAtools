@@ -29,10 +29,12 @@ om_sl <- OMEGA(sl_mod, type = "EFAtools",
                factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2)
 
 ## Use with an output from the psych::schmid function, with type psych
+if (requireNamespace("psych", quietly = TRUE)) {
 schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
                             n.obs = 500, fm = "pa", rotate = "Promax")
 # Find correlation matrix from phi and pattern matrix from psych::schmid outpu
 om_schmid <- OMEGA(schmid_mod, type = "psych")
+}
 
 ## Manually specify components
 om_man <- OMEGA(model = NULL, type = "EFAtools", var_names = rownames(sl_mod$sl),
@@ -42,6 +44,7 @@ om_man <- OMEGA(model = NULL, type = "EFAtools", var_names = rownames(sl_mod$sl)
 
 test_that("output class and dimensions are correct", {
   skip_if_not_installed("lavaan")
+  skip_if_not_installed("psych")
   oms <- list(lav = om_lav, sl = om_sl, schmid = om_schmid, man = om_man)
   expect_identical(vapply(oms, inherits, TRUE, what = "OMEGA"),
                    c(lav = TRUE, sl = TRUE, schmid = TRUE, man = TRUE))
@@ -241,7 +244,8 @@ test_that("print output is stable", {
                                   class = "OMEGA")), transform = scrub_num)
 })
 
-rm(efa_mod, sl_mod, om_sl, schmid_mod, om_schmid, om_man)
+rm(efa_mod, sl_mod, om_sl, om_man)
+if (requireNamespace("psych", quietly = TRUE)) rm(schmid_mod, om_schmid)
 if (requireNamespace("lavaan", quietly = TRUE)) {
   rm(lav_mod, lav_fit, om_lav, lav_mod_ho, lav_fit_ho, om_lav_ho)
 }

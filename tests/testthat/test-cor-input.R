@@ -226,17 +226,17 @@ test_that("a non-positive-definite matrix is smoothed, or aborts under posdef_ab
                class = "efa_cor_not_posdef")
 
   # an already-smoothed matrix is not re-flagged on a subsequent pass (the
-  # non-positive-definite check uses psych::cor.smooth()'s own trigger), and it
-  # is returned unchanged
+  # non-positive-definite check is far below the eigenvalue floor of the smoothing),
+  # and it is returned unchanged
   smoothed <- prep_sm$R
   expect_no_warning(prep_again <- .prepare_cor_input(smoothed, N = 10))
   expect_equal(prep_again$R, smoothed)
 })
 
 test_that("the positive-definite projection floors the spectrum and keeps the correlation form", {
-  # The fallback for a matrix psych::cor.smooth() declines to act on. It has to return a
-  # correlation matrix -- unit diagonal, symmetric, dimnames intact -- whose smallest
-  # eigenvalue is clear of the boundary rather than sitting at the rounding floor.
+  # The smoothing of a non-positive-definite matrix. It has to return a correlation matrix
+  # -- unit diagonal, symmetric, dimnames intact -- whose smallest eigenvalue is clear of the
+  # boundary rather than sitting at the rounding floor.
   R_pd <- .project_cor_pd(cor_nposdef)
   expect_gt(min(eigen(R_pd, symmetric = TRUE, only.values = TRUE)$values), 1e-12)
   expect_equal(diag(R_pd), rep(1, ncol(cor_nposdef)))
@@ -252,20 +252,18 @@ test_that("the positive-definite projection floors the spectrum and keeps the co
   expect_equal(.project_cor_pd(cormat), cormat, tolerance = 1e-8)
 })
 
-test_that("a matrix psych::cor.smooth() leaves untouched is projected anyway", {
-  # cor.smooth() re-decides whether to act on its own eigendecomposition, which asks for the
-  # eigenvectors where the gate that calls it reads a values-only one; LAPACK runs a different
-  # driver for each, so on a matrix that is singular to working precision the two verdicts
-  # disagree and cor.smooth() returns the matrix untouched. Which side of that a build lands
-  # on cannot be arranged from the data, so the branch is driven by standing in for
-  # cor.smooth() with the no-op it becomes when it declines. The matrix must still come back
-  # positive definite, under the same classed warning.
-  local_mocked_bindings(cor.smooth = function(x, ...) x, .package = "psych")
-
-  expect_warning(prep <- .prepare_cor_input(cor_nposdef, N = 10),
-                 class = "efa_cor_smoothed")
-  expect_gt(min(eigen(prep$R, symmetric = TRUE, only.values = TRUE)$values), 1e-12)
-  expect_equal(diag(prep$R), rep(1, ncol(cor_nposdef)))
+test_that("the positive-definite projection equals psych::cor.smooth()", {
+  skip_on_cran()
+  skip_if_not_installed("psych")
+  # The projection uses the eigenvalue floor, the trace rescale, and the standardization of
+  # cor.smooth(). Both act on these matrices, so they must agree to rounding.
+  R_ind <- matrix(c(1, .9, .9, .9, 1, -.5, .9, -.5, 1), 3,
+                  dimnames = list(letters[1:3], letters[1:3]))
+  for (R in list(cor_nposdef, R_ind)) {
+    expect_lt(min(eigen(R, symmetric = TRUE, only.values = TRUE)$values), 0)
+    expect_equal(.project_cor_pd(R),
+                 suppressWarnings(psych::cor.smooth(R)), tolerance = 1e-12)
+  }
 })
 
 test_that("NA in the raw-data correlation matrix aborts with a classed error", {

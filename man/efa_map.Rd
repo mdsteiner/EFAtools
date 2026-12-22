@@ -106,7 +106,7 @@ remaining values stay \code{NA}. The suggested \eqn{m} is thus the minimum over 
 range that the function evaluated; \code{m_last} gives the end of that range.
 
 A non-positive-definite input correlation matrix (e.g. from sampling error) is
-smoothed with \code{\link[psych:cor.smooth]{psych::cor.smooth()}}.
+smoothed as in \code{\link[psych:cor.smooth]{psych::cor.smooth()}}.
 }
 \examples{
 ## Example with raw data

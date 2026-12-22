@@ -258,8 +258,8 @@ test_that("an unusable N is rejected or reported, and never left silent", {
 })
 
 test_that("a singular correlation matrix is rejected for every type except psych + PAF", {
-  # The psych preset relaxes the singularity check because psych::smc() falls back
-  # to a pseudo-inverse for the PAF starting communalities. ML and ULS have no such
+  # The psych preset relaxes the singularity check because the PAF starting
+  # communalities stay defined for a singular matrix. ML and ULS have no such
   # fallback -- they solve R for their starting values, and the ML discrepancy needs
   # log|R| -- so the check must stay on for them under every preset, and the abort
   # must be the package's classed one rather than a raw LAPACK error.
@@ -274,15 +274,17 @@ test_that("a singular correlation matrix is rejected for every type except psych
     }
   }
 
-  # psych + PAF keeps the documented pseudo-inverse behaviour and still fits. The message of
-  # psych::smc() that it set negative SMCs to 0 has a class.
+  # psych + PAF still fits. The variables of the linear dependency (x10 = x1 + x2) start
+  # at their squared multiple correlation of 1, and a classed message says so.
   expect_message(
-    suppressWarnings(
+    fit <- suppressWarnings(
       efa_fit(sing_cor, n_factors = 1, N = sing_N, estimator = "PAF",
               estimate_control = estimate_control(type = "psych"))
     ),
     class = "efa_smc_adjusted"
   )
+  expect_equal(unname(fit$h2_init[c(1, 2, 10)]), c(1, 1, 1))
+  expect_true(all(fit$h2_init[3:9] < 1))
 })
 
 test_that("EFA rejects n_factors >= number of variables", {

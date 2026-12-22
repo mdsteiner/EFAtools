@@ -120,9 +120,11 @@ efa_schmid_leiman(efa_mod$rot_loadings, Phi = efa_mod$Phi)
 
 \donttest{
 # A psych::fa() solution, with the psych settings for the second-order EFA
-fa_mod <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
-                    fm = "pa", rotate = "Promax")
-efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"))
+if (requireNamespace("psych", quietly = TRUE)) {
+  fa_mod <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
+                      fm = "pa", rotate = "Promax")
+  efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"))
+}
 
 # A lavaan second-order CFA solution
 if (requireNamespace("lavaan", quietly = TRUE)) {

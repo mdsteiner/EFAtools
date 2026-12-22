@@ -56,8 +56,7 @@
 #' output is entered in `model`, the correlation matrix is taken from the
 #' output. If left `NULL` and a [psych::schmid()]
 #' output is entered, the correlation matrix will be found based on the pattern
-#' matrix and Phi from the [psych::schmid()] output
-#' using [psych::factor.model()].
+#' matrix and Phi from the [psych::schmid()] output.
 #' If left `NULL` and model is also left `NULL`, the correlation matrix
 #' is found based on the pattern matrix and Phi entered. However, if the
 #' correlation matrix is available, `cormat` should be specified instead
@@ -150,15 +149,13 @@
 #' recommended to also provide the original correlation matrix in `cormat`
 #' to get more accurate results. Otherwise, the correlation matrix will be found
 #' based on the pattern matrix and Phi from the
-#' [psych::schmid()] output
-#' using the [psych::factor.model()] function.
+#' [psych::schmid()] output.
 #'
 #' If `model = NULL`, the arguments `type`, `factor_corres`
 #' (depending on the type, see below), `var_names`, `g_load`, `s_load`,
 #' and `u2` and either `cormat` (recommended) or `Phi` and
 #' `pattern` need to be specified. If `Phi` and `pattern` are
-#' specified instead of `cormat`, the correlation matrix is found using
-#' the [psych::factor.model()] function.
+#' specified instead of `cormat`, the correlation matrix is found from them.
 #'
 #' The only difference between `type = "EFAtools"` and `type = "psych"`
 #' is the determination of variable-to-factor correspondences. `type = "psych"`
@@ -272,12 +269,14 @@
 #'
 #' ## Use with an output from the psych::schmid function, with type psych for
 #' ## OMEGA
-#' schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
-#'                             n.obs = 500, fm = "pa", rotate = "Promax")
-#' # Find correlation matrix from phi and pattern matrix from psych::schmid output
-#' OMEGA(schmid_mod, type = "psych")
-#' # Use specified correlation matrix
-#' OMEGA(schmid_mod, type = "psych", cormat = test_models$baseline$cormat)
+#' if (requireNamespace("psych", quietly = TRUE)) {
+#'   schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
+#'                               n.obs = 500, fm = "pa", rotate = "Promax")
+#'   # Find correlation matrix from phi and pattern matrix from psych::schmid output
+#'   OMEGA(schmid_mod, type = "psych")
+#'   # Use specified correlation matrix
+#'   OMEGA(schmid_mod, type = "psych", cormat = test_models$baseline$cormat)
+#' }
 #'
 #' ## Manually specify components (useful if omegas should be computed for a SL
 #' ## or bifactor solution found with another program)

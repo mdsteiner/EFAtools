@@ -800,7 +800,7 @@ efa_fit <- function(x, n_factors, N = NA,
   # bootstrap resamples) and leaves the caller's random-number stream as it was.
   .set_local_seed(seed)
 
-  # Only PAF has a fallback (a pseudo-inverse start) for a singular matrix, so only the psych
+  # Only PAF can start from a singular matrix (the SMCs of .smc_singular()), so only the psych
   # preset with PAF skips the check. The bootstrap replicates use the same two checks.
   check_singular <- !(ec$type == "psych" && estimator == "PAF")
   posdef_abort <- ec$type == "SPSS"
@@ -1401,8 +1401,9 @@ efa_fit <- function(x, n_factors, N = NA,
   boot_list <- lapply(boot_list, function(b) b$fit)
   if (n_smc > 0L) {
     cli::cli_inform(
-      c("i" = paste("{.fn psych::smc} changed the initial communalities in {n_smc} of",
-                    "{length(units)} bootstrap replicate{?s}.")),
+      c("i" = paste("The correlation matrix was singular or nearly singular in {n_smc} of",
+                    "{length(units)} bootstrap replicate{?s}. The initial communality is 1",
+                    "for each variable that is a linear combination of the other variables.")),
       class = "efa_smc_adjusted"
     )
   }

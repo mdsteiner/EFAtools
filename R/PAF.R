@@ -35,17 +35,20 @@
     # compute smcs
     if (type == "psych") {
 
-      # psych::smc() uses a base message() when it changes SMCs; give the message a class.
-      h2_init <- withCallingHandlers(
-        psych::smc(R),
-        simpleMessage = function(m) {
-          msg <- gsub("\n", " ", trimws(conditionMessage(m)), fixed = TRUE)
-          msg <- gsub("In smc, ", "", msg, fixed = TRUE)
-          cli::cli_inform(c("i" = "{.fn psych::smc} changed the initial communalities: {msg}"),
-                          class = "efa_smc_adjusted")
-          invokeRestart("muffleMessage")
-        }
-      )
+      # The psych preset accepts a singular R, so use the SMCs that stay defined there.
+      smc <- .smc_singular(R)
+      h2_init <- smc$smc
+      if (any(smc$dependent)) {
+        dep_names <- colnames(R)
+        if (is.null(dep_names)) dep_names <- paste0("V", seq_len(ncol(R)))
+        dep_names <- dep_names[smc$dependent]
+        cli::cli_inform(
+          c("i" = paste("The correlation matrix is singular or nearly singular. The initial",
+                        "communality is 1 for each variable that is a linear combination of",
+                        "the other variables: {.var {dep_names}}.")),
+          class = "efa_smc_adjusted"
+        )
+      }
 
     } else {
 

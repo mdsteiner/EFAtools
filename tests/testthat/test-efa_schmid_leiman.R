@@ -11,9 +11,11 @@ SL_SPSS <- suppressWarnings(
                     estimator = "ULS"))
 
 ## Use with an output from the psych::fa function with type psych
+if (requireNamespace("psych", quietly = TRUE)) {
 fa_mod <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
                     fm = "pa", rotate = "Promax", n.rotations = 1)
 SL_psych <- efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"), estimator = "PAF")
+}
 
 ## Use more flexibly by entering a pattern matrix and phi directly, with method
 ## ML
@@ -30,12 +32,15 @@ lav_fit_ho <- suppressWarnings(lavaan::cfa(lav_mod_ho,
                                            sample.cov = test_models$baseline$cormat,
                                            sample.nobs = 500, estimator = "ml"))
 SL_lav <- efa_schmid_leiman(lav_fit_ho, g_name = "g")
+}
+if (requireNamespace("lavaan", quietly = TRUE) && requireNamespace("psych", quietly = TRUE)) {
 sls <- list(EFAtools = SL_EFAtools, SPSS = SL_SPSS, psych = SL_psych, flex = SL_flex,
             lav = SL_lav)
 }
 
 test_that("output class and dimensions are correct", {
   skip_if_not_installed("lavaan")
+  skip_if_not_installed("psych")
   expect_identical(lapply(sls, class),
                    lapply(sls, \(x) c("efa_schmid_leiman", "SL")))
   expect_identical(class(SL_EFAtools$sl), c("efa_sl_loadings", "SLLOADINGS"))
@@ -65,6 +70,7 @@ test_that("non-convergence of the second-order EFA is recorded and surfaced", {
 
 test_that("original correlation is correct", {
   skip_if_not_installed("lavaan")
+  skip_if_not_installed("psych")
   # SL_SPSS is built from the same EFA object as SL_EFAtools
   for (nm in c("EFAtools", "psych", "lav")) {
     expect_equal(sls[[nm]]$orig_R, test_models$baseline$cormat, info = nm)
@@ -74,6 +80,7 @@ test_that("original correlation is correct", {
 
 test_that("sl solution is correct", {
   skip_if_not_installed("lavaan")
+  skip_if_not_installed("psych")
   # the six variables each group factor carries; psych labels the factors PA* and the
   # lavaan model numbers them in item order
   efa_groups <- list(F1 = 13:18, F2 = 7:12, F3 = 1:6)
@@ -132,6 +139,7 @@ test_that("the group factors keep the order and the names of a psych::fa() solut
 
 test_that("settings are returned correctly", {
   skip_if_not_installed("lavaan")
+  skip_if_not_installed("psych")
   # only the estimator and the estimation settings: the sample size and the inference
   # settings of the second-order EFA are placeholders
   paf_knobs <- c("max_iter", "init_comm", "criterion", "criterion_type", "abs_eigen")
@@ -171,10 +179,12 @@ EFA_mod_unrot <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
                      type = "EFAtools", method = "PAF", rotation = "none")
 EFA_mod_orth <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
                      type = "EFAtools", method = "PAF", rotation = "varimax")
+if (requireNamespace("psych", quietly = TRUE)) {
 fa_mod_unrot <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
                           fm = "pa", rotate = "none")
 fa_mod_orth <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
                          fm = "pa", rotate = "Varimax", n.rotations = 1)
+}
 
 if (requireNamespace("lavaan", quietly = TRUE)) {
 lav_mod_NA <- 'F1 =~ V1 + V2 + V3 + V4 + V5 + V6 + V17
@@ -237,6 +247,7 @@ test_that("an unusable Phi gives the efa_sl_phi classes", {
 
 test_that("errors are thrown correctly", {
   skip_if_not_installed("lavaan")
+  skip_if_not_installed("psych")
   expect_error(efa_schmid_leiman(1:5), class = "efa_sl_bad_input")
   expect_error(efa_schmid_leiman(EFA_mod, Phi = as.data.frame(EFA_mod$Phi)),
                class = "efa_invalid_argument")
@@ -686,7 +697,6 @@ test_that("the second-order fit uses the first-order estimator by default", {
     efa_schmid_leiman(fit_ml, estimate_control = estimate_control(type = "SPSS")))
   expect_identical(sl_spss$settings$estimator, "PAF")
   # psych::fa() methods, DWLS, and a pattern matrix.
-  expect_identical(efa_schmid_leiman(fa_mod)$settings$estimator, "PAF")
   fit_dwls <- structure(list(settings = list(estimator = "DWLS")), class = c("efa", "EFA"))
   expect_identical(.sl_first_order_estimator(fit_dwls), "ULS")
   expect_identical(.sl_first_order_estimator(structure(list(fm = "minres"), class = "fa")),
@@ -697,12 +707,17 @@ test_that("the second-order fit uses the first-order estimator by default", {
                    "PAF")
   expect_identical(efa_schmid_leiman(EFA_mod$rot_loadings, Phi = EFA_mod$Phi)$settings$estimator,
                    "PAF")
+  skip_if_not_installed("psych")
+  expect_identical(efa_schmid_leiman(fa_mod)$settings$estimator, "PAF")
 })
 
-rm(EFA_mod, SL_EFAtools, SL_SPSS, fa_mod, SL_psych, SL_flex, EFA_mod_unrot,
-   EFA_mod_orth, fa_mod_unrot, fa_mod_orth)
+rm(EFA_mod, SL_EFAtools, SL_SPSS, SL_flex, EFA_mod_unrot, EFA_mod_orth)
+if (requireNamespace("psych", quietly = TRUE)) {
+  rm(fa_mod, SL_psych, fa_mod_unrot, fa_mod_orth)
+}
 if (requireNamespace("lavaan", quietly = TRUE)) {
-  rm(lav_mod_ho, lav_fit_ho, SL_lav, sls, lav_mod_NA, lav_fit_NA, lav_mod_ho_inv,
+  if (exists("sls", inherits = FALSE)) rm(sls)
+  rm(lav_mod_ho, lav_fit_ho, SL_lav, lav_mod_NA, lav_fit_NA, lav_mod_ho_inv,
      lav_fit_ho_inv, lav_mod_var_hey, lav_fit_var_hey, lav_mod_bifactor,
      lav_fit_bifactor)
 }

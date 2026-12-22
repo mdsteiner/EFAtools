@@ -204,6 +204,8 @@ om_sl_named_noadd <- .OMEGA_FLEX(sl_mod, type = "EFAtools",
                            variance = "correlation", add_ind = FALSE)
 
 ## Use with an output from the psych::schmid function, with type psych
+has_psych <- requireNamespace("psych", quietly = TRUE)
+if (has_psych) {
 schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
                             n.obs = 500, fm = "pa", rotate = "Promax")
 
@@ -216,6 +218,7 @@ om_schmid_1_noadd <- .OMEGA_FLEX(schmid_mod, type = "psych", variance = "correla
 om_schmid_2 <- .OMEGA_FLEX(schmid_mod, type = "psych",
                            cormat = test_models$baseline$cormat,
                            variance = "correlation")
+}
 
 ## Manually specify components (here with type "EFAtools")
 om_man_1_add <- .OMEGA_FLEX(model = NULL, type = "EFAtools",
@@ -239,10 +242,12 @@ om_man_2 <- .OMEGA_FLEX(model = NULL, type = "EFAtools", var_names = rownames(sl
                   factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2,
                   variance = "sums_load")
 
-om_flex <- list(sl = om_sl_add, sl_named = om_sl_named_add, schmid_1 = om_schmid_1_add,
-                schmid_2 = om_schmid_2, man_1 = om_man_1_add, man_2 = om_man_2)
-om_flex_noadd <- list(sl = om_sl_noadd, sl_named = om_sl_named_noadd,
-                      schmid_1 = om_schmid_1_noadd, man_1 = om_man_1_noadd)
+om_flex <- c(list(sl = om_sl_add, sl_named = om_sl_named_add),
+             if (has_psych) list(schmid_1 = om_schmid_1_add, schmid_2 = om_schmid_2),
+             list(man_1 = om_man_1_add, man_2 = om_man_2))
+om_flex_noadd <- c(list(sl = om_sl_noadd, sl_named = om_sl_named_noadd),
+                   if (has_psych) list(schmid_1 = om_schmid_1_noadd),
+                   list(man_1 = om_man_1_noadd))
 
 test_that("output class and dimensions are correct", {
   oms <- c(om_flex, noadd = om_flex_noadd)
@@ -293,6 +298,7 @@ test_that("output is correct", {
 
   # The psych::schmid() fixtures depend on psych's own solution.
   skip_on_cran()
+  skip_if_not_installed("psych")
   for (nm in psych_fixtures) check_fixture(nm)
 })
 
@@ -345,9 +351,6 @@ test_that("type = 'psych' reproduces psych::omega (g omegas and ECV)", {
 })
 
 test_that("errors are thrown correctly", {
-  expect_error(.OMEGA_FLEX(schmid_mod, type = "psych",
-                           cormat = matrix(rnorm(50), ncol = 5),
-                           variance = "correlation"), class = "efa_omega_not_cormat")
   expect_error(.OMEGA_FLEX(model = NULL, type = "EFAtools",
                            var_names = rownames(sl_mod$sl),
                            g_load = sl_mod$sl[, "g"],
@@ -362,6 +365,16 @@ test_that("errors are thrown correctly", {
                            u2 = sl_mod$sl[, "u2"], cormat = matrix(rnorm(50), ncol = 5),
                            factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2,
                            variance = "correlation"), class = "efa_omega_not_cormat")
+  # A factor_corres with the wrong number of rows (one fewer than the number of
+  # items) must be rejected, not silently used to corrupt the omega outputs.
+  expect_error(.OMEGA_FLEX(sl_mod, type = "EFAtools",
+                           factor_corres = (sl_mod$sl[, c("F1", "F2", "F3")] >= .2)[-1, ],
+                           variance = "correlation"), class = "efa_invalid_argument")
+
+  skip_if_not_installed("psych")
+  expect_error(.OMEGA_FLEX(schmid_mod, type = "psych",
+                           cormat = matrix(rnorm(50), ncol = 5),
+                           variance = "correlation"), class = "efa_omega_not_cormat")
   expect_error(.OMEGA_FLEX(schmid_mod, type = "EFAtools",
                            variance = "correlation"), class = "efa_omega_need_corres")
   expect_warning(.OMEGA_FLEX(schmid_mod, type = "psych",
@@ -369,11 +382,6 @@ test_that("errors are thrown correctly", {
   expect_warning(.OMEGA_FLEX(schmid_mod, type = "psych",
                              factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2,
                              variance = "correlation"), class = "efa_omega_corres_override")
-  # A factor_corres with the wrong number of rows (one fewer than the number of
-  # items) must be rejected, not silently used to corrupt the omega outputs.
-  expect_error(.OMEGA_FLEX(sl_mod, type = "EFAtools",
-                           factor_corres = (sl_mod$sl[, c("F1", "F2", "F3")] >= .2)[-1, ],
-                           variance = "correlation"), class = "efa_invalid_argument")
 })
 
 test_that("group-factor H index uses only the factor's assigned items", {
@@ -677,9 +685,10 @@ test_that(".rel_single_factor_label takes a name where there is one, F1 where th
 })
 
 rm(efa_mod, sl_mod, om_flex, om_flex_noadd,
-   om_sl_add, om_sl_noadd, om_sl_named_add, om_sl_named_noadd, schmid_mod,
-   om_schmid_1_add, om_schmid_1_noadd, om_schmid_2, om_man_1_add, om_man_1_noadd,
-   om_man_2)
+   om_sl_add, om_sl_noadd, om_sl_named_add, om_sl_named_noadd, om_man_1_add,
+   om_man_1_noadd, om_man_2)
+if (has_psych) rm(schmid_mod, om_schmid_1_add, om_schmid_1_noadd, om_schmid_2)
+rm(has_psych)
 if (requireNamespace("lavaan", quietly = TRUE)) {
   rm(lav_mod_1, lav_fit_1, om_lav_bi_add, om_lav_bi_noadd, lav_mod_2, lav_fit_2,
      om_lav_1_add, om_lav_1_noadd, lav_fit_3, lav_fit_4, om_lav_gr_add, om_lav_gr_noadd,

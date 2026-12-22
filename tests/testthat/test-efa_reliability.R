@@ -587,6 +587,7 @@ test_that("an oblique EFA is scored as a correlated-factors model (no general fa
 
 test_that("omega hierarchical and subscale match psych::omega for the same Schmid-Leiman solution", {
   skip_on_cran()
+  skip_if_not_installed("psych")
   skip_if_not_installed("GPArotation")
   # The input is psych's own Schmid-Leiman solution and the observed correlation matrix. The
   # test compares only the coefficient definitions. flip = FALSE keeps psych from reversing
@@ -622,6 +623,7 @@ test_that("omega hierarchical and subscale match psych::omega for the same Schmi
 
 test_that("the correlated-factors group omega totals match psych::omega", {
   skip_on_cran()
+  skip_if_not_installed("psych")
   skip_if_not_installed("GPArotation")
   # An external check on the composite common variance. psych scores the same data
   # through its own Schmid-Leiman solution and adds the general and own-group terms of

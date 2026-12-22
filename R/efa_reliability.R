@@ -346,7 +346,8 @@ efa_reliability <- function(model = NULL,
         "i" = paste("Give the loadings as one matrix in `model` instead: `cbind(g_load, s_load)`",
                     "for a bifactor solution, or the pattern matrix together with `Phi` for a",
                     "correlated-factors solution. Give the variable names as its row names."),
-        "i" = "Instead of `pattern`, supply `cormat = psych::factor.model(pattern, Phi, U2 = FALSE)`."
+        "i" = paste("Instead of `pattern`, supply `cormat = R`, with",
+                    "`R <- pattern %*% Phi %*% t(pattern); diag(R) <- 1`.")
       )
     )
   }
