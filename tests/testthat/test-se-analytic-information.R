@@ -308,6 +308,19 @@ test_that("information SEs under an orthogonal rotation omit Phi and the structu
 })
 
 
+test_that("the rotated SEs use the criterion parameters of rotate_control()", {
+  # The SEs repeat the rotation. With the default `gam` or `delta` the repeated rotation does not
+  # give the reported loadings of these fits, so the rotated SEs would be NA.
+  R <- test_models$baseline$cormat
+  fit <- function(rotation, ...) {
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ML", rotation = rotation,
+            se = "information", rotate_control = rotate_control(...), seed = 51)
+  }
+  expect_false(anyNA(fit("oblimin", gam = 0.4)$SE$rot_loadings))
+  expect_false(anyNA(fit("geominQ", delta = 2)$SE$rot_loadings))
+})
+
+
 test_that("information SEs are produced for every supported native rotation", {
   skip_on_cran()
   # The lavaan oracle below validates the SE magnitude for a representative rotation; this guards

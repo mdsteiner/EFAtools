@@ -604,6 +604,14 @@ test_that("the FIML settings reach the correlation step", {
   expect_identical(avg$settings$fiml_max_iter, 1)
 })
 
+test_that("a control object without sandwich_bread is accepted", {
+  # estimate_control() of an earlier version did not have this setting.
+  ec <- estimate_control(fiml_max_iter = 300)
+  ec$sandwich_bread <- NULL
+  expect_identical(.avg_controls(ec, NULL),
+                   .avg_controls(estimate_control(fiml_max_iter = 300), NULL))
+})
+
 test_that("a control object that changes a grid setting is an error", {
   avg <- function(...) {
     efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,

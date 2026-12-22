@@ -18,8 +18,9 @@
   }
   ec_def <- estimate_control()
   rc_def <- rotate_control()
-  ec <- ec %||% ec_def
-  rc <- rc %||% rc_def
+  # A control object saved by an earlier version can lack a setting, which gets its default here.
+  ec <- utils::modifyList(ec_def, ec %||% list())
+  rc <- utils::modifyList(rc_def, rc %||% list())
   # A typed NA (e.g. NA_character_) is unset too, as in the constructors.
   same <- function(a, b) identical(a, b) || (.is_control_unset(a) && .is_control_unset(b))
   changed <- function(x, def, used) {

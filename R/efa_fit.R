@@ -873,29 +873,20 @@ efa_fit <- function(x, n_factors, n_obs = NA,
                                 check_singular = check_singular, posdef_abort = posdef_abort)
   }
 
-  core_args <- list(
+  out <- .efa_core(
     R = prep$R, N = N, weights = prep$weights, Gamma = prep$Gamma, fiml = fiml_pt,
     boot_rep = boot_rep, boot_idx = boot_idx, np_boot = se == "np-boot", b_boot = b_boot,
-    estimator = estimator, rotation = rotation, type = ec$type, rot_type = rc$type,
+    estimator = estimator, rotation = rotation, estimate_control = ec, rotate_control = rc,
     n_factors = n_factors, se = se, ci = ci, use = use, cor_method = cor_method,
-    max_iter = ec$max_iter, init_comm = ec$init_comm, criterion = ec$criterion,
-    criterion_type = ec$criterion_type, abs_eigen = ec$abs_eigen,
-    start_method = ec$start_method, normalize = rc$normalize, precision = rc$precision,
-    order_type = rc$order_type, varimax_type = rc$varimax_type, P_type = rc$p_type,
-    k = rc$k, randomStarts = rc$random_starts,
-    # A control object saved by an earlier version has no `sandwich_bread`.
-    sandwich_bread = ec$sandwich_bread %||% "observed", unrot_boot_only = unrot_boot_only)
-  out <- do.call(.efa_core, c(core_args, rc$extra_args))
+    unrot_boot_only = unrot_boot_only)
 
   # Bootstrap intervals of RMSEA, CFI, and TLI from transformed cases (.yhy_fit_boot()). The
   # transformation is linear, so it needs Pearson correlations.
   if (se == "np-boot" && cor_method == "pearson" && !unrot_boot_only) {
     out <- .yhy_fit_boot(out, x, rows, boot_idx, use = use, ci = ci,
                          check_singular = check_singular, posdef_abort = posdef_abort,
-                         method = estimator, n_factors = n_factors, N = N, type = ec$type,
-                         max_iter = ec$max_iter, init_comm = ec$init_comm,
-                         criterion = ec$criterion, criterion_type = ec$criterion_type,
-                         abs_eigen = ec$abs_eigen, start_method = ec$start_method)
+                         estimate_control = ec, method = estimator, n_factors = n_factors,
+                         N = N)
   }
 
   # Provenance that .efa_core() cannot see: what `x` was and how the run was seeded.
@@ -1069,20 +1060,20 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 # Fit the common-factor model from already-prepared inputs: a correlation matrix R, the
 # sample size N, optional DWLS weights, the optional sandwich meat Gamma, the optional FIML
 # moments, and -- for the bootstrap -- `boot_rep`, the per-replicate input function from
-# .boot_rep_maker(), with `boot_idx`, the list of resample indices it takes. Split out from
-# efa_fit() so that efa_mi() can run the same estimate -> rotate -> standard-error pipeline on
-# pooled inputs without the raw-data preparation.
+# .boot_rep_maker(), with `boot_idx`, the list of resample indices it takes. The settings come
+# from the two control objects. It is a separate function so that efa_mi() can run the same
+# estimate -> rotate -> standard-error pipeline on pooled inputs without the raw-data preparation.
 .efa_core <- function(R, N, weights = NULL, Gamma = NULL, fiml = NULL, boot_rep = NULL,
                       boot_idx = NULL,
-                      np_boot = FALSE, b_boot = 1000, estimator, rotation, type,
-                      rot_type = type,
+                      np_boot = FALSE, b_boot = 1000, estimator, rotation,
+                      estimate_control, rotate_control,
                       n_factors, se = "none", ci = .95,
                       use = "pairwise.complete.obs", cor_method = "pearson",
-                      max_iter = NA, init_comm = NA, criterion = NA,
-                      criterion_type = NA, abs_eigen = NA, start_method = "psych",
-                      normalize = NA, precision = 1e-5, order_type = NA,
-                      varimax_type = NA, P_type = NA, k = NA, randomStarts = 100,
-                      sandwich_bread = "observed", unrot_boot_only = FALSE, ...) {
+                      unrot_boot_only = FALSE) {
+
+  type <- estimate_control$type
+  # A control object saved by an earlier version has no `sandwich_bread`.
+  sandwich_bread <- estimate_control$sandwich_bread %||% "observed"
 
   m <- ncol(R)
   df <- .efa_df(m, n_factors)
@@ -1141,12 +1132,9 @@ efa_fit <- function(x, n_factors, n_obs = NA,
     )
   }
 
-  fit_out <- .estimate_model(R, method = estimator, n_factors = n_factors, N = N,
-                             type = type, max_iter = max_iter,
-                             init_comm = init_comm, criterion = criterion,
-                             criterion_type = criterion_type,
-                             abs_eigen = abs_eigen, start_method = start_method,
-                             weights = weights, fiml = fiml)
+  fit_out <- .estimate_from_control(R, estimate_control, method = estimator,
+                                    n_factors = n_factors, N = N, weights = weights,
+                                    fiml = fiml)
 
   # Heywood cases and non-convergence of the point estimate; the bootstrap replicates suppress
   # their own warnings (PAF warns about non-convergence from inside .PAF()).
@@ -1179,28 +1167,28 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   if (isTRUE(np_boot)) {
     # Each replicate fits only the quantities the bootstrap aggregation reads (lean = TRUE).
     # Its fit indices are not read: efa_fit() bootstraps them separately (.yhy_fit_boot()).
-    boot_fits <- .boot_fun(boot_rep, boot_idx, .estimate_model,
-                           method = estimator, n_factors = n_factors, N = N, type = type,
-                           max_iter = max_iter, init_comm = init_comm, criterion = criterion,
-                           criterion_type = criterion_type, abs_eigen = abs_eigen,
-                           start_method = start_method, lean = TRUE, gof = FALSE)
+    boot_fits <- .boot_fun(boot_rep, boot_idx, .estimate_from_control,
+                           estimate_control = estimate_control, method = estimator,
+                           n_factors = n_factors, N = N, lean = TRUE, gof = FALSE)
   }
 
   rot_out <- NULL
   boot_rot <- "none"
   if (rotation != "none") {
-    if (rot_type == "SPSS" && !rotation %in% c("promax", "varimax")) {
+    if (rotate_control$type == "SPSS" && !rotation %in% c("promax", "varimax")) {
       cli::cli_warn(
         c("Only the {.val promax} and {.val varimax} rotations are validated against the SPSS implementation.",
           "i" = "{.val {rotation}} results may differ from those returned by SPSS."),
         class = "efa_spss_rotation_untested"
       )
     }
-    rot_out <- .rotate_model(fit_out, rotation = rotation, type = rot_type,
-                             normalize = normalize, precision = precision,
-                             order_type = order_type, varimax_type = varimax_type,
-                             P_type = P_type, k = k, randomStarts = randomStarts,
-                             ...)
+    rot_out <- do.call(".rotate_model", c(
+      list(fit_out, rotation = rotation, type = rotate_control$type,
+           normalize = rotate_control$normalize, precision = rotate_control$precision,
+           order_type = rotate_control$order_type, varimax_type = rotate_control$varimax_type,
+           P_type = rotate_control$p_type, k = rotate_control$k,
+           randomStarts = rotate_control$random_starts),
+      rotate_control$extra_args))
     boot_rot <- .rotation_family(rotation)
   }
 
@@ -1263,8 +1251,8 @@ efa_fit <- function(x, n_factors, n_obs = NA,
              rot_loadings = rot_out$rot_loadings,
              Phi = rot_out$Phi,
              normalize = rot_out$settings$normalize,
-             crit_args = list(gam = .gpf_crit(list(...), "gam", 0),
-                              delta = .gpf_crit(list(...), "delta", 0.01)))
+             crit_args = list(gam = .gpf_crit(rotate_control$extra_args, "gam", 0),
+                              delta = .gpf_crit(rotate_control$extra_args, "delta", 0.01)))
       } else {
         NULL
       }
@@ -1434,8 +1422,9 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 # bootstraps, and Zhang and Savalei did not study the others. The replicate fits draw no random
 # numbers, so they leave the caller's random-number stream as it was. `check_singular` and
 # `posdef_abort` screen the replicates as in .boot_rep_maker(); `...` goes to
-# .estimate_model(). Returns `out` unchanged where the transformation is undefined: with missing
-# values in the analysed cases (it is linear in the cases), without a chi-square, or with df <= 0.
+# .estimate_from_control(). Returns `out` unchanged where the transformation is undefined: with
+# missing values in the analysed cases (it is linear in the cases), without a chi-square, or with
+# df <= 0.
 .yhy_fit_boot <- function(out, x, rows, boot_idx, use, ci, check_singular = TRUE,
                           posdef_abort = FALSE, ...) {
   fit <- out$fit_indices
@@ -1481,7 +1470,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 # One replicate of .yhy_fit_boot(): RMSEA, CFI, and TLI of a lean fit, and its convergence code.
 # A top-level function, so the parallel workers do not receive the caller's data with it.
 .yhy_rep_fit <- function(R, ...) {
-  fit <- .estimate_model(R, ..., lean = TRUE)
+  fit <- .estimate_from_control(R, ..., lean = TRUE)
   list(fit_indices = unlist(fit$fit_indices[c("RMSEA", "CFI", "TLI")]),
        convergence = fit$convergence)
 }

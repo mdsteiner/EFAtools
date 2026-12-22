@@ -109,6 +109,21 @@ test_that("rotation extras reach the engine through rotate_control()", {
                           rotate_control = rotate_control(maxit = 5e4)))
 })
 
+test_that("the precision of rotate_control() reaches the rotation", {
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "varimax",
+                 rotate_control = rotate_control(precision = 1e-3))
+  expect_identical(fit$settings$precision, 1e-3)
+})
+
+test_that("a control object without sandwich_bread gives the default bread", {
+  # estimate_control() of an earlier version did not have this setting.
+  ec <- estimate_control()
+  ec$sandwich_bread <- NULL
+  fit <- efa_fit(GRiPS_raw, n_factors = 1, estimator = "ML", se = "sandwich",
+                 estimate_control = ec)
+  expect_identical(fit$settings$sandwich_bread, "observed")
+})
+
 test_that("efa_fit() still forwards rotation extras in `...`, with a deprecation warning", {
   cm <- test_models$baseline$cormat
   fit_rc <- efa_fit(cm, n_factors = 3, n_obs = 500, rotation = "geominQ",

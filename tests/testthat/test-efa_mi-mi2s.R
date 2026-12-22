@@ -337,9 +337,8 @@ test_that("estimate_control and rotate_control reach the pooled MI2S fit", {
   # (m = 3+ would round the mean and could flip an optimiser iteration).
   imps <- .mi2s_ord_imps(m = 2L, identical = TRUE)
   # The SPSS rotation preset resolves order_type = "ss_factors" (EFAtools and
-  # psych both resolve "eigen" for the oblique engines), so it also pins the
-  # rot_type forwarding, which the .efa_core() default would collapse onto the
-  # estimation preset.
+  # psych both resolve "eigen" for the oblique engines), so it also shows that the
+  # rotation uses the `type` of rotate_control, not the one of estimate_control.
   rc <- rotate_control(type = "SPSS", normalize = FALSE, random_starts = 0L,
                        gam = 0.5)
 
@@ -388,7 +387,7 @@ test_that("estimate_control and rotate_control reach the pooled MI2S fit", {
     class = "efa_unused_dots")
 
   # estimate_control side: the ML start method and the sandwich bread must reach the
-  # pooled fit (they are recorded in the single fit's settings; .efa_core()'s own
+  # pooled fit (they are recorded in the single fit's settings; the constructor
   # defaults are "psych" and "observed").
   imps_cont <- .mi2s_cont_imps(m = 2L)
   pooled_ml <- quiet(

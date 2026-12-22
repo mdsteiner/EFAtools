@@ -888,6 +888,19 @@ test_that("the fit-index bootstrap changes no other result and no random-number 
   expect_equal(with_yhy$fit, without$fit, tolerance = fp_tol)
 })
 
+test_that("the fit-index bootstrap uses the estimate_control of the fit", {
+  ec <- estimate_control(max_iter = 77)
+  seen <- NULL
+  testthat::local_mocked_bindings(
+    .yhy_fit_boot = function(out, ..., estimate_control) {
+      seen <<- estimate_control
+      out
+    }
+  )
+  efa_fit(GRiPS_raw, n_factors = 1, se = "np-boot", b_boot = 2, seed = 1, estimate_control = ec)
+  expect_identical(seen, ec)
+})
+
 test_that("np-boot gives no fit-index intervals outside the supported data", {
   skip_on_cran()
   no_fit_boot <- function(fit) {

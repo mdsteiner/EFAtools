@@ -258,3 +258,15 @@
 
   output
 }
+
+# Run .estimate_model() with the settings of an estimate_control() object. `...` takes the other
+# arguments of .estimate_model().
+.estimate_from_control <- function(R, estimate_control, ...) {
+  .estimate_model(R, ..., type = estimate_control$type,
+                  max_iter = estimate_control$max_iter,
+                  init_comm = estimate_control$init_comm,
+                  criterion = estimate_control$criterion,
+                  criterion_type = estimate_control$criterion_type,
+                  abs_eigen = estimate_control$abs_eigen,
+                  start_method = estimate_control$start_method)
+}

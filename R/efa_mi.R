@@ -1154,28 +1154,14 @@ efa_mi <- function(data_list,
     NULL
   }
 
-  # Reuse the same estimate -> rotate -> SE pipeline efa_fit() runs, with the same
-  # estimation/rotation tuning the component fits used: unbundle the two control
-  # objects from the component call (defaulting to the constructors' presets,
-  # exactly as efa_fit() does) and pass the knobs and the rotation-engine extras to
-  # .efa_core() under its internal names.
-  ec <- efa_args$estimate_control
-  if (is.null(ec)) ec <- estimate_control()
-  rc <- efa_args$rotate_control
-  if (is.null(rc)) rc <- rotate_control()
-  core_args <- list(R = r_bar, N = N_pool, weights = weights, Gamma = Gamma_tilde,
-                    np_boot = FALSE, estimator = estimator, rotation = rotation,
-                    type = ec$type, rot_type = rc$type, n_factors = n_factors,
-                    se = "sandwich", ci = ci, use = use_setting,
-                    cor_method = cor_method, max_iter = ec$max_iter,
-                    init_comm = ec$init_comm, criterion = ec$criterion,
-                    criterion_type = ec$criterion_type, abs_eigen = ec$abs_eigen,
-                    start_method = ec$start_method, normalize = rc$normalize,
-                    precision = rc$precision, order_type = rc$order_type,
-                    varimax_type = rc$varimax_type, P_type = rc$p_type, k = rc$k,
-                    randomStarts = rc$random_starts,
-                    sandwich_bread = ec$sandwich_bread %||% "observed")
-  mi_fit <- do.call(.efa_core, c(core_args, rc$extra_args))
+  # Run the estimate -> rotate -> SE pipeline of efa_fit() with the control objects of the
+  # component fits (or with the default ones, as efa_fit() does).
+  mi_fit <- .efa_core(R = r_bar, N = N_pool, weights = weights, Gamma = Gamma_tilde,
+                      estimator = estimator, rotation = rotation,
+                      estimate_control = efa_args$estimate_control %||% estimate_control(),
+                      rotate_control = efa_args$rotate_control %||% rotate_control(),
+                      n_factors = n_factors, se = "sandwich", ci = ci, use = use_setting,
+                      cor_method = cor_method)
 
   # The pooled fit indices are the single fit's, reported under the same names and in
   # the same order as on the other routes so that code reading `names(fit_indices)`
