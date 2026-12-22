@@ -36,8 +36,9 @@ HULL(
 
 - N:
 
-  numeric. The number of observations. Only needed if `x` is a
-  correlation matrix. Must be larger than the number of variables.
+  numeric. The number of observations; passed to
+  [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
+  as `n_obs`.
 
 - n_fac_theor:
 

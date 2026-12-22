@@ -13,7 +13,7 @@ examples.
 ``` r
 efa_parallel(
   x = NULL,
-  N = NA,
+  n_obs = NA,
   n_vars = NA,
   n_datasets = 1000,
   percent = 95,
@@ -57,12 +57,12 @@ https://doi.org/10.1007/BF02289447
   eigenvalues against. Must not contain variables of classes other than
   numeric. Can be a correlation matrix or raw data.
 
-- N:
+- n_obs:
 
   numeric. The number of cases / observations to simulate. Only has to
   be specified if `x` is either a correlation matrix or `NULL`. If x
-  contains raw data, `N` is found from the dimensions of `x`. Must be
-  larger than the number of variables.
+  contains raw data, `n_obs` is found from the dimensions of `x`. Must
+  be larger than the number of variables.
 
 - n_vars:
 
@@ -145,7 +145,7 @@ https://doi.org/10.1007/BF02289447
   not passed here; they live in `estimate_control`, and the
   standard-error arguments (`se`, `b_boot`, `ci`, `seed`) are not
   accepted because the fits are internal steps that keep only their
-  eigenvalues.
+  eigenvalues. The former name `N` of `n_obs` still works.
 
 ## Value
 
@@ -159,10 +159,10 @@ for the print and plot methods). Its main fields are:
 
   A named numeric vector with the suggested number of factors for each
   requested eigenvalue type (`"PCA"`, `"SMC"`, and/or `"EFA"`). These
-  are `NA` when no real data are supplied (i.e. only `N` and `n_vars`
-  are given). When every observed eigenvalue exceeds its reference value
-  (no crossing is found), all `n_vars` components are retained and a
-  warning is issued.
+  are `NA` when no real data are supplied (i.e. only `n_obs` and
+  `n_vars` are given). When every observed eigenvalue exceeds its
+  reference value (no crossing is found), all `n_vars` components are
+  retained and a warning is issued.
 
 - results:
 
@@ -196,10 +196,10 @@ Braeken & van Assen, 2017).
 
 For Pearson correlations, each simulated correlation matrix comes
 directly from the exact sampling distribution of the correlation matrix
-of `N` cases of uncorrelated normal variables. It is a Wishart matrix
-scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
-simulated. Rank correlations (`"spearman"`, `"kendall"`) need raw data,
-so for them the data are simulated and then correlated.
+of `n_obs` cases of uncorrelated normal variables. It is a Wishart
+matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data
+are simulated. Rank correlations (`"spearman"`, `"kendall"`) need raw
+data, so for them the data are simulated and then correlated.
 
 The reference eigenvalues are obtained by simulation, so the suggested
 number of factors varies slightly from run to run. Call
@@ -256,11 +256,11 @@ pa_paf <- efa_parallel(DOSPERT_raw[, 1:12], n_datasets = 100,
                        eigen_type = c("PCA", "SMC", "EFA"))
 
 # example with correlation matrix with all eigen_types and ML estimation
-pa_ml <- efa_parallel(test_models$case_11b$cormat, N = 500, estimator = "ML",
+pa_ml <- efa_parallel(test_models$case_11b$cormat, n_obs = 500, estimator = "ML",
                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
 
 # example without real data
-pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
+pa_unreal <- efa_parallel(n_obs = 500, n_vars = 10, n_datasets = 100)
 # }
 
 # \donttest{
@@ -269,7 +269,7 @@ pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
 pa_faster <- local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
-  efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
+  efa_parallel(test_models$case_11b$cormat, n_obs = 500, n_datasets = 100)
 })
 # }
 ```

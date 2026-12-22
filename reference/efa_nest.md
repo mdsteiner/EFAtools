@@ -12,7 +12,7 @@ It was introduced by Achim (2017), see also Brandenburg and Papenberg
 ``` r
 efa_nest(
   x,
-  N = NA,
+  n_obs = NA,
   alpha = 0.05,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
@@ -49,7 +49,7 @@ publication. https://doi.org/10.1177/00131644241308528
 
   data.frame or matrix. Raw data or a correlation matrix.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
   correlation matrix. Must be larger than the number of variables.
@@ -97,7 +97,8 @@ publication. https://doi.org/10.1177/00131644241308528
   estimators available ("ML" and "ULS"). The estimation tuning knobs are
   not passed here; they live in `estimate_control`, and the
   standard-error arguments (`se`, `b_boot`, `ci`, `seed`) are not
-  accepted because the reference-model fits are internal steps.
+  accepted because the reference-model fits are internal steps. The
+  former name `N` of `n_obs` still works.
 
 ## Value
 
@@ -156,8 +157,8 @@ Papenberg (2024) and Caron (2025).
 
 At each candidate factor count, NEST draws `n_datasets` new reference
 correlation matrices. Each matrix comes directly from the exact sampling
-distribution of the Pearson correlation matrix of `N` normal cases from
-the reference model. It is a Wishart matrix scaled to correlations
+distribution of the Pearson correlation matrix of `n_obs` normal cases
+from the reference model. It is a Wishart matrix scaled to correlations
 (Anderson, 2003, Sec. 7.2). No raw data are simulated.
 
 If the \\(k - 1)\\-factor reference model has a Heywood case (see
@@ -211,7 +212,7 @@ efa_nest(GRiPS_raw)
 #> • Suggested number of factors: 1
 
 # with correlation matrix
-efa_nest(test_models$baseline$cormat, N = 500)
+efa_nest(test_models$baseline$cormat, n_obs = 500)
 #> ── Next Eigenvalue Sufficiency Test ────────────────────────────────────────────
 #> 
 #> • Suggested number of factors: 3

@@ -15,7 +15,7 @@ fills in its remaining settings.
 efa_fit(
   x,
   n_factors,
-  N = NA,
+  n_obs = NA,
   estimator = c("PAF", "ML", "ULS", "MINRES", "DWLS"),
   rotation = c("oblimin", "none", "varimax", "equamax", "quartimax", "geominT",
     "bentlerT", "bifactorT", "promax", "quartimin", "simplimax", "bentlerQ", "geominQ",
@@ -185,13 +185,13 @@ modeling with categorical data. Multivariate Behavioral Research, 56,
   [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
   to decide on a value.
 
-- N:
+- n_obs:
 
-  numeric. The number of observations. Give `N` only if `x` is a
-  correlation matrix. Without `N`, the chi-square-based fit indices are
-  not available, with a warning; the same applies to a positive `N` that
-  is very small relative to the number of variables. With raw data, `N`
-  is found from the data:
+  numeric. The number of observations. Give `n_obs` only if `x` is a
+  correlation matrix. Without `n_obs`, the chi-square-based fit indices
+  are not available, with a warning; the same applies to a positive
+  `n_obs` that is very small relative to the number of variables. With
+  raw data, `n_obs` is found from the data:
 
   - the number of rows under the default pairwise deletion (`use`), with
     a warning if values are missing, because each correlation then rests
@@ -310,7 +310,8 @@ modeling with categorical data. Multivariate Behavioral Research, 56,
   rotation reads (`gam` for oblimin, `delta` for geomin, `maxit` for the
   criterion rotations). Give them to
   [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
-  instead. Any other argument is an error.
+  instead. Any other argument is an error. The former name `N` of
+  `n_obs` still works.
 
 ## Value
 
@@ -676,11 +677,11 @@ and TLI.
 
 - **"information"**: analytic standard errors from the expected (Fisher)
   information of the ML solution. It needs `cor_method = "pearson"` with
-  `estimator = "ML"`, where a correlation matrix with `N` is sufficient,
-  or `cor_method = "fiml"` (see below). The rotated standard errors
-  propagate the unrotated covariance through the rotation (Jennrich,
-  1973). They assume multivariate normality and a correct model; under
-  heavy tails or misfit they can be too small.
+  `estimator = "ML"`, where a correlation matrix with `n_obs` is
+  sufficient, or `cor_method = "fiml"` (see below). The rotated standard
+  errors propagate the unrotated covariance through the rotation
+  (Jennrich, 1973). They assume multivariate normality and a correct
+  model; under heavy tails or misfit they can be too small.
 
 - **"sandwich"**: robust standard errors from raw data, valid under
   non-normality and a misspecified estimator weight (Browne, 1984;
@@ -811,12 +812,12 @@ correlations), the chi-square and the indices built on it are `NA` with
 a warning, except under `cor_method = "fiml"` (see above). The
 normal-theory statistic is not a substitute: it is valid only for
 multivariate normal data. The chi-square and the fit indices are `NA`,
-each with a warning, when `N` is not given, when df \< 0, or when `N` is
-too small for the small-sample correction. RMSR, SRMR, CAF, and df are
-still returned, but below zero df a near-zero residual comes from
-over-parameterization, not close fit. A model with df = 0 has no test of
-fit, so the print method shows only SRMR and df; with `se = "sandwich"`
-(except under `"fiml"`) its chi-square block is `NA`.
+each with a warning, when `n_obs` is not given, when df \< 0, or when
+`n_obs` is too small for the small-sample correction. RMSR, SRMR, CAF,
+and df are still returned, but below zero df a near-zero residual comes
+from over-parameterization, not close fit. A model with df = 0 has no
+test of fit, so the print method shows only SRMR and df; with
+`se = "sandwich"` (except under `"fiml"`) its chi-square block is `NA`.
 
 For how these statistics compare with those of psych, lavaan, and Mplus,
 see
@@ -990,8 +991,8 @@ summary(mod_paf)
 #> 
 #> Inspect the residual matrix for details (e.g., with residuals()).
 
-# From a correlation matrix (give N): ML estimation with promax rotation
-mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+# From a correlation matrix (give `n_obs`): ML estimation with promax rotation
+mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                   estimator = "ML", rotation = "promax")
 mod_ml
 #> 
@@ -1050,7 +1051,7 @@ mod_ml
 
 # Tuning knobs are supplied through the control objects. Here the SPSS preset is
 # used for the estimation and rotation, with the maximum PAF iterations raised.
-mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                     rotation = "promax",
                     estimate_control = estimate_control(type = "SPSS", max_iter = 500),
                     rotate_control = rotate_control(type = "SPSS"))
@@ -1285,7 +1286,7 @@ summary(ML_info)
 #> F2 ~~ F4  -.079  -.116  -.042
 #> F2 ~~ F5   .447   .417   .477
 #> F2 ~~ F6   .119   .078   .160
-#> F3 ~~ F4   .107   .072   .142
+#> F3 ~~ F4   .107   .071   .142
 #> F3 ~~ F5   .453   .420   .485
 #> F3 ~~ F6   .354   .319   .390
 #> F4 ~~ F5   .175   .141   .209

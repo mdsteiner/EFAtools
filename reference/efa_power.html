@@ -6,7 +6,7 @@ approximation (RMSEA) tests of close and not-close fit (MacCallum, Browne, &amp;
 necessary sample size.
 mode = &quot;simulation&quot; runs a Monte-Carlo study: it draws n_datasets samples from a known
 population (with efa_simulate()), analyses each sample, and reports how frequently the
-analysis finds the population structure. A call with Lambda or R and no mode uses
+analysis finds the population structure. A call with lambda or cormat and no mode uses
 this mode."><meta property="og:description" content="Analyses power for exploratory factor analysis in one of two modes, chosen with mode.
 mode = &quot;rmsea&quot; (the default) gives the analytic power of the root mean square error of
 approximation (RMSEA) tests of close and not-close fit (MacCallum, Browne, &amp;amp; Sugawara,
@@ -14,7 +14,7 @@ approximation (RMSEA) tests of close and not-close fit (MacCallum, Browne, &amp;
 necessary sample size.
 mode = &quot;simulation&quot; runs a Monte-Carlo study: it draws n_datasets samples from a known
 population (with efa_simulate()), analyses each sample, and reports how frequently the
-analysis finds the population structure. A call with Lambda or R and no mode uses
+analysis finds the population structure. A call with lambda or cormat and no mode uses
 this mode."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -67,7 +67,7 @@ approximation (RMSEA) tests of close and not-close fit (MacCallum, Browne, &amp;
 necessary sample size.</p>
 <p><code>mode = "simulation"</code> runs a Monte-Carlo study: it draws <code>n_datasets</code> samples from a known
 population (with <code><a href="efa_simulate.html">efa_simulate()</a></code>), analyses each sample, and reports how frequently the
-analysis finds the population structure. A call with <code>Lambda</code> or <code>R</code> and no <code>mode</code> uses
+analysis finds the population structure. A call with <code>lambda</code> or <code>cormat</code> and no <code>mode</code> uses
 this mode.</p>
     </div>
 
@@ -78,17 +78,17 @@ this mode.</p>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"close"</span>, <span class="st">"notclose"</span><span class="op">)</span>,</span>
 <span>  eps0 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  eps1 <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_vars <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_factors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  df <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  power <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  Lambda <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  Phi <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  Psi <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  R <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  lambda <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  phi <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  psi <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cormat <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_datasets <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EKC"</span>, <span class="st">"MAP"</span><span class="op">)</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="st">"PAF"</span>,</span>
@@ -98,8 +98,9 @@ this mode.</p>
 <span>  target_rmsea <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  target_cfi <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  p <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  k <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  <span class="va">p</span>,</span>
+<span>  <span class="va">k</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,9 +110,9 @@ this mode.</p>
 
 <dl><dt id="arg-mode">mode<a class="anchor" aria-label="anchor" href="#arg-mode"></a></dt>
 <dd><p>character. <code>"rmsea"</code> (the default) or <code>"simulation"</code>. If <code>mode</code> is not given,
-<code>Lambda</code> or <code>R</code> selects <code>"simulation"</code>. <code>type</code>, <code>eps0</code>, <code>eps1</code>, <code>df</code>, <code>alpha</code>, <code>power</code>, and
-<code>group</code> apply only to RMSEA mode. The arguments marked <em>Simulation mode</em> apply only to
-simulation mode. An argument of the other mode is an error.</p></dd>
+<code>lambda</code> or <code>cormat</code> selects <code>"simulation"</code>. <code>type</code>, <code>eps0</code>, <code>eps1</code>, <code>df</code>, <code>alpha</code>,
+<code>power</code>, and <code>group</code> apply only to RMSEA mode. The arguments marked <em>Simulation mode</em>
+apply only to simulation mode. An argument of the other mode is an error.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -127,10 +128,10 @@ simulation mode. An argument of the other mode is an error.</p></dd>
 is <code>0.08</code> for <code>type = "close"</code> and <code>0.01</code> for <code>type = "notclose"</code>.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The sample size. In RMSEA mode, the total of all groups: give <code>N</code> to get the
-power, or leave it <code>NULL</code> to get the required <code>N</code>. In simulation mode (required), the size
-of each sample.</p></dd>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
+<dd><p>numeric. The sample size. In RMSEA mode, the total of all groups: give
+<code>n_obs</code> to get the power, or leave it <code>NULL</code> to get the required sample size. In simulation
+mode (required), the size of each sample.</p></dd>
 
 
 <dt id="arg-n-vars">n_vars<a class="anchor" aria-label="anchor" href="#arg-n-vars"></a></dt>
@@ -140,8 +141,8 @@ of each sample.</p></dd>
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
 <dd><p>numeric. The number of factors. In RMSEA mode, it gives <code>df</code> together with
-<code>n_vars</code>. In simulation mode, the true number of factors: necessary with <code>R</code>; with
-<code>Lambda</code>, if given, it must agree with <code>ncol(Lambda)</code>.</p></dd>
+<code>n_vars</code>. In simulation mode, the true number of factors: necessary with <code>cormat</code>; with
+<code>lambda</code>, if given, it must agree with <code>ncol(lambda)</code>.</p></dd>
 
 
 <dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
@@ -155,34 +156,35 @@ EFA in each group).</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
-<dd><p>numeric. The target power for the required <code>N</code>. Default is <code>NULL</code>, which uses
-<code>0.80</code> if <code>N</code> is also <code>NULL</code>. Give only one of <code>N</code> and <code>power</code>.</p></dd>
+<dd><p>numeric. The target power for the required sample size. Default is <code>NULL</code>, which
+uses <code>0.80</code> if <code>n_obs</code> is also <code>NULL</code>. Give only one of <code>n_obs</code> and <code>power</code>.</p></dd>
 
 
 <dt id="arg-group">group<a class="anchor" aria-label="anchor" href="#arg-group"></a></dt>
 <dd><p>numeric. The number of groups of equal size. Default is <code>1</code>. See <em>Details</em>.</p></dd>
 
 
-<dt id="arg-lambda">Lambda<a class="anchor" aria-label="anchor" href="#arg-lambda"></a></dt>
-<dd><p>matrix or <code><a href="efa_fit.html">efa_fit()</a></code> solution. Simulation mode. The population loadings (variables by factors) of a
-factor-model population. Structure recovery is available only with <code>Lambda</code>. An
-<code><a href="efa_fit.html">efa_fit()</a></code> solution gives its loadings and factor correlations (see <code><a href="efa_simulate.html">efa_simulate()</a></code>).</p></dd>
+<dt id="arg-lambda">lambda<a class="anchor" aria-label="anchor" href="#arg-lambda"></a></dt>
+<dd><p>matrix or <code><a href="efa_fit.html">efa_fit()</a></code> solution. Simulation mode. The population loadings
+(variables by factors) of a factor-model population. Structure recovery is available
+only with <code>lambda</code>. An <code><a href="efa_fit.html">efa_fit()</a></code> solution gives its loadings and factor correlations
+(see <code><a href="efa_simulate.html">efa_simulate()</a></code>).</p></dd>
 
 
-<dt id="arg-phi">Phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
+<dt id="arg-phi">phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
 <dd><p>matrix. Simulation mode. The population factor correlations. Only used with
-<code>Lambda</code>. Default is orthogonal factors, or the factor correlations of an <code><a href="efa_fit.html">efa_fit()</a></code>
-solution in <code>Lambda</code>.</p></dd>
+<code>lambda</code>. Default is orthogonal factors, or the factor correlations of an <code><a href="efa_fit.html">efa_fit()</a></code>
+solution in <code>lambda</code>.</p></dd>
 
 
-<dt id="arg-psi">Psi<a class="anchor" aria-label="anchor" href="#arg-psi"></a></dt>
-<dd><p>numeric or matrix. Simulation mode. The population unique variances. Only used with
-<code>Lambda</code>. See <code><a href="efa_simulate.html">efa_simulate()</a></code>.</p></dd>
+<dt id="arg-psi">psi<a class="anchor" aria-label="anchor" href="#arg-psi"></a></dt>
+<dd><p>numeric or matrix. Simulation mode. The population unique variances. Only used
+with <code>lambda</code>. See <code><a href="efa_simulate.html">efa_simulate()</a></code>.</p></dd>
 
 
-<dt id="arg-r">R<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
-<dd><p>matrix. Simulation mode. A population correlation matrix, instead of <code>Lambda</code>. It
-needs <code>n_factors</code>.</p></dd>
+<dt id="arg-cormat">cormat<a class="anchor" aria-label="anchor" href="#arg-cormat"></a></dt>
+<dd><p>matrix. Simulation mode. A population correlation matrix, instead of
+<code>lambda</code>. It needs <code>n_factors</code>.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>
@@ -216,7 +218,7 @@ consider two factors equal.</p></dd>
 <dt id="arg-model-error">model_error<a class="anchor" aria-label="anchor" href="#arg-model-error"></a></dt>
 <dd><p>character. Simulation mode. The <code><a href="efa_simulate.html">efa_simulate()</a></code> method for model error:
 <code>"TKL"</code> (the default; it adds minor common factors), <code>"CB"</code>, <code>"WB"</code>, or <code>"none"</code>. It applies
-only with <code>target_rmsea</code> or <code>target_cfi</code>, which need <code>Lambda</code>. Note that <code><a href="efa_simulate.html">efa_simulate()</a></code>
+only with <code>target_rmsea</code> or <code>target_cfi</code>, which need <code>lambda</code>. Note that <code><a href="efa_simulate.html">efa_simulate()</a></code>
 has the default <code>"CB"</code>.</p></dd>
 
 
@@ -235,18 +237,24 @@ is <code>NULL</code>. See <code><a href="efa_simulate.html">efa_simulate()</a></
 <code>NULL</code>.</p></dd>
 
 
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument names <code>N</code>, <code>Lambda</code>, <code>Phi</code>, <code>Psi</code>, and <code>R</code>, which
+still work. Any other argument is an error.</p></dd>
+
+
 <dt id="arg-p-k">p, k<a class="anchor" aria-label="anchor" href="#arg-p-k"></a></dt>
-<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>n_vars</code> and <code>n_factors</code>.</p></dd>
+<dd><p>The former names of <code>n_vars</code> and <code>n_factors</code>, which still work.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>efa_power</code>. For <code>mode = "rmsea"</code>, a list with:</p>
 <dl><dt>power</dt>
-<dd><p>The power at <code>N</code> (for a required <code>N</code>, at least the target power).</p></dd>
+<dd><p>The power at <code>N</code> (for a required sample size, at least the target power).</p></dd>
 
 <dt>N</dt>
-<dd><p>The total sample size: the given <code>N</code>, or the required <code>N</code> (a multiple of <code>group</code>).</p></dd>
+<dd><p>The total sample size, given or required. A required sample size is a multiple of
+<code>group</code>.</p></dd>
 
 <dt>N_per_group</dt>
 <dd><p>The group size <code>N / group</code>.</p></dd>
@@ -276,9 +284,9 @@ with a suggestion (<code>n_valid</code>), the number of hits (<code>hits</code>)
 (<code>hits / n_datasets</code>), and its Monte Carlo standard error (<code>mcse</code>).</p></dd>
 
 <dt>recovery</dt>
-<dd><p>For <code>Lambda</code>, a list with the recovery rates (<code>min_rate</code>, <code>mean_rate</code>), the
-<code>threshold</code>, and the number of replicates with a congruence (<code>n_valid</code>); <code>NULL</code> for <code>R</code>.
-Non-converged and Heywood solutions are included.</p></dd>
+<dd><p>For <code>lambda</code>, a list with the recovery rates (<code>min_rate</code>, <code>mean_rate</code>),
+the <code>threshold</code>, and the number of replicates with a congruence (<code>n_valid</code>); <code>NULL</code> for
+<code>cormat</code>. Non-converged and Heywood solutions are included.</p></dd>
 
 <dt>convergence</dt>
 <dd><p>A list with <code>n_datasets</code>, the number of completed fits (<code>n_fit_ok</code>), the
@@ -315,23 +323,24 @@ the probability to reject it if the RMSEA is <code>eps1</code> (conventionally 0
 larger than <code>eps1</code>.</p></dd>
 
 
-</dl><p>The required sample size is the smallest <code>N</code> that reaches <code>power</code>. The result applies to the
-RMSEA test only: it does not make sure that the estimates are precise. With many degrees of
-freedom, the required <code>N</code> can be smaller than the number of variables. The sample correlation
-matrix is then singular (MacCallum et al., 1996, p. 144). If <code>n_vars</code> is known, such a sample
-size gives a warning.</p>
-<p>With <code>group &gt; 1</code>, <code>N</code> is the total of <code>group</code> groups of equal size, and <code>df</code> is that of the
-whole multiple-group model. The noncentrality parameter is
+</dl><p>The required sample size is the smallest <code>n_obs</code> that reaches <code>power</code>. The result applies
+to the RMSEA test only: it does not make sure that the estimates are precise. With many
+degrees of freedom, the required sample size can be smaller than the number of variables. The
+sample correlation matrix is then singular (MacCallum et al., 1996, p. 144). If <code>n_vars</code>
+is known, such a sample size gives a warning.</p>
+<p>With <code>group &gt; 1</code>, <code>n_obs</code> is the total of <code>group</code> groups of equal size, and <code>df</code> is that
+of the whole multiple-group model. The noncentrality parameter is
 \((N - G)\, df\, \varepsilon^2 / G\) for \(G\) groups (Steiger, 1998). Thus, at a given
-<code>df</code>, power depends only on the group size <code>N / group</code>, and a required <code>N</code> is <code>group</code> times
-the smallest group size that reaches <code>power</code>.</p>
+<code>df</code>, power depends only on the group size <code>n_obs / group</code>, and the required sample size
+is <code>group</code> times the smallest group size that reaches <code>power</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="simulation-mode">Simulation mode<a class="anchor" aria-label="anchor" href="#simulation-mode"></a></h2>
-    <p><code><a href="efa_simulate.html">efa_simulate()</a></code> draws <code>n_datasets</code> samples of size <code>N</code> from the population. The true number
-of factors, <code>k_true</code>, is <code>ncol(Lambda)</code>, or <code>n_factors</code> for a correlation matrix <code>R</code>. Without
-<code>target_rmsea</code> or <code>target_cfi</code>, a factor-model population fits the model exactly, which gives
-optimistic results. A misfit target makes the population more realistic (MacCallum, 2003).</p>
+    <p><code><a href="efa_simulate.html">efa_simulate()</a></code> draws <code>n_datasets</code> samples of size <code>n_obs</code> from the population. The true
+number of factors, <code>k_true</code>, is <code>ncol(lambda)</code>, or <code>n_factors</code> for a correlation matrix
+<code>cormat</code>. Without <code>target_rmsea</code> or <code>target_cfi</code>, a factor-model population fits the model
+exactly, which gives optimistic results. A misfit target makes the population more
+realistic (MacCallum, 2003).</p>
 <p>The hit-rate and the recovery rates are proportions of all <code>n_datasets</code> replicates:</p><dl><dt><strong>Hit-rate</strong></dt>
 <dd><p>A criterion in <code>criteria</code> suggests <code>k_true</code> factors. A replicate where
 the criterion fails or gives no suggestion counts as a miss.</p></dd>
@@ -379,7 +388,7 @@ the retention criteria.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Power of the test of close fit at N = 200 for a 100-df model</span></span></span>
-<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>df <span class="op">=</span> <span class="fl">100</span>, N <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>df <span class="op">=</span> <span class="fl">100</span>, n_obs <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">RMSEA power analysis</span> ────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -389,7 +398,7 @@ the retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Power = .955</span> at N = 200.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># df from the number of variables and factors</span></span></span>
-<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>n_vars <span class="op">=</span> <span class="fl">20</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>n_vars <span class="op">=</span> <span class="fl">20</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">RMSEA power analysis</span> ────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -411,7 +420,7 @@ the retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> number of factors, use `mode = "simulation"`.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Test of not-close fit</span></span></span>
-<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>df <span class="op">=</span> <span class="fl">100</span>, N <span class="op">=</span> <span class="fl">200</span>, type <span class="op">=</span> <span class="st">"notclose"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span>df <span class="op">=</span> <span class="fl">100</span>, n_obs <span class="op">=</span> <span class="fl">200</span>, type <span class="op">=</span> <span class="st">"notclose"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">RMSEA power analysis</span> ────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -423,8 +432,8 @@ the retention criteria.</p>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># Simulation mode: hit-rate and structure recovery for a known three-factor</span></span></span>
 <span class="r-in"><span><span class="co"># population at N = 300</span></span></span>
-<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span><span class="st">"simulation"</span>, Lambda <span class="op">=</span> <span class="va">population_models</span><span class="op">$</span><span class="va">loadings</span><span class="op">$</span><span class="va">baseline</span>,</span></span>
-<span class="r-in"><span>          Phi <span class="op">=</span> <span class="va">population_models</span><span class="op">$</span><span class="va">phis_3</span><span class="op">$</span><span class="va">moderate</span>, N <span class="op">=</span> <span class="fl">300</span>,</span></span>
+<span class="r-in"><span><span class="fu">efa_power</span><span class="op">(</span><span class="st">"simulation"</span>, lambda <span class="op">=</span> <span class="va">population_models</span><span class="op">$</span><span class="va">loadings</span><span class="op">$</span><span class="va">baseline</span>,</span></span>
+<span class="r-in"><span>          phi <span class="op">=</span> <span class="va">population_models</span><span class="op">$</span><span class="va">phis_3</span><span class="op">$</span><span class="va">moderate</span>, n_obs <span class="op">=</span> <span class="fl">300</span>,</span></span>
 <span class="r-in"><span>          n_datasets <span class="op">=</span> <span class="fl">50</span>, criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EKC"</span>, <span class="st">"MAP"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">EFA power simulation</span> ────────────────────────────────────────────────────────</span>

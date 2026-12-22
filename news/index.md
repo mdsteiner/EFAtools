@@ -2,6 +2,61 @@
 
 ## EFAtools 1.1.0.9000
 
+### Argument names
+
+- The arguments of the `efa_*()` functions now have lower-case names:
+  - All functions with the argument `N`: `N` is now `n_obs`.
+  - All functions with the argument `Phi`: `Phi` is now `phi`.
+  - [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
+    and
+    [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md):
+    `Lambda`, `Psi`, and `R` are now `lambda`, `psi`, and `cormat`.
+  - [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md):
+    `p` and `k` are now `n_vars` and `n_factors`.
+  - [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md):
+    `A`, `Target`, `S`, and `T_init` are now `a`, `target`, `s`, and
+    `t_init`.
+  - [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
+    and
+    [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md):
+    `N_pop` and `N_samples` are now `n_pop` and `n_samples`.
+  - [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md):
+    `alpha`, `max_iter_CD`, and `eigen_type_HULL` are now `alpha_cd`,
+    `max_iter_cd`, and `eigen_type_hull`.
+- The former names still work. A message gives the current names, once
+  per session. `P_type` in
+  [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
+  (use `p_type`) now gives this message too; `alpha` in
+  [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
+  gives no message. The former and the current name in one call give an
+  error.
+- The superseded uppercase functions
+  ([`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md),
+  [`PARALLEL()`](https://mdsteiner.github.io/EFAtools/reference/PARALLEL.md),
+  [`N_FACTORS()`](https://mdsteiner.github.io/EFAtools/reference/N_FACTORS.md),
+  …) keep the former names and give no message. Result elements such as
+  `fit$Phi` and `settings$N` also keep their names.
+- Some abbreviated argument names can now match more than one argument,
+  and R then stops with an error. These are `n` and `n_` in
+  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md),
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
+  [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md),
+  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md),
+  [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md),
+  and
+  [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md);
+  `n_` in
+  [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md);
+  `c` in
+  [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
+  and
+  [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md);
+  and `m`, `p`, and `s` in
+  [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md).
+  Write the full names. The former names are not in
+  [`formals()`](https://rdrr.io/r/base/formals.html): for example,
+  `Vectorize(efa_power, "N")` is now `Vectorize(efa_power, "n_obs")`.
+
 ### Breaking changes
 
 Code written for version 1.1.0 can stop with an error or read a changed
@@ -34,7 +89,7 @@ New defaults:
   Kaiser-Guttman criterion, and the scree plot, not SMC, which often
   retains too many factors (Lim & Jahng, 2019). Its Hull method uses
   only the CAF and the 95th percentile of the parallel analysis (new
-  argument `decision_rule_HULL`; Lorenzo-Seva et al., 2011), and
+  argument `decision_rule_hull`; Lorenzo-Seva et al., 2011), and
   `decision_rule` applies only to `PARALLEL`.
   [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
   has the same defaults and the ML estimator.
@@ -108,9 +163,9 @@ New errors and changed result elements:
   `efa_power_wrong_mode`, and `eps0` and `eps1` in the wrong order give
   `efa_power_wrong_side` (also in
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html)). In
-  simulation mode, an `N` not larger than the number of variables gives
-  the error `efa_power_input`, and the criterion variants are `KGC_PCA`,
-  `PARALLEL_PCA`, and `HULL_CAF`.
+  simulation mode, an `n_obs` not larger than the number of variables
+  gives the error `efa_power_input`, and the criterion variants are
+  `KGC_PCA`, `PARALLEL_PCA`, and `HULL_CAF`.
 - [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
   refuses a `"bifactorQ"` solution (`efa_reliability_bifactor_oblique`)
   and raw data in a matrix (`efa_reliability_raw_matrix`). An unrotated
@@ -141,7 +196,8 @@ New errors and changed result elements:
   target RMSEA that cannot be reached always gives the error
   `efa_simulate_model_error`; before, `force_pd = TRUE` gave a
   near-singular population with a smaller RMSEA. `force_pd = TRUE` now
-  needs `marginals = "VM"` or `"empirical"`.
+  needs `marginals = "VM"` or `"empirical"`. `match` is ignored, so the
+  error `efa_simulate_match_conflict` and `settings$match` were removed.
 - Input errors: a symmetric matrix with a unit diagonal and an entry
   outside \[-1, 1\] gives the error `efa_cormat_out_of_range`; before,
   it was read as raw data. An infinite value in raw data gives the error
@@ -162,7 +218,7 @@ New errors and changed result elements:
   `efa_pooled_incomplete_data`, except with `cor_method = "fiml"`.
   Before, the fit deleted the missing values (pairwise by default).
 - [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md):
-  an invalid `Phi` gives the errors `efa_sl_phi_dim`,
+  an invalid `phi` gives the errors `efa_sl_phi_dim`,
   `efa_sl_phi_nonfinite`, `efa_sl_phi_names`, `efa_sl_phi_symmetric`,
   and `efa_sl_phi_correlation`, not `efa_scores_matrix_*`.
 - [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
@@ -202,7 +258,17 @@ New errors and changed result elements:
   bifactor rotations. A mix of bifactor and other rotations gives the
   warning `efa_avg_bifactor_mixed`.
 - `se` gives the error `efa_se_unsupported`; before, it was taken as
-  `seed`. `P_type` is deprecated; use `p_type`.
+  `seed`.
+- New arguments `estimate_control` and `rotate_control` for the settings
+  that are the same in all fits: `fiml_max_iter` and `fiml_tol` for
+  `cor_method = "fiml"`, and `random_starts` and the rotation engine
+  extras `maxit`, `gam`, and `delta`. The settings that change between
+  the fits stay arguments of
+  [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md).
+  A control object that changes another field gives the error
+  `efa_control_input`. `settings` records `fiml_max_iter`, `fiml_tol`,
+  `random_starts`, and `extra_args`. The abbreviations `est` and `rot`
+  now match two arguments each; write `estimator` and `rotation`.
 
 ### efa_cd()
 
@@ -320,11 +386,16 @@ New errors and changed result elements:
   overstates the cases behind each correlation.
 - Raw data with FIML or complete-case Pearson correlations give the new
   element `item_sd`. With FIML, `fiml$mu` gives the EM means.
-- The messages of
-  [`psych::smc()`](https://rdrr.io/pkg/psych/man/smc.html) have the
-  class `efa_smc_adjusted`; the bootstrap and
-  [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
-  give one summary message.
+- With `type = "psych"`, PAF on a singular or nearly singular
+  correlation matrix (condition number above about 10^8) sets the
+  initial communality of a variable that is a linear combination of the
+  other variables to 1, its squared multiple correlation. Before,
+  [`psych::smc()`](https://rdrr.io/pkg/psych/man/smc.html) gave these
+  variables values below 1, often 0, so PAF can now give results that
+  are different from
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html). The message
+  `efa_smc_adjusted` names these variables; the bootstrap gives one
+  summary message.
 - `...` is deprecated; give `gam`, `delta`, and `maxit` to
   [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
   `summary(ci = "separate")` is deprecated; it does the same as
@@ -430,9 +501,8 @@ New errors and changed result elements:
 
 ### efa_power()
 
-- `p` and `k` are deprecated; use `n_vars` and `n_factors`. `Lambda` or
-  `R` without `mode` selects simulation mode.
-- `Lambda` can be an
+- `lambda` or `cormat` without `mode` selects simulation mode.
+- `lambda` can be an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution, as in
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md).
@@ -444,9 +514,9 @@ New errors and changed result elements:
   used, because
   [`stats::qchisq()`](https://rdrr.io/r/stats/Chisquare.html) is not
   accurate there.
-- The warning `efa_power_small_n` shows when `N` per group is not larger
-  than `n_vars` (MacCallum, Browne, & Sugawara, 1996).
-- The print of a required `N` says that this `N` is for the RMSEA test
+- The warning `efa_power_small_n` shows when the sample size per group
+  is not larger than `n_vars` (MacCallum, Browne, & Sugawara, 1996).
+- The print of a required sample size says that it is for the RMSEA test
   only, and points to simulation mode for the recovery of the loadings
   or of the number of factors.
 - In simulation mode, the hit-rate and the recovery rates are
@@ -457,7 +527,7 @@ New errors and changed result elements:
 
 - The result has the class `efa_procrustes` and a short
   [`print()`](https://rdrr.io/r/base/print.html). The help page states
-  that `A` must have uncorrelated factors (unrotated or orthogonal
+  that `a` must have uncorrelated factors (unrotated or orthogonal
   loadings).
 
 ### efa_reliability()
@@ -521,7 +591,6 @@ New errors and changed result elements:
   Pearson correlations (Ruscio & Roche, 2012).
 - All skipped criteria share one warning, and all failed criteria share
   one more.
-- `alpha` is deprecated; use `alpha_CD`.
 - `show_progress` defaults to
   [`rlang::is_interactive()`](https://rlang.r-lib.org/reference/is_interactive.html),
   so the running criterion shows in an interactive session.
@@ -596,13 +665,17 @@ New errors and changed result elements:
   Thus, the populations for a given seed change, and the results of
   [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
   change too. `"WB"` now gives values near the target.
+- `match` is deprecated and ignored, because the simulated data do not
+  depend on it. Before, `match = "polychoric"` with non-normal marginals
+  gave an error. Polychoric correlations reproduce the population only
+  with `marginals = "normal"`.
 - The printed summary shows the number of categories of ordinal data.
   The empty-category warning shows the number of datasets with an empty
   category.
-- `Lambda` can be an
+- `lambda` can be an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution: its rotated loadings (unrotated without a rotation), and its
-  factor correlations unless `Phi` is given.
+  factor correlations unless `phi` is given.
 
 ### Other changes
 
@@ -660,6 +733,11 @@ New errors and changed result elements:
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
   result to a function that needs data, the error tells you to use its
   `data` or `population` element.
+- psych is no longer a hard dependency (it moved to Suggests). The
+  results do not change, except for PAF with `type = "psych"` on a
+  singular or nearly singular correlation matrix (see the
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  section).
 
 ## EFAtools 1.1.0
 

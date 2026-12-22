@@ -23,10 +23,11 @@ efa_reliability(
   u2 = NULL,
   cormat = NULL,
   pattern = lifecycle::deprecated(),
-  Phi = NULL,
+  phi = NULL,
   metric = c("raw", "standardized"),
   scales = NULL,
-  missing = c("fiml", "listwise")
+  missing = c("fiml", "listwise"),
+  ...
 )
 ```
 
@@ -161,7 +162,7 @@ Psychological Methods, 21, 137-150.
   variables are matched by name, else by position. If `NULL`, it is
   taken from the solution where available.
 
-- Phi:
+- phi:
 
   matrix. The factor intercorrelations of a pattern matrix in `model`.
   Not used for a fitted solution, and refused for the loading table of
@@ -189,6 +190,11 @@ Psychological Methods, 21, 137-150.
   maximum likelihood, or `"listwise"` to use only the complete cases.
   See
   [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md).
+
+- ...:
+
+  Only for the former argument name `Phi`, which still works. Any other
+  argument is an error.
 
 ## Value
 
@@ -361,8 +367,8 @@ does not compute it.
   [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
   solution: a bifactor solution.
 
-- **A loading matrix.** Without `Phi`, the first column is the general
-  factor and the other columns are the group factors. With `Phi`, the
+- **A loading matrix.** Without `phi`, the first column is the general
+  factor and the other columns are the group factors. With `phi`, the
   matrix is the pattern matrix of a correlated-factors solution (not the
   structure matrix). Give the variable names as row names. A pattern
   matrix needs `cormat` for `variance = "correlation"`.
@@ -416,7 +422,7 @@ efa_reliability(GRiPS_raw)
 
 ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 ## factor with its largest loading.
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = "promax")
 efa_reliability(efa_mod)
 #> 
@@ -460,7 +466,7 @@ efa_reliability(sl_mod, factor_map = fc,
 
 ## From an oblique pattern matrix and its factor intercorrelations. This is
 ## the same correlated-factors solution, and gives the same coefficients.
-efa_reliability(efa_mod$rot_loadings, Phi = efa_mod$Phi,
+efa_reliability(efa_mod$rot_loadings, phi = efa_mod$Phi,
                 cormat = test_models$baseline$cormat)
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────

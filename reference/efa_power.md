@@ -13,8 +13,8 @@ size.
 samples from a known population (with
 [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)),
 analyses each sample, and reports how frequently the analysis finds the
-population structure. A call with `Lambda` or `R` and no `mode` uses
-this mode.
+population structure. A call with `lambda` or `cormat` and no `mode`
+uses this mode.
 
 ## Usage
 
@@ -24,17 +24,17 @@ efa_power(
   type = c("close", "notclose"),
   eps0 = NULL,
   eps1 = NULL,
-  N = NULL,
+  n_obs = NULL,
   n_vars = NULL,
   n_factors = NULL,
   df = NULL,
   alpha = 0.05,
   power = NULL,
   group = 1,
-  Lambda = NULL,
-  Phi = NULL,
-  Psi = NULL,
-  R = NULL,
+  lambda = NULL,
+  phi = NULL,
+  psi = NULL,
+  cormat = NULL,
   n_datasets = 500,
   criteria = c("EKC", "MAP"),
   estimator = "PAF",
@@ -44,8 +44,9 @@ efa_power(
   target_rmsea = NULL,
   target_cfi = NULL,
   seed = NULL,
-  p = lifecycle::deprecated(),
-  k = lifecycle::deprecated()
+  ...,
+  p,
+  k
 )
 ```
 
@@ -54,10 +55,10 @@ efa_power(
 - mode:
 
   character. `"rmsea"` (the default) or `"simulation"`. If `mode` is not
-  given, `Lambda` or `R` selects `"simulation"`. `type`, `eps0`, `eps1`,
-  `df`, `alpha`, `power`, and `group` apply only to RMSEA mode. The
-  arguments marked *Simulation mode* apply only to simulation mode. An
-  argument of the other mode is an error.
+  given, `lambda` or `cormat` selects `"simulation"`. `type`, `eps0`,
+  `eps1`, `df`, `alpha`, `power`, and `group` apply only to RMSEA mode.
+  The arguments marked *Simulation mode* apply only to simulation mode.
+  An argument of the other mode is an error.
 
 - type:
 
@@ -73,11 +74,11 @@ efa_power(
   calculated. Default is `0.08` for `type = "close"` and `0.01` for
   `type = "notclose"`.
 
-- N:
+- n_obs:
 
   numeric. The sample size. In RMSEA mode, the total of all groups: give
-  `N` to get the power, or leave it `NULL` to get the required `N`. In
-  simulation mode (required), the size of each sample.
+  `n_obs` to get the power, or leave it `NULL` to get the required
+  sample size. In simulation mode (required), the size of each sample.
 
 - n_vars:
 
@@ -89,8 +90,8 @@ efa_power(
 
   numeric. The number of factors. In RMSEA mode, it gives `df` together
   with `n_vars`. In simulation mode, the true number of factors:
-  necessary with `R`; with `Lambda`, if given, it must agree with
-  `ncol(Lambda)`.
+  necessary with `cormat`; with `lambda`, if given, it must agree with
+  `ncol(lambda)`.
 
 - df:
 
@@ -105,44 +106,44 @@ efa_power(
 
 - power:
 
-  numeric. The target power for the required `N`. Default is `NULL`,
-  which uses `0.80` if `N` is also `NULL`. Give only one of `N` and
-  `power`.
+  numeric. The target power for the required sample size. Default is
+  `NULL`, which uses `0.80` if `n_obs` is also `NULL`. Give only one of
+  `n_obs` and `power`.
 
 - group:
 
   numeric. The number of groups of equal size. Default is `1`. See
   *Details*.
 
-- Lambda:
+- lambda:
 
   matrix or
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution. Simulation mode. The population loadings (variables by
   factors) of a factor-model population. Structure recovery is available
-  only with `Lambda`. An
+  only with `lambda`. An
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution gives its loadings and factor correlations (see
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)).
 
-- Phi:
+- phi:
 
   matrix. Simulation mode. The population factor correlations. Only used
-  with `Lambda`. Default is orthogonal factors, or the factor
+  with `lambda`. Default is orthogonal factors, or the factor
   correlations of an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  solution in `Lambda`.
+  solution in `lambda`.
 
-- Psi:
+- psi:
 
   numeric or matrix. Simulation mode. The population unique variances.
-  Only used with `Lambda`. See
+  Only used with `lambda`. See
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md).
 
-- R:
+- cormat:
 
   matrix. Simulation mode. A population correlation matrix, instead of
-  `Lambda`. It needs `n_factors`.
+  `lambda`. It needs `n_factors`.
 
 - n_datasets:
 
@@ -184,7 +185,7 @@ efa_power(
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
   method for model error: `"TKL"` (the default; it adds minor common
   factors), `"CB"`, `"WB"`, or `"none"`. It applies only with
-  `target_rmsea` or `target_cfi`, which need `Lambda`. Note that
+  `target_rmsea` or `target_cfi`, which need `lambda`. Note that
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
   has the default `"CB"`.
 
@@ -205,9 +206,14 @@ efa_power(
   numeric. Simulation mode. An optional seed for a reproducible result.
   Default is `NULL`.
 
+- ...:
+
+  Only for the former argument names `N`, `Lambda`, `Phi`, `Psi`, and
+  `R`, which still work. Any other argument is an error.
+
 - p, k:
 
-  **\[deprecated\]** Use `n_vars` and `n_factors`.
+  The former names of `n_vars` and `n_factors`, which still work.
 
 ## Value
 
@@ -215,12 +221,13 @@ An object of class `efa_power`. For `mode = "rmsea"`, a list with:
 
 - power:
 
-  The power at `N` (for a required `N`, at least the target power).
+  The power at `N` (for a required sample size, at least the target
+  power).
 
 - N:
 
-  The total sample size: the given `N`, or the required `N` (a multiple
-  of `group`).
+  The total sample size, given or required. A required sample size is a
+  multiple of `group`.
 
 - N_per_group:
 
@@ -261,9 +268,9 @@ For `mode = "simulation"`, a list with:
 
 - recovery:
 
-  For `Lambda`, a list with the recovery rates (`min_rate`,
+  For `lambda`, a list with the recovery rates (`min_rate`,
   `mean_rate`), the `threshold`, and the number of replicates with a
-  congruence (`n_valid`); `NULL` for `R`. Non-converged and Heywood
+  congruence (`n_valid`); `NULL` for `cormat`. Non-converged and Heywood
   solutions are included.
 
 - convergence:
@@ -312,26 +319,26 @@ difference between the null and the alternative RMSEA (MacCallum et al.,
   the probability to reject it if the RMSEA is `eps1` (conventionally
   0.01). `eps0` must be larger than `eps1`.
 
-The required sample size is the smallest `N` that reaches `power`. The
-result applies to the RMSEA test only: it does not make sure that the
-estimates are precise. With many degrees of freedom, the required `N`
-can be smaller than the number of variables. The sample correlation
-matrix is then singular (MacCallum et al., 1996, p. 144). If `n_vars` is
-known, such a sample size gives a warning.
+The required sample size is the smallest `n_obs` that reaches `power`.
+The result applies to the RMSEA test only: it does not make sure that
+the estimates are precise. With many degrees of freedom, the required
+sample size can be smaller than the number of variables. The sample
+correlation matrix is then singular (MacCallum et al., 1996, p. 144). If
+`n_vars` is known, such a sample size gives a warning.
 
-With `group > 1`, `N` is the total of `group` groups of equal size, and
-`df` is that of the whole multiple-group model. The noncentrality
+With `group > 1`, `n_obs` is the total of `group` groups of equal size,
+and `df` is that of the whole multiple-group model. The noncentrality
 parameter is \\(N - G)\\ df\\ \varepsilon^2 / G\\ for \\G\\ groups
 (Steiger, 1998). Thus, at a given `df`, power depends only on the group
-size `N / group`, and a required `N` is `group` times the smallest group
-size that reaches `power`.
+size `n_obs / group`, and the required sample size is `group` times the
+smallest group size that reaches `power`.
 
 ## Simulation mode
 
 [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
-draws `n_datasets` samples of size `N` from the population. The true
-number of factors, `k_true`, is `ncol(Lambda)`, or `n_factors` for a
-correlation matrix `R`. Without `target_rmsea` or `target_cfi`, a
+draws `n_datasets` samples of size `n_obs` from the population. The true
+number of factors, `k_true`, is `ncol(lambda)`, or `n_factors` for a
+correlation matrix `cormat`. Without `target_rmsea` or `target_cfi`, a
 factor-model population fits the model exactly, which gives optimistic
 results. A misfit target makes the population more realistic (MacCallum,
 2003).
@@ -406,7 +413,7 @@ Other power analysis:
 
 ``` r
 # Power of the test of close fit at N = 200 for a 100-df model
-efa_power(df = 100, N = 200)
+efa_power(df = 100, n_obs = 200)
 #> 
 #> ── RMSEA power analysis ────────────────────────────────────────────────────────
 #> 
@@ -416,7 +423,7 @@ efa_power(df = 100, N = 200)
 #> Power = .955 at N = 200.
 
 # df from the number of variables and factors
-efa_power(n_vars = 20, n_factors = 3, N = 200)
+efa_power(n_vars = 20, n_factors = 3, n_obs = 200)
 #> 
 #> ── RMSEA power analysis ────────────────────────────────────────────────────────
 #> 
@@ -438,7 +445,7 @@ efa_power(df = 100, power = 0.80)
 #> number of factors, use `mode = "simulation"`.
 
 # Test of not-close fit
-efa_power(df = 100, N = 200, type = "notclose")
+efa_power(df = 100, n_obs = 200, type = "notclose")
 #> 
 #> ── RMSEA power analysis ────────────────────────────────────────────────────────
 #> 
@@ -450,8 +457,8 @@ efa_power(df = 100, N = 200, type = "notclose")
 # \donttest{
 # Simulation mode: hit-rate and structure recovery for a known three-factor
 # population at N = 300
-efa_power("simulation", Lambda = population_models$loadings$baseline,
-          Phi = population_models$phis_3$moderate, N = 300,
+efa_power("simulation", lambda = population_models$loadings$baseline,
+          phi = population_models$phis_3$moderate, n_obs = 300,
           n_datasets = 50, criteria = c("EKC", "MAP"), seed = 42)
 #> 
 #> ── EFA power simulation ────────────────────────────────────────────────────────

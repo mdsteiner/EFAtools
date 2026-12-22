@@ -135,7 +135,7 @@ names, a named `h2` vector is used in the supplied order.
 ## Examples
 
 ``` r
-EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                         estimator = "PAF", rotation = "promax")
 EFAtools_PAF
 #> 

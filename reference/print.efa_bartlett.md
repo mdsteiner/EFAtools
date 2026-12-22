@@ -43,7 +43,7 @@ character vector with the report lines.
 ## Examples
 
 ``` r
-bart <- efa_bartlett(test_models$baseline$cormat, N = 500)
+bart <- efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 bart
 #> 
 #> ✔ Bartlett's test of sphericity was significant at an alpha level of .05.

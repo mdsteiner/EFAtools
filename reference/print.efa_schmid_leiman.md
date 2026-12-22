@@ -44,7 +44,7 @@ character vector with the report lines.
 ## Examples
 
 ``` r
-EFA_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+EFA_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = "promax")
 sl_mod <- efa_schmid_leiman(EFA_mod, estimator = "PAF")
 sl_mod

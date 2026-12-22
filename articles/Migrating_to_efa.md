@@ -47,9 +47,8 @@ consistency); until then the old calls remain valid.
 
 ## The Old-to-New Mapping
 
-Every uppercase function has a lowercase counterpart. For most of them
-the migration is a pure rename: the arguments are identical and only the
-name changes.
+Every uppercase function has a lowercase counterpart. Some arguments
+also have a new name (see [Argument Names](#argument-names)).
 
 | Old name | Recommended name |
 |----|----|
@@ -83,13 +82,12 @@ are broader than the
 they replace, but they cover the same use cases and are the recommended
 way to obtain those quantities going forward.
 
-[`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
-takes `estimator` and `alpha_CD` where
-[`N_FACTORS()`](https://mdsteiner.github.io/EFAtools/reference/N_FACTORS.md)
-takes `method` and `alpha`. Its parallel analysis, Kaiser-Guttman
-criterion, and scree plot use PCA eigenvalues, and its Hull method uses
-the CAF and the 95th percentile in its parallel analysis by default.
-Thus, its results can differ from those of
+Some defaults are also different. In
+[`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md),
+the parallel analysis, the Kaiser-Guttman criterion, and the scree plot
+use PCA eigenvalues, and the Hull method uses the CAF and the 95th
+percentile in its parallel analysis by default. Thus, its results can
+differ from those of
 [`N_FACTORS()`](https://mdsteiner.github.io/EFAtools/reference/N_FACTORS.md),
 which keeps its own defaults. In the same way,
 [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
@@ -116,7 +114,7 @@ uppercase predecessor** — they are new, and available only under the
 | [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md) | Bundle the estimation tuning knobs (see below) |
 | [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md) | Bundle the rotation tuning knobs (see below) |
 
-For a plain rename, the call is unchanged apart from the name. For
+If no argument has a new name, only the function name changes. For
 example, the Kaiser-Meyer-Olkin criterion:
 
 ``` r
@@ -143,6 +141,44 @@ efa_kmo(cor_mat)
 identical(KMO(cor_mat)$KMO, efa_kmo(cor_mat)$KMO)
 #> [1] TRUE
 ```
+
+## Argument Names
+
+All arguments of the `efa_*` functions have lower-case names. The
+uppercase functions keep the former names, and so do result elements
+such as `fit$Phi` and `settings$N`.
+
+| Former name | Current name | Functions |
+|----|----|----|
+| `N` | `n_obs` | [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md), [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md), [`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md), [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md), [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md), [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md), [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md), [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md), [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md), [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md), [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md), [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md), [`efa_smt()`](https://mdsteiner.github.io/EFAtools/reference/efa_smt.md); also when [`efa_kgc()`](https://mdsteiner.github.io/EFAtools/reference/efa_kgc.md), [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md), or [`efa_scree()`](https://mdsteiner.github.io/EFAtools/reference/efa_scree.md) pass it to [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md) |
+| `Phi` | `phi` | [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md), [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md), [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md), [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md), [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md) |
+| `Lambda`, `Psi`, `R` | `lambda`, `psi`, `cormat` | [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md), [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md) |
+| `p`, `k` | `n_vars`, `n_factors` | [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md) |
+| `A`, `Target`, `S`, `T_init` | `a`, `target`, `s`, `t_init` | [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md) |
+| `N_pop`, `N_samples` | `n_pop`, `n_samples` | [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md), [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md) |
+| `alpha`, `max_iter_CD`, `eigen_type_HULL` | `alpha_cd`, `max_iter_cd`, `eigen_type_hull` | [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md) |
+| `P_type` | `p_type` | [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md) |
+
+The former names in this table still work in the `efa_*` functions. A
+message gives the current name, once per session. `alpha` gives no
+message.
+
+The uppercase functions select the estimator with `method`. The `efa_*`
+functions use `estimator` and do not accept `method`. In
+[`FACTOR_SCORES()`](https://mdsteiner.github.io/EFAtools/reference/FACTOR_SCORES.md)
+and
+[`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md),
+`method` is the method for the factor scores; `"Thurstone"` is now
+`"regression"`.
+
+[`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
+does not have the arguments `type`, `add_ind`, and `factor_corres` of
+[`OMEGA()`](https://mdsteiner.github.io/EFAtools/reference/OMEGA.md).
+Use `coefficients` to select the coefficients, and `factor_map` to
+assign the variables to the group factors.
+
+Do not abbreviate argument names. For example, `efa_fit(x, n = 3)` is an
+error, because `n` matches `n_factors` and `n_obs`.
 
 ## Migrating from `EFA()` to `efa_fit()`
 
@@ -176,15 +212,11 @@ A few points make the translation mechanical:
   governed both estimation and rotation. Pass the same `type` to each
   constructor to reproduce it. Because the two controls are independent,
   you *can* now give them different presets, but you do not have to.
-- **Three arguments were renamed.** The estimator is selected with
-  `estimator` instead of `method` —
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  has no `method` argument, while
-  [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md) keeps
-  it. `P_type` is now `p_type`, and `randomStarts` is now
-  `random_starts`;
-  [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md) still
-  accepts those old spellings silently.
+- **Four arguments have a new name.** `N` is now `n_obs`, `method` is
+  now `estimator`, `P_type` is now `p_type`, and `randomStarts` is now
+  `random_starts`.
+  [`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md)
+  accepts the former names without a message.
 - **Rotation-engine extras** — the criterion-specific arguments a
   rotation may take, such as `maxit`, `gam` (oblimin), or `delta`
   (geomin) — are passed through
@@ -213,7 +245,7 @@ call and the new control-based call give identical results:
 efa_old <- EFA(cor_mat, n_factors = 3, N = 500, rotation = "promax", type = "SPSS")
 
 # New interface: the SPSS preset travels through the two control objects
-efa_new <- efa_fit(cor_mat, n_factors = 3, N = 500, rotation = "promax",
+efa_new <- efa_fit(cor_mat, n_factors = 3, n_obs = 500, rotation = "promax",
                    estimate_control = estimate_control(type = "SPSS"),
                    rotate_control = rotate_control(type = "SPSS"))
 
@@ -227,7 +259,7 @@ An individual knob is set on the control it belongs to. A flat
 
 ``` r
 
-efa_fit(cor_mat, n_factors = 3, N = 500, rotation = "promax",
+efa_fit(cor_mat, n_factors = 3, n_obs = 500, rotation = "promax",
         estimate_control = estimate_control(type = "SPSS", max_iter = 500),
         rotate_control   = rotate_control(type = "SPSS", k = 3))
 ```
@@ -238,7 +270,7 @@ error, not silently ignored:
 
 ``` r
 
-efa_fit(cor_mat, n_factors = 3, N = 500, max_iter = 500)
+efa_fit(cor_mat, n_factors = 3, n_obs = 500, max_iter = 500)
 #> Error:
 #> ! `max_iter` cannot be passed to `efa_fit()` directly.
 #> ℹ The estimation and rotation tuning knobs live in `estimate_control()` and
@@ -261,8 +293,7 @@ and the retention criteria that fit a model or use EFA-based eigenvalues
 and
 [`efa_smt()`](https://mdsteiner.github.io/EFAtools/reference/efa_smt.md).
 [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
-is the exception: it keeps its flat estimation and rotation arguments,
-and only renames `P_type` to `p_type`.
+is the exception: it keeps its flat estimation and rotation arguments.
 
 ## What the `type` Presets Replicate
 
@@ -383,9 +414,8 @@ are unaffected.
 
 ## Where to Next
 
-That is the whole migration: rename the function, and — for
-[`EFA()`](https://mdsteiner.github.io/EFAtools/reference/EFA.md) only —
-move the tuning knobs into
+That is the whole migration: rename the function, use the current
+argument names, and move the tuning knobs into
 [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
 and
 [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).

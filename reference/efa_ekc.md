@@ -11,11 +11,12 @@ implementation follows Braeken and van Assen (2017).
 ``` r
 efa_ekc(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  type = lifecycle::deprecated()
+  type = lifecycle::deprecated(),
+  ...
 )
 ```
 
@@ -39,7 +40,7 @@ determining the number of components to retain. Psychological Bulletin,
 
   data.frame or matrix. Raw data or a correlation matrix.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
   correlation matrix. Must be larger than the number of variables.
@@ -72,6 +73,11 @@ determining the number of components to retain. Psychological Bulletin,
   follow Braeken and van Assen (2017). The `"AM2019"` reference values
   do not depend on the observed eigenvalues, so they do not apply the
   empirical correction that defines the criterion.
+
+- ...:
+
+  Only for the former argument name `N`, which still works. Any other
+  argument is an error.
 
 ## Value
 
@@ -153,8 +159,8 @@ efa_ekc(DOSPERT_raw[, 1:12])
 #> 
 #> • Braeken & van Assen (2017): 3
 
-# with a correlation matrix (give N)
-efa_ekc(test_models$baseline$cormat, N = 500)
+# with a correlation matrix (give `n_obs`)
+efa_ekc(test_models$baseline$cormat, n_obs = 500)
 #> ── Empirical Kaiser Criterion ──────────────────────────────────────────────────
 #> 
 #> • Braeken & van Assen (2017): 3

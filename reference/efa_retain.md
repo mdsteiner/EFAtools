@@ -12,22 +12,21 @@ efa_retain(
   x,
   criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARALLEL"),
   suitability = TRUE,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
   n_factors_max = NA,
-  N_pop = 10000,
-  N_samples = 500,
-  alpha = lifecycle::deprecated(),
+  n_pop = 10000,
+  n_samples = 500,
+  alpha_cd = 0.3,
   ...,
-  alpha_CD = 0.3,
-  max_iter_CD = 50,
+  max_iter_cd = 50,
   n_fac_theor = NA,
   estimator = c("ML", "PAF", "ULS"),
   gof = "CAF",
-  eigen_type_HULL = c("PCA", "SMC", "EFA"),
-  decision_rule_HULL = c("percentile", "means", "crawford"),
+  eigen_type_hull = c("PCA", "SMC", "EFA"),
+  decision_rule_hull = c("percentile", "means", "crawford"),
   eigen_type_other = "PCA",
   n_factors = 1,
   n_datasets = 1000,
@@ -82,7 +81,7 @@ https://doi.org/10.1037/a0025697
   analysis using Bartlett's test of sphericity and the
   Kaiser-Meyer-Olkin criterion (see details). Default is `TRUE`.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Only needed if x is a correlation
   matrix.
@@ -115,21 +114,25 @@ https://doi.org/10.1037/a0025697
   solutions. If left NA (default), the maximum number of factors for
   which the model is still over-identified (df \> 0) is used.
 
-- N_pop:
+- n_pop:
 
   numeric. Passed to
   [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md).
   Size of finite populations of comparison data. Default is 10000.
 
-- N_samples:
+- n_samples:
 
   numeric. Passed to
   [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md).
   Number of samples drawn from each population. Default is 500.
 
-- alpha:
+- alpha_cd:
 
-  **\[deprecated\]** Use `alpha_CD` instead.
+  numeric. Passed to
+  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
+  as `alpha`. The alpha level used to test the significance of the
+  improvement added by an additional factor. Default is .30. The former
+  name `alpha` still works.
 
 - ...:
 
@@ -139,17 +142,11 @@ https://doi.org/10.1037/a0025697
   [`efa_smt()`](https://mdsteiner.github.io/EFAtools/reference/efa_smt.md).
   Unknown arguments, rotation settings, estimation settings (use
   `estimate_control`), and the standard-error arguments (`se`, `b_boot`,
-  `ci`, `seed`) cause an error. Arguments after `...` must be given by
-  their full name.
+  `ci`, `seed`) cause an error. The former names `N`, `N_pop`,
+  `N_samples`, `max_iter_CD`, and `eigen_type_HULL` still work.
+  Arguments after `...` must be given by their full name.
 
-- alpha_CD:
-
-  numeric. Passed to
-  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
-  as `alpha`. The alpha level used to test the significance of the
-  improvement added by an additional factor. Default is .30.
-
-- max_iter_CD:
+- max_iter_cd:
 
   numeric. Passed to
   [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md).
@@ -194,7 +191,7 @@ https://doi.org/10.1037/a0025697
   retain too few factors. For details on the CAF, see Lorenzo-Seva et
   al. (2011).
 
-- eigen_type_HULL:
+- eigen_type_hull:
 
   character. Passed to
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
@@ -205,7 +202,7 @@ https://doi.org/10.1037/a0025697
   its diagonal, and `"EFA"` puts the communalities of an EFA solution on
   its diagonal (see details).
 
-- decision_rule_HULL:
+- decision_rule_hull:
 
   character. Passed to
   [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)
@@ -220,7 +217,7 @@ https://doi.org/10.1037/a0025697
   [`efa_scree()`](https://mdsteiner.github.io/EFAtools/reference/efa_scree.md),
   and
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md).
-  The same types as `eigen_type_HULL`, but one or more of them. Default
+  The same types as `eigen_type_hull`, but one or more of them. Default
   is `"PCA"`.
 
 - n_factors:
@@ -232,8 +229,8 @@ https://doi.org/10.1037/a0025697
   [`efa_kgc()`](https://mdsteiner.github.io/EFAtools/reference/efa_kgc.md),
   and
   [`efa_scree()`](https://mdsteiner.github.io/EFAtools/reference/efa_scree.md).
-  Number of factors to extract if `"EFA"` is included in
-  `eigen_type_HULL` or `eigen_type_other`. Default is 1.
+  Number of factors to extract if `"EFA"` is one of the eigenvalue
+  types. Default is 1.
 
 - n_datasets:
 
@@ -257,7 +254,7 @@ https://doi.org/10.1037/a0025697
   character. Passed to
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
   for the `"PARALLEL"` criterion only (the Hull method uses
-  `decision_rule_HULL`). Which rule to use to determine the number of
+  `decision_rule_hull`). Which rule to use to determine the number of
   factors to retain. Default is `"means"`, which uses the average
   simulated eigenvalues. `"percentile"` uses the percentiles specified
   in `percent`. `"crawford"` uses the 95th percentile for the first
@@ -271,16 +268,16 @@ https://doi.org/10.1037/a0025697
 - n_datasets_nest:
 
   numeric. Passed to
-  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md).
-  The number of reference correlation matrices to simulate. Default is
-  1000.
+  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+  as `n_datasets`. The number of reference correlation matrices to
+  simulate. Default is 1000.
 
 - alpha_nest:
 
   numeric. Passed to
-  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md).
-  The alpha level to use. The reference values are the eigenvalues at
-  the (1 - alpha_nest) percentile. Default is .05.
+  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+  as `alpha`. The alpha level to use. The reference values are the
+  eigenvalues at the (1 - alpha_nest) percentile. Default is .05.
 
 - show_progress:
 
@@ -320,7 +317,7 @@ superseded name. It contains
   and
   [`efa_kmo()`](https://mdsteiner.github.io/EFAtools/reference/efa_kmo.md)
   (`bartlett` and `kmo`), or `NULL` if `suitability = FALSE`. `bartlett`
-  is `NULL` if `N` is missing.
+  is `NULL` if `n_obs` is missing.
 
 - outputs:
 
@@ -349,7 +346,7 @@ superseded name. It contains
 By default, `efa_retain()` checks if the data are suitable for factor
 analysis. It uses Bartlett's test of sphericity
 ([`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md)),
-which needs `N`, and the Kaiser-Meyer-Olkin criterion
+which needs `n_obs`, and the Kaiser-Meyer-Olkin criterion
 ([`efa_kmo()`](https://mdsteiner.github.io/EFAtools/reference/efa_kmo.md)).
 A significant Bartlett's test only shows that the correlation matrix is
 not an identity matrix. This is almost always true for realistic sample
@@ -414,19 +411,20 @@ The Hull method uses the CAF by default (see `gof`).
 A criterion that cannot use the input is skipped: `"CD"` with a
 correlation matrix, and `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"`
 with `cor_method = "poly"` or `"tetra"`. If you do not set `criteria`,
-this occurs without a warning. With a correlation matrix and no `N`, the
-criteria that need `N` (`"EKC"`, `"HULL"`, `"NEST"`, `"PARALLEL"`, and
-`"SMT"`) are skipped with a warning. The printed result shows all
-criteria that did not run. With `cor_method = "poly"` or `"tetra"`,
-comparison data use the Pearson correlations of the raw data (see
+this occurs without a warning. With a correlation matrix and no `n_obs`,
+the criteria that need `n_obs` (`"EKC"`, `"HULL"`, `"NEST"`,
+`"PARALLEL"`, and `"SMT"`) are skipped with a warning. The printed
+result shows all criteria that did not run. With `cor_method = "poly"`
+or `"tetra"`, comparison data use the Pearson correlations of the raw
+data (see
 [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)).
 
 Comparison data, parallel analysis, NEST, and the Hull method use
 simulated reference data, so their suggestions can change slightly from
 run to run. The Hull method uses simulation only for the parallel
 analysis that sets its upper bound. If parallel analysis also runs and
-`eigen_type_other` includes `eigen_type_HULL`, the Hull method uses its
-simulated eigenvalues with `decision_rule_HULL`, and does not simulate
+`eigen_type_other` includes `eigen_type_hull`, the Hull method uses its
+simulated eigenvalues with `decision_rule_hull`, and does not simulate
 again. To make the results reproducible, call
 [`base::set.seed()`](https://rdrr.io/r/base/Random.html) first.
 
@@ -456,7 +454,7 @@ Other factor retention criteria:
 set.seed(42)
 
 # Raw data: the default criteria
-efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
+efa_retain(GRiPS_raw, n_pop = 500, n_samples = 20, n_datasets = 100,
            n_datasets_nest = 100)
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
@@ -489,7 +487,7 @@ efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
 #> • PCA: 1
 
 # Correlation matrix: the default criteria except "CD", which needs raw data
-efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
+efa_retain(test_models$baseline$cormat, n_obs = 500, n_datasets = 100,
            n_datasets_nest = 100)
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 

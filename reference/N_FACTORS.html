@@ -112,8 +112,7 @@ Kaiser-Meyer-Olkin criterion (see details). Default is <code>TRUE</code>.</p></d
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Only needed if x is a
-correlation matrix.</p></dd>
+<dd><p>numeric. The number of observations; passed to <code><a href="efa_retain.html">efa_retain()</a></code> as <code>n_obs</code>.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
@@ -139,26 +138,16 @@ possible solutions. If left NA (default), the maximum number of factors for
 which the model is still over-identified (df &gt; 0) is used.</p></dd>
 
 
-<dt id="arg-n-pop">N_pop<a class="anchor" aria-label="anchor" href="#arg-n-pop"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code>. Size of finite populations
-of comparison data. Default is 10000.</p></dd>
-
-
-<dt id="arg-n-samples">N_samples<a class="anchor" aria-label="anchor" href="#arg-n-samples"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code>. Number of samples drawn
-from each population. Default is 500.</p></dd>
+<dt id="arg-n-pop-n-samples-max-iter-cd">N_pop, N_samples, max_iter_CD<a class="anchor" aria-label="anchor" href="#arg-n-pop-n-samples-max-iter-cd"></a></dt>
+<dd><p>numeric. Settings of <code><a href="efa_cd.html">efa_cd()</a></code>: the size of the finite
+populations of comparison data, the number of samples drawn from each population, and
+the maximum number of PAF iterations.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_retain.html">efa_retain()</a></code> as <code>alpha_CD</code>. The alpha level used to
+<dd><p>numeric. Passed to <code><a href="efa_retain.html">efa_retain()</a></code> as <code>alpha_cd</code>. The alpha level used to
 test the significance of the improvement added by an additional factor. Default is
 .30.</p></dd>
-
-
-<dt id="arg-max-iter-cd">max_iter_CD<a class="anchor" aria-label="anchor" href="#arg-max-iter-cd"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code>. The maximum number of
-iterations to perform after which the iterative PAF procedure is halted.
-Default is 50.</p></dd>
 
 
 <dt id="arg-n-fac-theor">n_fac_theor<a class="anchor" aria-label="anchor" href="#arg-n-fac-theor"></a></dt>
@@ -193,8 +182,7 @@ With the <code>"PAF"</code> method, the Hull method uses only the CAF (see <code
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
 <dd><p>numeric. Passed to <code><a href="efa_parallel.html">efa_parallel()</a></code> (also within
 <code><a href="efa_hull.html">efa_hull()</a></code>), <code><a href="efa_kgc.html">efa_kgc()</a></code>, and <code><a href="efa_scree.html">efa_scree()</a></code>. Number of
-factors to extract if <code>"EFA"</code> is included in <code>eigen_type_HULL</code> or
-<code>eigen_type_other</code>. Default is 1.</p></dd>
+factors to extract if <code>"EFA"</code> is one of the eigenvalue types. Default is 1.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>
@@ -223,12 +211,12 @@ the <code>type</code> argument of <code><a href="efa_ekc.html">efa_ekc()</a></co
 
 
 <dt id="arg-n-datasets-nest">n_datasets_nest<a class="anchor" aria-label="anchor" href="#arg-n-datasets-nest"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code>. The number of reference
-correlation matrices to simulate. Default is 1000.</p></dd>
+<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code> as <code>n_datasets</code>. The number of
+reference correlation matrices to simulate. Default is 1000.</p></dd>
 
 
 <dt id="arg-alpha-nest">alpha_nest<a class="anchor" aria-label="anchor" href="#arg-alpha-nest"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code>. The alpha level to use.
+<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code> as <code>alpha</code>. The alpha level to use.
 The reference values are the eigenvalues at the (1 - alpha_nest)
 percentile. Default is .05.</p></dd>
 

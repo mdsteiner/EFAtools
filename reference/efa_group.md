@@ -14,7 +14,7 @@ efa_group(
   x,
   groups = NULL,
   n_factors,
-  N = NA,
+  n_obs = NA,
   reference_group = NULL,
   b_boot = 0L,
   ci = 0.95,
@@ -45,12 +45,12 @@ efa_group(
 
   numeric. The common number of factors extracted in every group.
 
-- N:
+- n_obs:
 
   numeric. The number of observations per group, used only for
   correlation-matrix input: either a single value applied to all groups
-  or one value per group. Ignored for raw data, where `N` is taken from
-  each group's data. Default is `NA`.
+  or one value per group. Ignored for raw data, where the sample size is
+  taken from each group's data. Default is `NA`.
 
 - reference_group:
 
@@ -113,7 +113,7 @@ efa_group(
   for every group (for example `estimator`, `rotation`, `cor_method`,
   `estimate_control`, or `rotate_control`). A name that is not an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  argument is an error.
+  argument is an error. The former name `N` of `n_obs` still works.
 
 ## Value
 
@@ -223,9 +223,9 @@ Groups can be supplied in two ways: raw data together with a grouping
 vector or column name (`x` a data frame or matrix, `groups` one value
 per row or the name of a column of `x`), or a named list of per-group
 data sets in `x` (with `groups` left `NULL`). The list may hold raw data
-frames or correlation matrices (supply `N`), but not a mix of the two.
-All groups must contain the same items in the same order; a different
-item set or order is an error.
+frames or correlation matrices (supply `n_obs`), but not a mix of the
+two. All groups must contain the same items in the same order; a
+different item set or order is an error.
 
 Every group is fitted at the same `n_factors`. Extra arguments in `...`
 (for example `estimator`, `rotation`, `cor_method`, or an
@@ -407,7 +407,7 @@ mg_ci
 # oblique rotation
 bands <- list(age_6_8 = WJIV_ages_6_8$cormat, age_14_19 = WJIV_ages_14_19$cormat)
 Ns <- c(WJIV_ages_6_8$N, WJIV_ages_14_19$N)
-efa_group(bands, n_factors = 3, N = Ns)
+efa_group(bands, n_factors = 3, n_obs = Ns)
 #> ── Multigroup exploratory factor analysis ──────────────────────────────────────
 #> 
 #> 2 groups (age_6_8, age_14_19) · 3 factors · PAF extraction · oblimin rotation
@@ -443,7 +443,7 @@ efa_group(bands, n_factors = 3, N = Ns)
 #> age_6_8 vs age_14_19  SNDAWR      F1   .140
 
 # Align to a reference group instead
-efa_group(bands, n_factors = 3, N = Ns, reference_group = "age_6_8")
+efa_group(bands, n_factors = 3, n_obs = Ns, reference_group = "age_6_8")
 #> ── Multigroup exploratory factor analysis ──────────────────────────────────────
 #> 
 #> 2 groups (age_6_8, age_14_19) · 3 factors · PAF extraction · oblimin rotation

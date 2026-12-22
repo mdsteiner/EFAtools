@@ -30,38 +30,17 @@ PROCRUSTES(
 
 ## Arguments
 
-- A:
+- A, Target, S, T_init:
 
-  Numeric loading matrix to be aligned. Its factors must be
-  uncorrelated: give unrotated or orthogonally rotated loadings, not an
-  oblique pattern matrix.
-
-- Target:
-
-  Numeric target matrix with the same dimensions as `A`.
+  The loading matrix, the target matrix, the optional cross-product
+  matrix `crossprod(A)`, and the optional starting transformation
+  matrix; passed to
+  [`efa_procrustes()`](https://mdsteiner.github.io/EFAtools/reference/efa_procrustes.md)
+  as `a`, `target`, `s`, and `t_init`.
 
 - rotation:
 
   Character string, either `"orthogonal"` or `"oblique"`.
-
-- S:
-
-  Optional `k x k` cross-product matrix `crossprod(A)`. Omitting it
-  gives the same result. It enters both the oblique criterion and its
-  gradient, so it must agree with `crossprod(A)` up to a relative
-  tolerance of `1e-8`. `S` is used, and checked, only on the oblique
-  path with more than one factor and `oblique_normalize = FALSE`; under
-  Kaiser normalization it is ignored.
-
-- T_init:
-
-  Optional `k x k` starting transformation matrix for the oblique
-  solver. Its columns are normalized internally, and the normalized
-  matrix must be well enough conditioned to define a proper factor
-  correlation matrix: its smallest singular value must be at least
-  `1e-4`, the same floor the solver applies to every candidate it
-  evaluates. If `NULL` (the default), the oblique solver is warm-started
-  from the closed-form orthogonal Procrustes solution.
 
 - oblique_eps:
 
@@ -86,7 +65,7 @@ PROCRUSTES(
 
   Logical; if `TRUE`, apply Kaiser row normalization to the loadings
   (only) in the oblique solver and back-transform the aligned loadings
-  afterwards, leaving `Target` unnormalized (as in
+  afterwards, leaving the target matrix unnormalized (as in
   `GPArotation::targetQ(normalize = TRUE)`).
 
 - oblique_random_starts:

@@ -62,22 +62,21 @@ also check whether the data are suitable for factor analysis.</p>
 <span>  <span class="va">x</span>,</span>
 <span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CD"</span>, <span class="st">"EKC"</span>, <span class="st">"HULL"</span>, <span class="st">"MAP"</span>, <span class="st">"NEST"</span>, <span class="st">"PARALLEL"</span><span class="op">)</span>,</span>
 <span>  suitability <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise.complete.obs"</span>, <span class="st">"all.obs"</span>, <span class="st">"complete.obs"</span>, <span class="st">"everything"</span>,</span>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
 <span>  n_factors_max <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  N_pop <span class="op">=</span> <span class="fl">10000</span>,</span>
-<span>  N_samples <span class="op">=</span> <span class="fl">500</span>,</span>
-<span>  alpha <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  n_pop <span class="op">=</span> <span class="fl">10000</span>,</span>
+<span>  n_samples <span class="op">=</span> <span class="fl">500</span>,</span>
+<span>  alpha_cd <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  alpha_CD <span class="op">=</span> <span class="fl">0.3</span>,</span>
-<span>  max_iter_CD <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  max_iter_cd <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  n_fac_theor <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"PAF"</span>, <span class="st">"ULS"</span><span class="op">)</span>,</span>
 <span>  gof <span class="op">=</span> <span class="st">"CAF"</span>,</span>
-<span>  eigen_type_HULL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span>,</span>
-<span>  decision_rule_HULL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"means"</span>, <span class="st">"crawford"</span><span class="op">)</span>,</span>
+<span>  eigen_type_hull <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span>,</span>
+<span>  decision_rule_hull <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"means"</span>, <span class="st">"crawford"</span><span class="op">)</span>,</span>
 <span>  eigen_type_other <span class="op">=</span> <span class="st">"PCA"</span>,</span>
 <span>  n_factors <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  n_datasets <span class="op">=</span> <span class="fl">1000</span>,</span>
@@ -130,7 +129,7 @@ for factor analysis using Bartlett's test of sphericity and the
 Kaiser-Meyer-Olkin criterion (see details). Default is <code>TRUE</code>.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Only needed if x is a
 correlation matrix.</p></dd>
 
@@ -158,34 +157,32 @@ possible solutions. If left NA (default), the maximum number of factors for
 which the model is still over-identified (df &gt; 0) is used.</p></dd>
 
 
-<dt id="arg-n-pop">N_pop<a class="anchor" aria-label="anchor" href="#arg-n-pop"></a></dt>
+<dt id="arg-n-pop">n_pop<a class="anchor" aria-label="anchor" href="#arg-n-pop"></a></dt>
 <dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code>. Size of finite populations
 of comparison data. Default is 10000.</p></dd>
 
 
-<dt id="arg-n-samples">N_samples<a class="anchor" aria-label="anchor" href="#arg-n-samples"></a></dt>
+<dt id="arg-n-samples">n_samples<a class="anchor" aria-label="anchor" href="#arg-n-samples"></a></dt>
 <dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code>. Number of samples drawn
 from each population. Default is 500.</p></dd>
 
 
-<dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>alpha_CD</code> instead.</p></dd>
+<dt id="arg-alpha-cd">alpha_cd<a class="anchor" aria-label="anchor" href="#arg-alpha-cd"></a></dt>
+<dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code> as <code>alpha</code>. The alpha level used to
+test the significance of the improvement added by an additional factor. Default is
+.30.
+The former name <code>alpha</code> still works.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments passed to <code><a href="efa_fit.html">efa_fit()</a></code> in the criteria that fit a model,
 except <code><a href="efa_smt.html">efa_smt()</a></code>. Unknown arguments, rotation settings, estimation settings (use
 <code>estimate_control</code>), and the standard-error arguments (<code>se</code>, <code>b_boot</code>, <code>ci</code>, <code>seed</code>)
-cause an error. Arguments after <code>...</code> must be given by their full name.</p></dd>
+cause an error. The former names <code>N</code>, <code>N_pop</code>, <code>N_samples</code>, <code>max_iter_CD</code>, and
+<code>eigen_type_HULL</code> still work. Arguments after <code>...</code> must be given by their full name.</p></dd>
 
 
-<dt id="arg-alpha-cd">alpha_CD<a class="anchor" aria-label="anchor" href="#arg-alpha-cd"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code> as <code>alpha</code>. The alpha level used to
-test the significance of the improvement added by an additional factor. Default is
-.30.</p></dd>
-
-
-<dt id="arg-max-iter-cd">max_iter_CD<a class="anchor" aria-label="anchor" href="#arg-max-iter-cd"></a></dt>
+<dt id="arg-max-iter-cd">max_iter_cd<a class="anchor" aria-label="anchor" href="#arg-max-iter-cd"></a></dt>
 <dd><p>numeric. Passed to <code><a href="efa_cd.html">efa_cd()</a></code>. The maximum number of
 iterations to perform after which the iterative PAF procedure is halted.
 Default is 50.</p></dd>
@@ -216,14 +213,14 @@ RMSEA can make the Hull method retain too few factors. For details on the CAF, s
 Lorenzo-Seva et al. (2011).</p></dd>
 
 
-<dt id="arg-eigen-type-hull">eigen_type_HULL<a class="anchor" aria-label="anchor" href="#arg-eigen-type-hull"></a></dt>
+<dt id="arg-eigen-type-hull">eigen_type_hull<a class="anchor" aria-label="anchor" href="#arg-eigen-type-hull"></a></dt>
 <dd><p>character. Passed to <code><a href="efa_parallel.html">efa_parallel()</a></code> in <code><a href="efa_hull.html">efa_hull()</a></code>. The
 eigenvalues of the parallel analysis: <code>"PCA"</code> (default) uses the correlation
 matrix, <code>"SMC"</code> puts the squared multiple correlations on its diagonal, and <code>"EFA"</code>
 puts the communalities of an EFA solution on its diagonal (see details).</p></dd>
 
 
-<dt id="arg-decision-rule-hull">decision_rule_HULL<a class="anchor" aria-label="anchor" href="#arg-decision-rule-hull"></a></dt>
+<dt id="arg-decision-rule-hull">decision_rule_hull<a class="anchor" aria-label="anchor" href="#arg-decision-rule-hull"></a></dt>
 <dd><p>character. Passed to <code><a href="efa_hull.html">efa_hull()</a></code> as <code>decision_rule</code>. The
 rule of the parallel analysis that sets the upper bound of the Hull method, with the
 same choices as <code>decision_rule</code>. Default is <code>"percentile"</code> (see details).</p></dd>
@@ -231,15 +228,14 @@ same choices as <code>decision_rule</code>. Default is <code>"percentile"</code>
 
 <dt id="arg-eigen-type-other">eigen_type_other<a class="anchor" aria-label="anchor" href="#arg-eigen-type-other"></a></dt>
 <dd><p>character. Passed to <code><a href="efa_kgc.html">efa_kgc()</a></code>, <code><a href="efa_scree.html">efa_scree()</a></code>, and
-<code><a href="efa_parallel.html">efa_parallel()</a></code>. The same types as <code>eigen_type_HULL</code>, but one or more of them.
+<code><a href="efa_parallel.html">efa_parallel()</a></code>. The same types as <code>eigen_type_hull</code>, but one or more of them.
 Default is <code>"PCA"</code>.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
 <dd><p>numeric. Passed to <code><a href="efa_parallel.html">efa_parallel()</a></code> (also within
 <code><a href="efa_hull.html">efa_hull()</a></code>), <code><a href="efa_kgc.html">efa_kgc()</a></code>, and <code><a href="efa_scree.html">efa_scree()</a></code>. Number of
-factors to extract if <code>"EFA"</code> is included in <code>eigen_type_HULL</code> or
-<code>eigen_type_other</code>. Default is 1.</p></dd>
+factors to extract if <code>"EFA"</code> is one of the eigenvalue types. Default is 1.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>
@@ -256,7 +252,7 @@ Default is 95.</p></dd>
 
 <dt id="arg-decision-rule">decision_rule<a class="anchor" aria-label="anchor" href="#arg-decision-rule"></a></dt>
 <dd><p>character. Passed to <code><a href="efa_parallel.html">efa_parallel()</a></code> for the <code>"PARALLEL"</code>
-criterion only (the Hull method uses <code>decision_rule_HULL</code>). Which rule to use to
+criterion only (the Hull method uses <code>decision_rule_hull</code>). Which rule to use to
 determine the number of factors to retain. Default is <code>"means"</code>, which uses the
 average simulated eigenvalues. <code>"percentile"</code> uses the percentiles specified in
 <code>percent</code>. <code>"crawford"</code> uses the 95th percentile for the first factor and the mean
@@ -269,12 +265,12 @@ the <code>type</code> argument of <code><a href="efa_ekc.html">efa_ekc()</a></co
 
 
 <dt id="arg-n-datasets-nest">n_datasets_nest<a class="anchor" aria-label="anchor" href="#arg-n-datasets-nest"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code>. The number of reference
-correlation matrices to simulate. Default is 1000.</p></dd>
+<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code> as <code>n_datasets</code>. The number of
+reference correlation matrices to simulate. Default is 1000.</p></dd>
 
 
 <dt id="arg-alpha-nest">alpha_nest<a class="anchor" aria-label="anchor" href="#arg-alpha-nest"></a></dt>
-<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code>. The alpha level to use.
+<dd><p>numeric. Passed to <code><a href="efa_nest.html">efa_nest()</a></code> as <code>alpha</code>. The alpha level to use.
 The reference values are the eigenvalues at the (1 - alpha_nest)
 percentile. Default is .05.</p></dd>
 
@@ -301,7 +297,7 @@ superseded name. It contains</p>
 <dl><dt>suitability</dt>
 <dd><p>A list with the results from <code><a href="efa_bartlett.html">efa_bartlett()</a></code> and
 <code><a href="efa_kmo.html">efa_kmo()</a></code> (<code>bartlett</code> and <code>kmo</code>), or <code>NULL</code> if
-<code>suitability = FALSE</code>. <code>bartlett</code> is <code>NULL</code> if <code>N</code> is missing.</p></dd>
+<code>suitability = FALSE</code>. <code>bartlett</code> is <code>NULL</code> if <code>n_obs</code> is missing.</p></dd>
 
 <dt>outputs</dt>
 <dd><p>A named list with one <code>efa_retention</code> object per factor
@@ -323,7 +319,7 @@ fit indices that were computed (<code>NA</code> if the Hull method did not run).
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>By default, <code>efa_retain()</code> checks if the data are suitable for factor analysis. It
-uses Bartlett's test of sphericity (<code><a href="efa_bartlett.html">efa_bartlett()</a></code>), which needs <code>N</code>, and the
+uses Bartlett's test of sphericity (<code><a href="efa_bartlett.html">efa_bartlett()</a></code>), which needs <code>n_obs</code>, and the
 Kaiser-Meyer-Olkin criterion (<code><a href="efa_kmo.html">efa_kmo()</a></code>). A significant Bartlett's test only shows
 that the correlation matrix is not an identity matrix. This is almost always true for
 realistic sample sizes. With <code>cor_method = "poly"</code> or <code>"tetra"</code> and raw data,
@@ -360,15 +356,15 @@ the CAF by default (see <code>gof</code>).</p>
 <p>A criterion that cannot use the input is skipped: <code>"CD"</code> with a correlation matrix,
 and <code>"HULL"</code>, <code>"NEST"</code>, <code>"PARALLEL"</code>, and <code>"SMT"</code> with <code>cor_method = "poly"</code> or
 <code>"tetra"</code>. If you do not set <code>criteria</code>, this occurs without a warning. With a
-correlation matrix and no <code>N</code>, the criteria that need <code>N</code> (<code>"EKC"</code>, <code>"HULL"</code>,
+correlation matrix and no <code>n_obs</code>, the criteria that need <code>n_obs</code> (<code>"EKC"</code>, <code>"HULL"</code>,
 <code>"NEST"</code>, <code>"PARALLEL"</code>, and <code>"SMT"</code>) are skipped with a warning. The printed result
 shows all criteria that did not run. With <code>cor_method = "poly"</code> or <code>"tetra"</code>,
 comparison data use the Pearson correlations of the raw data (see <code><a href="efa_cd.html">efa_cd()</a></code>).</p>
 <p>Comparison data, parallel analysis, NEST, and the Hull method use simulated reference
 data, so their suggestions can change slightly from run to run. The Hull method uses
 simulation only for the parallel analysis that sets its upper bound. If parallel
-analysis also runs and <code>eigen_type_other</code> includes <code>eigen_type_HULL</code>, the Hull method
-uses its simulated eigenvalues with <code>decision_rule_HULL</code>, and does not simulate again.
+analysis also runs and <code>eigen_type_other</code> includes <code>eigen_type_hull</code>, the Hull method
+uses its simulated eigenvalues with <code>decision_rule_hull</code>, and does not simulate again.
 To make the results reproducible, call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">base::set.seed()</a></code> first.</p>
     </div>
     <div class="section level2">
@@ -394,7 +390,7 @@ the chosen number of factors.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Raw data: the default criteria</span></span></span>
-<span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">GRiPS_raw</span>, N_pop <span class="op">=</span> <span class="fl">500</span>, N_samples <span class="op">=</span> <span class="fl">20</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
+<span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">GRiPS_raw</span>, n_pop <span class="op">=</span> <span class="fl">500</span>, n_samples <span class="op">=</span> <span class="fl">20</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
 <span class="r-in"><span>           n_datasets_nest <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Sampling adequacy and sphericity ────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -427,7 +423,7 @@ the chosen number of factors.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • PCA: 1</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Correlation matrix: the default criteria except "CD", which needs raw data</span></span></span>
-<span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
+<span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
 <span class="r-in"><span>           n_datasets_nest <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Sampling adequacy and sphericity ────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

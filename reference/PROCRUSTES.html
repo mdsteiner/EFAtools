@@ -80,34 +80,14 @@ keeps working.</p>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-a">A<a class="anchor" aria-label="anchor" href="#arg-a"></a></dt>
-<dd><p>Numeric loading matrix to be aligned. Its factors must be uncorrelated:
-give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.</p></dd>
-
-
-<dt id="arg-target">Target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
-<dd><p>Numeric target matrix with the same dimensions as <code>A</code>.</p></dd>
+<dl><dt id="arg-a-target-s-t-init">A, Target, S, T_init<a class="anchor" aria-label="anchor" href="#arg-a-target-s-t-init"></a></dt>
+<dd><p>The loading matrix, the target matrix, the optional cross-product
+matrix <code>crossprod(A)</code>, and the optional starting transformation matrix; passed to
+<code><a href="efa_procrustes.html">efa_procrustes()</a></code> as <code>a</code>, <code>target</code>, <code>s</code>, and <code>t_init</code>.</p></dd>
 
 
 <dt id="arg-rotation">rotation<a class="anchor" aria-label="anchor" href="#arg-rotation"></a></dt>
 <dd><p>Character string, either <code>"orthogonal"</code> or <code>"oblique"</code>.</p></dd>
-
-
-<dt id="arg-s">S<a class="anchor" aria-label="anchor" href="#arg-s"></a></dt>
-<dd><p>Optional <code>k x k</code> cross-product matrix <code>crossprod(A)</code>. Omitting it gives
-the same result. It enters both the oblique criterion and its gradient, so it
-must agree with <code>crossprod(A)</code> up to a relative tolerance of <code>1e-8</code>. <code>S</code> is used,
-and checked, only on the oblique path with more than one factor and
-<code>oblique_normalize = FALSE</code>; under Kaiser normalization it is ignored.</p></dd>
-
-
-<dt id="arg-t-init">T_init<a class="anchor" aria-label="anchor" href="#arg-t-init"></a></dt>
-<dd><p>Optional <code>k x k</code> starting transformation matrix for the oblique
-solver. Its columns are normalized internally, and the normalized matrix must
-be well enough conditioned to define a proper factor correlation matrix: its
-smallest singular value must be at least <code>1e-4</code>, the same floor the solver
-applies to every candidate it evaluates. If <code>NULL</code> (the default), the oblique
-solver is warm-started from the closed-form orthogonal Procrustes solution.</p></dd>
 
 
 <dt id="arg-oblique-eps">oblique_eps<a class="anchor" aria-label="anchor" href="#arg-oblique-eps"></a></dt>
@@ -132,7 +112,7 @@ step-halving attempts after the initial line-search step.</p></dd>
 <dt id="arg-oblique-normalize">oblique_normalize<a class="anchor" aria-label="anchor" href="#arg-oblique-normalize"></a></dt>
 <dd><p>Logical; if <code>TRUE</code>, apply Kaiser row normalization to
 the loadings (only) in the oblique solver and back-transform the aligned
-loadings afterwards, leaving <code>Target</code> unnormalized (as in
+loadings afterwards, leaving the target matrix unnormalized (as in
 <code>GPArotation::targetQ(normalize = TRUE)</code>).</p></dd>
 
 

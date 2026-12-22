@@ -36,12 +36,15 @@ CD(
 
 - N_pop:
 
-  numeric. Size of finite populations of comparison data. Default is
-  10000.
+  numeric. Size of finite populations of comparison data; passed to
+  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
+  as `n_pop`. Default is 10000.
 
 - N_samples:
 
-  numeric. Number of samples drawn from each population. Default is 500.
+  numeric. Number of samples drawn from each population; passed to
+  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)
+  as `n_samples`. Default is 500.
 
 - alpha:
 

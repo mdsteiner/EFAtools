@@ -40,13 +40,12 @@ continuous introduces.
 We draw 400 responses on a four-category scale. Because the latent data
 are normal, cutting them at the standard-normal category thresholds
 already leaves the population *polychoric* correlation of the
-discretised data equal to the target correlation; `match = "polychoric"`
-records that this is what we are after.
+discretised data equal to the target correlation.
 
 ``` r
 
-d_ord <- efa_simulate(N = 400, Lambda = Lambda, Phi = Phi,
-                      categories = 4, match = "polychoric", seed = 2024)$data
+d_ord <- efa_simulate(n_obs = 400, lambda = Lambda, phi = Phi,
+                      categories = 4, seed = 2024)$data
 d_ord[1:5, 1:6]
 #>      V1 V2 V3 V4 V5 V6
 #> [1,]  4  4  4  3  2  4
@@ -333,9 +332,8 @@ uses only the complete rows). The normality tests and the outlier search
 of
 [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md)
 also use only the complete rows. With pairwise deletion, each
-correlation uses the cases that answered both items. The sample size `N`
-is then the number of rows, which is more than most correlations use.
-Thus,
+correlation uses the cases that answered both items. The sample size is
+then the number of rows, which is more than most correlations use. Thus,
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
 warns that the chi-square test rejects the model too often and that the
 standard errors are too small.
@@ -365,7 +363,7 @@ not just MAR, but MAR with no incomplete predictor left unaccounted for.
 
 ``` r
 
-d_miss <- efa_simulate(N = 250, Lambda = Lambda, Phi = Phi,
+d_miss <- efa_simulate(n_obs = 250, lambda = Lambda, phi = Phi,
                        missing = "MAR", missing_prop = 0.15,
                        missing_vars = 1:9, missing_predictor = 10:18,
                        seed = 2024)$data
@@ -605,9 +603,8 @@ as before, now with 8% of the responses missing completely at random.
 
 ``` r
 
-d_ord_miss <- efa_simulate(N = 300, Lambda = Lambda, Phi = Phi,
-                           categories = 4, match = "polychoric",
-                           missing = "MCAR", missing_prop = 0.08, seed = 2024)$data
+d_ord_miss <- efa_simulate(n_obs = 300, lambda = Lambda, phi = Phi,
+                           categories = 4, missing = "MCAR", missing_prop = 0.08, seed = 2024)$data
 
 round(mean(is.na(d_ord_miss)), 3)     # overall proportion missing
 #> [1] 0.083

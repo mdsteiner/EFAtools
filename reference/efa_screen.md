@@ -14,13 +14,14 @@ multivariate normality, and multivariate outliers.
 ``` r
 efa_screen(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
   mcd_alpha = 0.75,
   outlier_cutoff = 0.975,
-  seed = lifecycle::deprecated()
+  seed = lifecycle::deprecated(),
+  ...
 )
 ```
 
@@ -90,7 +91,7 @@ Research, 42, 531-555.
   least three variables, none of which is a perfect linear combination
   of the others.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Set this only when you supply a
   correlation matrix; it is needed for Bartlett's test of sphericity and
@@ -135,6 +136,11 @@ Research, 42, 531-555.
   **\[deprecated\]** Accepted and ignored. The outlier detection is
   deterministic, so it needs no seed.
 
+- ...:
+
+  Only for the former argument name `N`, which still works. Any other
+  argument is an error.
+
 ## Value
 
 An object of class `efa_screen`, a list containing:
@@ -148,7 +154,8 @@ An object of class `efa_screen`, a list containing:
 
   A list with Bartlett's chi-square statistic (`chisq`), its `p_value`,
   and its degrees of freedom (`df`); `chisq` and `p_value` are `NA` when
-  `N` was too small for the correction. `NULL` when `N` is unavailable.
+  `n_obs` was too small for the correction. `NULL` when `n_obs` is
+  unavailable.
 
 - determinant:
 
@@ -210,9 +217,9 @@ An object of class `efa_screen`, a list containing:
 
 - settings:
 
-  The settings used: `N`, `n_obs` (rows in the raw data supplied, `NA`
-  for a correlation-matrix input), `use`, `cor_method`, `mcd_alpha`, and
-  `outlier_cutoff`.
+  The settings used: `N` (the sample size), `n_obs` (the rows in the raw
+  data supplied, `NA` for a correlation-matrix input), `use`,
+  `cor_method`, `mcd_alpha`, and `outlier_cutoff`.
 
 ## Details
 
@@ -236,8 +243,8 @@ The diagnostics are computed from the analysis correlation matrix \\R\\:
   At usual sample sizes the test is almost always significant, so a
   significant result is weak evidence of suitability, but a
   non-significant result is a strong warning. The test needs the sample
-  size `N`; without it, `$bartlett` is `NULL`. If `N` is too small
-  relative to the number of variables, the statistic is `NA`.
+  size `n_obs`; without it, `$bartlett` is `NULL`. If `n_obs` is too
+  small relative to the number of variables, the statistic is `NA`.
 
 - Determinant:
 
@@ -271,8 +278,9 @@ The diagnostics are computed from the analysis correlation matrix \\R\\:
   For raw data: each variable's variance (over its available values) and
   percentage of missing values over all rows you supplied. Factor
   columns are recoded to integer levels first, so `variance` reflects
-  those codes. With `use = "complete.obs"` or `"na.or.complete"`, `N` is
-  the number of complete rows; otherwise it is the number of rows.
+  those codes. With `use = "complete.obs"` or `"na.or.complete"`, the
+  sample size is the number of complete rows; otherwise it is the number
+  of rows.
 
 - Categories:
 
@@ -388,8 +396,8 @@ efa_screen(GRiPS_raw)
 #>   attracted; a low-frequency category can destabilise polychoric estimates -
 #>   consider collapsing it into an adjacent category.
 
-# From a correlation matrix (supply N for Bartlett's test of sphericity)
-efa_screen(test_models$baseline$cormat, N = 500)
+# From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)
+efa_screen(test_models$baseline$cormat, n_obs = 500)
 #> 
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 

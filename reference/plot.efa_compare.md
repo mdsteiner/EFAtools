@@ -46,8 +46,8 @@ A ggplot object showing the absolute differences, with differences above
 EFA_SPSS_5 <- efa_fit(IDS2_R, n_factors = 5,
                       estimate_control = estimate_control(type = "SPSS"),
                       rotate_control = rotate_control(type = "SPSS"))
-#> Warning: `N` is "NA"; not all fit indices could be computed.
-#> ℹ Provide `N` or raw data to compute all fit indices.
+#> Warning: The sample size is "NA"; not all fit indices could be computed.
+#> ℹ Provide the sample size (`n_obs`) or raw data to compute all fit indices.
 #> Warning: Reached the maximum number of iterations without convergence; results may not
 #> be interpretable.
 #> Warning: Only the "promax" and "varimax" rotations are validated against the SPSS
@@ -58,8 +58,8 @@ EFA_SPSS_5 <- efa_fit(IDS2_R, n_factors = 5,
 EFA_psych_5 <- efa_fit(IDS2_R, n_factors = 5,
                        estimate_control = estimate_control(type = "psych"),
                        rotate_control = rotate_control(type = "psych"))
-#> Warning: `N` is "NA"; not all fit indices could be computed.
-#> ℹ Provide `N` or raw data to compute all fit indices.
+#> Warning: The sample size is "NA"; not all fit indices could be computed.
+#> ℹ Provide the sample size (`n_obs`) or raw data to compute all fit indices.
 
 # compare the two and plot the differences
 comp <- efa_compare(EFA_SPSS_5$unrot_loadings, EFA_psych_5$unrot_loadings,

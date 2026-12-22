@@ -71,23 +71,9 @@ EFA(
 
 - N:
 
-  numeric. The number of observations. Give `N` only if `x` is a
-  correlation matrix. Without `N`, the chi-square-based fit indices are
-  not available, with a warning; the same applies to a positive `N` that
-  is very small relative to the number of variables. With raw data, `N`
-  is found from the data:
-
-  - the number of rows under the default pairwise deletion (`use`), with
-    a warning if values are missing, because each correlation then rests
-    on fewer cases, so the chi-square is too large and the standard
-    errors are too small (Marsh, 1998);
-
-  - the number of complete cases under listwise deletion, and whenever
-    an asymptotic covariance is needed (`estimator = "DWLS"` or
-    `se = "sandwich"`, except under `cor_method = "fiml"`);
-
-  - the number of rows with at least one observed value under
-    `cor_method = "fiml"`.
+  numeric. The number of observations; passed to
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  as `n_obs`.
 
 - method:
 

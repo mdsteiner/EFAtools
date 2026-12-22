@@ -108,9 +108,9 @@ consistency); until then the old calls remain valid.</p>
 <div class="section level2">
 <h2 id="the-old-to-new-mapping">The Old-to-New Mapping<a class="anchor" aria-label="anchor" href="#the-old-to-new-mapping"></a>
 </h2>
-<p>Every uppercase function has a lowercase counterpart. For most of
-them the migration is a pure rename: the arguments are identical and
-only the name changes.</p>
+<p>Every uppercase function has a lowercase counterpart. Some arguments
+also have a new name (see <a href="#argument-names">Argument
+Names</a>).</p>
 <table class="table">
 <thead><tr class="header">
 <th>Old name</th>
@@ -203,19 +203,17 @@ only the name changes.</p>
 broader than the <code><a href="../reference/OMEGA.html">OMEGA()</a></code> and <code><a href="../reference/FACTOR_SCORES.html">FACTOR_SCORES()</a></code>
 they replace, but they cover the same use cases and are the recommended
 way to obtain those quantities going forward.</p>
-<p><code><a href="../reference/efa_retain.html">efa_retain()</a></code> takes <code>estimator</code> and
-<code>alpha_CD</code> where <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code> takes
-<code>method</code> and <code>alpha</code>. Its parallel analysis,
-Kaiser-Guttman criterion, and scree plot use PCA eigenvalues, and its
-Hull method uses the CAF and the 95th percentile in its parallel
-analysis by default. Thus, its results can differ from those of
-<code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code>, which keeps its own defaults. In the same way,
-<code><a href="../reference/efa_hull.html">efa_hull()</a></code> uses ML, the CAF, and PCA eigenvalues with the
-95th percentile by default, but <code><a href="../reference/HULL.html">HULL()</a></code> keeps PAF, all three
-indices, and SMC eigenvalues with the mean rule.
-<code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code> fits the second-order factor with the
-estimator of the first-order solution, but <code><a href="../reference/SL.html">SL()</a></code> keeps
-PAF.</p>
+<p>Some defaults are also different. In <code><a href="../reference/efa_retain.html">efa_retain()</a></code>, the
+parallel analysis, the Kaiser-Guttman criterion, and the scree plot use
+PCA eigenvalues, and the Hull method uses the CAF and the 95th
+percentile in its parallel analysis by default. Thus, its results can
+differ from those of <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code>, which keeps its own
+defaults. In the same way, <code><a href="../reference/efa_hull.html">efa_hull()</a></code> uses ML, the CAF, and
+PCA eigenvalues with the 95th percentile by default, but
+<code><a href="../reference/HULL.html">HULL()</a></code> keeps PAF, all three indices, and SMC eigenvalues
+with the mean rule. <code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code> fits the
+second-order factor with the estimator of the first-order solution, but
+<code><a href="../reference/SL.html">SL()</a></code> keeps PAF.</p>
 <p>Alongside the renamed functions, the package ships tools that have
 <strong>no uppercase predecessor</strong> — they are new, and available
 only under the <code>efa_*</code> interface (and the two control
@@ -256,7 +254,7 @@ constructors):</p>
 </tr>
 </tbody>
 </table>
-<p>For a plain rename, the call is unchanged apart from the name. For
+<p>If no argument has a new name, only the function name changes. For
 example, the Kaiser-Meyer-Olkin criterion:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cor_mat</span> <span class="op">&lt;-</span> <span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span></span>
@@ -280,6 +278,126 @@ example, the Kaiser-Meyer-Olkin criterion:</p>
 <span><span class="co"># The old name still works and returns the same result:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/KMO.html">KMO</a></span><span class="op">(</span><span class="va">cor_mat</span><span class="op">)</span><span class="op">$</span><span class="va">KMO</span>, <span class="fu"><a href="../reference/efa_kmo.html">efa_kmo</a></span><span class="op">(</span><span class="va">cor_mat</span><span class="op">)</span><span class="op">$</span><span class="va">KMO</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="argument-names">Argument Names<a class="anchor" aria-label="anchor" href="#argument-names"></a>
+</h2>
+<p>All arguments of the <code>efa_*</code> functions have lower-case
+names. The uppercase functions keep the former names, and so do result
+elements such as <code>fit$Phi</code> and <code>settings$N</code>.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Former name</th>
+<th>Current name</th>
+<th>Functions</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>N</code></td>
+<td><code>n_obs</code></td>
+<td>
+<code><a href="../reference/efa_average.html">efa_average()</a></code>, <code><a href="../reference/efa_bartlett.html">efa_bartlett()</a></code>,
+<code><a href="../reference/efa_ekc.html">efa_ekc()</a></code>, <code><a href="../reference/efa_fit.html">efa_fit()</a></code>,
+<code><a href="../reference/efa_group.html">efa_group()</a></code>, <code><a href="../reference/efa_hull.html">efa_hull()</a></code>,
+<code><a href="../reference/efa_nest.html">efa_nest()</a></code>, <code><a href="../reference/efa_parallel.html">efa_parallel()</a></code>,
+<code><a href="../reference/efa_power.html">efa_power()</a></code>, <code><a href="../reference/efa_retain.html">efa_retain()</a></code>,
+<code><a href="../reference/efa_screen.html">efa_screen()</a></code>, <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>,
+<code><a href="../reference/efa_smt.html">efa_smt()</a></code>; also when <code><a href="../reference/efa_kgc.html">efa_kgc()</a></code>,
+<code><a href="../reference/efa_mi.html">efa_mi()</a></code>, or <code><a href="../reference/efa_scree.html">efa_scree()</a></code> pass it to
+<code><a href="../reference/efa_fit.html">efa_fit()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td><code>Phi</code></td>
+<td><code>phi</code></td>
+<td>
+<code><a href="../reference/efa_power.html">efa_power()</a></code>, <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code>,
+<code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code>, <code><a href="../reference/efa_scores.html">efa_scores()</a></code>,
+<code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>Lambda</code>, <code>Psi</code>, <code>R</code>
+</td>
+<td>
+<code>lambda</code>, <code>psi</code>, <code>cormat</code>
+</td>
+<td>
+<code><a href="../reference/efa_power.html">efa_power()</a></code>, <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>
+<code>p</code>, <code>k</code>
+</td>
+<td>
+<code>n_vars</code>, <code>n_factors</code>
+</td>
+<td><code><a href="../reference/efa_power.html">efa_power()</a></code></td>
+</tr>
+<tr class="odd">
+<td>
+<code>A</code>, <code>Target</code>, <code>S</code>,
+<code>T_init</code>
+</td>
+<td>
+<code>a</code>, <code>target</code>, <code>s</code>,
+<code>t_init</code>
+</td>
+<td><code><a href="../reference/efa_procrustes.html">efa_procrustes()</a></code></td>
+</tr>
+<tr class="even">
+<td>
+<code>N_pop</code>, <code>N_samples</code>
+</td>
+<td>
+<code>n_pop</code>, <code>n_samples</code>
+</td>
+<td>
+<code><a href="../reference/efa_cd.html">efa_cd()</a></code>, <code><a href="../reference/efa_retain.html">efa_retain()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>alpha</code>, <code>max_iter_CD</code>,
+<code>eigen_type_HULL</code>
+</td>
+<td>
+<code>alpha_cd</code>, <code>max_iter_cd</code>,
+<code>eigen_type_hull</code>
+</td>
+<td><code><a href="../reference/efa_retain.html">efa_retain()</a></code></td>
+</tr>
+<tr class="even">
+<td><code>P_type</code></td>
+<td><code>p_type</code></td>
+<td><code><a href="../reference/efa_average.html">efa_average()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p>The former names in this table still work in the <code>efa_*</code>
+functions. A message gives the current name, once per session.
+<code>alpha</code> gives no message.</p>
+<p>The uppercase functions select the estimator with
+<code>method</code>. The <code>efa_*</code> functions use
+<code>estimator</code> and do not accept <code>method</code>. In
+<code><a href="../reference/FACTOR_SCORES.html">FACTOR_SCORES()</a></code> and <code><a href="../reference/efa_scores.html">efa_scores()</a></code>,
+<code>method</code> is the method for the factor scores;
+<code>"Thurstone"</code> is now <code>"regression"</code>.</p>
+<p><code><a href="../reference/efa_reliability.html">efa_reliability()</a></code> does not have the arguments
+<code>type</code>, <code>add_ind</code>, and <code>factor_corres</code>
+of <code><a href="../reference/OMEGA.html">OMEGA()</a></code>. Use <code>coefficients</code> to select the
+coefficients, and <code>factor_map</code> to assign the variables to the
+group factors.</p>
+<p>Do not abbreviate argument names. For example,
+<code>efa_fit(x, n = 3)</code> is an error, because <code>n</code>
+matches <code>n_factors</code> and <code>n_obs</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="migrating-from-efa-to-efa_fit">Migrating from <code>EFA()</code> to <code>efa_fit()</code><a class="anchor" aria-label="anchor" href="#migrating-from-efa-to-efa_fit"></a>
@@ -333,13 +451,11 @@ the same <code>type</code> to each constructor to reproduce it. Because
 the two controls are independent, you <em>can</em> now give them
 different presets, but you do not have to.</li>
 <li>
-<strong>Three arguments were renamed.</strong> The estimator is
-selected with <code>estimator</code> instead of <code>method</code> —
-<code><a href="../reference/efa_fit.html">efa_fit()</a></code> has no <code>method</code> argument, while
-<code><a href="../reference/EFA.html">EFA()</a></code> keeps it. <code>P_type</code> is now
-<code>p_type</code>, and <code>randomStarts</code> is now
-<code>random_starts</code>; <code><a href="../reference/EFA.html">EFA()</a></code> still accepts those old
-spellings silently.</li>
+<strong>Four arguments have a new name.</strong> <code>N</code> is
+now <code>n_obs</code>, <code>method</code> is now
+<code>estimator</code>, <code>P_type</code> is now <code>p_type</code>,
+and <code>randomStarts</code> is now <code>random_starts</code>.
+<code><a href="../reference/EFA.html">EFA()</a></code> accepts the former names without a message.</li>
 <li>
 <strong>Rotation-engine extras</strong> — the criterion-specific
 arguments a rotation may take, such as <code>maxit</code>,
@@ -363,7 +479,7 @@ flat call and the new control-based call give identical results:</p>
 <span><span class="va">efa_old</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/EFA.html">EFA</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>, type <span class="op">=</span> <span class="st">"SPSS"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># New interface: the SPSS preset travels through the two control objects</span></span>
-<span><span class="va">efa_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>,</span>
+<span><span class="va">efa_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>,</span>
 <span>                   estimate_control <span class="op">=</span> <span class="fu"><a href="../reference/estimate_control.html">estimate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"SPSS"</span><span class="op">)</span>,</span>
 <span>                   rotate_control <span class="op">=</span> <span class="fu"><a href="../reference/estimate_control.html">rotate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"SPSS"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -373,13 +489,13 @@ flat call and the new control-based call give identical results:</p>
 <p>An individual knob is set on the control it belongs to. A flat
 <code>EFA(..., type = "SPSS", max_iter = 500, k = 3)</code> becomes:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>,</span>
 <span>        estimate_control <span class="op">=</span> <span class="fu"><a href="../reference/estimate_control.html">estimate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"SPSS"</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span>,</span>
 <span>        rotate_control   <span class="op">=</span> <span class="fu"><a href="../reference/estimate_control.html">rotate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"SPSS"</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/efa_fit.html">efa_fit()</a></code> has no argument for a tuning knob, so a knob
 passed directly is an error, not silently ignored:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error:</span></span>
 <span><span class="co">#&gt; ! `max_iter` cannot be passed to `efa_fit()` directly.</span></span>
 <span><span class="co">#&gt; ℹ The estimation and rotation tuning knobs live in `estimate_control()` and</span></span>
@@ -393,8 +509,7 @@ model or use EFA-based eigenvalues — <code><a href="../reference/efa_parallel.
 <code><a href="../reference/efa_kgc.html">efa_kgc()</a></code>, <code><a href="../reference/efa_scree.html">efa_scree()</a></code>,
 <code><a href="../reference/efa_hull.html">efa_hull()</a></code>, <code><a href="../reference/efa_nest.html">efa_nest()</a></code>, and
 <code><a href="../reference/efa_smt.html">efa_smt()</a></code>. <code><a href="../reference/efa_average.html">efa_average()</a></code> is the exception: it
-keeps its flat estimation and rotation arguments, and only renames
-<code>P_type</code> to <code>p_type</code>.</p>
+keeps its flat estimation and rotation arguments.</p>
 </div>
 <div class="section level2">
 <h2 id="what-the-type-presets-replicate">What the <code>type</code> Presets Replicate<a class="anchor" aria-label="anchor" href="#what-the-type-presets-replicate"></a>
@@ -508,8 +623,8 @@ picks up the shared methods — <code><a href="https://rdrr.io/r/base/class.html
 <div class="section level2">
 <h2 id="where-to-next">Where to Next<a class="anchor" aria-label="anchor" href="#where-to-next"></a>
 </h2>
-<p>That is the whole migration: rename the function, and — for
-<code><a href="../reference/EFA.html">EFA()</a></code> only — move the tuning knobs into
+<p>That is the whole migration: rename the function, use the current
+argument names, and move the tuning knobs into
 <code><a href="../reference/estimate_control.html">estimate_control()</a></code> and <code><a href="../reference/estimate_control.html">rotate_control()</a></code>. For
 an overview of the full analysis workflow under the <code>efa_*</code>
 interface, see the <a href="EFAtools.html">EFAtools</a> vignette; the

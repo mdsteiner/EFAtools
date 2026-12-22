@@ -105,8 +105,8 @@ efa_screen(iris[, 1:4])
 #> ! 9 observations were flagged as potential multivariate outliers; inspect them
 #>   (see `$outliers$flagged`) before down-weighting or excluding.
 
-# From a correlation matrix (supply N for Bartlett's test of sphericity)
-efa_screen(test_models$baseline$cormat, N = 500)
+# From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)
+efa_screen(test_models$baseline$cormat, n_obs = 500)
 #> 
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
@@ -147,7 +147,7 @@ efa_screen(test_models$baseline$cormat, N = 500)
 #>   require raw data; only a correlation matrix was supplied.
 
 # format() returns the same lines as a character vector:
-writeLines(format(efa_screen(test_models$baseline$cormat, N = 500)))
+writeLines(format(efa_screen(test_models$baseline$cormat, n_obs = 500)))
 #> 
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 

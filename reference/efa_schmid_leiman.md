@@ -12,7 +12,7 @@ the SPSS syntax of Wolff and Preising (2005).
 ``` r
 efa_schmid_leiman(
   x,
-  Phi = NULL,
+  phi = NULL,
   estimator = NULL,
   g_name = NULL,
   estimate_control = NULL,
@@ -41,16 +41,16 @@ doi:10.1080/00273171.2016.1215898
   An oblique
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   or [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) solution, a
-  pattern matrix (give its factor intercorrelations in `Phi`), or a
+  pattern matrix (also give its factor intercorrelations), or a
   second-order CFA solution from `lavaan`.
 
-- Phi:
+- phi:
 
   matrix. The factor intercorrelations of the pattern matrix in `x`.
   With an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   or [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) solution in
-  `x`, `Phi` replaces the fitted factor intercorrelations. Not used for
+  `x`, `phi` replaces the fitted factor intercorrelations. Not used for
   a `lavaan` solution.
 
 - estimator:
@@ -88,7 +88,8 @@ doi:10.1080/00273171.2016.1215898
 
 - ...:
 
-  Not used. Any argument given here is an error.
+  Only for the former argument name `Phi`, which still works. Any other
+  argument is an error.
 
 ## Value
 
@@ -228,7 +229,7 @@ efa_schmid_leiman(efa_mod)
 
 # A pattern matrix with its factor intercorrelations, for example from another
 # program, gives the same solution
-efa_schmid_leiman(efa_mod$rot_loadings, Phi = efa_mod$Phi)
+efa_schmid_leiman(efa_mod$rot_loadings, phi = efa_mod$Phi)
 #> 
 #> EFA for second-order loadings performed with estimator = 'PAF'
 #> 
@@ -264,9 +265,11 @@ efa_schmid_leiman(efa_mod$rot_loadings, Phi = efa_mod$Phi)
 
 # \donttest{
 # A psych::fa() solution, with the psych settings for the second-order EFA
-fa_mod <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
-                    fm = "pa", rotate = "Promax")
-efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"))
+if (requireNamespace("psych", quietly = TRUE)) {
+  fa_mod <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
+                      fm = "pa", rotate = "Promax")
+  efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type = "psych"))
+}
 #> 
 #> EFA for second-order loadings performed with estimator = 'PAF'
 #> 

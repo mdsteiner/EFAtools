@@ -131,7 +131,7 @@ values stay `NA`. The suggested \\m\\ is thus the minimum over the range
 that the function evaluated; `m_last` gives the end of that range.
 
 A non-positive-definite input correlation matrix (e.g. from sampling
-error) is smoothed with
+error) is smoothed as in
 [`psych::cor.smooth()`](https://rdrr.io/pkg/psych/man/cor.smooth.html).
 
 ## See also

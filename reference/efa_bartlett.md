@@ -10,10 +10,11 @@ factor analysis because the variables show too little covariance.
 ``` r
 efa_bartlett(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
-  cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")
+  cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
+  ...
 )
 ```
 
@@ -28,9 +29,9 @@ approximation in factor analysis. Biometrika, 38, 337-344.
 
   data.frame or matrix. Raw data or a correlation matrix.
 
-- N:
+- n_obs:
 
-  numeric. The number of observations. Give `N` only if `x` is a
+  numeric. The number of observations. Give `n_obs` only if `x` is a
   correlation matrix.
 
 - use:
@@ -50,14 +51,19 @@ approximation in factor analysis. Biometrika, 38, 337-344.
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
   binary data (a two-step estimator). Default is `"pearson"`.
 
+- ...:
+
+  Only for the former argument name `N`, which still works. Any other
+  argument is an error.
+
 ## Value
 
 A list containing
 
 - chisq:
 
-  The chi square statistic, or `NA`, with a warning, if `N` is too small
-  for the Bartlett correction (i.e. \\N - 1 - (2p + 5)/6 \le 0\\).
+  The chi square statistic, or `NA`, with a warning, if `n_obs` is too
+  small for the Bartlett correction (i.e. \\N - 1 - (2p + 5)/6 \le 0\\).
 
 - p_value:
 
@@ -123,8 +129,8 @@ efa_bartlett(DOSPERT_raw[, 1:12])
 #> 
 #> χ²(66) = 13171.26, p < .001
 
-# with a correlation matrix (give N)
-efa_bartlett(test_models$baseline$cormat, N = 500)
+# with a correlation matrix (give `n_obs`)
+efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 #> 
 #> ✔ Bartlett's test of sphericity was significant at an alpha level of .05.
 #> These data are probably suitable for factor analysis.

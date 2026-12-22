@@ -27,17 +27,15 @@ SL(
   An oblique
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   or [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) solution, a
-  pattern matrix (give its factor intercorrelations in `Phi`), or a
+  pattern matrix (also give its factor intercorrelations), or a
   second-order CFA solution from `lavaan`.
 
 - Phi:
 
-  matrix. The factor intercorrelations of the pattern matrix in `x`.
-  With an
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  or [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) solution in
-  `x`, `Phi` replaces the fitted factor intercorrelations. Not used for
-  a `lavaan` solution.
+  matrix. The factor intercorrelations of the pattern matrix in `x`;
+  passed to
+  [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
+  as `phi`.
 
 - type:
 

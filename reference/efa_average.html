@@ -64,7 +64,7 @@ solutions. This shows how much a solution depends on these analytic choices.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_average</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">n_factors</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="st">"PAF"</span>,</span>
 <span>  rotation <span class="op">=</span> <span class="st">"promax"</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"none"</span>,</span>
@@ -88,8 +88,10 @@ solutions. This shows how much a solution depends on these analytic choices.</p>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span>, <span class="st">"fiml"</span><span class="op">)</span>,</span>
 <span>  show_progress <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  P_type <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  se <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rotate_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  se <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -119,9 +121,9 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233</p>
 <dd><p>numeric. The number of factors to extract.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Needed only for a correlation
-matrix. Without <code>N</code>, the chi-square-based fit indices are <code>NA</code>.</p></dd>
+matrix. Without <code>n_obs</code>, the chi-square-based fit indices are <code>NA</code>.</p></dd>
 
 
 <dt id="arg-estimator">estimator<a class="anchor" aria-label="anchor" href="#arg-estimator"></a></dt>
@@ -253,13 +255,29 @@ criterion-based rotations, which use random starts. The random-number state of
 the session is restored afterwards. Default is <code>NULL</code>.</p></dd>
 
 
-<dt id="arg-p-type">P_type<a class="anchor" aria-label="anchor" href="#arg-p-type"></a></dt>
-<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>p_type</code> instead.</p></dd>
+<dt id="arg-estimate-control">estimate_control<a class="anchor" aria-label="anchor" href="#arg-estimate-control"></a></dt>
+<dd><p>An <code><a href="estimate_control.html">estimate_control()</a></code> object or <code>NULL</code> (default). Only
+<code>fiml_max_iter</code> and <code>fiml_tol</code> are used, for <code>cor_method = "fiml"</code>. Keep the other
+fields at their defaults. Its <code>type</code> and <code>start_method</code> have no effect: use the
+arguments <code>type</code> and <code>start_method</code>.</p></dd>
+
+
+<dt id="arg-rotate-control">rotate_control<a class="anchor" aria-label="anchor" href="#arg-rotate-control"></a></dt>
+<dd><p>A <code><a href="estimate_control.html">rotate_control()</a></code> object or <code>NULL</code> (default). Only
+<code>random_starts</code> and the engine extras (<code>maxit</code>, <code>gam</code>, and <code>delta</code>) are used, the
+same for all fits. An extra applies only to the rotations that use it. Default
+<code>maxit</code> is 50,000. Keep the other fields at their defaults. Its <code>type</code> has no
+effect: use the argument <code>type</code>.</p></dd>
 
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
 <dd><p>Not used. <code>efa_average()</code> gives no standard errors, so a value other than
 <code>NULL</code> (default) is an error.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument names <code>N</code> and <code>P_type</code>,
+which still work. Any other argument is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -320,7 +338,8 @@ models, fits each model with <code><a href="efa_fit.html">efa_fit()</a></code>, 
 correlation matrix is calculated one time and used for all fits. The arguments
 from <code>max_iter</code> to <code>start_method</code> apply only to <code>type = "none"</code>, except
 <code>k_simplimax</code>, which applies to all types. Each argument applies only to the
-estimators and rotations that use it.</p>
+estimators and rotations that use it. The settings in <code>estimate_control</code> and
+<code>rotate_control</code> are the same for all fits and all types.</p>
 <p>Before the solutions are averaged, the factors of each solution are matched in
 order and sign to the first solution that is not excluded, by Tucker congruence.
 For this reason, all fits use the eigenvalue-based factor order, also for a named
@@ -338,7 +357,7 @@ separately across the solutions. Thus, the average, minimum, and maximum loading
 matrices are not fitted solutions: they do not reproduce the correlation matrix.
 Likewise, the fit indices are averages of the fit indices of the solutions, not
 the fit of the averaged loadings. The averaged <code>p_chi</code> is descriptive only. Without
-<code>N</code>, only CAF (Lorenzo-Seva, Timmerman, &amp; Kiers, 2011), SRMR, and RMSR are
+<code>n_obs</code>, only CAF (Lorenzo-Seva, Timmerman, &amp; Kiers, 2011), SRMR, and RMSR are
 available.</p>
 <p>With <code>cor_method = "fiml"</code>, the EM algorithm estimates the saturated moments one
 time, with the assumption that the data are missing at random. The chi-square and
@@ -365,21 +384,28 @@ matrix, not the corrected two-stage statistics of <code><a href="efa_fit.html">e
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># Different implementations of PAF and promax (72 EFAs)</span></span></span>
-<span class="r-in"><span><span class="va">Aver_PAF</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">Aver_PAF</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The median instead of the mean (72 EFAs)</span></span></span>
-<span class="r-in"><span><span class="va">Aver_PAF_md</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span><span class="va">Aver_PAF_md</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                           averaging <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Different implementations of PAF and promax, and ULS and different</span></span></span>
 <span class="r-in"><span><span class="co"># versions of ML (108 EFAs)</span></span></span>
-<span class="r-in"><span><span class="va">Aver_meth_ext</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span><span class="va">Aver_meth_ext</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                             estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAF"</span>, <span class="st">"ULS"</span>, <span class="st">"ML"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Different oblique rotations with one implementation of ML (6 EFAs)</span></span></span>
-<span class="r-in"><span><span class="va">Aver_rot</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span><span class="va">Aver_rot</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                         estimator <span class="op">=</span> <span class="st">"ML"</span>, rotation <span class="op">=</span> <span class="st">"oblique"</span>, type <span class="op">=</span> <span class="st">"EFAtools"</span>,</span></span>
 <span class="r-in"><span>                         start_method <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same, with more random starts and a larger geomin delta</span></span></span>
+<span class="r-in"><span><span class="va">Aver_rot_rc</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span>                           estimator <span class="op">=</span> <span class="st">"ML"</span>, rotation <span class="op">=</span> <span class="st">"oblique"</span>, type <span class="op">=</span> <span class="st">"EFAtools"</span>,</span></span>
+<span class="r-in"><span>                           start_method <span class="op">=</span> <span class="st">"psych"</span>,</span></span>
+<span class="r-in"><span>                           rotate_control <span class="op">=</span> <span class="fu"><a href="estimate_control.html">rotate_control</a></span><span class="op">(</span>random_starts <span class="op">=</span> <span class="fl">200</span>,</span></span>
+<span class="r-in"><span>                                                           delta <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>

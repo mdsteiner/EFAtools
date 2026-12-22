@@ -9,7 +9,7 @@ details for parallelization.
 ``` r
 efa_hull(
   x,
-  N = NA,
+  n_obs = NA,
   n_fac_theor = NA,
   estimator = c("ML", "PAF", "ULS"),
   gof = "CAF",
@@ -47,7 +47,7 @@ https://doi.org/10.1080/00273171.2011.564527
 
   data.frame or matrix. Raw data or a correlation matrix.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
   correlation matrix. Must be larger than the number of variables.
@@ -154,7 +154,8 @@ https://doi.org/10.1080/00273171.2011.564527
   `estimate_control`, a rotation setting is not accepted because the
   fits are unrotated, and neither are the standard-error arguments
   (`se`, `b_boot`, `ci`, `seed`), because the fits are internal steps
-  whose standard errors are not reported.
+  whose standard errors are not reported. The former name `N` of `n_obs`
+  still works.
 
 ## Value
 
@@ -291,9 +292,9 @@ efa_hull(DOSPERT_raw, n_datasets = 100)
 #> 
 #> • CAF: 6
 
-# with a correlation matrix (give N), using ML with all available fit indices
+# with a correlation matrix (give `n_obs`), using ML with all available fit indices
 # (CAF, CFI, and RMSEA)
-efa_hull(test_models$baseline$cormat, N = 500, gof = c("CAF", "CFI", "RMSEA"),
+efa_hull(test_models$baseline$cormat, n_obs = 500, gof = c("CAF", "CFI", "RMSEA"),
          n_datasets = 100)
 #> ── Hull method ─────────────────────────────────────────────────────────────────
 #> Estimator: ML
@@ -303,14 +304,14 @@ efa_hull(test_models$baseline$cormat, N = 500, gof = c("CAF", "CFI", "RMSEA"),
 #> • RMSEA: 1
 
 # using PAF, with which the Hull method uses only the CAF
-efa_hull(test_models$baseline$cormat, N = 500, estimator = "PAF", n_datasets = 100)
+efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "PAF", n_datasets = 100)
 #> ── Hull method ─────────────────────────────────────────────────────────────────
 #> Estimator: PAF
 #> 
 #> • CAF: 3
 
 # using ULS with only RMSEA
-efa_hull(test_models$baseline$cormat, N = 500, estimator = "ULS", gof = "RMSEA",
+efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ULS", gof = "RMSEA",
          n_datasets = 100)
 #> ── Hull method ─────────────────────────────────────────────────────────────────
 #> Estimator: ULS
@@ -325,7 +326,7 @@ efa_hull(test_models$baseline$cormat, N = 500, estimator = "ULS", gof = "RMSEA",
 local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
-  efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 100)
+  efa_hull(test_models$baseline$cormat, n_obs = 500, n_datasets = 100)
 })
 #> ── Hull method ─────────────────────────────────────────────────────────────────
 #> Estimator: ML

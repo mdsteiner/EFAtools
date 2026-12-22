@@ -27,8 +27,9 @@ BARTLETT(
 
 - N:
 
-  numeric. The number of observations. Give `N` only if `x` is a
-  correlation matrix.
+  numeric. The number of observations; passed to
+  [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md)
+  as `n_obs`.
 
 - use:
 

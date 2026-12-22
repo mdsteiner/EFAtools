@@ -51,8 +51,9 @@ EFA_AVERAGE(
 
 - N:
 
-  numeric. The number of observations. Needed only for a correlation
-  matrix. Without `N`, the chi-square-based fit indices are `NA`.
+  numeric. The number of observations; passed to
+  [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
+  as `n_obs`.
 
 - method:
 

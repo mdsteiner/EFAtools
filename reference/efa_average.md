@@ -15,7 +15,7 @@ these analytic choices.
 efa_average(
   x,
   n_factors,
-  N = NA,
+  n_obs = NA,
   estimator = "PAF",
   rotation = "promax",
   type = "none",
@@ -39,8 +39,10 @@ efa_average(
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra", "fiml"),
   show_progress = TRUE,
   seed = NULL,
-  P_type = lifecycle::deprecated(),
-  se = NULL
+  estimate_control = NULL,
+  rotate_control = NULL,
+  se = NULL,
+  ...
 )
 ```
 
@@ -72,10 +74,10 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
 
   numeric. The number of factors to extract.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Needed only for a correlation
-  matrix. Without `N`, the chi-square-based fit indices are `NA`.
+  matrix. Without `n_obs`, the chi-square-based fit indices are `NA`.
 
 - estimator:
 
@@ -223,14 +225,34 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
   The random-number state of the session is restored afterwards. Default
   is `NULL`.
 
-- P_type:
+- estimate_control:
 
-  **\[deprecated\]** Use `p_type` instead.
+  An
+  [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
+  object or `NULL` (default). Only `fiml_max_iter` and `fiml_tol` are
+  used, for `cor_method = "fiml"`. Keep the other fields at their
+  defaults. Its `type` and `start_method` have no effect: use the
+  arguments `type` and `start_method`.
+
+- rotate_control:
+
+  A
+  [`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
+  object or `NULL` (default). Only `random_starts` and the engine extras
+  (`maxit`, `gam`, and `delta`) are used, the same for all fits. An
+  extra applies only to the rotations that use it. Default `maxit` is
+  50,000. Keep the other fields at their defaults. Its `type` has no
+  effect: use the argument `type`.
 
 - se:
 
   Not used. `efa_average()` gives no standard errors, so a value other
   than `NULL` (default) is an error.
+
+- ...:
+
+  Only for the former argument names `N` and `P_type`, which still work.
+  Any other argument is an error.
 
 ## Value
 
@@ -308,7 +330,8 @@ and summarises the solutions. The correlation matrix is calculated one
 time and used for all fits. The arguments from `max_iter` to
 `start_method` apply only to `type = "none"`, except `k_simplimax`,
 which applies to all types. Each argument applies only to the estimators
-and rotations that use it.
+and rotations that use it. The settings in `estimate_control` and
+`rotate_control` are the same for all fits and all types.
 
 Before the solutions are averaged, the factors of each solution are
 matched in order and sign to the first solution that is not excluded, by
@@ -331,8 +354,8 @@ summarised separately across the solutions. Thus, the average, minimum,
 and maximum loading matrices are not fitted solutions: they do not
 reproduce the correlation matrix. Likewise, the fit indices are averages
 of the fit indices of the solutions, not the fit of the averaged
-loadings. The averaged `p_chi` is descriptive only. Without `N`, only
-CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
+loadings. The averaged `p_chi` is descriptive only. Without `n_obs`,
+only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
 available.
 
 With `cor_method = "fiml"`, the EM algorithm estimates the saturated
@@ -362,21 +385,28 @@ Aver_meth <- efa_average(DOSPERT_raw[, 1:12], n_factors = 3,
 
 # \donttest{
 # Different implementations of PAF and promax (72 EFAs)
-Aver_PAF <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
+Aver_PAF <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
 
 # The median instead of the mean (72 EFAs)
-Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                            averaging = "median")
 
 # Different implementations of PAF and promax, and ULS and different
 # versions of ML (108 EFAs)
-Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                              estimator = c("PAF", "ULS", "ML"))
 
 # Different oblique rotations with one implementation of ML (6 EFAs)
-Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                          estimator = "ML", rotation = "oblique", type = "EFAtools",
                          start_method = "psych")
+
+# The same, with more random starts and a larger geomin delta
+Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                           estimator = "ML", rotation = "oblique", type = "EFAtools",
+                           start_method = "psych",
+                           rotate_control = rotate_control(random_starts = 200,
+                                                           delta = 0.05))
 # }
 
 # \donttest{

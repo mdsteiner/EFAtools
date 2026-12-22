@@ -64,8 +64,9 @@ N_FACTORS(
 
 - N:
 
-  numeric. The number of observations. Only needed if x is a correlation
-  matrix.
+  numeric. The number of observations; passed to
+  [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
+  as `n_obs`.
 
 - use:
 
@@ -95,31 +96,20 @@ N_FACTORS(
   solutions. If left NA (default), the maximum number of factors for
   which the model is still over-identified (df \> 0) is used.
 
-- N_pop:
+- N_pop, N_samples, max_iter_CD:
 
-  numeric. Passed to
-  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md).
-  Size of finite populations of comparison data. Default is 10000.
-
-- N_samples:
-
-  numeric. Passed to
-  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md).
-  Number of samples drawn from each population. Default is 500.
+  numeric. Settings of
+  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md):
+  the size of the finite populations of comparison data, the number of
+  samples drawn from each population, and the maximum number of PAF
+  iterations.
 
 - alpha:
 
   numeric. Passed to
   [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
-  as `alpha_CD`. The alpha level used to test the significance of the
+  as `alpha_cd`. The alpha level used to test the significance of the
   improvement added by an additional factor. Default is .30.
-
-- max_iter_CD:
-
-  numeric. Passed to
-  [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md).
-  The maximum number of iterations to perform after which the iterative
-  PAF procedure is halted. Default is 50.
 
 - n_fac_theor:
 
@@ -172,8 +162,8 @@ N_FACTORS(
   [`efa_kgc()`](https://mdsteiner.github.io/EFAtools/reference/efa_kgc.md),
   and
   [`efa_scree()`](https://mdsteiner.github.io/EFAtools/reference/efa_scree.md).
-  Number of factors to extract if `"EFA"` is included in
-  `eigen_type_HULL` or `eigen_type_other`. Default is 1.
+  Number of factors to extract if `"EFA"` is one of the eigenvalue
+  types. Default is 1.
 
 - n_datasets:
 
@@ -212,16 +202,16 @@ N_FACTORS(
 - n_datasets_nest:
 
   numeric. Passed to
-  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md).
-  The number of reference correlation matrices to simulate. Default is
-  1000.
+  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+  as `n_datasets`. The number of reference correlation matrices to
+  simulate. Default is 1000.
 
 - alpha_nest:
 
   numeric. Passed to
-  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md).
-  The alpha level to use. The reference values are the eigenvalues at
-  the (1 - alpha_nest) percentile. Default is .05.
+  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+  as `alpha`. The alpha level to use. The reference values are the
+  eigenvalues at the (1 - alpha_nest) percentile. Default is .05.
 
 - show_progress:
 

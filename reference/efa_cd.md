@@ -10,11 +10,12 @@ available at <https://osf.io/x5cz2/>.
 efa_cd(
   x,
   n_factors_max = NA,
-  N_pop = 10000,
-  N_samples = 500,
+  n_pop = 10000,
+  n_samples = 500,
   alpha = 0.3,
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  max_iter = 50
+  max_iter = 50,
+  ...
 )
 ```
 
@@ -43,12 +44,12 @@ factorial structure. Psychological Assessment, 24, 282–292. doi:
   solutions. If left NA (default) the maximum number of factors for
   which the model is still over-identified (df \> 0) is used.
 
-- N_pop:
+- n_pop:
 
   numeric. Size of finite populations of comparison data. Default is
   10000.
 
-- N_samples:
+- n_samples:
 
   numeric. Number of samples drawn from each population. Default is 500.
 
@@ -70,6 +71,11 @@ factorial structure. Psychological Assessment, 24, 282–292. doi:
   numeric. The maximum number of iterations after which the iterative
   PAF procedure inside the comparison-data generation is halted; it does
   not cap an EFA of `x`. Default is 50.
+
+- ...:
+
+  Only for the former argument names `N_pop` and `N_samples`, which
+  still work. Any other argument is an error.
 
 ## Value
 
@@ -109,8 +115,8 @@ Because it reproduces the observed correlation structure instead of a
 null model, CD was among the more accurate criteria across a broad range
 of conditions in Ruscio and Roche (2012). It is, however, the only
 criterion in this family that requires raw data, and by some margin the
-most computationally intensive one: a finite population of `N_pop` cases
-is generated and `N_samples` samples are drawn from it at every
+most computationally intensive one: a finite population of `n_pop` cases
+is generated and `n_samples` samples are drawn from it at every
 candidate factor count. It is therefore a good choice when the raw data
 are at hand and the runtime is acceptable, and a poor one for a quick
 look at a correlation matrix.
@@ -147,13 +153,13 @@ Other factor retention criteria:
 ``` r
 # \donttest{
 # determine n factors of the GRiPS
-efa_cd(GRiPS_raw, N_pop = 500, N_samples = 20)
+efa_cd(GRiPS_raw, n_pop = 500, n_samples = 20)
 #> ── Comparison data ─────────────────────────────────────────────────────────────
 #> 
 #> • Suggested number of factors: 1
 
 # determine n factors of the DOSPERT risk subscale
-efa_cd(DOSPERT_raw, N_pop = 500, N_samples = 20)
+efa_cd(DOSPERT_raw, n_pop = 500, n_samples = 20)
 #> ── Comparison data ─────────────────────────────────────────────────────────────
 #> 
 #> • Suggested number of factors: 4

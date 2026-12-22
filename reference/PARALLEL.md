@@ -36,10 +36,9 @@ PARALLEL(
 
 - N:
 
-  numeric. The number of cases / observations to simulate. Only has to
-  be specified if `x` is either a correlation matrix or `NULL`. If x
-  contains raw data, `N` is found from the dimensions of `x`. Must be
-  larger than the number of variables.
+  numeric. The number of observations; passed to
+  [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
+  as `n_obs`.
 
 - n_vars:
 

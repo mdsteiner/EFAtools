@@ -80,11 +80,11 @@ efa_mi(
 
   Arguments to
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
-  for example `n_factors`, `estimator`, `rotation`, `se`, `N`,
+  for example `n_factors`, `estimator`, `rotation`, `se`, `n_obs`,
   `estimate_control`, and `rotate_control`. `ci` also sets the level of
   the pooled confidence intervals. `seed` seeds the whole call once, so
   the result is reproducible and each imputation draws different
-  bootstrap samples.
+  bootstrap samples. The former name `N` of `n_obs` still works.
 
 ## Value
 

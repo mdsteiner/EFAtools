@@ -98,7 +98,8 @@ determining the number of components to retain. Psychological Bulletin,
   The estimation tuning knobs are not passed here; they live in
   `estimate_control`, and the standard-error arguments (`se`, `b_boot`,
   `ci`, `seed`) are not accepted because the fit is an internal step
-  that keeps only its communalities.
+  that keeps only its communalities. The former name `N` of `n_obs`
+  still works.
 
 ## Value
 

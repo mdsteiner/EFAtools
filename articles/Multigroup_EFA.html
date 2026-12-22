@@ -142,8 +142,8 @@ untouched, stay highly congruent.</p>
 <p>Each group is drawn with its own seed so the example is fully
 reproducible.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">control</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">300</span>, Lambda <span class="op">=</span> <span class="va">Lambda_control</span>,   seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
-<span><span class="va">treatment</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">300</span>, Lambda <span class="op">=</span> <span class="va">Lambda_treatment</span>, seed <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
+<code class="sourceCode R"><span><span class="va">control</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">300</span>, lambda <span class="op">=</span> <span class="va">Lambda_control</span>,   seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
+<span><span class="va">treatment</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">300</span>, lambda <span class="op">=</span> <span class="va">Lambda_treatment</span>, seed <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
 <span></span>
 <span><span class="co"># efa_group() requires the same items, in the same order, in every group.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">control</span><span class="op">)</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">Lambda_control</span><span class="op">)</span></span>
@@ -155,7 +155,7 @@ a <code>groups</code> vector (one value per row) or the name of its
 grouping column, or – as here – as a named list of per-group data sets.
 The list may also hold per-group correlation matrices instead of raw
 data, in which case you pass their sample sizes through
-<code>N</code>.</p>
+<code>n_obs</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-at-a-common-number-of-factors">Fitting at a common number of factors<a class="anchor" aria-label="anchor" href="#fitting-at-a-common-number-of-factors"></a>

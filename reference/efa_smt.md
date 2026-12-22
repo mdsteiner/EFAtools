@@ -17,11 +17,12 @@ factors where the AIC is lowest.
 ``` r
 efa_smt(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  estimate_control = NULL
+  estimate_control = NULL,
+  ...
 )
 ```
 
@@ -50,7 +51,7 @@ the Psychometric Society, Iowa City, IA.
 
   data.frame or matrix. Raw data or a correlation matrix.
 
-- N:
+- n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
   correlation matrix. Must be larger than the number of variables.
@@ -82,6 +83,11 @@ the Psychometric Society, Iowa City, IA.
   it), so of the estimation knobs only `start_method` takes effect; the
   ones governing principal axis factoring do not apply. The models are
   unrotated, so no rotation settings apply either.
+
+- ...:
+
+  Only for the former argument name `N`, which still works. Any other
+  argument is an error.
 
 ## Value
 
@@ -170,8 +176,8 @@ efa_smt(GRiPS_raw)
 #> • Lower bound of RMSEA 90% CI: 1
 #> • Akaike Information Criterion: 3
 
-# with a correlation matrix (give N)
-SMT_base <- efa_smt(test_models$baseline$cormat, N = 500)
+# with a correlation matrix (give `n_obs`)
+SMT_base <- efa_smt(test_models$baseline$cormat, n_obs = 500)
 SMT_base
 #> ── Sequential model tests ──────────────────────────────────────────────────────
 #> 

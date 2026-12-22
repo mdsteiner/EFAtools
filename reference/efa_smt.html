@@ -84,11 +84,12 @@ where the AIC is lowest.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_smt</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise.complete.obs"</span>, <span class="st">"all.obs"</span>, <span class="st">"complete.obs"</span>, <span class="st">"everything"</span>,</span>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
-<span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -116,7 +117,7 @@ the Psychometric Society, Iowa City, IA.</p>
 <dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
 matrix. Must be larger than the number of variables.</p></dd>
 
@@ -140,6 +141,11 @@ models are fitted with maximum likelihood (the chi-square, RMSEA, and AIC the SM
 are defined for it), so of the estimation knobs only <code>start_method</code> takes effect; the ones
 governing principal axis factoring do not apply. The models are unrotated, so no rotation
 settings apply either.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument name <code>N</code>,
+which still works. Any other argument is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -216,8 +222,8 @@ retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Lower bound of RMSEA 90% CI: 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Akaike Information Criterion: 3</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># with a correlation matrix (give N)</span></span></span>
-<span class="r-in"><span><span class="va">SMT_base</span> <span class="op">&lt;-</span> <span class="fu">efa_smt</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># with a correlation matrix (give `n_obs`)</span></span></span>
+<span class="r-in"><span><span class="va">SMT_base</span> <span class="op">&lt;-</span> <span class="fu">efa_smt</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">SMT_base</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Sequential model tests ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

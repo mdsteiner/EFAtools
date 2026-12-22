@@ -166,9 +166,7 @@ Multidimensional Scales. European Journal of Psychological Assessment,
   [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) output
   is entered, the correlation matrix will be found based on the pattern
   matrix and Phi from the
-  [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) output
-  using
-  [`psych::factor.model()`](https://rdrr.io/pkg/psych/man/factor.model.html).
+  [`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) output.
   If left `NULL` and model is also left `NULL`, the correlation matrix
   is found based on the pattern matrix and Phi entered. However, if the
   correlation matrix is available, `cormat` should be specified instead
@@ -315,18 +313,13 @@ arguments need to be specified additionally. If model is of class
 the original correlation matrix in `cormat` to get more accurate
 results. Otherwise, the correlation matrix will be found based on the
 pattern matrix and Phi from the
-[`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) output
-using the
-[`psych::factor.model()`](https://rdrr.io/pkg/psych/man/factor.model.html)
-function.
+[`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) output.
 
 If `model = NULL`, the arguments `type`, `factor_corres` (depending on
 the type, see below), `var_names`, `g_load`, `s_load`, and `u2` and
 either `cormat` (recommended) or `Phi` and `pattern` need to be
 specified. If `Phi` and `pattern` are specified instead of `cormat`, the
-correlation matrix is found using the
-[`psych::factor.model()`](https://rdrr.io/pkg/psych/man/factor.model.html)
-function.
+correlation matrix is found from them.
 
 The only difference between `type = "EFAtools"` and `type = "psych"` is
 the determination of variable-to-factor correspondences.
@@ -409,7 +402,7 @@ OMEGA(fit_ho, g_name = "g")
 # }
 
 ## Use with an output from the SL function, with type EFAtools
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = "promax")
 sl_mod <- efa_schmid_leiman(efa_mod, estimator = "PAF")
 
@@ -429,22 +422,15 @@ OMEGA(sl_mod, type = "EFAtools", factor_corres = factor_corres_1)
 
 ## Use with an output from the psych::schmid function, with type psych for
 ## OMEGA
-schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
-                            n.obs = 500, fm = "pa", rotate = "Promax")
+if (requireNamespace("psych", quietly = TRUE)) {
+  schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
+                              n.obs = 500, fm = "pa", rotate = "Promax")
+  # Find correlation matrix from phi and pattern matrix from psych::schmid output
+  OMEGA(schmid_mod, type = "psych")
+  # Use specified correlation matrix
+  OMEGA(schmid_mod, type = "psych", cormat = test_models$baseline$cormat)
+}
 #> Loading required namespace: GPArotation
-# Find correlation matrix from phi and pattern matrix from psych::schmid output
-OMEGA(schmid_mod, type = "psych")
-#> Omega total, omega hierarchical, omega subscale, H index, explained common
-#> variance (ECV), and percent of uncontaminated correlations (PUC) for the
-#> general factor (top row) and omegas and H index for the group factors:
-#> 
-#>       tot  hier   sub     H   ECV   PUC
-#> g   0.883 0.750 0.133 0.845 0.661 0.706
-#> F1* 0.769 0.498 0.272 0.466            
-#> F2* 0.766 0.494 0.271 0.473            
-#> F3* 0.746 0.543 0.202 0.379            
-# Use specified correlation matrix
-OMEGA(schmid_mod, type = "psych", cormat = test_models$baseline$cormat)
 #> Omega total, omega hierarchical, omega subscale, H index, explained common
 #> variance (ECV), and percent of uncontaminated correlations (PUC) for the
 #> general factor (top row) and omegas and H index for the group factors:

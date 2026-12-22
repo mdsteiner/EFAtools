@@ -58,11 +58,12 @@ at <a href="https://osf.io/x5cz2/" class="external-link">https://osf.io/x5cz2/</
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_cd</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  n_factors_max <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  N_pop <span class="op">=</span> <span class="fl">10000</span>,</span>
-<span>  N_samples <span class="op">=</span> <span class="fl">500</span>,</span>
+<span>  n_pop <span class="op">=</span> <span class="fl">10000</span>,</span>
+<span>  n_samples <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
-<span>  max_iter <span class="op">=</span> <span class="fl">50</span></span>
+<span>  max_iter <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -92,12 +93,12 @@ possible solutions. If left NA (default) the maximum number of factors for
 which the model is still over-identified (df &gt; 0) is used.</p></dd>
 
 
-<dt id="arg-n-pop">N_pop<a class="anchor" aria-label="anchor" href="#arg-n-pop"></a></dt>
+<dt id="arg-n-pop">n_pop<a class="anchor" aria-label="anchor" href="#arg-n-pop"></a></dt>
 <dd><p>numeric. Size of finite populations of comparison data. Default
 is 10000.</p></dd>
 
 
-<dt id="arg-n-samples">N_samples<a class="anchor" aria-label="anchor" href="#arg-n-samples"></a></dt>
+<dt id="arg-n-samples">n_samples<a class="anchor" aria-label="anchor" href="#arg-n-samples"></a></dt>
 <dd><p>numeric. Number of samples drawn from each population.
 Default is 500.</p></dd>
 
@@ -118,6 +119,11 @@ correlations, and the comparison data keep the observed values of each variable,
 <dd><p>numeric. The maximum number of iterations after which the
 iterative PAF procedure inside the comparison-data generation is halted; it
 does not cap an EFA of <code>x</code>. Default is 50.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument names <code>N_pop</code> and <code>N_samples</code>,
+which still work. Any other argument is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -151,7 +157,7 @@ Roche, 2012).</p>
 CD was among the more accurate criteria across a broad range of conditions in
 Ruscio and Roche (2012). It is, however, the only criterion in this family that
 requires raw data, and by some margin the most computationally intensive one: a
-finite population of <code>N_pop</code> cases is generated and <code>N_samples</code> samples are drawn
+finite population of <code>n_pop</code> cases is generated and <code>n_samples</code> samples are drawn
 from it at every candidate factor count. It is therefore a good choice when the
 raw data are at hand and the runtime is acceptable, and a poor one for a quick
 look at a correlation matrix.</p>
@@ -183,13 +189,13 @@ retention criteria.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># determine n factors of the GRiPS</span></span></span>
-<span class="r-in"><span><span class="fu">efa_cd</span><span class="op">(</span><span class="va">GRiPS_raw</span>, N_pop <span class="op">=</span> <span class="fl">500</span>, N_samples <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_cd</span><span class="op">(</span><span class="va">GRiPS_raw</span>, n_pop <span class="op">=</span> <span class="fl">500</span>, n_samples <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Comparison data ─────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Suggested number of factors: 1</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># determine n factors of the DOSPERT risk subscale</span></span></span>
-<span class="r-in"><span><span class="fu">efa_cd</span><span class="op">(</span><span class="va">DOSPERT_raw</span>, N_pop <span class="op">=</span> <span class="fl">500</span>, N_samples <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_cd</span><span class="op">(</span><span class="va">DOSPERT_raw</span>, n_pop <span class="op">=</span> <span class="fl">500</span>, n_samples <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Comparison data ─────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Suggested number of factors: 4</span>

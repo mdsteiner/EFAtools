@@ -53,7 +53,7 @@
 
 
 <p>Most functions accept raw data or a correlation matrix. With a correlation matrix, many
-functions also need the sample size <code>N</code>. The functions follow the stages of an analysis:</p><ul><li><p><strong>Screening</strong>: <code><a href="efa_screen.html">efa_screen()</a></code> checks if the data are suitable for factor analysis.
+functions also need the sample size, <code>n_obs</code>. The functions follow the stages of an analysis:</p><ul><li><p><strong>Screening</strong>: <code><a href="efa_screen.html">efa_screen()</a></code> checks if the data are suitable for factor analysis.
 <code><a href="efa_kmo.html">efa_kmo()</a></code> and <code><a href="efa_bartlett.html">efa_bartlett()</a></code> give the two classic tests alone.</p></li>
 <li><p><strong>Number of factors</strong>: <code><a href="efa_retain.html">efa_retain()</a></code> runs several retention criteria in one call. Each
 criterion is also available alone: <code><a href="efa_cd.html">efa_cd()</a></code>, <code><a href="efa_ekc.html">efa_ekc()</a></code>, <code><a href="efa_hull.html">efa_hull()</a></code>, <code><a href="efa_kgc.html">efa_kgc()</a></code>,

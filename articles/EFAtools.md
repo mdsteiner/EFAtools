@@ -392,7 +392,7 @@ supplied. On a cleaner data set the criteria often agree:
 
 ``` r
 
-efa_retain(test_models$baseline$cormat, N = 500, estimator = "uls",
+efa_retain(test_models$baseline$cormat, n_obs = 500, estimator = "uls",
            criteria = c("parallel", "ekc", "smt"),
            eigen_type_other = c("smc", "pca"))
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────

@@ -393,7 +393,7 @@ two.</p>
 be applied to a correlation matrix, in which case the sample size must
 be supplied. On a cleaner data set the criteria often agree:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_retain.html">efa_retain</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"uls"</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_retain.html">efa_retain</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"uls"</span>,</span>
 <span>           criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"parallel"</span>, <span class="st">"ekc"</span>, <span class="st">"smt"</span><span class="op">)</span>,</span>
 <span>           eigen_type_other <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smc"</span>, <span class="st">"pca"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ── Sampling adequacy and sphericity ────────────────────────────────────────────</span></span>

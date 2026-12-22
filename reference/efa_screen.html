@@ -69,13 +69,14 @@ multivariate outliers.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_screen</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise.complete.obs"</span>, <span class="st">"all.obs"</span>, <span class="st">"complete.obs"</span>, <span class="st">"everything"</span>,</span>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
 <span>  mcd_alpha <span class="op">=</span> <span class="fl">0.75</span>,</span>
 <span>  outlier_cutoff <span class="op">=</span> <span class="fl">0.975</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  seed <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -128,7 +129,7 @@ test and questionnaire data. Multivariate Behavioral Research, 42, 531-555.</p>
 variables, none of which is a perfect linear combination of the others.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Set this only when you supply a
 correlation matrix; it is needed for Bartlett's test of sphericity and is taken from
 the data automatically when you supply raw data. Default is <code>NA</code>.</p></dd>
@@ -169,6 +170,11 @@ data in which all variables are continuous.</p></dd>
 <dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Accepted and ignored. The outlier
 detection is deterministic, so it needs no seed.</p></dd>
 
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument name <code>N</code>,
+which still works. Any other argument is an error.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -178,8 +184,8 @@ detection is deterministic, so it needs no seed.</p></dd>
 
 <dt>bartlett</dt>
 <dd><p>A list with Bartlett's chi-square statistic (<code>chisq</code>), its <code>p_value</code>,
-and its degrees of freedom (<code>df</code>); <code>chisq</code> and <code>p_value</code> are <code>NA</code> when <code>N</code> was too
-small for the correction. <code>NULL</code> when <code>N</code> is unavailable.</p></dd>
+and its degrees of freedom (<code>df</code>); <code>chisq</code> and <code>p_value</code> are <code>NA</code> when <code>n_obs</code> was too
+small for the correction. <code>NULL</code> when <code>n_obs</code> is unavailable.</p></dd>
 
 <dt>determinant</dt>
 <dd><p>The determinant of the correlation matrix.</p></dd>
@@ -228,9 +234,9 @@ without raw data.</p></dd>
 supplied instead of raw data. <code>NULL</code> when raw data are supplied.</p></dd>
 
 <dt>settings</dt>
-<dd><p>The settings used: <code>N</code>, <code>n_obs</code> (rows in the raw data supplied, <code>NA</code>
-for a correlation-matrix input), <code>use</code>, <code>cor_method</code>, <code>mcd_alpha</code>, and
-<code>outlier_cutoff</code>.</p></dd>
+<dd><p>The settings used: <code>N</code> (the sample size), <code>n_obs</code> (the rows in the raw
+data supplied, <code>NA</code> for a correlation-matrix input), <code>use</code>, <code>cor_method</code>, <code>mcd_alpha</code>,
+and <code>outlier_cutoff</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -247,7 +253,7 @@ whether the correlation matrix is an identity matrix, i.e., whether your variabl
 correlate with each other at all; see <code><a href="efa_bartlett.html">efa_bartlett()</a></code>. At usual sample sizes the
 test is almost always significant, so a significant result is weak evidence of
 suitability, but a non-significant result is a strong warning. The test needs the
-sample size <code>N</code>; without it, <code>$bartlett</code> is <code>NULL</code>. If <code>N</code> is too small relative to
+sample size <code>n_obs</code>; without it, <code>$bartlett</code> is <code>NULL</code>. If <code>n_obs</code> is too small relative to
 the number of variables, the statistic is <code>NA</code>.</p></dd>
 
 <dt>Determinant</dt>
@@ -275,7 +281,7 @@ low value flags a variable that has little in common with the rest of your set.<
 <dd><p>For raw data: each variable's variance (over its
 available values) and percentage of missing values over all rows you supplied.
 Factor columns are recoded to integer levels first, so <code>variance</code> reflects those
-codes. With <code>use = "complete.obs"</code> or <code>"na.or.complete"</code>, <code>N</code> is the number of
+codes. With <code>use = "complete.obs"</code> or <code>"na.or.complete"</code>, the sample size is the number of
 complete rows; otherwise it is the number of rows.</p></dd>
 
 <dt>Categories</dt>
@@ -378,8 +384,8 @@ items).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   attracted; a low-frequency category can destabilise polychoric estimates -</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   consider collapsing it into an adjacent category.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># From a correlation matrix (supply N for Bartlett's test of sphericity)</span></span></span>
-<span class="r-in"><span><span class="fu">efa_screen</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_screen</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Sampling adequacy and sphericity</span> ────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -2,8 +2,8 @@
 
 Draws data from a population correlation matrix, given either directly
 or built from a factor model. The population correlation is either
-supplied in `R`, or assembled from a loading matrix `Lambda`, the factor
-intercorrelations `Phi`, and the unique variances `Psi` as \\R =
+supplied in `cormat`, or assembled from a loading matrix `lambda`, the
+factor intercorrelations `phi`, and the unique variances `psi` as \\R =
 Lambda\\ Phi\\ Lambda' + Psi\\, standardized to a correlation matrix.
 `marginals` chooses the marginal distribution of the drawn cases,
 `categories` discretizes them into ordered categories, `missing` imposes
@@ -14,11 +14,11 @@ with model error; see *Details*.
 
 ``` r
 efa_simulate(
-  N = NULL,
-  Lambda = NULL,
-  Phi = NULL,
-  Psi = NULL,
-  R = NULL,
+  n_obs = NULL,
+  lambda = NULL,
+  phi = NULL,
+  psi = NULL,
+  cormat = NULL,
   model_error = c("CB", "TKL", "WB", "none"),
   target_rmsea = NULL,
   target_cfi = NULL,
@@ -29,7 +29,7 @@ efa_simulate(
   kurtosis = NULL,
   force_pd = FALSE,
   categories = NULL,
-  match = NULL,
+  match = lifecycle::deprecated(),
   missing = c("none", "MCAR", "MAR", "MNAR"),
   missing_prop = NULL,
   missing_strength = NULL,
@@ -37,48 +37,49 @@ efa_simulate(
   missing_vars = NULL,
   n_datasets = 1L,
   seed = NULL,
-  return_pop = FALSE
+  return_pop = FALSE,
+  ...
 )
 ```
 
 ## Arguments
 
-- N:
+- n_obs:
 
   numeric. Number of cases (rows) to draw per dataset. Required unless
   `return_pop = TRUE`.
 
-- Lambda:
+- lambda:
 
   matrix or
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution. A `p` by `m` matrix of factor loadings. Supply this
-  (optionally with `Phi` and `Psi`) instead of `R` to build the
+  (optionally with `phi` and `psi`) instead of `cormat` to build the
   population from a factor model. An
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution gives its rotated loadings (the unrotated loadings if it has
   no rotation) and its factor intercorrelations.
 
-- Phi:
+- phi:
 
   matrix. The `m` by `m` factor intercorrelation matrix. Only used with
-  `Lambda`. Default is `NULL`, in which case the factors are orthogonal
+  `lambda`. Default is `NULL`, in which case the factors are orthogonal
   (an identity matrix), or have the factor intercorrelations of an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  solution in `Lambda`.
+  solution in `lambda`.
 
-- Psi:
+- psi:
 
   numeric vector or matrix. The unique variances: either a length-`p`
   vector or a `p` by `p` matrix (added as the residual covariance). Only
-  used with `Lambda`. Default is `NULL`, in which case the unique
+  used with `lambda`. Default is `NULL`, in which case the unique
   variances that standardize the population to a correlation matrix are
   used.
 
-- R:
+- cormat:
 
   matrix. A `p` by `p` population correlation matrix to draw from
-  directly. Supply this instead of `Lambda`/`Phi`/`Psi`. It must have a
+  directly. Supply this instead of `lambda`/`phi`/`psi`. It must have a
   unit diagonal; standardize a covariance matrix with
   [`stats::cov2cor()`](https://rdrr.io/r/stats/cor.html) first.
 
@@ -90,7 +91,7 @@ efa_simulate(
   (Wu-Browne), or `"none"`. Model error is only applied when a target is
   supplied in `target_rmsea` or `target_cfi`; without one the population
   is exact, whatever `model_error`. Only used with a factor-model
-  population (`Lambda`). Note that
+  population (`lambda`). Note that
   [`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
   defaults to `"TKL"` instead, because its minor common factors degrade
   factor recovery as well as the fit, so passing the same target to the
@@ -174,18 +175,7 @@ efa_simulate(
 
 - match:
 
-  character. Only used with `categories`: an assertion about how the
-  categorization relates to the population correlation. With a normal
-  latent, cutting at the normal-scale thresholds already leaves the
-  population polychoric correlation of the categorized data equal to the
-  target correlation, so both values compute the same thresholds and
-  produce identical data whenever both are legal. `"thresholds"` (the
-  default) also cuts the `"VM"` and `"IG"` draws, whose ordinal Pearson
-  and polychoric correlations then both depart from the population;
-  `"polychoric"` states that the polychoric match is required and
-  therefore rejects non-normal marginals. Not available with
-  `marginals = "empirical"`. Default is `NULL` (`"thresholds"` when
-  `categories` is set).
+  **\[deprecated\]** Ignored. The simulated data do not depend on it.
 
 - missing:
 
@@ -255,15 +245,21 @@ efa_simulate(
   smoothing of it) is neither checked nor reflected in the returned
   population.
 
+- ...:
+
+  Only for the former argument names `N`, `Lambda`, `Phi`, `Psi`, and
+  `R`, which still work. Any other argument is an error.
+
 ## Value
 
 An object of class `efa_simulated`, a list containing:
 
 - data:
 
-  The simulated data: an `N` by `p` numeric matrix, an integer matrix of
-  category codes when `categories` is set, or a length-`n_datasets` list
-  of these when `n_datasets > 1`. `NULL` when `return_pop = TRUE`.
+  The simulated data: an `n_obs` by `p` numeric matrix, an integer
+  matrix of category codes when `categories` is set, or a
+  length-`n_datasets` list of these when `n_datasets > 1`. `NULL` when
+  `return_pop = TRUE`.
 
 - population:
 
@@ -284,24 +280,24 @@ An object of class `efa_simulated`, a list containing:
 - settings:
 
   The call's key arguments (`N`, `n_datasets`, `marginals`,
-  `categories`, `match`, `missing`, `seed`), kept for reference and used
-  when printing.
+  `categories`, `missing`, `seed`), kept for reference and used when
+  printing.
 
 Printing the object shows a compact summary.
 
 ## Details
 
-Provide the population either as a ready correlation matrix in `R`, or
-through the model components `Lambda`, `Phi`, and `Psi`; the two ways
-are mutually exclusive. When the model components are used, `Phi`
-defaults to the identity matrix (orthogonal factors) and `Psi` defaults
+Provide the population either as a ready correlation matrix in `cormat`,
+or through the model components `lambda`, `phi`, and `psi`; the two ways
+are mutually exclusive. When the model components are used, `phi`
+defaults to the identity matrix (orthogonal factors) and `psi` defaults
 to the unique variances that make the population a correlation matrix
 (\\1 - \mathrm{diag}(Lambda\\ Phi\\ Lambda')\\); the assembled
 covariance is standardized with
 [`stats::cov2cor()`](https://rdrr.io/r/stats/cor.html) so a
-non-standardized `Psi` still yields a correlation matrix. With the
-default `Psi`, a factor model whose implied communalities exceed 1 (a
-Heywood case) leaves no unique variance and is rejected; a `Psi` you
+non-standardized `psi` still yields a correlation matrix. With the
+default `psi`, a factor model whose implied communalities exceed 1 (a
+Heywood case) leaves no unique variance and is rejected; a `psi` you
 supply is instead only required to give positive variances and a
 positive-semidefinite (a mathematically valid, internally consistent
 correlation/covariance structure) population. Cases with normal
@@ -349,11 +345,11 @@ variable whose Fleishman cubic is not increasing over its own thresholds
 and the tails beyond them, which keeps the normal-scale thresholds and
 is reported with a warning. This is more likely with strong
 skewness/kurtosis or very unequal category proportions; the warning
-names the affected variable. Because categorization attenuates
-product-moment correlations, the categorized data's Pearson correlation
-is smaller in magnitude than the population correlation; under
-non-normal marginals its polychoric correlation departs from the
-population as well. Ordinal output is not available with
+names the affected variable. With `marginals = "normal"`, the Pearson
+correlation of the categorized data is smaller in magnitude than the
+population correlation, and their population polychoric correlation is
+equal to it. With `"VM"` or `"IG"`, both are different from the
+population correlation in general. Ordinal output is not available with
 `marginals = "empirical"`. Empty categories left by a draw are reported
 with a warning, as they destabilize the polychoric correlation and the
 factor analysis.
@@ -387,7 +383,7 @@ unbiasedness those estimators are advertised with. The returned matrix
 carries the `NA`s, which the correlation estimators handle downstream.
 
 With `model_error`, the population is perturbed away from the exact
-factor structure so the `q`-factor model (`q = ncol(Lambda)`) fits it
+factor structure so the `q`-factor model (`q = ncol(lambda)`) fits it
 only approximately, at a prescribed misfit; exact factor structures are
 unrealistic (see `target_rmsea`). The perturbation is applied once to
 the population. The achieved misfit is that of the best-fitting
@@ -397,7 +393,7 @@ large sample estimates it. The `model_error` element gives the achieved
 RMSEA and CFI, from the same fit-index formulas as
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md).
 Model error needs a factor-model population with residual degrees of
-freedom and an exact factor structure (a diagonal `Psi`), and is
+freedom and an exact factor structure (a diagonal `psi`), and is
 orthogonal to the marginal, ordinal, and missing-data options. Three
 methods are available. `"CB"` (Cudeck & Browne, 1992) matches the target
 RMSEA to numerical precision, and the specified model stays the
@@ -505,34 +501,34 @@ Lambda <- population_models$loadings$baseline
 Phi <- population_models$phis_3$moderate
 
 # Draw one normal dataset of 500 cases (the data live in $data)
-sim <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, seed = 42)
+sim <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, seed = 42)
 dim(sim$data)
 #> [1] 500  18
 
 # Return only the population correlation matrix
-R_pop <- efa_simulate(Lambda = Lambda, Phi = Phi, return_pop = TRUE)$population
+R_pop <- efa_simulate(lambda = Lambda, phi = Phi, return_pop = TRUE)$population
 
 # Draw several datasets at once from a supplied correlation matrix
-sims <- efa_simulate(N = 500, R = R_pop, n_datasets = 3, seed = 42)
+sims <- efa_simulate(n_obs = 500, cormat = R_pop, n_datasets = 3, seed = 42)
 length(sims$data)
 #> [1] 3
 
 # Reproduce the population correlation but with skewed, empirical marginals
 # (here from a chi-squared source with one column per variable)
 src <- matrix(rchisq(200 * nrow(Lambda), df = 3), ncol = nrow(Lambda))
-dat_emp <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+dat_emp <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                         marginals = "empirical", marginal_data = src, seed = 42)
 
 # Draw skewed, leptokurtic data with the Vale-Maurelli method
-dat_vm <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, marginals = "VM",
+dat_vm <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, marginals = "VM",
                        skewness = 1.5, kurtosis = 4, seed = 42)
 
-# Draw five-category ordinal data whose polychoric correlation matches R
-dat_ord <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
-                        categories = 5, match = "polychoric", seed = 42)
+# Draw five-category ordinal data whose polychoric correlation matches the population
+dat_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
+                        categories = 5, seed = 42)
 
 # Draw data with 15% missing at random, driven by a neighbouring item
-dat_mar <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+dat_mar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
                         missing_prop = 0.15, seed = 42)
 colMeans(is.na(dat_mar$data))
 #>    V1    V2    V3    V4    V5    V6    V7    V8    V9   V10   V11   V12   V13 
@@ -542,7 +538,7 @@ colMeans(is.na(dat_mar$data))
 
 # An ignorably MAR design: only the first nine items are holed, each driven by one of
 # the last nine, which stay complete
-dat_ign <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+dat_ign <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
                         missing_prop = 0.15, missing_vars = 1:9,
                         missing_predictor = 10:18, seed = 42)
 colMeans(is.na(dat_ign$data))
@@ -553,7 +549,7 @@ colMeans(is.na(dat_ign$data))
 
 # Add realistic model error: a population the model fits with RMSEA of about .05
 # (Cudeck-Browne, the default method; the achieved fit is reported)
-sim_me <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+sim_me <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                        target_rmsea = 0.05, seed = 42)
 sim_me$model_error$rmsea
 #> [1] 0.05

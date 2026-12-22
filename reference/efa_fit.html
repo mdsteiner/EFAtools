@@ -64,7 +64,7 @@ Estimation and rotation are controlled through the control objects built by
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_fit</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">n_factors</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAF"</span>, <span class="st">"ML"</span>, <span class="st">"ULS"</span>, <span class="st">"MINRES"</span>, <span class="st">"DWLS"</span><span class="op">)</span>,</span>
 <span>  rotation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"oblimin"</span>, <span class="st">"none"</span>, <span class="st">"varimax"</span>, <span class="st">"equamax"</span>, <span class="st">"quartimax"</span>, <span class="st">"geominT"</span>,</span>
 <span>    <span class="st">"bentlerT"</span>, <span class="st">"bifactorT"</span>, <span class="st">"promax"</span>, <span class="st">"quartimin"</span>, <span class="st">"simplimax"</span>, <span class="st">"bentlerQ"</span>, <span class="st">"geominQ"</span>,</span>
@@ -189,11 +189,11 @@ smaller than the number of variables (the common factor model is not identified
 otherwise). Use <code><a href="efa_retain.html">efa_retain()</a></code> to decide on a value.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Give <code>N</code> only if <code>x</code> is a
-correlation matrix. Without <code>N</code>, the chi-square-based fit indices are not
-available, with a warning; the same applies to a positive <code>N</code> that is very small
-relative to the number of variables. With raw data, <code>N</code> is found from the data:</p><ul><li><p>the number of rows under the default pairwise deletion (<code>use</code>), with a warning
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
+<dd><p>numeric. The number of observations. Give <code>n_obs</code> only if <code>x</code> is a
+correlation matrix. Without <code>n_obs</code>, the chi-square-based fit indices are not
+available, with a warning; the same applies to a positive <code>n_obs</code> that is very small
+relative to the number of variables. With raw data, <code>n_obs</code> is found from the data:</p><ul><li><p>the number of rows under the default pairwise deletion (<code>use</code>), with a warning
 if values are missing, because each correlation then rests on fewer cases, so the
 chi-square is too large and the standard errors are too small (Marsh, 1998);</p></li>
 <li><p>the number of complete cases under listwise deletion, and whenever an asymptotic
@@ -290,7 +290,8 @@ estimation, so a smaller value may be advisable.</p></dd>
 <dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> The rotation-engine arguments that the
 selected rotation reads (<code>gam</code> for oblimin, <code>delta</code> for geomin, <code>maxit</code> for the
 criterion rotations). Give them to <code><a href="estimate_control.html">rotate_control()</a></code> instead. Any other argument is an
-error.</p></dd>
+error.
+The former name <code>N</code> of <code>n_obs</code> still works.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -571,7 +572,7 @@ cover the uniquenesses and communalities; the bootstrap also covers the residual
 RMSEA, CFI, and TLI.</p><ul><li><p><strong>"none"</strong> (default): no standard errors.</p></li>
 <li><p><strong>"information"</strong>: analytic standard errors from the expected (Fisher) information of
 the ML solution. It needs <code>cor_method = "pearson"</code> with <code>estimator = "ML"</code>, where a
-correlation matrix with <code>N</code> is sufficient, or <code>cor_method = "fiml"</code> (see below). The
+correlation matrix with <code>n_obs</code> is sufficient, or <code>cor_method = "fiml"</code> (see below). The
 rotated standard errors propagate the
 unrotated covariance through the rotation (Jennrich, 1973). They assume multivariate
 normality and a correct model; under heavy tails or misfit they can be too small.</p></li>
@@ -672,8 +673,8 @@ Value). If <code>se = "sandwich"</code> or DWLS cannot form the scaled chi-squar
 covariance of the correlations), the chi-square and the indices built on it are <code>NA</code> with a
 warning, except under <code>cor_method = "fiml"</code> (see above). The normal-theory statistic is not a
 substitute: it is valid only for multivariate normal data. The chi-square and the fit
-indices are <code>NA</code>, each with a warning, when <code>N</code> is not
-given, when df &lt; 0, or when <code>N</code> is too small for the small-sample correction. RMSR, SRMR,
+indices are <code>NA</code>, each with a warning, when <code>n_obs</code> is not
+given, when df &lt; 0, or when <code>n_obs</code> is too small for the small-sample correction. RMSR, SRMR,
 CAF, and df are still returned, but below zero df a near-zero residual comes from
 over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
 method shows only SRMR and df; with <code>se = "sandwich"</code> (except under <code>"fiml"</code>) its
@@ -842,8 +843,8 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inspect the residual matrix for details (e.g., with residuals()).</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># From a correlation matrix (give N): ML estimation with promax rotation</span></span></span>
-<span class="r-in"><span><span class="va">mod_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_fit</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span><span class="co"># From a correlation matrix (give `n_obs`): ML estimation with promax rotation</span></span></span>
+<span class="r-in"><span><span class="va">mod_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_fit</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                  estimator <span class="op">=</span> <span class="st">"ML"</span>, rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mod_ml</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -902,7 +903,7 @@ fitted solution.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Tuning knobs are supplied through the control objects. Here the SPSS preset is</span></span></span>
 <span class="r-in"><span><span class="co"># used for the estimation and rotation, with the maximum PAF iterations raised.</span></span></span>
-<span class="r-in"><span><span class="va">mod_spss</span> <span class="op">&lt;-</span> <span class="fu">efa_fit</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span><span class="va">mod_spss</span> <span class="op">&lt;-</span> <span class="fu">efa_fit</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                    rotation <span class="op">=</span> <span class="st">"promax"</span>,</span></span>
 <span class="r-in"><span>                    estimate_control <span class="op">=</span> <span class="fu"><a href="estimate_control.html">estimate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"SPSS"</span>, max_iter <span class="op">=</span> <span class="fl">500</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                    rotate_control <span class="op">=</span> <span class="fu"><a href="estimate_control.html">rotate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"SPSS"</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -1137,7 +1138,7 @@ fitted solution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F2 ~~ F4  -.079  -.116  -.042</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F2 ~~ F5   .447   .417   .477</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F2 ~~ F6   .119   .078   .160</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3 ~~ F4   .107   .072   .142</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3 ~~ F4   .107   .071   .142</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F3 ~~ F5   .453   .420   .485</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F3 ~~ F6   .354   .319   .390</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F4 ~~ F5   .175   .141   .209</span>

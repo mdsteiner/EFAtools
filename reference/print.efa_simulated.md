@@ -56,7 +56,7 @@ Other data simulation:
 ``` r
 Lambda <- population_models$loadings$baseline
 Phi <- population_models$phis_3$moderate
-efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, target_rmsea = 0.05, seed = 42)
+efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, target_rmsea = 0.05, seed = 42)
 #> ── Simulated data ──────────────────────────────────────────────────────────────
 #> 
 #> 500 cases by 18 variables (continuous).

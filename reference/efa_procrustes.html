@@ -59,11 +59,11 @@ averaging or comparing solutions.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_procrustes</span><span class="op">(</span></span>
-<span>  <span class="va">A</span>,</span>
-<span>  <span class="va">Target</span>,</span>
+<span>  <span class="va">a</span>,</span>
+<span>  <span class="va">target</span>,</span>
 <span>  rotation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"orthogonal"</span>, <span class="st">"oblique"</span><span class="op">)</span>,</span>
-<span>  S <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  T_init <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  s <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  t_init <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oblique_eps <span class="op">=</span> <span class="fl">1e-05</span>,</span>
 <span>  oblique_maxit <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  oblique_max_line_search <span class="op">=</span> <span class="fl">10</span>,</span>
@@ -72,7 +72,8 @@ averaging or comparing solutions.</p>
 <span>  oblique_random_starts <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  oblique_screen_keep <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  oblique_triage_maxit <span class="op">=</span> <span class="fl">25</span>,</span>
-<span>  oblique_triage_improve_tol <span class="op">=</span> <span class="fl">0</span></span>
+<span>  oblique_triage_improve_tol <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -80,28 +81,28 @@ averaging or comparing solutions.</p>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-a">A<a class="anchor" aria-label="anchor" href="#arg-a"></a></dt>
+<dl><dt id="arg-a">a<a class="anchor" aria-label="anchor" href="#arg-a"></a></dt>
 <dd><p>Numeric loading matrix to be aligned. Its factors must be uncorrelated:
 give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.</p></dd>
 
 
-<dt id="arg-target">Target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
-<dd><p>Numeric target matrix with the same dimensions as <code>A</code>.</p></dd>
+<dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
+<dd><p>Numeric target matrix with the same dimensions as <code>a</code>.</p></dd>
 
 
 <dt id="arg-rotation">rotation<a class="anchor" aria-label="anchor" href="#arg-rotation"></a></dt>
 <dd><p>Character string, either <code>"orthogonal"</code> or <code>"oblique"</code>.</p></dd>
 
 
-<dt id="arg-s">S<a class="anchor" aria-label="anchor" href="#arg-s"></a></dt>
-<dd><p>Optional <code>k x k</code> cross-product matrix <code>crossprod(A)</code>. Omitting it gives
+<dt id="arg-s">s<a class="anchor" aria-label="anchor" href="#arg-s"></a></dt>
+<dd><p>Optional <code>k x k</code> cross-product matrix <code>crossprod(a)</code>. Omitting it gives
 the same result. It enters both the oblique criterion and its gradient, so it
-must agree with <code>crossprod(A)</code> up to a relative tolerance of <code>1e-8</code>. <code>S</code> is used,
+must agree with <code>crossprod(a)</code> up to a relative tolerance of <code>1e-8</code>. <code>s</code> is used,
 and checked, only on the oblique path with more than one factor and
 <code>oblique_normalize = FALSE</code>; under Kaiser normalization it is ignored.</p></dd>
 
 
-<dt id="arg-t-init">T_init<a class="anchor" aria-label="anchor" href="#arg-t-init"></a></dt>
+<dt id="arg-t-init">t_init<a class="anchor" aria-label="anchor" href="#arg-t-init"></a></dt>
 <dd><p>Optional <code>k x k</code> starting transformation matrix for the oblique
 solver. Its columns are normalized internally, and the normalized matrix must
 be well enough conditioned to define a proper factor correlation matrix: its
@@ -132,7 +133,7 @@ step-halving attempts after the initial line-search step.</p></dd>
 <dt id="arg-oblique-normalize">oblique_normalize<a class="anchor" aria-label="anchor" href="#arg-oblique-normalize"></a></dt>
 <dd><p>Logical; if <code>TRUE</code>, apply Kaiser row normalization to
 the loadings (only) in the oblique solver and back-transform the aligned
-loadings afterwards, leaving <code>Target</code> unnormalized (as in
+loadings afterwards, leaving the target matrix unnormalized (as in
 <code>GPArotation::targetQ(normalize = TRUE)</code>).</p></dd>
 
 
@@ -154,6 +155,11 @@ iterations used in the triage stage.</p></dd>
 <dt id="arg-oblique-triage-improve-tol">oblique_triage_improve_tol<a class="anchor" aria-label="anchor" href="#arg-oblique-triage-improve-tol"></a></dt>
 <dd><p>Non-negative scalar. Relative improvement
 required for a triaged start to be promoted to full optimization.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument names <code>A</code>, <code>Target</code>, <code>S</code>, and <code>T_init</code>,
+which still work. Any other argument is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -212,11 +218,11 @@ orthogonal solution.</p>
 <p>Row and column names are preserved where possible. When
 <code>oblique_normalize = TRUE</code> the returned <code>loadings</code> are back-transformed to the
 original scale, but <code>value</code> is the criterion on the Kaiser-normalized loadings,
-so it is not <code>0.5 * sum((loadings - Target)^2)</code>.</p>
+so it is not <code>0.5 * sum((loadings - target)^2)</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>A</code> must have uncorrelated factors: give unrotated loadings (for example the
+    <p><code>a</code> must have uncorrelated factors: give unrotated loadings (for example the
 <code>unrot_loadings</code> of an <code><a href="efa_fit.html">efa_fit()</a></code> solution) or loadings after an orthogonal
 rotation. Do not give the pattern matrix of an oblique rotation (for example the
 <code>rot_loadings</code> after the default oblimin rotation). The function cannot detect
@@ -224,7 +230,7 @@ such input, and then the results are wrong.</p>
 <p>For <code>rotation = "orthogonal"</code>, the function solves the closed-form orthogonal
 Procrustes problem</p>
 <p>$$\min_T \frac{1}{2}\|A T - B\|_F^2 \quad \textrm{subject to}\quad T'T = I,$$</p>
-<p>where <code>A</code> is the loading matrix and <code>B</code> is <code>Target</code>.</p>
+<p>where \(A\) is the loading matrix <code>a</code> and \(B\) is <code>target</code>.</p>
 <p>For <code>rotation = "oblique"</code>, the function calls the compiled
 <code>.oblique_procrustes()</code> optimizer. The oblique convention is the same as in
 <code><a href="https://rdrr.io/pkg/GPArotation/man/rotations.html" class="external-link">GPArotation::targetQ()</a></code>:</p>
@@ -232,7 +238,7 @@ Procrustes problem</p>
 <p>By default the oblique solver is warm-started from the closed-form orthogonal
 Procrustes solution, which resolves the factor permutation and sign
 indeterminacy and avoids the poor local minima an identity start can fall
-into. Supply <code>T_init</code> to override this start. Random starts are only used for
+into. Supply <code>t_init</code> to override this start. Random starts are only used for
 oblique alignment. For one-factor models, oblique and orthogonal alignment are
 equivalent, so the function uses the stable one-factor orthogonal solution
 instead of calling the oblique optimizer.</p>
@@ -248,7 +254,7 @@ instead of calling the oblique optimizer.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co">## Align an estimated loading matrix to a known target pattern: fit an</span></span></span>
 <span class="r-in"><span><span class="co">## unrotated three-factor model, then rotate its loadings toward the true</span></span></span>
 <span class="r-in"><span><span class="co">## population pattern.</span></span></span>
-<span class="r-in"><span><span class="va">efa_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span></span>
+<span class="r-in"><span><span class="va">efa_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span></span>
 <span class="r-in"><span>                   estimator <span class="op">=</span> <span class="st">"PAF"</span>, rotation <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">target</span> <span class="op">&lt;-</span> <span class="va">population_models</span><span class="op">$</span><span class="va">loadings</span><span class="op">$</span><span class="va">baseline</span></span></span>
 <span class="r-in"><span></span></span>

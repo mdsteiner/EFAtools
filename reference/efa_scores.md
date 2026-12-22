@@ -15,9 +15,10 @@ correlation matrix yields the weights and diagnostics alone.
 efa_scores(
   x,
   f,
-  Phi = NULL,
+  phi = NULL,
   rho = NULL,
-  method = c("regression", "Bartlett", "Anderson", "tenBerge", "Harman", "components")
+  method = c("regression", "Bartlett", "Anderson", "tenBerge", "Harman", "components"),
+  ...
 )
 ```
 
@@ -91,11 +92,11 @@ Grice, J. W. (2001). Computing and evaluating factor scores.
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md),
   an `efa_loadings` object, or a matrix of factor loadings.
 
-- Phi:
+- phi:
 
   matrix. Factor intercorrelations. Only used when a loading matrix is
   supplied directly in `f`; taken from the `efa` object otherwise, in
-  which case a supplied `Phi` is ignored with a warning. Named rows and
+  which case a supplied `phi` is ignored with a warning. Named rows and
   columns are matched to the loading columns and must use the same
   order. Default is `NULL`, in which case the factors are assumed
   uncorrelated.
@@ -115,6 +116,11 @@ Grice, J. W. (2001). Computing and evaluating factor scores.
   character. The factor-score method: one of `"regression"` (default),
   `"Bartlett"`, `"Anderson"`, `"tenBerge"`, `"Harman"`, or
   `"components"`.
+
+- ...:
+
+  Only for the former argument name `Phi`, which still works. Any other
+  argument is an error.
 
 ## Value
 
@@ -340,7 +346,7 @@ efa_scores(dospert, f = efa, method = "Bartlett")
 
 # From a correlation matrix: weights and score diagnostics only (no scores),
 # here with the loadings and factor intercorrelations supplied directly
-efa_scores(cor(dospert), f = efa$rot_loadings, Phi = efa$Phi)
+efa_scores(cor(dospert), f = efa$rot_loadings, phi = efa$Phi)
 #> ℹ `x` is a correlation matrix; factor scores cannot be computed. Only factor
 #>   weights and score diagnostics are returned. Enter raw data to get factor
 #>   scores.

@@ -119,17 +119,7 @@ otherwise). Use <code><a href="efa_retain.html">efa_retain()</a></code> to decid
 
 
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>numeric. The number of observations. Give <code>N</code> only if <code>x</code> is a
-correlation matrix. Without <code>N</code>, the chi-square-based fit indices are not
-available, with a warning; the same applies to a positive <code>N</code> that is very small
-relative to the number of variables. With raw data, <code>N</code> is found from the data:</p><ul><li><p>the number of rows under the default pairwise deletion (<code>use</code>), with a warning
-if values are missing, because each correlation then rests on fewer cases, so the
-chi-square is too large and the standard errors are too small (Marsh, 1998);</p></li>
-<li><p>the number of complete cases under listwise deletion, and whenever an asymptotic
-covariance is needed (<code>estimator = "DWLS"</code> or <code>se = "sandwich"</code>, except under
-<code>cor_method = "fiml"</code>);</p></li>
-<li><p>the number of rows with at least one observed value under <code>cor_method = "fiml"</code>.</p></li>
-</ul></dd>
+<dd><p>numeric. The number of observations; passed to <code><a href="efa_fit.html">efa_fit()</a></code> as <code>n_obs</code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>

@@ -212,8 +212,7 @@ only be specified if <code>model</code> is left <code>NULL</code>.</p></dd>
 output is entered in <code>model</code>, the correlation matrix is taken from the
 output. If left <code>NULL</code> and a <code><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">psych::schmid()</a></code>
 output is entered, the correlation matrix will be found based on the pattern
-matrix and Phi from the <code><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">psych::schmid()</a></code> output
-using <code><a href="https://rdrr.io/pkg/psych/man/factor.model.html" class="external-link">psych::factor.model()</a></code>.
+matrix and Phi from the <code><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">psych::schmid()</a></code> output.
 If left <code>NULL</code> and model is also left <code>NULL</code>, the correlation matrix
 is found based on the pattern matrix and Phi entered. However, if the
 correlation matrix is available, <code>cormat</code> should be specified instead
@@ -350,14 +349,12 @@ arguments need to be specified additionally. If model is of class
 recommended to also provide the original correlation matrix in <code>cormat</code>
 to get more accurate results. Otherwise, the correlation matrix will be found
 based on the pattern matrix and Phi from the
-<code><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">psych::schmid()</a></code> output
-using the <code><a href="https://rdrr.io/pkg/psych/man/factor.model.html" class="external-link">psych::factor.model()</a></code> function.</p>
+<code><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">psych::schmid()</a></code> output.</p>
 <p>If <code>model = NULL</code>, the arguments <code>type</code>, <code>factor_corres</code>
 (depending on the type, see below), <code>var_names</code>, <code>g_load</code>, <code>s_load</code>,
 and <code>u2</code> and either <code>cormat</code> (recommended) or <code>Phi</code> and
 <code>pattern</code> need to be specified. If <code>Phi</code> and <code>pattern</code> are
-specified instead of <code>cormat</code>, the correlation matrix is found using
-the <code><a href="https://rdrr.io/pkg/psych/man/factor.model.html" class="external-link">psych::factor.model()</a></code> function.</p>
+specified instead of <code>cormat</code>, the correlation matrix is found from them.</p>
 <p>The only difference between <code>type = "EFAtools"</code> and <code>type = "psych"</code>
 is the determination of variable-to-factor correspondences. <code>type = "psych"</code>
 derives them as <code><a href="https://rdrr.io/pkg/psych/man/omega.html" class="external-link">psych::omega()</a></code> does, by
@@ -437,7 +434,7 @@ result.</p></div>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Use with an output from the SL function, with type EFAtools</span></span></span>
-<span class="r-in"><span><span class="va">efa_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span></span>
+<span class="r-in"><span><span class="va">efa_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span></span>
 <span class="r-in"><span>                   estimator <span class="op">=</span> <span class="st">"PAF"</span>, rotation <span class="op">=</span> <span class="st">"promax"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">sl_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="efa_schmid_leiman.html">efa_schmid_leiman</a></span><span class="op">(</span><span class="va">efa_mod</span>, estimator <span class="op">=</span> <span class="st">"PAF"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
@@ -457,22 +454,15 @@ result.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Use with an output from the psych::schmid function, with type psych for</span></span></span>
 <span class="r-in"><span><span class="co">## OMEGA</span></span></span>
-<span class="r-in"><span><span class="va">schmid_mod</span> <span class="op">&lt;-</span> <span class="fu">psych</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">schmid</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, nfactors <span class="op">=</span> <span class="fl">3</span>,</span></span>
-<span class="r-in"><span>                            n.obs <span class="op">=</span> <span class="fl">500</span>, fm <span class="op">=</span> <span class="st">"pa"</span>, rotate <span class="op">=</span> <span class="st">"Promax"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"psych"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">schmid_mod</span> <span class="op">&lt;-</span> <span class="fu">psych</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/psych/man/schmid.html" class="external-link">schmid</a></span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, nfactors <span class="op">=</span> <span class="fl">3</span>,</span></span>
+<span class="r-in"><span>                              n.obs <span class="op">=</span> <span class="fl">500</span>, fm <span class="op">=</span> <span class="st">"pa"</span>, rotate <span class="op">=</span> <span class="st">"Promax"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co"># Find correlation matrix from phi and pattern matrix from psych::schmid output</span></span></span>
+<span class="r-in"><span>  <span class="fu">OMEGA</span><span class="op">(</span><span class="va">schmid_mod</span>, type <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co"># Use specified correlation matrix</span></span></span>
+<span class="r-in"><span>  <span class="fu">OMEGA</span><span class="op">(</span><span class="va">schmid_mod</span>, type <span class="op">=</span> <span class="st">"psych"</span>, cormat <span class="op">=</span> <span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Loading required namespace: GPArotation</span>
-<span class="r-in"><span><span class="co"># Find correlation matrix from phi and pattern matrix from psych::schmid output</span></span></span>
-<span class="r-in"><span><span class="fu">OMEGA</span><span class="op">(</span><span class="va">schmid_mod</span>, type <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Omega total, omega hierarchical, omega subscale, H index, explained common</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">variance (ECV), and percent of uncontaminated correlations (PUC) for the</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">general factor (top row) and omegas and H index for the group factors:</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       tot  hier   sub     H   ECV   PUC</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> g   0.883 0.750 0.133 0.845 0.661 0.706</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F1* 0.769 0.498 0.272 0.466            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2* 0.766 0.494 0.271 0.473            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3* 0.746 0.543 0.202 0.379            </span>
-<span class="r-in"><span><span class="co"># Use specified correlation matrix</span></span></span>
-<span class="r-in"><span><span class="fu">OMEGA</span><span class="op">(</span><span class="va">schmid_mod</span>, type <span class="op">=</span> <span class="st">"psych"</span>, cormat <span class="op">=</span> <span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Omega total, omega hierarchical, omega subscale, H index, explained common</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">variance (ECV), and percent of uncontaminated correlations (PUC) for the</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">general factor (top row) and omegas and H index for the group factors:</span></span>

@@ -45,6 +45,26 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.1.0.9000" id="efatools-1109000">EFAtools 1.1.0.9000<a class="anchor" aria-label="anchor" href="#efatools-1109000"></a></h2>
 <div class="section level3">
+<h3 id="argument-names-1-1-0-9000">Argument names<a class="anchor" aria-label="anchor" href="#argument-names-1-1-0-9000"></a></h3>
+<ul><li>The arguments of the <code>efa_*()</code> functions now have lower-case names:
+<ul><li>All functions with the argument <code>N</code>: <code>N</code> is now <code>n_obs</code>.</li>
+<li>All functions with the argument <code>Phi</code>: <code>Phi</code> is now <code>phi</code>.</li>
+<li>
+<code><a href="../reference/efa_power.html">efa_power()</a></code> and <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>: <code>Lambda</code>, <code>Psi</code>, and <code>R</code> are now <code>lambda</code>, <code>psi</code>, and <code>cormat</code>.</li>
+<li>
+<code><a href="../reference/efa_power.html">efa_power()</a></code>: <code>p</code> and <code>k</code> are now <code>n_vars</code> and <code>n_factors</code>.</li>
+<li>
+<code><a href="../reference/efa_procrustes.html">efa_procrustes()</a></code>: <code>A</code>, <code>Target</code>, <code>S</code>, and <code>T_init</code> are now <code>a</code>, <code>target</code>, <code>s</code>, and <code>t_init</code>.</li>
+<li>
+<code><a href="../reference/efa_cd.html">efa_cd()</a></code> and <code><a href="../reference/efa_retain.html">efa_retain()</a></code>: <code>N_pop</code> and <code>N_samples</code> are now <code>n_pop</code> and <code>n_samples</code>.</li>
+<li>
+<code><a href="../reference/efa_retain.html">efa_retain()</a></code>: <code>alpha</code>, <code>max_iter_CD</code>, and <code>eigen_type_HULL</code> are now <code>alpha_cd</code>, <code>max_iter_cd</code>, and <code>eigen_type_hull</code>.</li>
+</ul></li>
+<li>The former names still work. A message gives the current names, once per session. <code>P_type</code> in <code><a href="../reference/efa_average.html">efa_average()</a></code> (use <code>p_type</code>) now gives this message too; <code>alpha</code> in <code><a href="../reference/efa_retain.html">efa_retain()</a></code> gives no message. The former and the current name in one call give an error.</li>
+<li>The superseded uppercase functions (<code><a href="../reference/EFA.html">EFA()</a></code>, <code><a href="../reference/PARALLEL.html">PARALLEL()</a></code>, <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code>, …) keep the former names and give no message. Result elements such as <code>fit$Phi</code> and <code>settings$N</code> also keep their names.</li>
+<li>Some abbreviated argument names can now match more than one argument, and R then stops with an error. These are <code>n</code> and <code>n_</code> in <code><a href="../reference/efa_cd.html">efa_cd()</a></code>, <code><a href="../reference/efa_fit.html">efa_fit()</a></code>, <code><a href="../reference/efa_group.html">efa_group()</a></code>, <code><a href="../reference/efa_nest.html">efa_nest()</a></code>, <code><a href="../reference/efa_power.html">efa_power()</a></code>, and <code><a href="../reference/efa_retain.html">efa_retain()</a></code>; <code>n_</code> in <code><a href="../reference/efa_average.html">efa_average()</a></code>; <code>c</code> in <code><a href="../reference/efa_power.html">efa_power()</a></code> and <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>; and <code>m</code>, <code>p</code>, and <code>s</code> in <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code>. Write the full names. The former names are not in <code><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals()</a></code>: for example, <code>Vectorize(efa_power, "N")</code> is now <code>Vectorize(efa_power, "n_obs")</code>.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="breaking-changes-1-1-0-9000">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-1-1-0-9000"></a></h3>
 <p>Code written for version 1.1.0 can stop with an error or read a changed result element. Many numerical results also change; see the sections below.</p>
 <p>New defaults:</p>
@@ -53,7 +73,7 @@
 <li>
 <code><a href="../reference/efa_parallel.html">efa_parallel()</a></code>, <code><a href="../reference/efa_kgc.html">efa_kgc()</a></code>, and <code><a href="../reference/efa_scree.html">efa_scree()</a></code> use only PCA eigenvalues; use <code>eigen_type = c("PCA", "SMC", "EFA")</code> for all three. <code><a href="../reference/PARALLEL.html">PARALLEL()</a></code>, <code><a href="../reference/KGC.html">KGC()</a></code>, and <code><a href="../reference/SCREE.html">SCREE()</a></code> keep all three types.</li>
 <li>
-<code><a href="../reference/efa_retain.html">efa_retain()</a></code> uses PCA eigenvalues for parallel analysis, the Hull method, the Kaiser-Guttman criterion, and the scree plot, not SMC, which often retains too many factors (Lim &amp; Jahng, 2019). Its Hull method uses only the CAF and the 95th percentile of the parallel analysis (new argument <code>decision_rule_HULL</code>; Lorenzo-Seva et al., 2011), and <code>decision_rule</code> applies only to <code>PARALLEL</code>. <code><a href="../reference/efa_hull.html">efa_hull()</a></code> has the same defaults and the ML estimator. <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code> and <code><a href="../reference/HULL.html">HULL()</a></code> keep the earlier defaults.</li>
+<code><a href="../reference/efa_retain.html">efa_retain()</a></code> uses PCA eigenvalues for parallel analysis, the Hull method, the Kaiser-Guttman criterion, and the scree plot, not SMC, which often retains too many factors (Lim &amp; Jahng, 2019). Its Hull method uses only the CAF and the 95th percentile of the parallel analysis (new argument <code>decision_rule_hull</code>; Lorenzo-Seva et al., 2011), and <code>decision_rule</code> applies only to <code>PARALLEL</code>. <code><a href="../reference/efa_hull.html">efa_hull()</a></code> has the same defaults and the ML estimator. <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code> and <code><a href="../reference/HULL.html">HULL()</a></code> keep the earlier defaults.</li>
 <li>
 <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code>: the coefficients describe the sum of the raw scores when the input gives the standard deviations of the variables (<code>metric = "raw"</code>). Use <code>metric = "standardized"</code> for the earlier values.</li>
 <li>
@@ -74,7 +94,7 @@
 <li>
 <code><a href="../reference/efa_mi.html">efa_mi()</a></code>: <code>mi_diagnostics</code> has new names (<code>F</code>, <code>df1</code>, <code>df2</code>, <code>F_null</code>, …), and <code>D2_chi_asymptotic</code> was removed. The error <code>efa_pooled_bad_p</code> is now <code>efa_pooled_bad_ci</code>. <code>rmsea_ci_level</code> is ignored (the RMSEA interval is a 90% interval), so <code>efa_pooled_bad_ci_level</code> was removed.</li>
 <li>
-<code><a href="../reference/efa_power.html">efa_power()</a></code>: <code>settings</code> uses <code>n_vars</code> and <code>n_factors</code>, and <code>settings$has_recovery</code> was removed. An argument of the other mode gives the error <code>efa_power_wrong_mode</code>, and <code>eps0</code> and <code>eps1</code> in the wrong order give <code>efa_power_wrong_side</code> (also in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>). In simulation mode, an <code>N</code> not larger than the number of variables gives the error <code>efa_power_input</code>, and the criterion variants are <code>KGC_PCA</code>, <code>PARALLEL_PCA</code>, and <code>HULL_CAF</code>.</li>
+<code><a href="../reference/efa_power.html">efa_power()</a></code>: <code>settings</code> uses <code>n_vars</code> and <code>n_factors</code>, and <code>settings$has_recovery</code> was removed. An argument of the other mode gives the error <code>efa_power_wrong_mode</code>, and <code>eps0</code> and <code>eps1</code> in the wrong order give <code>efa_power_wrong_side</code> (also in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>). In simulation mode, an <code>n_obs</code> not larger than the number of variables gives the error <code>efa_power_input</code>, and the criterion variants are <code>KGC_PCA</code>, <code>PARALLEL_PCA</code>, and <code>HULL_CAF</code>.</li>
 <li>
 <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code> refuses a <code>"bifactorQ"</code> solution (<code>efa_reliability_bifactor_oblique</code>) and raw data in a matrix (<code>efa_reliability_raw_matrix</code>). An unrotated solution with two or more factors gives <code>efa_reliability_not_rotated</code>, not <code>efa_reliability_not_oblique</code>. A <code>lavaan</code> fit with a negative path between latent variables in addition to the second-order loadings gives <code>efa_reliability_higher_order</code>; before, it was scored. A negative variance of a factor, or a free one estimated at 0, gives <code>efa_reliability_factor_heywood</code>, not <code>efa_reliability_heywood</code>, which is now a warning. <code><a href="../reference/OMEGA.html">OMEGA()</a></code> changes too.</li>
 <li>
@@ -84,12 +104,12 @@
 <li>
 <code><a href="../reference/efa_screen.html">efa_screen()</a></code>: <code>normality$hz</code> and <code>settings$seed</code> were removed.</li>
 <li>
-<code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>: with <code>marginals = "empirical"</code>, an unattainable correlation gives the error <code>efa_simulate_unattainable_cor</code>. With <code>model_error = "CB"</code>, a target RMSEA that cannot be reached always gives the error <code>efa_simulate_model_error</code>; before, <code>force_pd = TRUE</code> gave a near-singular population with a smaller RMSEA. <code>force_pd = TRUE</code> now needs <code>marginals = "VM"</code> or <code>"empirical"</code>.</li>
+<code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>: with <code>marginals = "empirical"</code>, an unattainable correlation gives the error <code>efa_simulate_unattainable_cor</code>. With <code>model_error = "CB"</code>, a target RMSEA that cannot be reached always gives the error <code>efa_simulate_model_error</code>; before, <code>force_pd = TRUE</code> gave a near-singular population with a smaller RMSEA. <code>force_pd = TRUE</code> now needs <code>marginals = "VM"</code> or <code>"empirical"</code>. <code>match</code> is ignored, so the error <code>efa_simulate_match_conflict</code> and <code>settings$match</code> were removed.</li>
 <li>Input errors: a symmetric matrix with a unit diagonal and an entry outside [-1, 1] gives the error <code>efa_cormat_out_of_range</code>; before, it was read as raw data. An infinite value in raw data gives the error <code>efa_cor_uncomputable</code>. This applies to every <code>cor_method</code>, to <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code>, and to <code><a href="../reference/efa_item_analysis.html">efa_item_analysis()</a></code>. Before, some of them accepted the value or gave an error with a wrong cause. <code><a href="../reference/efa_cd.html">efa_cd()</a></code> with fewer than two complete rows gives the error <code>efa_cor_no_complete_cases</code>; before, it said that every variable was constant.</li>
 <li>
 <code><a href="../reference/efa_mi.html">efa_mi()</a></code> and <code><a href="../reference/EFA_POOLED.html">EFA_POOLED()</a></code>: a data set with missing values gives the error <code>efa_pooled_incomplete_data</code>, except with <code>cor_method = "fiml"</code>. Before, the fit deleted the missing values (pairwise by default).</li>
 <li>
-<code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code>: an invalid <code>Phi</code> gives the errors <code>efa_sl_phi_dim</code>, <code>efa_sl_phi_nonfinite</code>, <code>efa_sl_phi_names</code>, <code>efa_sl_phi_symmetric</code>, and <code>efa_sl_phi_correlation</code>, not <code>efa_scores_matrix_*</code>.</li>
+<code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code>: an invalid <code>phi</code> gives the errors <code>efa_sl_phi_dim</code>, <code>efa_sl_phi_nonfinite</code>, <code>efa_sl_phi_names</code>, <code>efa_sl_phi_symmetric</code>, and <code>efa_sl_phi_correlation</code>, not <code>efa_scores_matrix_*</code>.</li>
 <li>
 <code><a href="../reference/efa_item_analysis.html">efa_item_analysis()</a></code> and <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code> with raw data: a one-factor fit that fails gives the error <code>efa_reliability_scale_fit</code>, which names the scale. The error of <code><a href="../reference/efa_fit.html">efa_fit()</a></code> is its parent.</li>
 <li>These warnings and messages were removed: <code>efa_caf_failed</code>, <code>efa_cor_from_data</code>, <code>efa_cor_sparse_cells</code>, <code>efa_group_delta_ambiguous</code>, <code>efa_group_oblique_reference</code>, <code>efa_hull_min_factors</code>, <code>efa_map_truncated</code>, <code>efa_pooled_ci_ignored</code>, <code>efa_reliability_few_loadings</code>, <code>efa_reliability_g_second_order</code>, <code>efa_reliability_no_general_factor</code>, <code>efa_reliability_single_factor</code>, <code>efa_screen_mcd_fallback</code>, <code>efa_screen_no_hz</code>, <code>efa_sl_phi_specified</code>, <code>efa_sl_second_order_loadings</code>, <code>efa_suitability_no_n</code>, and <code>efa_type_override</code>.</li>
@@ -105,7 +125,8 @@
 <li>
 <code>rotation = "oblique"</code> and <code>"orthogonal"</code> no longer include the bifactor rotations. A mix of bifactor and other rotations gives the warning <code>efa_avg_bifactor_mixed</code>.</li>
 <li>
-<code>se</code> gives the error <code>efa_se_unsupported</code>; before, it was taken as <code>seed</code>. <code>P_type</code> is deprecated; use <code>p_type</code>.</li>
+<code>se</code> gives the error <code>efa_se_unsupported</code>; before, it was taken as <code>seed</code>.</li>
+<li>New arguments <code>estimate_control</code> and <code>rotate_control</code> for the settings that are the same in all fits: <code>fiml_max_iter</code> and <code>fiml_tol</code> for <code>cor_method = "fiml"</code>, and <code>random_starts</code> and the rotation engine extras <code>maxit</code>, <code>gam</code>, and <code>delta</code>. The settings that change between the fits stay arguments of <code><a href="../reference/efa_average.html">efa_average()</a></code>. A control object that changes another field gives the error <code>efa_control_input</code>. <code>settings</code> records <code>fiml_max_iter</code>, <code>fiml_tol</code>, <code>random_starts</code>, and <code>extra_args</code>. The abbreviations <code>est</code> and <code>rot</code> now match two arguments each; write <code>estimator</code> and <code>rotation</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="efa_cd-1-1-0-9000">efa_cd()<a class="anchor" aria-label="anchor" href="#efa_cd-1-1-0-9000"></a></h3>
@@ -130,7 +151,7 @@
 <li>With <code>cor_method = "fiml"</code>, the results no longer depend on the units or the means of the variables. Before, very different units gave <code>NA</code> standard errors. Correlations can change in about the fifth decimal.</li>
 <li>Pairwise deletion gives the warning <code>efa_pairwise_n</code>, because <code>N</code> overstates the cases behind each correlation.</li>
 <li>Raw data with FIML or complete-case Pearson correlations give the new element <code>item_sd</code>. With FIML, <code>fiml$mu</code> gives the EM means.</li>
-<li>The messages of <code><a href="https://rdrr.io/pkg/psych/man/smc.html" class="external-link">psych::smc()</a></code> have the class <code>efa_smc_adjusted</code>; the bootstrap and <code><a href="../reference/efa_average.html">efa_average()</a></code> give one summary message.</li>
+<li>With <code>type = "psych"</code>, PAF on a singular or nearly singular correlation matrix (condition number above about 10^8) sets the initial communality of a variable that is a linear combination of the other variables to 1, its squared multiple correlation. Before, <code><a href="https://rdrr.io/pkg/psych/man/smc.html" class="external-link">psych::smc()</a></code> gave these variables values below 1, often 0, so PAF can now give results that are different from <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>. The message <code>efa_smc_adjusted</code> names these variables; the bootstrap gives one summary message.</li>
 <li>
 <code>...</code> is deprecated; give <code>gam</code>, <code>delta</code>, and <code>maxit</code> to <code><a href="../reference/estimate_control.html">rotate_control()</a></code>. <code>summary(ci = "separate")</code> is deprecated; it does the same as <code>"auto"</code>.</li>
 <li>
@@ -176,18 +197,18 @@
 <div class="section level3">
 <h3 id="efa_power-1-1-0-9000">efa_power()<a class="anchor" aria-label="anchor" href="#efa_power-1-1-0-9000"></a></h3>
 <ul><li>
-<code>p</code> and <code>k</code> are deprecated; use <code>n_vars</code> and <code>n_factors</code>. <code>Lambda</code> or <code>R</code> without <code>mode</code> selects simulation mode.</li>
+<code>lambda</code> or <code>cormat</code> without <code>mode</code> selects simulation mode.</li>
 <li>
-<code>Lambda</code> can be an <code><a href="../reference/efa_fit.html">efa_fit()</a></code> solution, as in <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>.</li>
+<code>lambda</code> can be an <code><a href="../reference/efa_fit.html">efa_fit()</a></code> solution, as in <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code>.</li>
 <li>With <code>group &gt; 1</code>, the noncentrality parameter uses N - group (Steiger, 1998), not N - 1, and the <code>df</code> from <code>n_vars</code> and <code>n_factors</code> is <code>group</code> times the single-group value. Before, the power was too large or too small.</li>
 <li>Above a noncentrality of 1e5, the approximation of Pearson (1959) is used, because <code><a href="https://rdrr.io/r/stats/Chisquare.html" class="external-link">stats::qchisq()</a></code> is not accurate there.</li>
-<li>The warning <code>efa_power_small_n</code> shows when <code>N</code> per group is not larger than <code>n_vars</code> (MacCallum, Browne, &amp; Sugawara, 1996).</li>
-<li>The print of a required <code>N</code> says that this <code>N</code> is for the RMSEA test only, and points to simulation mode for the recovery of the loadings or of the number of factors.</li>
+<li>The warning <code>efa_power_small_n</code> shows when the sample size per group is not larger than <code>n_vars</code> (MacCallum, Browne, &amp; Sugawara, 1996).</li>
+<li>The print of a required sample size says that it is for the RMSEA test only, and points to simulation mode for the recovery of the loadings or of the number of factors.</li>
 <li>In simulation mode, the hit-rate and the recovery rates are proportions of all replicates; a failed replicate is a miss. Before, the rates were too high. <code>hits</code> has the new column <code>mcse</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="efa_procrustes-1-1-0-9000">efa_procrustes()<a class="anchor" aria-label="anchor" href="#efa_procrustes-1-1-0-9000"></a></h3>
-<ul><li>The result has the class <code>efa_procrustes</code> and a short <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>. The help page states that <code>A</code> must have uncorrelated factors (unrotated or orthogonal loadings).</li>
+<ul><li>The result has the class <code>efa_procrustes</code> and a short <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>. The help page states that <code>a</code> must have uncorrelated factors (unrotated or orthogonal loadings).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="efa_reliability-1-1-0-9000">efa_reliability()<a class="anchor" aria-label="anchor" href="#efa_reliability-1-1-0-9000"></a></h3>
@@ -209,8 +230,6 @@
 <h3 id="efa_retain-1-1-0-9000">efa_retain()<a class="anchor" aria-label="anchor" href="#efa_retain-1-1-0-9000"></a></h3>
 <ul><li>With <code>cor_method = "poly"</code> or <code>"tetra"</code>, <code>CD</code> and Bartlett’s test use Pearson correlations (Ruscio &amp; Roche, 2012).</li>
 <li>All skipped criteria share one warning, and all failed criteria share one more.</li>
-<li>
-<code>alpha</code> is deprecated; use <code>alpha_CD</code>.</li>
 <li>
 <code>show_progress</code> defaults to <code><a href="https://rlang.r-lib.org/reference/is_interactive.html" class="external-link">rlang::is_interactive()</a></code>, so the running criterion shows in an interactive session.</li>
 </ul></div>
@@ -239,9 +258,11 @@
 <h3 id="efa_simulate-1-1-0-9000">efa_simulate()<a class="anchor" aria-label="anchor" href="#efa_simulate-1-1-0-9000"></a></h3>
 <ul><li>With <code>marginals = "empirical"</code>, each dataset is a new draw of independent cases (Cario &amp; Nelson, 1997). Before, the datasets varied less than samples do, so recovery looked too good. <code>n_factors</code> is deprecated.</li>
 <li>With model error, the achieved RMSEA and CFI in <code>model_error</code> are those of the best-fitting factor model (the minimum ML discrepancy, Browne &amp; Cudeck, 1992), which an ML EFA estimates. Before, <code>"TKL"</code> and <code>"WB"</code> gave the misfit of the specified model, which is larger. <code>"TKL"</code> now gives the target RMSEA or CFI for the best-fitting model. Thus, the populations for a given seed change, and the results of <code><a href="../reference/efa_power.html">efa_power()</a></code> change too. <code>"WB"</code> now gives values near the target.</li>
+<li>
+<code>match</code> is deprecated and ignored, because the simulated data do not depend on it. Before, <code>match = "polychoric"</code> with non-normal marginals gave an error. Polychoric correlations reproduce the population only with <code>marginals = "normal"</code>.</li>
 <li>The printed summary shows the number of categories of ordinal data. The empty-category warning shows the number of datasets with an empty category.</li>
 <li>
-<code>Lambda</code> can be an <code><a href="../reference/efa_fit.html">efa_fit()</a></code> solution: its rotated loadings (unrotated without a rotation), and its factor correlations unless <code>Phi</code> is given.</li>
+<code>lambda</code> can be an <code><a href="../reference/efa_fit.html">efa_fit()</a></code> solution: its rotated loadings (unrotated without a rotation), and its factor correlations unless <code>phi</code> is given.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="other-changes-1-1-0-9000">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-1-1-0-9000"></a></h3>
@@ -259,6 +280,7 @@
 <code>efa_compare(na.rm = TRUE)</code> matches the columns by congruence on the rows without missing values, if there are more such rows than columns; before, a missing value gave an error.</li>
 <li>Clearer errors: <code><a href="../reference/efa_fit.html">efa_fit()</a></code> with <code>se = "information"</code> and Spearman or Kendall correlations tells you to use <code>se = "np-boot"</code>, and names <code>"MINRES"</code> if you gave it. <code><a href="../reference/efa_scores.html">efa_scores()</a></code> with a fit as the first argument tells you the order of the arguments.</li>
 <li>If you give an <code><a href="../reference/efa_simulate.html">efa_simulate()</a></code> result to a function that needs data, the error tells you to use its <code>data</code> or <code>population</code> element.</li>
+<li>psych is no longer a hard dependency (it moved to Suggests). The results do not change, except for PAF with <code>type = "psych"</code> on a singular or nearly singular correlation matrix (see the <code><a href="../reference/efa_fit.html">efa_fit()</a></code> section).</li>
 </ul></div>
 </div>
     <div class="section level2">

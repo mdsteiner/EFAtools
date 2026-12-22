@@ -62,7 +62,7 @@ Other power analysis:
 ## Examples
 
 ``` r
-pw <- efa_power(df = 100, N = 200)
+pw <- efa_power(df = 100, n_obs = 200)
 pw
 #> 
 #> ── RMSEA power analysis ────────────────────────────────────────────────────────

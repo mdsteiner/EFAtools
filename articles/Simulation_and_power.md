@@ -36,18 +36,18 @@ Phi    <- population_models$phis_3$moderate      # factor correlations of .3
 ### Specifying the population
 
 A population can be given in one of two mutually exclusive ways: as the
-components of a factor model (`Lambda`, and optionally the factor
-intercorrelations `Phi` and the unique variances `Psi`), or as a ready
-population correlation matrix `R`. With the model components, the
+components of a factor model (`lambda`, and optionally the factor
+intercorrelations `phi` and the unique variances `psi`), or as a ready
+population correlation matrix `cormat`. With the model components, the
 population correlation is built from the loadings and factor
 correlations you supplied, plus the unique variances (the standard
 factor-analysis equation, $`R = \Lambda \Phi \Lambda' + \Psi`$), then
-standardized; when `Psi` is left unset it is filled in with the unique
+standardized; when `psi` is left unset it is filled in with the unique
 variances that make the population a correlation matrix.
 
 ``` r
 
-sim <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, seed = 42)
+sim <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, seed = 42)
 sim
 #> ── Simulated data ──────────────────────────────────────────────────────────────
 #> 
@@ -75,15 +75,15 @@ round(sim$population[1:6, 1:6], 2)
 ```
 
 If you only need the population correlation matrix – to inspect it, or
-to feed it back in as an `R` population – set `return_pop = TRUE` and no
-data are drawn:
+to feed it back in as a `cormat` population – set `return_pop = TRUE`
+and no data are drawn:
 
 ``` r
 
-R_pop <- efa_simulate(Lambda = Lambda, Phi = Phi, return_pop = TRUE)$population
+R_pop <- efa_simulate(lambda = Lambda, phi = Phi, return_pop = TRUE)$population
 
-# the same population can then be drawn from directly, via `R` instead of `Lambda`
-sim_R <- efa_simulate(N = 500, R = R_pop, seed = 42)
+# the same population can then be drawn from directly, via `cormat` instead of `lambda`
+sim_R <- efa_simulate(n_obs = 500, cormat = R_pop, seed = 42)
 dim(sim_R$data)
 #> [1] 500  18
 ```
@@ -106,7 +106,7 @@ population value that an ML EFA of a large sample estimates.
 
 ``` r
 
-sim_me <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+sim_me <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                        target_rmsea = 0.05, seed = 42)
 sim_me
 #> ── Simulated data ──────────────────────────────────────────────────────────────
@@ -138,7 +138,7 @@ together with the RMSEA, in which case it trades the two off:
 
 ``` r
 
-efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, model_error = "TKL",
+efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, model_error = "TKL",
              target_rmsea = 0.05, target_cfi = 0.95, seed = 42)$model_error[c("rmsea", "cfi")]
 #> $rmsea
 #> [1] 0.0478476
@@ -154,14 +154,14 @@ the value is reported rather than guaranteed:
 
 ``` r
 
-efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, model_error = "WB",
+efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, model_error = "WB",
              target_rmsea = 0.05, seed = 42)$model_error$rmsea
 #> [1] 0.05405971
 ```
 
 Model error needs a factor-model population – there is no model to
-misfit against a bare `R` – with degrees of freedom left over (a
-saturated model has none) and a diagonal `Psi`. It can be freely
+misfit against a bare `cormat` – with degrees of freedom left over (a
+saturated model has none) and a diagonal `psi`. It can be freely
 combined with the marginal, ordinal, and missing-data options below.
 
 ### Non-normal marginals
@@ -177,7 +177,7 @@ via two methods. `marginals = "VM"` is the Vale-Maurelli (1983) method:
 ``` r
 
 sk <- function(x) mean(((x - mean(x)) / sd(x))^3)   # skewness of one column
-sim_vm <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, marginals = "VM",
+sim_vm <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, marginals = "VM",
                        skewness = 1.5, kurtosis = 4, seed = 42)
 round(c(target = 1.5, achieved = mean(apply(sim_vm$data, 2, sk))), 2)
 #>   target achieved 
@@ -192,7 +192,7 @@ unreachable request is rejected with an informative error.
 
 ``` r
 
-sim_ig <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, marginals = "IG",
+sim_ig <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, marginals = "IG",
                        skewness = 1, kurtosis = 2, seed = 42)
 round(c(target = 1, achieved = mean(apply(sim_ig$data, 2, sk))), 2)
 #>   target achieved 
@@ -209,7 +209,7 @@ of `marginal_data` are used; its own correlations are ignored.
 
 set.seed(123)
 src <- matrix(rchisq(500 * nrow(Lambda), df = 3), ncol = nrow(Lambda))  # skewed source
-sim_emp <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+sim_emp <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                         marginals = "empirical", marginal_data = src, seed = 42)
 # the drawn data inherit the shape of the source, not of a normal
 round(c(source = mean(apply(src, 2, sk)),
@@ -223,17 +223,16 @@ round(c(source = mean(apply(src, 2, sk)),
 Setting `categories` discretizes the drawn data into ordered categories
 – the ordinal items of a typical questionnaire. Give it a single count
 (applied to every variable), one count per variable, or a list of
-category-proportion vectors. How the categorization relates to the
-population correlation is set by `match`.
+category-proportion vectors.
 
-With the default `match = "thresholds"`, the data are cut at fixed
-thresholds on the standard-normal scale. Categorization attenuates
-product-moment correlations, so the categorized data’s Pearson
-correlation is smaller in magnitude than the population value:
+The data are cut at fixed thresholds. With normal marginals,
+categorization attenuates product-moment correlations, so the
+categorized data’s Pearson correlation is smaller in magnitude than the
+population value:
 
 ``` r
 
-sim_ord <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, categories = 5, seed = 42)
+sim_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, categories = 5, seed = 42)
 # two indicators of the same factor: population vs. ordinal Pearson correlation
 round(c(population = sim_ord$population[1, 2],
         ordinal    = cor(sim_ord$data)[1, 2]), 3)
@@ -241,43 +240,24 @@ round(c(population = sim_ord$population[1, 2],
 #>      0.360      0.245
 ```
 
-`match = "polychoric"` instead requires the latent to be normal, which
-is exactly the condition under which the *polychoric* correlation of the
-categorized data equals the target correlation. That is the guarantee
-you want when the downstream analysis will use polychoric correlations
-(`efa_fit(..., cor_method = "poly")`), because the estimated correlation
-matrix then targets the true population rather than the attenuated one.
-Because the guarantee rests on normality, this mode requires
-`marginals = "normal"` and refuses the non-normal-marginal options
-above. The draw itself is then identical to what `match = "thresholds"`
-produces – what `"polychoric"` adds is the guarantee that the population
-value is exactly recovered, not a different way of generating the data.
+The *polychoric* correlation of these data equals the population
+correlation. Polychoric correlations
+(`efa_fit(..., cor_method = "poly")`) then target the true population
+rather than the attenuated one. With `marginals = "VM"` or `"IG"`, the
+polychoric correlation is different from the population correlation in
+general. `categories` is not available with `marginals = "empirical"`.
 
-``` r
-
-sim_poly <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, categories = 5,
-                         match = "polychoric", seed = 42)
-head(sim_poly$data[, 1:6])
-#>      V1 V2 V3 V4 V5 V6
-#> [1,]  3  5  4  4  4  5
-#> [2,]  1  2  2  5  2  1
-#> [3,]  2  1  4  1  3  4
-#> [4,]  3  5  5  4  5  5
-#> [5,]  2  2  3  3  2  1
-#> [6,]  4  4  2  4  3  3
-```
-
-The recovery is a statement about the *population* polychoric, so it
-shows up in a single sample only up to sampling error: at `N = 500` an
+This equality applies to the *population* polychoric, so it shows up in
+a single sample only up to sampling error: at `n_obs = 500` an
 individual polychoric estimate still scatters noticeably around the
 population value, while the Pearson correlation above is biased low no
 matter how large the sample grows.
 
-At small `N` or with many categories a draw can leave a category empty,
-which destabilizes the polychoric correlation;
+At small `n_obs` or with many categories a draw can leave a category
+empty, which destabilizes the polychoric correlation;
 [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
-warns when that happens, so keep `N` comfortably large for the number of
-categories requested.
+warns when that happens, so keep `n_obs` comfortably large for the
+number of categories requested.
 
 ### Missing data
 
@@ -287,7 +267,7 @@ masks values completely at random:
 
 ``` r
 
-sim_mcar <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+sim_mcar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                          missing = "MCAR", missing_prop = 0.1, seed = 42)
 round(colMeans(is.na(sim_mcar$data))[1:6], 3)
 #>    V1    V2    V3    V4    V5    V6 
@@ -301,9 +281,9 @@ given draw varies around the target.
 
 ``` r
 
-sim_mar  <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+sim_mar  <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
                          missing_prop = 0.15, seed = 42)
-sim_mnar <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MNAR",
+sim_mnar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MNAR",
                          missing_prop = 0.15, missing_strength = 1.5, seed = 42)
 round(c(MAR = mean(colMeans(is.na(sim_mar$data))),
         MNAR = mean(colMeans(is.na(sim_mnar$data)))), 3)
@@ -324,7 +304,7 @@ Set `n_datasets` and `$data` becomes a list:
 
 ``` r
 
-sims <- efa_simulate(N = 300, Lambda = Lambda, Phi = Phi, n_datasets = 5, seed = 42)
+sims <- efa_simulate(n_obs = 300, lambda = Lambda, phi = Phi, n_datasets = 5, seed = 42)
 length(sims$data)
 #> [1] 5
 dim(sims$data[[1]])
@@ -341,8 +321,8 @@ call twice gives byte-identical data:
 
 ``` r
 
-a <- efa_simulate(N = 300, Lambda = Lambda, Phi = Phi, seed = 42)
-b <- efa_simulate(N = 300, Lambda = Lambda, Phi = Phi, seed = 42)
+a <- efa_simulate(n_obs = 300, lambda = Lambda, phi = Phi, seed = 42)
+b <- efa_simulate(n_obs = 300, lambda = Lambda, phi = Phi, seed = 42)
 identical(a$data, b$data)
 #> [1] TRUE
 ```
@@ -372,7 +352,7 @@ our 18-indicator, three-factor model:
 
 ``` r
 
-efa_power(n_vars = 18, n_factors = 3, N = 200)
+efa_power(n_vars = 18, n_factors = 3, n_obs = 200)
 #> 
 #> ── RMSEA power analysis ────────────────────────────────────────────────────────
 #> 
@@ -382,7 +362,7 @@ efa_power(n_vars = 18, n_factors = 3, N = 200)
 #> Power = .958 at N = 200.
 ```
 
-Leave `N` unset and give a target `power` instead to solve for the
+Leave `n_obs` unset and give a target `power` instead to solve for the
 smallest sample size that reaches it:
 
 ``` r
@@ -412,7 +392,7 @@ than `eps1`:
 
 ``` r
 
-efa_power(n_vars = 18, n_factors = 3, N = 200, type = "notclose")
+efa_power(n_vars = 18, n_factors = 3, n_obs = 200, type = "notclose")
 #> 
 #> ── RMSEA power analysis ────────────────────────────────────────────────────────
 #> 
@@ -422,12 +402,13 @@ efa_power(n_vars = 18, n_factors = 3, N = 200, type = "notclose")
 #> Power = .876 at N = 200.
 ```
 
-For a multiple-group model, `N` is the total of `group` groups of equal
-size, and power uses the multiple-group RMSEA of Steiger (1998). From
-`n_vars` and `n_factors`, the degrees of freedom are those of a separate
-EFA in each group, that is, `group` times the single-group value. The
-two groups together thus need fewer cases per group than one group alone
-– here 168 in all, 84 per group, which `N_per_group` carries:
+For a multiple-group model, `n_obs` is the total of `group` groups of
+equal size, and power uses the multiple-group RMSEA of Steiger (1998).
+From `n_vars` and `n_factors`, the degrees of freedom are those of a
+separate EFA in each group, that is, `group` times the single-group
+value. The two groups together thus need fewer cases per group than one
+group alone – here 168 in all, 84 per group, which `N_per_group`
+carries:
 
 ``` r
 
@@ -449,7 +430,7 @@ pw_2g$N_per_group
 The [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method
 draws power against sample size, marking the object’s own result. When a
 sample size was solved for, it marks the target power and the required
-`N`:
+sample size:
 
 ``` r
 
@@ -457,7 +438,7 @@ pw <- efa_power(n_vars = 18, n_factors = 3, power = 0.80)
 plot(pw)
 ```
 
-![](Simulation_and_power_files/figure-html/unnamed-chunk-24-1.png)
+![](Simulation_and_power_files/figure-html/unnamed-chunk-23-1.png)
 
 Sweeping the alternative RMSEA (or the degrees of freedom) overlays
 several curves, which is a compact way to see how the required sample
@@ -468,7 +449,7 @@ size trades off against the effect you want to detect:
 plot(pw, eps1 = c(0.06, 0.08, 0.10))
 ```
 
-![](Simulation_and_power_files/figure-html/unnamed-chunk-25-1.png)
+![](Simulation_and_power_files/figure-html/unnamed-chunk-24-1.png)
 
 ### Simulation-based power
 
@@ -494,7 +475,7 @@ By default the population fits the model exactly, which – as in
 
 ``` r
 
-efa_power("simulation", Lambda = Lambda, Phi = Phi, N = 300,
+efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
           n_datasets = 200, criteria = c("ekc", "map"), seed = 42)
 #> 
 #> ── EFA power simulation ────────────────────────────────────────────────────────
@@ -525,7 +506,7 @@ unlike `"CB"`, which keeps the fitted loadings the exact minimizer):
 
 ``` r
 
-efa_power("simulation", Lambda = Lambda, Phi = Phi, N = 300,
+efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
           n_datasets = 200, criteria = c("ekc", "map"),
           target_rmsea = 0.05, seed = 42)
 #> 
@@ -559,7 +540,7 @@ real study, and the printout shows how often this occurred. The footer
 gives an upper bound for the Monte Carlo standard error of the rates
 (Morris, White, & Crowther, 2019), which tells you if `n_datasets` is
 large enough. Structure recovery is available only for a factor-model
-population (a bare `R` carries no loadings to recover); a replicate
+population (a bare `cormat` carries no loadings to recover); a replicate
 counts as recovered when its matched-factor Tucker congruence reaches
 `recovery_threshold`, which defaults to the `.95` that Lorenzo-Seva and
 ten Berge (2006) read as factors that can be considered equal. Here the

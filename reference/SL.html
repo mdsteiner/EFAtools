@@ -70,14 +70,13 @@ interface going forward. It remains available so existing code keeps working.</p
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>An oblique <code><a href="efa_fit.html">efa_fit()</a></code> or <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> solution, a pattern matrix (give its
-factor intercorrelations in <code>Phi</code>), or a second-order CFA solution from <code>lavaan</code>.</p></dd>
+<dd><p>An oblique <code><a href="efa_fit.html">efa_fit()</a></code> or <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> solution, a pattern matrix (also give
+its factor intercorrelations), or a second-order CFA solution from <code>lavaan</code>.</p></dd>
 
 
 <dt id="arg-phi">Phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
-<dd><p>matrix. The factor intercorrelations of the pattern matrix in <code>x</code>. With an
-<code><a href="efa_fit.html">efa_fit()</a></code> or <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> solution in <code>x</code>, <code>Phi</code> replaces the fitted factor
-intercorrelations. Not used for a <code>lavaan</code> solution.</p></dd>
+<dd><p>matrix. The factor intercorrelations of the pattern matrix in <code>x</code>; passed to
+<code><a href="efa_schmid_leiman.html">efa_schmid_leiman()</a></code> as <code>phi</code>.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>

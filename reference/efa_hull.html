@@ -57,7 +57,7 @@ parallelization.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_hull</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_fac_theor <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"PAF"</span>, <span class="st">"ULS"</span><span class="op">)</span>,</span>
 <span>  gof <span class="op">=</span> <span class="st">"CAF"</span>,</span>
@@ -93,7 +93,7 @@ Behavioral Research, 46(2), 340-364. https://doi.org/10.1080/00273171.2011.56452
 <dd><p>data.frame or matrix. Raw data or a correlation matrix.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
 matrix. Must be larger than the number of variables.</p></dd>
 
@@ -179,7 +179,8 @@ RMSEA, CAF) do not depend on.</p></dd>
 <code><a href="efa_parallel.html">efa_parallel()</a></code>. The estimation tuning knobs are not passed here; they live in
 <code>estimate_control</code>, a rotation setting is not accepted because the fits are unrotated, and
 neither are the standard-error arguments (<code>se</code>, <code>b_boot</code>, <code>ci</code>, <code>seed</code>), because the fits
-are internal steps whose standard errors are not reported.</p></dd>
+are internal steps whose standard errors are not reported.
+The former name <code>N</code> of <code>n_obs</code> still works.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -287,9 +288,9 @@ retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • CAF: 6</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># with a correlation matrix (give N), using ML with all available fit indices</span></span></span>
+<span class="r-in"><span><span class="co"># with a correlation matrix (give `n_obs`), using ML with all available fit indices</span></span></span>
 <span class="r-in"><span><span class="co"># (CAF, CFI, and RMSEA)</span></span></span>
-<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, gof <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CAF"</span>, <span class="st">"CFI"</span>, <span class="st">"RMSEA"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, gof <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CAF"</span>, <span class="st">"CFI"</span>, <span class="st">"RMSEA"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>         n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Hull method ─────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: ML</span>
@@ -299,14 +300,14 @@ retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • RMSEA: 1</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># using PAF, with which the Hull method uses only the CAF</span></span></span>
-<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"PAF"</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"PAF"</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Hull method ─────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: PAF</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • CAF: 3</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># using ULS with only RMSEA</span></span></span>
-<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ULS"</span>, gof <span class="op">=</span> <span class="st">"RMSEA"</span>,</span></span>
+<span class="r-in"><span><span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ULS"</span>, gof <span class="op">=</span> <span class="st">"RMSEA"</span>,</span></span>
 <span class="r-in"><span>         n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Hull method ─────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: ULS</span>
@@ -321,7 +322,7 @@ retention criteria.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">old_plan</span> <span class="op">&lt;-</span> <span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="va"><a href="https://future.futureverse.org/reference/multisession.html" class="external-link">multisession</a></span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit</a></span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="va">old_plan</span><span class="op">)</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">efa_hull</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Hull method ─────────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: ML</span>

@@ -60,7 +60,7 @@ be selected. To do so, register a plan with <code><a href="https://future.future
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_parallel</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  N <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_vars <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_datasets <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  percent <span class="op">=</span> <span class="fl">95</span>,</span>
@@ -101,10 +101,10 @@ against. Must not contain variables of classes other than numeric. Can be a
 correlation matrix or raw data.</p></dd>
 
 
-<dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of cases / observations to simulate. Only has to
 be specified if <code>x</code> is either a correlation matrix or <code>NULL</code>. If
-x contains raw data, <code>N</code> is found from the dimensions of <code>x</code>. Must be larger
+x contains raw data, <code>n_obs</code> is found from the dimensions of <code>x</code>. Must be larger
 than the number of variables.</p></dd>
 
 
@@ -177,7 +177,8 @@ rotation settings apply.</p></dd>
 robust, but it will take longer compared to the other estimators
 available ("ML" and "ULS"). The estimation tuning knobs are not passed here; they live in
 <code>estimate_control</code>, and the standard-error arguments (<code>se</code>, <code>b_boot</code>, <code>ci</code>, <code>seed</code>) are
-not accepted because the fits are internal steps that keep only their eigenvalues.</p></dd>
+not accepted because the fits are internal steps that keep only their eigenvalues.
+The former name <code>N</code> of <code>n_obs</code> still works.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -187,7 +188,7 @@ not accepted because the fits are internal steps that keep only their eigenvalue
 <dl><dt>n_factors</dt>
 <dd><p>A named numeric vector with the suggested number of factors for
 each requested eigenvalue type (<code>"PCA"</code>, <code>"SMC"</code>, and/or <code>"EFA"</code>). These are
-<code>NA</code> when no real data are supplied (i.e. only <code>N</code> and <code>n_vars</code> are given). When
+<code>NA</code> when no real data are supplied (i.e. only <code>n_obs</code> and <code>n_vars</code> are given). When
 every observed eigenvalue exceeds its reference value (no crossing is found), all
 <code>n_vars</code> components are retained and a warning is issued.</p></dd>
 
@@ -219,7 +220,7 @@ later eigenvalues are conditional on the earlier ones in the sequence and thus
 the shared variance is already accounted in the first eigenvalue (e.g.,
 Braeken &amp; van Assen, 2017).</p>
 <p>For Pearson correlations, each simulated correlation matrix comes directly from the
-exact sampling distribution of the correlation matrix of <code>N</code> cases of uncorrelated
+exact sampling distribution of the correlation matrix of <code>n_obs</code> cases of uncorrelated
 normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
 Sec. 7.2).
 No raw data are simulated.
@@ -269,11 +270,11 @@ retention criteria.</p>
 <span class="r-in"><span>                       eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># example with correlation matrix with all eigen_types and ML estimation</span></span></span>
-<span class="r-in"><span><span class="va">pa_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>,</span></span>
+<span class="r-in"><span><span class="va">pa_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>,</span></span>
 <span class="r-in"><span>                      n_datasets <span class="op">=</span> <span class="fl">100</span>, eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># example without real data</span></span></span>
-<span class="r-in"><span><span class="va">pa_unreal</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span>N <span class="op">=</span> <span class="fl">500</span>, n_vars <span class="op">=</span> <span class="fl">10</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pa_unreal</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">500</span>, n_vars <span class="op">=</span> <span class="fl">10</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
@@ -282,7 +283,7 @@ retention criteria.</p>
 <span class="r-in"><span><span class="va">pa_faster</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">old_plan</span> <span class="op">&lt;-</span> <span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="va"><a href="https://future.futureverse.org/reference/multisession.html" class="external-link">multisession</a></span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit</a></span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="va">old_plan</span><span class="op">)</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, N <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

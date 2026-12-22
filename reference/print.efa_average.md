@@ -53,7 +53,7 @@ character vector with the report lines.
 
 ``` r
 # \donttest{
-EFA_aver <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
+EFA_aver <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
 EFA_aver
 #> 
 #> Averaging method: mean. Varied settings: init_comm, criterion_type, k_promax,

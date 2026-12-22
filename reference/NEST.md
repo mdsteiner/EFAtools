@@ -30,8 +30,9 @@ NEST(
 
 - N:
 
-  numeric. The number of observations. Only needed if `x` is a
-  correlation matrix. Must be larger than the number of variables.
+  numeric. The number of observations; passed to
+  [`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+  as `n_obs`.
 
 - alpha:
 

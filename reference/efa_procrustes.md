@@ -10,11 +10,11 @@ common orientation before averaging or comparing solutions.
 
 ``` r
 efa_procrustes(
-  A,
-  Target,
+  a,
+  target,
   rotation = c("orthogonal", "oblique"),
-  S = NULL,
-  T_init = NULL,
+  s = NULL,
+  t_init = NULL,
   oblique_eps = 1e-05,
   oblique_maxit = 1000,
   oblique_max_line_search = 10,
@@ -23,36 +23,37 @@ efa_procrustes(
   oblique_random_starts = 0,
   oblique_screen_keep = 2,
   oblique_triage_maxit = 25,
-  oblique_triage_improve_tol = 0
+  oblique_triage_improve_tol = 0,
+  ...
 )
 ```
 
 ## Arguments
 
-- A:
+- a:
 
   Numeric loading matrix to be aligned. Its factors must be
   uncorrelated: give unrotated or orthogonally rotated loadings, not an
   oblique pattern matrix.
 
-- Target:
+- target:
 
-  Numeric target matrix with the same dimensions as `A`.
+  Numeric target matrix with the same dimensions as `a`.
 
 - rotation:
 
   Character string, either `"orthogonal"` or `"oblique"`.
 
-- S:
+- s:
 
-  Optional `k x k` cross-product matrix `crossprod(A)`. Omitting it
+  Optional `k x k` cross-product matrix `crossprod(a)`. Omitting it
   gives the same result. It enters both the oblique criterion and its
-  gradient, so it must agree with `crossprod(A)` up to a relative
-  tolerance of `1e-8`. `S` is used, and checked, only on the oblique
+  gradient, so it must agree with `crossprod(a)` up to a relative
+  tolerance of `1e-8`. `s` is used, and checked, only on the oblique
   path with more than one factor and `oblique_normalize = FALSE`; under
   Kaiser normalization it is ignored.
 
-- T_init:
+- t_init:
 
   Optional `k x k` starting transformation matrix for the oblique
   solver. Its columns are normalized internally, and the normalized
@@ -85,7 +86,7 @@ efa_procrustes(
 
   Logical; if `TRUE`, apply Kaiser row normalization to the loadings
   (only) in the oblique solver and back-transform the aligned loadings
-  afterwards, leaving `Target` unnormalized (as in
+  afterwards, leaving the target matrix unnormalized (as in
   `GPArotation::targetQ(normalize = TRUE)`).
 
 - oblique_random_starts:
@@ -107,6 +108,11 @@ efa_procrustes(
 
   Non-negative scalar. Relative improvement required for a triaged start
   to be promoted to full optimization.
+
+- ...:
+
+  Only for the former argument names `A`, `Target`, `S`, and `T_init`,
+  which still work. Any other argument is an error.
 
 ## Value
 
@@ -179,11 +185,11 @@ Row and column names are preserved where possible. When
 `oblique_normalize = TRUE` the returned `loadings` are back-transformed
 to the original scale, but `value` is the criterion on the
 Kaiser-normalized loadings, so it is not
-`0.5 * sum((loadings - Target)^2)`.
+`0.5 * sum((loadings - target)^2)`.
 
 ## Details
 
-`A` must have uncorrelated factors: give unrotated loadings (for example
+`a` must have uncorrelated factors: give unrotated loadings (for example
 the `unrot_loadings` of an
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
 solution) or loadings after an orthogonal rotation. Do not give the
@@ -197,7 +203,7 @@ orthogonal Procrustes problem
 \$\$\min_T \frac{1}{2}\\A T - B\\\_F^2 \quad \textrm{subject to}\quad
 T'T = I,\$\$
 
-where `A` is the loading matrix and `B` is `Target`.
+where \\A\\ is the loading matrix `a` and \\B\\ is `target`.
 
 For `rotation = "oblique"`, the function calls the compiled
 `.oblique_procrustes()` optimizer. The oblique convention is the same as
@@ -209,7 +215,7 @@ in
 By default the oblique solver is warm-started from the closed-form
 orthogonal Procrustes solution, which resolves the factor permutation
 and sign indeterminacy and avoids the poor local minima an identity
-start can fall into. Supply `T_init` to override this start. Random
+start can fall into. Supply `t_init` to override this start. Random
 starts are only used for oblique alignment. For one-factor models,
 oblique and orthogonal alignment are equivalent, so the function uses
 the stable one-factor orthogonal solution instead of calling the oblique
@@ -226,7 +232,7 @@ Other factor rotation:
 ## Align an estimated loading matrix to a known target pattern: fit an
 ## unrotated three-factor model, then rotate its loadings toward the true
 ## population pattern.
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = "none")
 target <- population_models$loadings$baseline
 

@@ -100,12 +100,10 @@ continuous introduces.</p>
 <p>We draw 400 responses on a four-category scale. Because the latent
 data are normal, cutting them at the standard-normal category thresholds
 already leaves the population <em>polychoric</em> correlation of the
-discretised data equal to the target correlation;
-<code>match = "polychoric"</code> records that this is what we are
-after.</p>
+discretised data equal to the target correlation.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">d_ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">400</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, Phi <span class="op">=</span> <span class="va">Phi</span>,</span>
-<span>                      categories <span class="op">=</span> <span class="fl">4</span>, match <span class="op">=</span> <span class="st">"polychoric"</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
+<code class="sourceCode R"><span><span class="va">d_ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">400</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>,</span>
+<span>                      categories <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
 <span><span class="va">d_ord</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span></span>
 <span><span class="co">#&gt;      V1 V2 V3 V4 V5 V6</span></span>
 <span><span class="co">#&gt; [1,]  4  4  4  3  2  4</span></span>
@@ -370,10 +368,10 @@ criteria except comparison data (<code><a href="../reference/efa_cd.html">efa_cd
 complete rows). The normality tests and the outlier search of
 <code><a href="../reference/efa_screen.html">efa_screen()</a></code> also use only the complete rows. With pairwise
 deletion, each correlation uses the cases that answered both items. The
-sample size <code>N</code> is then the number of rows, which is more
-than most correlations use. Thus, <code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns that the
-chi-square test rejects the model too often and that the standard errors
-are too small. <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code> and
+sample size is then the number of rows, which is more than most
+correlations use. Thus, <code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns that the chi-square
+test rejects the model too often and that the standard errors are too
+small. <code><a href="../reference/efa_reliability.html">efa_reliability()</a></code> and
 <code><a href="../reference/efa_item_analysis.html">efa_item_analysis()</a></code> with raw data use FIML instead
 (<code>missing = "fiml"</code>). Without FIML, a fit with
 <code>estimator = "DWLS"</code> or <code>se = "sandwich"</code> uses
@@ -395,7 +393,7 @@ therefore fully observed, satisfying the <em>ignorable</em> MAR
 assumption the two routes below rely on – not just MAR, but MAR with no
 incomplete predictor left unaccounted for.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">d_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">250</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, Phi <span class="op">=</span> <span class="va">Phi</span>,</span>
+<code class="sourceCode R"><span><span class="va">d_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">250</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>,</span>
 <span>                       missing <span class="op">=</span> <span class="st">"MAR"</span>, missing_prop <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>                       missing_vars <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">9</span>, missing_predictor <span class="op">=</span> <span class="fl">10</span><span class="op">:</span><span class="fl">18</span>,</span>
 <span>                       seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
@@ -610,9 +608,8 @@ exactly where the FIML route needs continuous ones. We draw the same
 four-category items as before, now with 8% of the responses missing
 completely at random.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">d_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">300</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, Phi <span class="op">=</span> <span class="va">Phi</span>,</span>
-<span>                           categories <span class="op">=</span> <span class="fl">4</span>, match <span class="op">=</span> <span class="st">"polychoric"</span>,</span>
-<span>                           missing <span class="op">=</span> <span class="st">"MCAR"</span>, missing_prop <span class="op">=</span> <span class="fl">0.08</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
+<code class="sourceCode R"><span><span class="va">d_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">300</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>,</span>
+<span>                           categories <span class="op">=</span> <span class="fl">4</span>, missing <span class="op">=</span> <span class="st">"MCAR"</span>, missing_prop <span class="op">=</span> <span class="fl">0.08</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">d_ord_miss</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>     <span class="co"># overall proportion missing</span></span>
 <span><span class="co">#&gt; [1] 0.083</span></span>

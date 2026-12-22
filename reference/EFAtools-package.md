@@ -19,8 +19,8 @@ procedures are implemented in 'C++' for speed.
 ## Where to start
 
 Most functions accept raw data or a correlation matrix. With a
-correlation matrix, many functions also need the sample size `N`. The
-functions follow the stages of an analysis:
+correlation matrix, many functions also need the sample size, `n_obs`.
+The functions follow the stages of an analysis:
 
 - **Screening**:
   [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md)

@@ -84,8 +84,8 @@ reproducible.
 
 ``` r
 
-control   <- efa_simulate(N = 300, Lambda = Lambda_control,   seed = 1)$data
-treatment <- efa_simulate(N = 300, Lambda = Lambda_treatment, seed = 2)$data
+control   <- efa_simulate(n_obs = 300, lambda = Lambda_control,   seed = 1)$data
+treatment <- efa_simulate(n_obs = 300, lambda = Lambda_treatment, seed = 2)$data
 
 # efa_group() requires the same items, in the same order, in every group.
 colnames(control)   <- rownames(Lambda_control)
@@ -98,7 +98,7 @@ Groups can be supplied either as a single raw data set together with a
 `groups` vector (one value per row) or the name of its grouping column,
 or – as here – as a named list of per-group data sets. The list may also
 hold per-group correlation matrices instead of raw data, in which case
-you pass their sample sizes through `N`.
+you pass their sample sizes through `n_obs`.
 
 ## Fitting at a common number of factors
 

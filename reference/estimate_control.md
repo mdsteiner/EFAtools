@@ -272,7 +272,9 @@ which takes both controls;
 [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md),
 the retention criteria, and
 [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md),
-which take an `estimate_control` for the fits they run.
+which take an `estimate_control` for the fits they run;
+[`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md),
+which uses some fields of both controls.
 
 Other Control functions:
 [`print.efa_control`](https://mdsteiner.github.io/EFAtools/reference/print.efa_control.md)

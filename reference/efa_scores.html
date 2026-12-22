@@ -67,9 +67,10 @@ supplied; a correlation matrix yields the weights and diagnostics alone.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">efa_scores</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">f</span>,</span>
-<span>  Phi <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  phi <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  rho <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"regression"</span>, <span class="st">"Bartlett"</span>, <span class="st">"Anderson"</span>, <span class="st">"tenBerge"</span>, <span class="st">"Harman"</span>, <span class="st">"components"</span><span class="op">)</span></span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"regression"</span>, <span class="st">"Bartlett"</span>, <span class="st">"Anderson"</span>, <span class="st">"tenBerge"</span>, <span class="st">"Harman"</span>, <span class="st">"components"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -131,10 +132,10 @@ variables observed together in at least one case.</p></dd>
 loadings.</p></dd>
 
 
-<dt id="arg-phi">Phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
+<dt id="arg-phi">phi<a class="anchor" aria-label="anchor" href="#arg-phi"></a></dt>
 <dd><p>matrix. Factor intercorrelations. Only used when a loading matrix is
 supplied directly in <code>f</code>; taken from the <code>efa</code> object otherwise, in which
-case a supplied <code>Phi</code> is ignored with a warning. Named rows and columns are
+case a supplied <code>phi</code> is ignored with a warning. Named rows and columns are
 matched to the loading columns and must use the same order.
 Default is <code>NULL</code>, in which case the factors are assumed uncorrelated.</p></dd>
 
@@ -153,6 +154,11 @@ same order.</p></dd>
 <dd><p>character. The factor-score method: one of <code>"regression"</code>
 (default), <code>"Bartlett"</code>, <code>"Anderson"</code>, <code>"tenBerge"</code>, <code>"Harman"</code>, or
 <code>"components"</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for the former argument name <code>Phi</code>,
+which still works. Any other argument is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -348,7 +354,7 @@ than the reported value, which applies to cases with no missing values.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># From a correlation matrix: weights and score diagnostics only (no scores),</span></span></span>
 <span class="r-in"><span><span class="co"># here with the loadings and factor intercorrelations supplied directly</span></span></span>
-<span class="r-in"><span><span class="fu">efa_scores</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">dospert</span><span class="op">)</span>, f <span class="op">=</span> <span class="va">efa</span><span class="op">$</span><span class="va">rot_loadings</span>, Phi <span class="op">=</span> <span class="va">efa</span><span class="op">$</span><span class="va">Phi</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">efa_scores</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">dospert</span><span class="op">)</span>, f <span class="op">=</span> <span class="va">efa</span><span class="op">$</span><span class="va">rot_loadings</span>, phi <span class="op">=</span> <span class="va">efa</span><span class="op">$</span><span class="va">Phi</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> `x` is a correlation matrix; factor scores cannot be computed. Only factor</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   weights and score diagnostics are returned. Enter raw data to get factor</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   scores.</span>
