@@ -51,12 +51,11 @@ categorical estimator removes the bias that treating the items as continuous int
 
 We draw 400 responses on a four-category scale. Because the latent data are normal, cutting
 them at the standard-normal category thresholds already leaves the population *polychoric*
-correlation of the discretised data equal to the target correlation; `match = "polychoric"`
-records that this is what we are after.
+correlation of the discretised data equal to the target correlation.
 
 ```{r}
 d_ord <- efa_simulate(n_obs = 400, lambda = Lambda, phi = Phi,
-                      categories = 4, match = "polychoric", seed = 2024)$data
+                      categories = 4, seed = 2024)$data
 d_ord[1:5, 1:6]
 ```
 
@@ -274,8 +273,7 @@ items as before, now with 8% of the responses missing completely at random.
 
 ```{r}
 d_ord_miss <- efa_simulate(n_obs = 300, lambda = Lambda, phi = Phi,
-                           categories = 4, match = "polychoric",
-                           missing = "MCAR", missing_prop = 0.08, seed = 2024)$data
+                           categories = 4, missing = "MCAR", missing_prop = 0.08, seed = 2024)$data
 
 round(mean(is.na(d_ord_miss)), 3)     # overall proportion missing
 sum(complete.cases(d_ord_miss))       # respondents who answered every item

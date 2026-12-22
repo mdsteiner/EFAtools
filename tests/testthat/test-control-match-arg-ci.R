@@ -145,15 +145,6 @@ test_that("efa_simulate matches the missing-data mechanism case-insensitively", 
                class = "efa_bad_choice")
 })
 
-test_that("efa_simulate matches the threshold-matching rule case-insensitively", {
-  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi, categories = 4,
-                      match = "Polychoric", return_pop = TRUE)
-  expect_identical(sim$settings$match, "polychoric")
-  expect_error(efa_simulate(lambda = sim_Lambda, categories = 4, match = "bogus",
-                            return_pop = TRUE),
-               class = "efa_bad_choice")
-})
-
 test_that("efa_power matches mode and type case-insensitively", {
   # the analytic path resolves both without any simulation
   pw <- efa_power(mode = "RMSEA", type = "NotClose", n_vars = 18, n_factors = 3, n_obs = 200)
@@ -378,11 +369,6 @@ test_that("NULL selects the documented default at every affected call site", {
     efa_retain(cmat, n_obs = 500, criteria = "HULL", suitability = FALSE, estimator = "ML",
                gof = NULL)$settings$gof,
     "CAF")
-
-  # efa_simulate()'s `match` documents NULL as "thresholds"; that must keep working
-  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi, categories = 4,
-                      match = NULL, return_pop = TRUE)
-  expect_identical(sim$settings$match, "thresholds")
 })
 
 test_that("efa_retain(criteria = NULL) runs the six documented default criteria", {

@@ -134,9 +134,8 @@ test_that("an efa_fit() solution as lambda gives its loadings and factor correla
 })
 
 test_that("a covariance matrix supplied as R is rejected", {
-  # Ordinal thresholds, the Vale-Maurelli cubic, and the polychoric match all assume
-  # unit variances, so a non-unit diagonal would silently produce a population other
-  # than the one those options describe.
+  # Ordinal thresholds and the Vale-Maurelli cubic assume unit variances, so a non-unit
+  # diagonal would silently produce a population other than the one those options describe.
   sdv <- c(2, rep(1, nrow(R_pop) - 1))
   S_cov <- diag(sdv) %*% R_pop %*% diag(sdv)
   dimnames(S_cov) <- dimnames(R_pop)
@@ -355,6 +354,33 @@ test_that("the deprecated n_factors is accepted, warned about, and ignored", {
   current <- efa_simulate(n_obs = 50, lambda = Lambda_pop, phi = Phi_pop,
                           marginals = "empirical", marginal_data = x_emp, seed = 1)
   expect_equal(deprecated, current, tolerance = fp_tol)
+})
+
+test_that("the deprecated match is accepted, warned about, and ignored", {
+  sim <- function(...) efa_simulate(n_obs = 50, lambda = Lambda_pop, phi = Phi_pop, seed = 1, ...)
+  expect_no_condition(current <- sim(categories = 3))
+  expect_warning(deprecated <- sim(categories = 3, match = "polychoric"),
+                 class = "lifecycle_warning_deprecated")
+  expect_equal(deprecated, current, tolerance = fp_tol)
+
+  # also without `categories` and with non-normal marginals
+  expect_warning(deprecated <- sim(match = "thresholds"),
+                 class = "lifecycle_warning_deprecated")
+  expect_equal(deprecated, sim(), tolerance = fp_tol)
+  sim_vm <- function(...) sim(marginals = "VM", skewness = 1, kurtosis = 2, categories = 2, ...)
+  expect_warning(deprecated <- sim_vm(match = "polychoric"),
+                 class = "lifecycle_warning_deprecated")
+  expect_equal(deprecated, sim_vm(), tolerance = fp_tol)
+
+  # Each call of a user warns, not only the first one. lifecycle reads the calling environment
+  # and exempts the package under test, so the calls run as those of a user session.
+  withr::local_envvar(c(TESTTHAT_PKG = ""))
+  for (i in 1:2) {
+    expect_warning(
+      eval(quote(EFAtools::efa_simulate(n_obs = 20, cormat = diag(2), match = "thresholds")),
+           globalenv()),
+      class = "lifecycle_warning_deprecated")
+  }
 })
 
 test_that("empirical-path inputs are validated", {
@@ -645,31 +671,29 @@ test_that("categories discretize the draw into ordered category codes", {
   expect_lt(stats::cor(dat)[1, 2], R_vm[1, 2])
 })
 
-test_that("match = 'polychoric' round-trips through .polychoric() to the target R", {
+test_that("ordinal data from normal marginals round-trip through .polychoric() to the target R", {
   skip_on_cran()
   # Normal latents thresholded into ordered categories: the two-step polychoric
   # estimator is consistent for the latent correlation (Olsson, 1979), so at a
   # large N its estimate returns the target correlation. Both equally probable
   # categories and asymmetric category proportions must round-trip.
-  dat_eq <- efa_simulate(n_obs = 1e5, cormat = R_vm, categories = 5, match = "polychoric",
-                         seed = 42)$data
+  dat_eq <- efa_simulate(n_obs = 1e5, cormat = R_vm, categories = 5, seed = 42)$data
   R_eq <- .polychoric(dat_eq)$R
   expect_lt(max(abs(R_eq - R_vm)), 0.02)
 
   props <- rep(list(c(0.1, 0.2, 0.4, 0.3)), ncol(R_vm))
-  dat_sk <- efa_simulate(n_obs = 1e5, cormat = R_vm, categories = props, match = "polychoric",
-                         seed = 42)$data
+  dat_sk <- efa_simulate(n_obs = 1e5, cormat = R_vm, categories = props, seed = 42)$data
   R_sk <- .polychoric(dat_sk)$R
   expect_lt(max(abs(R_sk - R_vm)), 0.02)
 })
 
-test_that("polychoric matching recovers the requested category proportions", {
+test_that("normal marginals recover the requested category proportions", {
   skip_on_cran()
   # With normal latents, cutting at qnorm(cumsum(p)) gives population category
   # proportions equal to `p`; at a large N the realized proportions match.
   props <- c(0.1, 0.2, 0.4, 0.3)
   dat <- efa_simulate(n_obs = 1e5, cormat = R_vm, categories = rep(list(props), ncol(R_vm)),
-                      match = "polychoric", seed = 7)$data
+                      seed = 7)$data
   realized <- vapply(seq_len(ncol(dat)),
                      function(j) tabulate(dat[, j], nbins = 4L) / nrow(dat),
                      numeric(4L))
@@ -791,38 +815,18 @@ test_that("thresholds that outrun the Fleishman cubic warn and keep the normal s
     class = "efa_simulate_empty_category")
 })
 
-test_that("match = 'thresholds' cuts non-normal marginals without error", {
-  # The naive mode works with the standardized non-normal marginals: the
-  # Vale-Maurelli draw is cut as is, yielding a valid integer ordinal matrix (its
-  # polychoric correlation departs from the target, the documented cost of non-normal
-  # marginals).
-  dat <- efa_simulate(n_obs = 2000, cormat = R_vm, marginals = "VM", skewness = 1,
-                      kurtosis = 2, categories = 4, match = "thresholds", seed = 3)$data
-  expect_type(dat, "integer")
-  expect_equal(dim(dat), c(2000, ncol(R_vm)))
-  expect_true(all(dat %in% 1:4))
-  dat2 <- efa_simulate(n_obs = 2000, cormat = R_vm, marginals = "VM", skewness = 1,
-                       kurtosis = 2, categories = 4, match = "thresholds", seed = 3)$data
-  # Category codes, not floating-point values: expect_identical() is the right comparison
-  # and a tolerance would buy nothing.
-  expect_identical(dat, dat2)
-})
-
-test_that("match = 'polychoric' rejects non-normal marginals", {
-  # The polychoric model assumes a normal latent, so pairing it with non-normal
-  # marginals is a contradiction rather than an approximation.
-  expect_error(
-    efa_simulate(n_obs = 10, cormat = R_vm, marginals = "VM", skewness = 1, kurtosis = 2,
-                 categories = 5, match = "polychoric"),
-    class = "efa_simulate_match_conflict")
-  expect_error(
-    efa_simulate(n_obs = 10, cormat = R_vm, marginals = "IG", skewness = 1, kurtosis = 2,
-                 categories = 5, match = "polychoric"),
-    class = "efa_simulate_match_conflict")
-  expect_error(
-    efa_simulate(n_obs = 10, cormat = R_vm, marginals = "empirical", categories = 5,
-                 match = "polychoric"),
-    class = "efa_simulate_match_conflict")
+test_that("categories cut non-normal marginals without error", {
+  for (m in c("VM", "IG")) {
+    draw <- function() efa_simulate(n_obs = 2000, cormat = R_vm, marginals = m, skewness = 1,
+                                    kurtosis = 2, categories = 4, seed = 3)$data
+    dat <- draw()
+    expect_type(dat, "integer")
+    expect_equal(dim(dat), c(2000, ncol(R_vm)))
+    expect_true(all(dat %in% 1:4))
+    # Category codes, not floating-point values: expect_identical() is the right comparison
+    # and a tolerance would buy nothing.
+    expect_identical(dat, draw())
+  }
 })
 
 test_that("categories are not supported with empirical marginals", {
@@ -835,13 +839,6 @@ test_that("categories are not supported with empirical marginals", {
     efa_simulate(n_obs = 100, cormat = R_vm, marginals = "empirical", marginal_data = md,
                  categories = 5),
     class = "efa_simulate_input")
-})
-
-test_that("match only applies when categories requests ordinal output", {
-  expect_error(efa_simulate(n_obs = 10, cormat = R_vm, match = "polychoric"),
-               class = "efa_simulate_input")
-  expect_error(efa_simulate(n_obs = 10, cormat = R_vm, match = "thresholds"),
-               class = "efa_simulate_input")
 })
 
 test_that("invalid category specifications are rejected", {

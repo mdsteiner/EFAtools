@@ -164,12 +164,11 @@ round(c(source = mean(apply(src, 2, sk)),
 
 Setting `categories` discretizes the drawn data into ordered categories -- the ordinal items
 of a typical questionnaire. Give it a single count (applied to every variable), one count per
-variable, or a list of category-proportion vectors. How the categorization relates to the
-population correlation is set by `match`.
+variable, or a list of category-proportion vectors.
 
-With the default `match = "thresholds"`, the data are cut at fixed thresholds on the
-standard-normal scale. Categorization attenuates product-moment correlations, so the
-categorized data's Pearson correlation is smaller in magnitude than the population value:
+The data are cut at fixed thresholds. With normal marginals, categorization attenuates
+product-moment correlations, so the categorized data's Pearson correlation is smaller in
+magnitude than the population value:
 
 ```{r}
 sim_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, categories = 5, seed = 42)
@@ -178,24 +177,13 @@ round(c(population = sim_ord$population[1, 2],
         ordinal    = cor(sim_ord$data)[1, 2]), 3)
 ```
 
-`match = "polychoric"` instead requires the latent to be normal, which is exactly the
-condition under which the *polychoric* correlation of the categorized data equals the target
-correlation. That is the guarantee you want when the downstream analysis will use polychoric
-correlations (`efa_fit(..., cor_method = "poly")`), because the estimated correlation matrix
-then targets the true population rather than the attenuated one. Because the guarantee rests
-on normality, this mode requires `marginals = "normal"` and refuses the non-normal-marginal
-options above. The draw itself is then identical to what `match = "thresholds"` produces --
-what `"polychoric"` adds is the guarantee that the population value is exactly recovered, not a
-different way of generating the data.
+The *polychoric* correlation of these data equals the population correlation. Polychoric correlations (`efa_fit(..., cor_method = "poly")`) then
+target the true population rather than the attenuated one. With `marginals = "VM"` or `"IG"`,
+the polychoric correlation is different from the population correlation in general.
+`categories` is not available with `marginals = "empirical"`.
 
-```{r}
-sim_poly <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, categories = 5,
-                         match = "polychoric", seed = 42)
-head(sim_poly$data[, 1:6])
-```
-
-The recovery is a statement about the *population* polychoric, so it shows up in a single
-sample only up to sampling error: at `n_obs = 500` an individual polychoric estimate still
+This equality applies to the *population* polychoric, so it shows up in a single sample only
+up to sampling error: at `n_obs = 500` an individual polychoric estimate still
 scatters noticeably around the population value, while the Pearson correlation above is
 biased low no matter how large the sample grows.
 

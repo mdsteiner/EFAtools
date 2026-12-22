@@ -119,8 +119,7 @@
   # `choices` is a superset of the formal default (efa_kgc()'s `eigen_type`) or
   # orders it differently. Taking choices[1L] there silently runs
   # something narrower than the help page documents, with no condition raised. A formal
-  # without a default, or one that is itself NULL (efa_simulate()'s `match`, documented as
-  # resolving to "thresholds"), falls back to choices[1L].
+  # without a default, or one that is itself NULL, falls back to choices[1L].
   if (is.null(arg)) {
     if (from_formals) {
       # `choices` already is that default -- no need to look it up a second time

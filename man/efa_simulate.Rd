@@ -20,7 +20,7 @@ efa_simulate(
   kurtosis = NULL,
   force_pd = FALSE,
   categories = NULL,
-  match = NULL,
+  match = lifecycle::deprecated(),
   missing = c("none", "MCAR", "MAR", "MNAR"),
   missing_prop = NULL,
   missing_strength = NULL,
@@ -113,16 +113,8 @@ length-\code{p} list of numeric vectors giving the marginal category proportions
 variable (each strictly positive and summing to 1). Default is \code{NULL}, which
 returns the continuous data.}
 
-\item{match}{character. Only used with \code{categories}: an assertion about how the
-categorization relates to the population correlation. With a normal latent, cutting
-at the normal-scale thresholds already leaves the population polychoric correlation
-of the categorized data equal to the target correlation, so both values compute the
-same thresholds and produce identical data whenever both are legal. \code{"thresholds"}
-(the default) also cuts the \code{"VM"} and \code{"IG"} draws, whose ordinal Pearson and
-polychoric correlations then both depart from the population; \code{"polychoric"} states
-that the polychoric match is required and therefore rejects non-normal marginals.
-Not available with \code{marginals = "empirical"}. Default is \code{NULL}
-(\code{"thresholds"} when \code{categories} is set).}
+\item{match}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Ignored. The simulated data do not
+depend on it.}
 
 \item{missing}{character. An optional missing-data mechanism to impose on the drawn
 data: one of \code{"none"} (the default, complete data), \code{"MCAR"} (missing completely at
@@ -191,7 +183,7 @@ target RMSEA/CFI, the achieved RMSEA/CFI of the best-fitting \code{q}-factor mod
 degrees of freedom \code{df}, and the method's
 tuning parameter: \code{kappa} for \code{"CB"}, \code{v} and \code{eps} for \code{"TKL"}, \code{m} for \code{"WB"}.}
 \item{settings}{The call's key arguments (\code{N}, \code{n_datasets}, \code{marginals}, \code{categories},
-\code{match}, \code{missing}, \code{seed}), kept for reference and used when printing.}
+\code{missing}, \code{seed}), kept for reference and used when printing.}
 
 Printing the object shows a compact summary.
 }
@@ -256,12 +248,12 @@ sampling noise, and only the \emph{number} of categories is guaranteed; the same
 tails beyond them, which keeps the normal-scale thresholds and is reported with a
 warning. This is more likely with strong skewness/kurtosis or very unequal category
 proportions; the warning names the affected variable.
-Because categorization attenuates product-moment correlations, the categorized
-data's Pearson correlation is smaller in magnitude than the population correlation;
-under non-normal marginals its polychoric correlation departs from the population as
-well. Ordinal output is not available with \code{marginals = "empirical"}. Empty categories
-left by a draw are reported with a warning, as they destabilize the polychoric
-correlation and the factor analysis.
+With \code{marginals = "normal"}, the Pearson correlation of the categorized data is smaller
+in magnitude than the population correlation, and their population polychoric correlation
+is equal to it. With \code{"VM"} or \code{"IG"}, both are different from the population correlation
+in general. Ordinal output is not available with \code{marginals = "empirical"}. Empty
+categories left by a draw are reported with a warning, as they destabilize the
+polychoric correlation and the factor analysis.
 
 With \code{missing}, missing values are introduced into the drawn data under a chosen
 mechanism (Rubin, 1976), each variable holed at a target expected rate
@@ -342,7 +334,7 @@ dat_vm <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, marginals = "VM"
 
 # Draw five-category ordinal data whose polychoric correlation matches the population
 dat_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
-                        categories = 5, match = "polychoric", seed = 42)
+                        categories = 5, seed = 42)
 
 # Draw data with 15\% missing at random, driven by a neighbouring item
 dat_mar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",

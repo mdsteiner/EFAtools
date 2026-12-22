@@ -60,12 +60,12 @@
 #' tails beyond them, which keeps the normal-scale thresholds and is reported with a
 #' warning. This is more likely with strong skewness/kurtosis or very unequal category
 #' proportions; the warning names the affected variable.
-#' Because categorization attenuates product-moment correlations, the categorized
-#' data's Pearson correlation is smaller in magnitude than the population correlation;
-#' under non-normal marginals its polychoric correlation departs from the population as
-#' well. Ordinal output is not available with `marginals = "empirical"`. Empty categories
-#' left by a draw are reported with a warning, as they destabilize the polychoric
-#' correlation and the factor analysis.
+#' With `marginals = "normal"`, the Pearson correlation of the categorized data is smaller
+#' in magnitude than the population correlation, and their population polychoric correlation
+#' is equal to it. With `"VM"` or `"IG"`, both are different from the population correlation
+#' in general. Ordinal output is not available with `marginals = "empirical"`. Empty
+#' categories left by a draw are reported with a warning, as they destabilize the
+#' polychoric correlation and the factor analysis.
 #'
 #' With `missing`, missing values are introduced into the drawn data under a chosen
 #' mechanism (Rubin, 1976), each variable holed at a target expected rate
@@ -184,16 +184,8 @@
 #'   length-`p` list of numeric vectors giving the marginal category proportions per
 #'   variable (each strictly positive and summing to 1). Default is `NULL`, which
 #'   returns the continuous data.
-#' @param match character. Only used with `categories`: an assertion about how the
-#'   categorization relates to the population correlation. With a normal latent, cutting
-#'   at the normal-scale thresholds already leaves the population polychoric correlation
-#'   of the categorized data equal to the target correlation, so both values compute the
-#'   same thresholds and produce identical data whenever both are legal. `"thresholds"`
-#'   (the default) also cuts the `"VM"` and `"IG"` draws, whose ordinal Pearson and
-#'   polychoric correlations then both depart from the population; `"polychoric"` states
-#'   that the polychoric match is required and therefore rejects non-normal marginals.
-#'   Not available with `marginals = "empirical"`. Default is `NULL`
-#'   (`"thresholds"` when `categories` is set).
+#' @param match `r lifecycle::badge("deprecated")` Ignored. The simulated data do not
+#'   depend on it.
 #' @param missing character. An optional missing-data mechanism to impose on the drawn
 #'   data: one of `"none"` (the default, complete data), `"MCAR"` (missing completely at
 #'   random), `"MAR"` (missing at random, depending on another variable), or `"MNAR"`
@@ -252,7 +244,7 @@
 #'   degrees of freedom `df`, and the method's
 #'   tuning parameter: `kappa` for `"CB"`, `v` and `eps` for `"TKL"`, `m` for `"WB"`.}
 #' \item{settings}{The call's key arguments (`N`, `n_datasets`, `marginals`, `categories`,
-#'   `match`, `missing`, `seed`), kept for reference and used when printing.}
+#'   `missing`, `seed`), kept for reference and used when printing.}
 #'
 #' Printing the object shows a compact summary.
 #'
@@ -344,7 +336,7 @@
 #'
 #' # Draw five-category ordinal data whose polychoric correlation matches the population
 #' dat_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
-#'                         categories = 5, match = "polychoric", seed = 42)
+#'                         categories = 5, seed = 42)
 #'
 #' # Draw data with 15% missing at random, driven by a neighbouring item
 #' dat_mar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
@@ -370,7 +362,7 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
                          marginals = c("normal", "empirical", "VM", "IG"),
                          marginal_data = NULL, n_factors = lifecycle::deprecated(),
                          skewness = NULL, kurtosis = NULL, force_pd = FALSE,
-                         categories = NULL, match = NULL,
+                         categories = NULL, match = lifecycle::deprecated(),
                          missing = c("none", "MCAR", "MAR", "MNAR"),
                          missing_prop = NULL, missing_strength = NULL,
                          missing_predictor = NULL, missing_vars = NULL,
@@ -400,6 +392,18 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
       when = "1.2.0",
       what = "efa_simulate(n_factors)",
       details = c("i" = "Empirical marginals do not use a factor model, so the argument is ignored.")
+    )
+  }
+  if (lifecycle::is_present(match)) {
+    # `always = TRUE`: `match = "polychoric"` asks for something that non-normal marginals do
+    # not give, so each such call must warn, not only the first one of a session.
+    lifecycle::deprecate_warn(
+      when = "1.2.0",
+      what = "efa_simulate(match)",
+      always = TRUE,
+      details = c(
+        "i" = "The simulated data do not depend on it, so the argument is ignored.",
+        "i" = "Polychoric correlations reproduce the population only with `marginals = \"normal\"`.")
     )
   }
 
@@ -486,42 +490,15 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
     )
   }
 
-  # `categories` requests ordered-category (ordinal) output; `match` selects how
-  # that categorization relates to the population correlation and is meaningless
-  # without it.
-  if (is.null(categories)) {
-    if (!is.null(match)) {
-      cli::cli_abort(
-        c("{.arg match} only applies when {.arg categories} requests ordinal output.",
-          "x" = "You set {.arg match} but left {.arg categories} unset, so continuous data are returned."),
-        class = "efa_simulate_input"
-      )
-    }
-  } else {
-    match <- .match_arg_ci(match, c("thresholds", "polychoric"))
-    # The polychoric correlation is defined by a bivariate-normal latent, so it can
-    # only equal the target correlation when the latent is normal. Pairing it with
-    # non-normal marginals is a contradiction rather than an approximation.
-    if (match == "polychoric" && marginals != "normal") {
-      cli::cli_abort(
-        c("{.code match = \"polychoric\"} requires normal latents, but {.code marginals = \"{marginals}\"} draws non-normal marginals.",
-          "x" = "The polychoric correlation assumes a bivariate-normal latent, so it cannot equal the target correlation under non-normal marginals.",
-          "i" = "Use {.code match = \"thresholds\"} to cut the non-normal data (its ordinal Pearson correlation is then attenuated), or keep {.code marginals = \"normal\"}."),
-        class = "efa_simulate_match_conflict"
-      )
-    }
-    # Thresholds sit on the standard-normal scale, which categorizes the standardized
-    # draws (normal, and the unit-variance VM/IG marginals) as intended. The empirical
-    # draw instead carries the arbitrary location and scale of `marginal_data`, so
-    # those thresholds would not reproduce the requested categories.
-    if (marginals == "empirical") {
-      cli::cli_abort(
-        c("{.arg categories} is not supported with {.code marginals = \"empirical\"}.",
-          "x" = "Ordinal thresholds sit on the standard-normal scale, but the empirical draw keeps the arbitrary scale of {.arg marginal_data}, so the requested categories are not reproduced.",
-          "i" = "Use {.code marginals = \"normal\"}, {.val VM}, or {.val IG} to draw ordinal data with {.arg categories}."),
-        class = "efa_simulate_input"
-      )
-    }
+  # The empirical draw keeps the arbitrary location and scale of `marginal_data`, so
+  # thresholds on the standard-normal scale would not give the requested categories.
+  if (!is.null(categories) && marginals == "empirical") {
+    cli::cli_abort(
+      c("{.arg categories} is not supported with {.code marginals = \"empirical\"}.",
+        "x" = "Ordinal thresholds sit on the standard-normal scale, but the empirical draw keeps the arbitrary scale of {.arg marginal_data}, so the requested categories are not reproduced.",
+        "i" = "Use {.code marginals = \"normal\"}, {.val VM}, or {.val IG} to draw ordinal data with {.arg categories}."),
+      class = "efa_simulate_input"
+    )
   }
 
   # `missing` selects an optional missing-data mechanism; `missing_prop` sets the
@@ -681,11 +658,10 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
         class = "efa_simulate_input")
     }
     p <- nrow(R)
-    # Ordinal thresholds, the Vale-Maurelli cubic, and the `match = "polychoric"`
-    # assertion all live on the standard-normal scale, so a non-unit diagonal is not a
-    # rescaling of the requested population but a different one: the drawn variables
-    # would keep the supplied variances while the categorization assumes unit variance.
-    # Aborting keeps that visible; silently standardizing would hide the mistake.
+    # Ordinal thresholds and the Vale-Maurelli cubic live on the standard-normal scale, so a
+    # non-unit diagonal is not a rescaling of the requested population but a different one:
+    # the drawn variables would keep the supplied variances while the categorization assumes
+    # unit variance. Aborting keeps that visible; silently standardizing would hide the mistake.
     diag_dev <- max(abs(diag(R) - 1))
     if (diag_dev > tol) {
       cli::cli_abort(
@@ -788,7 +764,7 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
     return(.new_efa_simulated(
       data = NULL, population = R_pop, model_error = model_error_info,
       N = NA_integer_, n_datasets = NA_integer_, marginals = marginals,
-      categories = categories, match = match, missing = missing, seed = seed))
+      categories = categories, missing = missing, seed = seed))
   }
 
   .assert_args(checkmate::assert_count(n_obs, positive = TRUE))
@@ -1023,9 +999,9 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
   # Discretize to ordered categories when requested. Cutting is deterministic given
   # the continuous draw, so it runs in the main process (leaving the draw and its
   # per-replicate streams unchanged) with the same thresholds for every replicate. A
-  # draw can leave a requested category empty -- more likely at small `N` or, under
-  # `match = "thresholds"`, with strongly non-normal marginals -- which destabilizes
-  # the polychoric correlation; report each such variable once, and in how many datasets.
+  # draw can leave a requested category empty -- more likely at small `N` or with strongly
+  # non-normal marginals -- which destabilizes the polychoric correlation; report each such
+  # variable once, and in how many datasets.
   if (!is.null(ord_thresholds)) {
     k_req <- vapply(ord_thresholds, function(tau) length(tau) + 1L, integer(1L))
     datasets <- lapply(datasets, .ordinalize, thresholds = ord_thresholds)
@@ -1057,7 +1033,7 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
   .new_efa_simulated(
     data = data, population = R_pop, model_error = model_error_info,
     N = N, n_datasets = n_datasets, marginals = marginals,
-    categories = categories, match = match, missing = missing, seed = seed)
+    categories = categories, missing = missing, seed = seed)
 
 }
 
@@ -1067,15 +1043,14 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
 # actually drawn from (model-error-perturbed when requested), the `model_error` record (NULL when
 # the population is exact), and a `settings` list for provenance and printing.
 .new_efa_simulated <- function(data, population, model_error, N, n_datasets,
-                               marginals, categories, match, missing, seed) {
+                               marginals, categories, missing, seed) {
   structure(
     list(
       data = data,
       population = population,
       model_error = model_error,
       settings = list(N = N, n_datasets = n_datasets, marginals = marginals,
-                      categories = categories, match = match, missing = missing,
-                      seed = seed)
+                      categories = categories, missing = missing, seed = seed)
     ),
     class = "efa_simulated"
   )
