@@ -932,6 +932,11 @@ test_that("the successor-only names are rejected in the superseded wrappers' dot
   expect_error(HULL(cormat, n_obs = 500), class = "efa_renamed_arg")
   expect_error(NEST(cormat, n_obs = 500), class = "efa_renamed_arg")
   expect_error(N_FACTORS(cormat, n_obs = 500, criteria = "EKC"), class = "efa_renamed_arg")
+  for (arg in c(.former_args$efa_retain, "alpha_cd")) {
+    expect_error(do.call(N_FACTORS, c(list(cormat, N = 500, criteria = "EKC"),
+                                      stats::setNames(list(1), arg))),
+                 class = "efa_renamed_arg", label = arg)
+  }
   # and for `phi` in SL(), which would be dropped without a message
   expect_error(SL(unclass(oblique_efa$rot_loadings), phi = oblique_efa$Phi),
                class = "efa_renamed_arg")

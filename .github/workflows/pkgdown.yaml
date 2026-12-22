@@ -50,3 +50,13 @@ jobs:
           clean: true
           branch: gh-pages
           folder: docs
+
+      - name: Check that README.md is up to date
+        # Runs after the deployment, so an outdated README does not block the website.
+        run: |
+          Rscript -e 'rmarkdown::render("README.Rmd", quiet = TRUE)'
+          git diff --exit-code -- README.md || {
+            echo "::error file=README.md::README.md is out of date. Run devtools::build_readme() and commit README.md."
+            exit 1
+          }
+        shell: bash

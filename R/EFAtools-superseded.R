@@ -68,13 +68,17 @@
   )
 }
 
-# Reject the current name `new` in the dots of a wrapper that has the former name `old` as a
-# formal. It would collide with the forwarded argument or be dropped without a message.
+# Reject the current names `new` in the dots of a wrapper that has the former names `old` as
+# formals. They would collide with the forwarded arguments or be dropped without a message.
 .reject_current_dot <- function(nms, fn, successor, new = "n_obs", old = "N") {
-  if (!new %in% nms) return(invisible(NULL))
+  given <- new %in% nms
+  if (!any(given)) return(invisible(NULL))
+  new <- new[given]
+  old <- old[given]
   cli::cli_abort(
-    c("{.arg {new}} is not an argument of {.fn {fn}}.",
-      "i" = "Use {.arg {old}}; {.arg {new}} is the {.fn {successor}} argument."),
+    c("{.arg {new}} {?is/are} not {?an argument/arguments} of {.fn {fn}}.",
+      "i" = "Use {.arg {old}}; {.arg {new}} {?is an argument/are arguments} of
+             {.fn {successor}}."),
     class = "efa_renamed_arg"
   )
 }
@@ -520,7 +524,8 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
                       ...) {
   .local_fixed_notation()
   .reject_estimator_dot(...names(), "N_FACTORS", "efa_retain")
-  .reject_current_dot(...names(), "N_FACTORS", "efa_retain")
+  current <- c(.former_args$efa_retain, alpha = "alpha_cd")
+  .reject_current_dot(...names(), "N_FACTORS", "efa_retain", new = current, old = names(current))
   # resolved here: efa_retain() lists these choices in another order, with "PCA" first,
   # and the Hull method keeps the rule of `decision_rule`
   eigen_type_HULL <- .match_arg_ci(eigen_type_HULL)
