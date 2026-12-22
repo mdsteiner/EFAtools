@@ -640,7 +640,7 @@ test_that("a weakly determined gauge leaves the rotated SEs intact", {
 
   # The rotated solution was requested and is valid, so there is no condition.
   expect_no_warning(expect_no_message(
-    fit <- efa_fit(R, n_factors = 2, N = 250, estimator = "ML", rotation = "oblimin",
+    fit <- efa_fit(R, n_factors = 2, n_obs = 250, estimator = "ML", rotation = "oblimin",
                    se = "information")
   ))
   expect_true(all(is.na(fit$SE$unrot_loadings)))
@@ -654,7 +654,7 @@ test_that("a weakly determined gauge leaves the rotated SEs intact", {
   expect_false(anyNA(fit$vcov_unrot_loadings))
   # Without a rotation the unrotated SEs are the requested output, so the same solution warns.
   expect_warning(
-    efa_fit(R, n_factors = 2, N = 250, estimator = "ML", rotation = "none", se = "information"),
+    efa_fit(R, n_factors = 2, n_obs = 250, estimator = "ML", rotation = "none", se = "information"),
     class = "efa_se_unreliable"
   )
 })
@@ -711,14 +711,14 @@ test_that("the orientation check depends on the sample size", {
   colnames(R) <- rownames(R) <- paste0("V", seq_len(6))
 
   expect_warning(
-    small <- efa_fit(R, n_factors = 2, N = 250, estimator = "ML", rotation = "none",
+    small <- efa_fit(R, n_factors = 2, n_obs = 250, estimator = "ML", rotation = "none",
                      se = "information"),
     class = "efa_se_unreliable"
   )
   expect_true(all(is.na(small$SE$unrot_loadings)))
 
   expect_no_warning(
-    large <- efa_fit(R, n_factors = 2, N = 1e5, estimator = "ML", rotation = "none",
+    large <- efa_fit(R, n_factors = 2, n_obs = 1e5, estimator = "ML", rotation = "none",
                      se = "information"),
     class = "efa_se_unreliable"
   )
@@ -738,7 +738,7 @@ test_that("only the factors of a weakly determined pair lose their unrotated loa
   colnames(R) <- rownames(R) <- paste0("V", seq_len(9))
 
   expect_warning(
-    fit <- efa_fit(R, n_factors = 3, N = 250, estimator = "ML", rotation = "none",
+    fit <- efa_fit(R, n_factors = 3, n_obs = 250, estimator = "ML", rotation = "none",
                    se = "information"),
     class = "efa_se_unreliable"
   )
@@ -846,7 +846,7 @@ test_that("a refused information request names a supported route", {
   expect_snapshot(error = TRUE,
     efa_fit(x, 2, estimator = "ML", se = "information", cor_method = "spearman"))
   expect_snapshot(error = TRUE,
-    efa_fit(stats::cor(x, method = "kendall"), 2, N = 300, estimator = "ML",
+    efa_fit(stats::cor(x, method = "kendall"), 2, n_obs = 300, estimator = "ML",
             se = "information", cor_method = "kendall"))
   # The alias is reported as given.
   expect_snapshot(error = TRUE, efa_fit(x, 2, estimator = "MINRES", se = "information"))

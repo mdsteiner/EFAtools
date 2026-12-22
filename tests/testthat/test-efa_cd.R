@@ -1,6 +1,6 @@
 # CD is stochastic; seed and use a small simulation for a stable, fast test
 set.seed(123)
-cd_grips <- efa_cd(GRiPS_raw, N_pop = 1000, N_samples = 100)
+cd_grips <- efa_cd(GRiPS_raw, n_pop = 1000, n_samples = 100)
 
 test_that("output class and dimensions are correct", {
   expect_s3_class(cd_grips, "efa_retention")
@@ -73,8 +73,8 @@ test_that("errors etc. are thrown correctly", {
   expect_error(efa_cd(1:10), class = "efa_input_not_matrix")
   expect_error(efa_cd(test_models$baseline$cormat), class = "efa_cd_needs_raw")
 
-  expect_warning(efa_cd(GRiPS_raw, n_factors_max = 5, N_pop = 500, N_samples = 20), class = "efa_cd_max_factors")
-  expect_warning(efa_cd(grips_na, n_factors_max = 3, N_pop = 500, N_samples = 20), class = "efa_cd_missing_removed")
+  expect_warning(efa_cd(GRiPS_raw, n_factors_max = 5, n_pop = 500, n_samples = 20), class = "efa_cd_max_factors")
+  expect_warning(efa_cd(grips_na, n_factors_max = 3, n_pop = 500, n_samples = 20), class = "efa_cd_missing_removed")
 
   # With three indicators the one-factor model is just identified (df = 0), so no
   # over-identified model exists to compare against and CD must abort rather than
@@ -111,21 +111,21 @@ test_that("errors etc. are thrown correctly", {
   expect_error(efa_cd(GRiPS_raw[1, ]), class = "efa_cor_no_complete_cases")
 
   # A comparison-data population too small to carry a correlation is reported under
-  # efa_cd's own class, naming N_pop.
-  expect_error(efa_cd(GRiPS_raw[1:60, ], N_pop = 1, N_samples = 2),
+  # efa_cd's own class, naming n_pop.
+  expect_error(efa_cd(GRiPS_raw[1:60, ], n_pop = 1, n_samples = 2),
                class = "efa_cd_degenerate_population")
-  expect_error(efa_cd(GRiPS_raw[1:60, ], N_pop = 0, N_samples = 2),
+  expect_error(efa_cd(GRiPS_raw[1:60, ], n_pop = 0, n_samples = 2),
                class = "efa_cd_degenerate_population")
   # A response so rare that the population resample misses it leaves a constant column.
   grips_rare <- GRiPS_raw
   grips_rare[, 2] <- c(1, rep(3, nrow(GRiPS_raw) - 1L))
   set.seed(1)
-  expect_error(efa_cd(grips_rare, N_pop = 10, N_samples = 2),
+  expect_error(efa_cd(grips_rare, n_pop = 10, n_samples = 2),
                class = "efa_cd_degenerate_population")
 
   # A zero count is refused up front, not left to fail inside a zero-length loop.
   expect_error(efa_cd(GRiPS_raw, n_factors_max = 0), class = "efa_invalid_argument")
-  expect_error(efa_cd(GRiPS_raw, N_samples = 0), class = "efa_invalid_argument")
+  expect_error(efa_cd(GRiPS_raw, n_samples = 0), class = "efa_invalid_argument")
   expect_error(efa_cd(GRiPS_raw, max_iter = 0), class = "efa_invalid_argument")
 })
 

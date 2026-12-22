@@ -226,17 +226,17 @@ test_that("Phi without pattern makes manual components a correlated-factors solu
                                          g_load = rep(0, 6), s_load = L, u2 = u2, ...)
   get <- function(x) x$value[x$coefficient == "omega_total" & x$factor == "total"]
 
-  expect_equal(get(manual(cormat = R, Phi = Phi)), sum(common) / sum(R))
+  expect_equal(get(manual(cormat = R, phi = Phi)), sum(common) / sum(R))
   # Without it, the orthogonal reading -- materially different, so the test is not vacuous.
   expect_equal(get(manual(cormat = R)), sum(tcrossprod(L)) / sum(R))
-  expect_gt(get(manual(cormat = R, Phi = Phi)), get(manual(cormat = R)))
+  expect_gt(get(manual(cormat = R, phi = Phi)), get(manual(cormat = R)))
 
   # It needs no correlation matrix in the model-implied convention.
-  expect_equal(get(manual(Phi = Phi, variance = "sums_load")),
+  expect_equal(get(manual(phi = Phi, variance = "sums_load")),
                sum(common) / (sum(common) + sum(u2)))
 
   # A pattern says Phi belongs to that separate solution, which is stated rather than assumed.
-  expect_warning(res <- manual(Phi = Phi, pattern = L),
+  expect_warning(res <- manual(phi = Phi, pattern = L),
                  class = "efa_reliability_phi_pattern")
   expect_equal(get(res), get(manual(cormat = R)))
 })
@@ -338,7 +338,7 @@ test_that("supplied uniquenesses are checked against the loadings they accompany
 
   obl <- function(u2) rel_components(NULL, var_names = paste0("V", 1:8),
                                      g_load = rep(0, 8), s_load = Lo, u2 = u2,
-                                     Phi = Phi, variance = "sums_load")
+                                     phi = Phi, variance = "sums_load")
   expect_no_warning(obl(aware), class = "efa_reliability_u2_not_standardized")
   expect_warning(obl(blind), class = "efa_reliability_u2_not_standardized")
 })
@@ -356,15 +356,15 @@ test_that("a correlation matrix and a pattern to rebuild one are an either/or", 
   manual <- function(...) rel_components(NULL, var_names = rownames(L),
                                          g_load = rep(0, 6), s_load = L, u2 = u2, ...)
 
-  expect_error(manual(cormat = R, pattern = L, Phi = Phi),
+  expect_error(manual(cormat = R, pattern = L, phi = Phi),
                class = "efa_reliability_cormat_and_pattern")
   # A pattern with no Phi cannot reconstruct anything either, so it is the same clash.
   expect_error(manual(cormat = R, pattern = L),
                class = "efa_reliability_cormat_and_pattern")
 
   # Each on its own is fine, and Phi with a cormat is the correlated-factors call.
-  expect_no_error(manual(cormat = R, Phi = Phi))
-  expect_no_error(suppressWarnings(manual(pattern = L, Phi = Phi)))
+  expect_no_error(manual(cormat = R, phi = Phi))
+  expect_no_error(suppressWarnings(manual(pattern = L, phi = Phi)))
 })
 
 test_that("Phi is rejected or reported where it cannot describe the group factors", {
@@ -376,40 +376,40 @@ test_that("Phi is rejected or reported where it cannot describe the group factor
 
   # Correlated group factors and a general factor are not the decomposition these
   # coefficients report.
-  expect_error(manual(g_load = rep(.5, 6), Phi = ok),
+  expect_error(manual(g_load = rep(.5, 6), phi = ok),
                class = "efa_reliability_phi_with_general")
 
   # A Phi that is not a correlation matrix of the solution's group factors.
   for (bad in list(diag(3), diag(2, 2), matrix(c(1, .9, .1, 1), 2, 2),
                    matrix(c(1, NA, NA, 1), 2, 2), matrix(c(1, 1.4, 1.4, 1), 2, 2),
                    as.data.frame(ok), "nonsense")) {
-    expect_error(manual(g_load = rep(0, 6), Phi = bad),
+    expect_error(manual(g_load = rep(0, 6), phi = bad),
                  class = "efa_reliability_bad_phi")
   }
 
   # A Phi paired with a pattern builds the correlation matrix every coefficient is divided
   # by, so it is checked on that reading too, against the pattern's own factor count.
-  expect_error(manual(g_load = rep(0, 6), pattern = L, Phi = diag(3)),
+  expect_error(manual(g_load = rep(0, 6), pattern = L, phi = diag(3)),
                class = "efa_reliability_bad_phi")
-  expect_warning(manual(g_load = rep(0, 6), pattern = L, Phi = ok),
+  expect_warning(manual(g_load = rep(0, 6), pattern = L, phi = ok),
                  class = "efa_reliability_phi_pattern")
 
   # A single group factor takes a 1 x 1 Phi, which must stay reachable.
   expect_no_error(rel_components(NULL, var_names = paste0("V", 1:6), g_load = rep(0, 6),
                                  s_load = matrix(.6, 6, 1), u2 = rep(.64, 6),
-                                 Phi = matrix(1, 1, 1), variance = "sums_load"))
+                                 phi = matrix(1, 1, 1), variance = "sums_load"))
 
   # A fitted solution carries its own components, so every argument that describes manually
   # supplied ones is reported rather than dropped -- not just the two that changed meaning.
   cls <- "efa_reliability_args_ignored"
-  expect_warning(efa_reliability(sl_mod, factor_map = fc, Phi = ok), class = cls)
+  expect_warning(efa_reliability(sl_mod, factor_map = fc, phi = ok), class = cls)
   expect_warning(efa_reliability(sl_mod, factor_map = fc, pattern = L), class = cls)
   expect_warning(efa_reliability(sl_mod, factor_map = fc, u2 = rep(.5, 18)), class = cls)
   expect_warning(efa_reliability(sl_mod, factor_map = fc, g_load = rep(.5, 18)), class = cls)
   expect_warning(efa_reliability(sl_mod, factor_map = fc, var_names = paste0("z", 1:18)),
                  class = cls)
   # and the coefficients are untouched by any of them
-  expect_equal(suppressWarnings(efa_reliability(sl_mod, factor_map = fc, Phi = ok)),
+  expect_equal(suppressWarnings(efa_reliability(sl_mod, factor_map = fc, phi = ok)),
                efa_reliability(sl_mod, factor_map = fc))
   expect_equal(suppressWarnings(efa_reliability(sl_mod, factor_map = fc,
                                                 u2 = rep(.5, 18))),
@@ -867,11 +867,11 @@ test_that("an ordinary loading matrix with its Phi is scored as a correlated-fac
   cm <- test_models$baseline$cormat
   u2 <- 1 - diag(L %*% Phi %*% t(L))
 
-  res <- efa_reliability(L, Phi = Phi, cormat = cm)
+  res <- efa_reliability(L, phi = Phi, cormat = cm)
   expect_s3_class(res, "efa_reliability")
   expect_equal(res, efa_reliability(efa_mod, cormat = cm))
   expect_equal(res, rel_components(NULL, var_names = rownames(L), g_load = rep(0, nrow(L)),
-                                   s_load = unclass(L), u2 = u2, Phi = Phi, cormat = cm,
+                                   s_load = unclass(L), u2 = u2, phi = Phi, cormat = cm,
                                    fac_names = colnames(L)))
 
   # It is the correlated-factors menu, not the bifactor one: the coefficients a solution
@@ -886,35 +886,35 @@ test_that("an ordinary loading matrix with its Phi is scored as a correlated-fac
   # refused rather than read as a bifactor one.
   expect_error(efa_reliability(L, cormat = cm), class = "efa_reliability_pattern_matrix")
   # Phi is not reported as ignored on this route -- it is what the route reads.
-  expect_no_warning(efa_reliability(L, Phi = Phi, cormat = cm),
+  expect_no_warning(efa_reliability(L, phi = Phi, cormat = cm),
                     class = "efa_reliability_args_ignored")
   # Stripped of its class the same matrix is still the pattern it was: the class does not
   # survive subsetting the matrix or reordering its rows, while Phi does, and Phi is what
   # says the columns are correlated factors. Read as one, and so giving the same result,
   # under a warning, since the bifactor reading reports coefficients this one does not.
-  expect_warning(bare <- efa_reliability(unclass(L), Phi = Phi, cormat = cm),
+  expect_warning(bare <- efa_reliability(unclass(L), phi = Phi, cormat = cm),
                  class = "efa_reliability_phi_as_pattern")
   expect_equal(bare, res)
 
   # The uniquenesses are derived from the loadings under Phi, and a supplied set overrides
   # them, as on the bare bifactor matrix route. Shown in the model-implied convention,
   # which is the one they enter (with a correlation matrix in hand they do not).
-  derived <- efa_reliability(L, Phi = Phi, variance = "sums_load")
-  expect_equal(efa_reliability(L, Phi = Phi, variance = "sums_load", u2 = u2), derived)
-  own <- suppressWarnings(efa_reliability(L, Phi = Phi, variance = "sums_load",
+  derived <- efa_reliability(L, phi = Phi, variance = "sums_load")
+  expect_equal(efa_reliability(L, phi = Phi, variance = "sums_load", u2 = u2), derived)
+  own <- suppressWarnings(efa_reliability(L, phi = Phi, variance = "sums_load",
                                           u2 = u2 / 2))
   expect_false(isTRUE(all.equal(own$value, derived$value)))
   # A malformed one is refused there too, rather than scored into a plausible table.
-  expect_error(efa_reliability(L, Phi = Phi, cormat = cm, u2 = replace(u2, 2, NA_real_)),
+  expect_error(efa_reliability(L, phi = Phi, cormat = cm, u2 = replace(u2, 2, NA_real_)),
                class = "efa_invalid_argument")
   # A Phi that cannot be the correlation matrix of these columns is named as such.
-  expect_error(efa_reliability(L, Phi = diag(2), cormat = cm),
+  expect_error(efa_reliability(L, phi = diag(2), cormat = cm),
                class = "efa_reliability_bad_phi")
 
   # A target pattern with exact zeros keeps its pattern, cross-loading included.
   P <- matrix(0, 6, 2, dimnames = list(paste0("x", 1:6), c("F1", "F2")))
   P[1:3, 1] <- .7; P[4:6, 2] <- .7; P[3, 2] <- .3
-  map <- attr(suppressWarnings(efa_reliability(P, Phi = diag(2), variance = "sums_load")),
+  map <- attr(suppressWarnings(efa_reliability(P, phi = diag(2), variance = "sums_load")),
               "factor_map")
   expect_identical(unname(map[3, ]), c(TRUE, TRUE))
 })
@@ -932,15 +932,15 @@ test_that("Phi settles the reading of a matrix that states none, and is refused 
   # orthogonal and have no factor correlations to supply, so the matrix is read as the
   # pattern it can only be -- and the reading is reported, because the bifactor one defines
   # coefficients the correlated-factors one does not.
-  expect_warning(res <- efa_reliability(L, Phi = Phi, cormat = cm),
+  expect_warning(res <- efa_reliability(L, phi = Phi, cormat = cm),
                  class = "efa_reliability_phi_as_pattern")
   expect_setequal(res$coefficient, c("omega_total", "alpha", "H"))
 
   # A Phi that cannot be the correlation matrix of those columns is named on its own, not
   # under a warning about a reading that is then abandoned.
-  expect_error(efa_reliability(L, Phi = Phi2, cormat = cm),
+  expect_error(efa_reliability(L, phi = Phi2, cormat = cm),
                class = "efa_reliability_bad_phi")
-  expect_no_warning(try(efa_reliability(L, Phi = Phi2, cormat = cm), silent = TRUE),
+  expect_no_warning(try(efa_reliability(L, phi = Phi2, cormat = cm), silent = TRUE),
                     class = "efa_reliability_phi_as_pattern")
 
   # The components route names its general factor, so there a general factor together with
@@ -948,29 +948,29 @@ test_that("Phi settles the reading of a matrix that states none, and is refused 
   # refused rather than reinterpreted.
   expect_error(rel_components(NULL, var_names = rownames(L), g_load = L[, 1],
                               s_load = L[, -1, drop = FALSE], u2 = 1 - rowSums(L^2),
-                              Phi = Phi2, variance = "sums_load"),
+                              phi = Phi2, variance = "sums_load"),
                class = cls)
 
   # The loading table of a Schmid-Leiman solution states that it is a hierarchy, so the
   # combination contradicts itself and takes the same refusal. Named for the reading rather
   # than for the shape of Phi: no Phi of any shape belongs with one.
-  expect_error(efa_reliability(sl_mod$sl, Phi = Phi, cormat = cm), class = cls)
-  expect_error(efa_reliability(sl_mod$sl, Phi = Phi2, cormat = cm), class = cls)
+  expect_error(efa_reliability(sl_mod$sl, phi = Phi, cormat = cm), class = cls)
+  expect_error(efa_reliability(sl_mod$sl, phi = Phi2, cormat = cm), class = cls)
 
   # The refusal is the matrix routes only. A fitted solution carries its own factor
   # intercorrelations, so there Phi is still reported as ignored rather than refused.
-  expect_warning(efa_reliability(sl_mod, factor_map = fc, Phi = Phi2, cormat = cm),
+  expect_warning(efa_reliability(sl_mod, factor_map = fc, phi = Phi2, cormat = cm),
                  class = "efa_reliability_args_ignored")
 
   # One column is one factor, not a hierarchy. The only correlation matrix its factor can
   # have is the 1 by 1 identity, which says nothing about the solution, so it is checked and
   # the same coefficients come back with it or without it, classed or not.
-  one <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")$unrot_loadings
-  res <- efa_reliability(one, Phi = matrix(1, 1, 1), cormat = cm)
-  expect_identical(res, efa_reliability(unclass(one), Phi = matrix(1, 1, 1), cormat = cm))
+  one <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF")$unrot_loadings
+  res <- efa_reliability(one, phi = matrix(1, 1, 1), cormat = cm)
+  expect_identical(res, efa_reliability(unclass(one), phi = matrix(1, 1, 1), cormat = cm))
   expect_identical(res, efa_reliability(unclass(one), cormat = cm))
   # A Phi that cannot be that identity is still named on the unclassed route.
-  expect_error(efa_reliability(unclass(one), Phi = matrix(2, 1, 1), cormat = cm),
+  expect_error(efa_reliability(unclass(one), phi = matrix(2, 1, 1), cormat = cm),
                class = "efa_reliability_bad_phi")
 })
 
@@ -980,7 +980,7 @@ test_that("the matrix route carries the factor correlations into the coefficient
   L <- efa_mod$rot_loadings
   Phi <- efa_mod$Phi
   cm <- test_models$baseline$cormat
-  res <- efa_reliability(L, Phi = Phi, cormat = cm)
+  res <- efa_reliability(L, phi = Phi, cormat = cm)
   tot <- res$value[res$coefficient == "omega_total" & res$factor == "total"]
   common <- unclass(L) %*% Phi %*% t(unclass(L))
 
@@ -989,9 +989,9 @@ test_that("the matrix route carries the factor correlations into the coefficient
 
   # Model-implied variances need no correlation matrix; correlation mode does, and says so
   # rather than dividing by nothing.
-  expect_s3_class(efa_reliability(L, Phi = Phi, variance = "sums_load"),
+  expect_s3_class(efa_reliability(L, phi = Phi, variance = "sums_load"),
                   "efa_reliability")
-  expect_error(efa_reliability(L, Phi = Phi), class = "efa_reliability_need_cormat")
+  expect_error(efa_reliability(L, phi = Phi), class = "efa_reliability_need_cormat")
 })
 
 test_that("a supplied cormat must hold the solution's variables", {
@@ -1449,7 +1449,7 @@ test_that("every input route scores one and the same one-factor solution alike",
   # coincide, so the input route is the only difference left between the four results.
   cm <- test_models$baseline$cormat
   vn <- rownames(cm)
-  fit_efa <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")
+  fit_efa <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF")
   L <- as.numeric(unclass(fit_efa$unrot_loadings))
   u2 <- 1 - L^2
   L_col <- matrix(L, ncol = 1, dimnames = list(vn, NULL))
@@ -1464,7 +1464,7 @@ test_that("every input route scores one and the same one-factor solution alike",
     efa_fit = efa_reliability(fit_efa, cormat = R_imp),
     matrix  = efa_reliability(L_col, cormat = R_imp),
     manual  = rel_components(NULL, var_names = vn, g_load = rep(0, length(L)),
-                             s_load = L_col, u2 = u2, Phi = matrix(1, 1, 1),
+                             s_load = L_col, u2 = u2, phi = matrix(1, 1, 1),
                              cormat = R_imp),
     lavaan  = efa_reliability(fit_lav, g_name = "g"))
 
@@ -1515,7 +1515,7 @@ test_that("a one-column loading matrix is scored, not refused as a pattern matri
   # factor it is, whether or not it carries the loading class of the solution it came
   # from -- which is what a one-factor `efa_fit()` object's loadings do carry.
   cm <- test_models$baseline$cormat
-  fit <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")
+  fit <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF")
   L <- fit$unrot_loadings
   expect_s3_class(L, "efa_loadings")
 
@@ -1542,7 +1542,7 @@ test_that("a one-column loading matrix is scored, not refused as a pattern matri
   # A single factor's Phi can only be the 1 x 1 identity, which says nothing about the
   # solution, so the route that reads the matrix as a correlated-factors one lands on the
   # same single factor and the same coefficients.
-  expect_equal(efa_reliability(L, Phi = matrix(1, 1, 1), cormat = cm),
+  expect_equal(efa_reliability(L, phi = matrix(1, 1, 1), cormat = cm),
                res)
 
   # The exemption stops at one column: with two or more, nothing still says whether they
@@ -1573,7 +1573,7 @@ test_that("a fac_names with the wrong number of names is refused", {
   # of them -- so two names are as wrong here as they are above, and are refused rather
   # than dropped in favour of the default label.
   cm <- test_models$baseline$cormat
-  fit1 <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")
+  fit1 <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF")
   expect_error(efa_reliability(fit1, fac_names = c("A", "B")),
                class = "efa_reliability_fac_names_length")
   expect_error(efa_reliability(fit1$unrot_loadings, cormat = cm,
@@ -1585,7 +1585,7 @@ test_that("a fac_names with the wrong number of names is refused", {
 test_that("fac_names labels the one factor of a single-factor solution", {
   cm <- test_models$baseline$cormat
   vn <- rownames(cm)
-  L <- as.numeric(unclass(efa_fit(cm, N = 500, n_factors = 1,
+  L <- as.numeric(unclass(efa_fit(cm, n_obs = 500, n_factors = 1,
                                   estimator = "PAF")$unrot_loadings))
   L_col <- matrix(L, ncol = 1, dimnames = list(vn, NULL))
   manual <- function(...) rel_components(
@@ -1633,7 +1633,7 @@ test_that("a general factor with one group factor is two factors, not one", {
 
 test_that("a one-factor efa_fit() is scored, whether or not a rotation was asked for", {
   cm <- test_models$baseline$cormat
-  fit <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")
+  fit <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF")
 
   expect_no_message(res <- efa_reliability(fit))
   expect_setequal(res$coefficient, c("omega_total", "alpha", "H"))
@@ -1641,7 +1641,7 @@ test_that("a one-factor efa_fit() is scored, whether or not a rotation was asked
   # A single factor cannot be rotated, so asking for a rotation changes neither the
   # solution nor its coefficients -- the unrotated loadings are read either way.
   rot <- suppressWarnings(suppressMessages(
-    efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF", rotation = "promax")))
+    efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF", rotation = "promax")))
   expect_equal(efa_reliability(rot), res)
 
   # Scored against the object's own correlation matrix, as an oblique solution is.
@@ -1654,7 +1654,7 @@ test_that("a one-factor efa_fit() is scored, whether or not a rotation was asked
 test_that("an efa_fit() solution is scored per its rotation", {
   cm <- test_models$baseline$cormat
   fit <- function(rotation, k = 3) {
-    efa_fit(cm, N = 500, n_factors = k, estimator = "PAF", rotation = rotation)
+    efa_fit(cm, n_obs = 500, n_factors = k, estimator = "PAF", rotation = rotation)
   }
   tot <- function(x) x$value[x$coefficient == "omega_total" & x$level != "group"]
 
@@ -1682,7 +1682,7 @@ test_that("an efa_fit() solution is scored per its rotation", {
   R <- tcrossprod(L)
   diag(R) <- 1
   dimnames(R) <- list(paste0("V", 1:18), paste0("V", 1:18))
-  pop <- efa_fit(R, N = 1000, n_factors = 4, estimator = "ML", rotation = "bifactorT", seed = 1)
+  pop <- efa_fit(R, n_obs = 1000, n_factors = 4, estimator = "ML", rotation = "bifactorT", seed = 1)
   Lp <- unclass(pop$rot_loadings)
   g_col <- which.max(apply(abs(Lp), 2, min))
   expect_false(g_col == 1L)
@@ -1699,7 +1699,7 @@ test_that("an efa_fit() solution is scored per its rotation", {
 test_that("the one-factor menu does not depend on the variance convention", {
   # The two conventions are two total-variance denominators, not two coefficient menus:
   # they move omega total and leave the set of coefficients a single factor defines alone.
-  fit <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 1, estimator = "PAF")
+  fit <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 1, estimator = "PAF")
   corr <- efa_reliability(fit, variance = "correlation")
   sums <- efa_reliability(fit, variance = "sums_load")
 
@@ -1717,7 +1717,7 @@ test_that("the single-factor alpha is standardized alpha", {
   skip_on_cran()
   skip_if_not_installed("psych")
   cm <- test_models$baseline$cormat
-  fit <- efa_fit(cm, N = 500, n_factors = 1, estimator = "PAF")
+  fit <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF")
   res <- efa_reliability(fit)
   expect_equal(res$value[res$coefficient == "alpha"],
                suppressWarnings(psych::alpha(cm, n.obs = 500))$total$std.alpha,
@@ -1936,7 +1936,7 @@ test_that("efa_reliability is invariant across the oblique rotations", {
   # bifactorQ is refused, because its group factors are correlated.
   rotations <- setdiff(.oblq_rotations, "bifactorQ")
   res_list <- lapply(rotations, function(rot) {
-    fit <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+    fit <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = rot)
     # A rotation can leave a factor without assigned items on this fixture, which the
     # classed efa_omega_empty_factor warning reports and which is not under test here.
@@ -2097,7 +2097,7 @@ test_that("an unreported omega subscale gives no out-of-range warning", {
   diag(R) <- 1
   expect_gt(sum(L[1:4, 1])^2 / sum(R[1:4, 1:4]), 1)
   expect_no_warning(
-    res <- withCallingHandlers(efa_reliability(L, Phi = Phi, cormat = R),
+    res <- withCallingHandlers(efa_reliability(L, phi = Phi, cormat = R),
                                efa_reliability_phi_as_pattern = function(w) invokeRestart("muffleWarning")))
   expect_false(any(res$coefficient == "omega_subscale"))
 })
@@ -2121,7 +2121,7 @@ test_that("the model error names the averaged matrix an efa_average object carri
   # An efa_average object is rejected while "a bifactor loading matrix" is listed as
   # acceptable, and its averaged loadings are a matrix. The message says where they are.
   avg <- suppressWarnings(suppressMessages(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ULS"), rotation = "promax", type = "EFAtools",
                 start_method = "psych", show_progress = FALSE)))
 
@@ -2133,7 +2133,7 @@ test_that("the model error names the averaged matrix an efa_average object carri
   e2 <- tryCatch(efa_reliability(avg$loadings$average), error = function(e) e)
   expect_false(inherits(e2, "efa_reliability_invalid_model"))
   expect_s3_class(
-    suppressWarnings(efa_reliability(avg$loadings$average, Phi = avg$Phi$average,
+    suppressWarnings(efa_reliability(avg$loadings$average, phi = avg$Phi$average,
                                      cormat = avg$orig_R)),
     "efa_reliability")
 

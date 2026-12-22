@@ -29,7 +29,7 @@ returns it as a character vector; \code{print()} is \code{cat(format(x), sep = "
 lines follow the active console theme, so they are plain when colours are disabled.
 }
 \examples{
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    rotation = "none")
 pr <- efa_procrustes(efa_mod$unrot_loadings, population_models$loadings$baseline,
                      rotation = "oblique")

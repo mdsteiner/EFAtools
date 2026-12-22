@@ -6,8 +6,10 @@
 #' because the variables show too little covariance.
 #'
 #' @inheritParams efa_kmo
-#' @param N numeric. The number of observations. Give `N` only if `x` is a
+#' @param n_obs numeric. The number of observations. Give `n_obs` only if `x` is a
 #' correlation matrix.
+#' @param ... Only for the former argument name `N`,
+#'   which still works. Any other argument is an error.
 #'
 #' @details Bartlett (1951) proposed this statistic to determine a correlation
 #' matrix' suitability for factor analysis. The statistic is approximately
@@ -29,7 +31,7 @@
 #'  in the [efa_retain()] function.
 #'
 #' @return A list containing
-#' \item{chisq}{The chi square statistic, or `NA`, with a warning, if `N` is too
+#' \item{chisq}{The chi square statistic, or `NA`, with a warning, if `n_obs` is too
 #'   small for the Bartlett correction (i.e. \eqn{N - 1 - (2p + 5)/6 \le 0}).}
 #' \item{p_value}{The p value of the chi square statistic, or `NA` when `chisq`
 #'   is `NA`.}
@@ -53,28 +55,31 @@
 #' # with raw data
 #' efa_bartlett(DOSPERT_raw[, 1:12])
 #'
-#' # with a correlation matrix (give N)
-#' efa_bartlett(test_models$baseline$cormat, N = 500)
+#' # with a correlation matrix (give `n_obs`)
+#' efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 #'
-efa_bartlett <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
+efa_bartlett <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.obs",
                                             "complete.obs", "everything",
                                             "na.or.complete"),
-                         cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")){
+                         cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
+                         ...){
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_bartlett")) return(.recall_renamed("efa_bartlett"))
+  .reject_dots(...names(), ...length(), fn = "efa_bartlett")
 
   # Perform argument checks
   .assert_cor_input(x)
 
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
-  .assert_args(checkmate::assert_count(N, na.ok = TRUE))
+  .assert_args(checkmate::assert_count(n_obs, na.ok = TRUE))
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(
-    x, N = N, use = use, cor_method = cor_method, N_policy = "required",
+    x, N = n_obs, use = use, cor_method = cor_method, N_policy = "required",
     singular_tail = "Bartlett's test cannot be executed",
-    N_required_msg = c("{.arg N} is {.val NA}; Bartlett's test could not be executed.",
-                       "i" = "Provide {.arg N} or raw data."))
+    N_required_msg = c("The sample size is {.val NA}; Bartlett's test could not be executed.",
+                       "i" = "Provide the sample size ({.arg n_obs}) or raw data."))
   R <- prep$R
   N <- prep$N
 

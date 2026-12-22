@@ -11,7 +11,7 @@ Provides a complete workflow for exploratory factor analysis (EFA). It covers da
 \section{Where to start}{
 
 Most functions accept raw data or a correlation matrix. With a correlation matrix, many
-functions also need the sample size \code{N}. The functions follow the stages of an analysis:
+functions also need the sample size, \code{n_obs}. The functions follow the stages of an analysis:
 \itemize{
 \item \strong{Screening}: \code{\link[=efa_screen]{efa_screen()}} checks if the data are suitable for factor analysis.
 \code{\link[=efa_kmo]{efa_kmo()}} and \code{\link[=efa_bartlett]{efa_bartlett()}} give the two classic tests alone.

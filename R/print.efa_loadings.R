@@ -63,7 +63,7 @@
 #' @export
 #'
 #' @examples
-#' EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                         estimator = "PAF", rotation = "promax")
 #' EFAtools_PAF
 #'

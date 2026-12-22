@@ -84,10 +84,11 @@ efa_reliability(
   u2 = NULL,
   cormat = NULL,
   pattern = lifecycle::deprecated(),
-  Phi = NULL,
+  phi = NULL,
   metric = c("raw", "standardized"),
   scales = NULL,
-  missing = c("fiml", "listwise")
+  missing = c("fiml", "listwise"),
+  ...
 )
 }
 \arguments{
@@ -127,7 +128,7 @@ matrix in \code{model}.}
 of the loadings, for \code{variance = "correlation"}. Named variables are matched by name, else
 by position. If \code{NULL}, it is taken from the solution where available.}
 
-\item{Phi}{matrix. The factor intercorrelations of a pattern matrix in \code{model}. Not used for
+\item{phi}{matrix. The factor intercorrelations of a pattern matrix in \code{model}. Not used for
 a fitted solution, and refused for the loading table of an \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution.}
 
 \item{metric}{character. Which sum the coefficients describe: \code{"raw"} (default), the sum of
@@ -141,6 +142,9 @@ vectors of column names. If \code{NULL} (default), all columns are one scale. Se
 \item{missing}{character. For raw data only: \code{"fiml"} (default) for full-information
 maximum likelihood, or \code{"listwise"} to use only the complete cases. See
 \code{\link[=efa_item_analysis]{efa_item_analysis()}}.}
+
+\item{...}{Only for the former argument name \code{Phi},
+which still works. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_reliability}: a data frame with one row per coefficient
@@ -268,8 +272,8 @@ loads on every variable (the column whose smallest absolute loading is largest).
 two or more factors are refused.
 \item \strong{An \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} or \code{\link[psych:schmid]{psych::schmid()}} solution}, or the loading table of an
 \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution: a bifactor solution.
-\item \strong{A loading matrix.} Without \code{Phi}, the first column is the general factor and the other
-columns are the group factors. With \code{Phi}, the matrix is the pattern matrix of a
+\item \strong{A loading matrix.} Without \code{phi}, the first column is the general factor and the other
+columns are the group factors. With \code{phi}, the matrix is the pattern matrix of a
 correlated-factors solution (not the structure matrix). Give the variable names as row
 names. A pattern matrix needs \code{cormat} for \code{variance = "correlation"}.
 \item \strong{A \code{lavaan} fit}: single-factor, correlated-factors (cross-loadings are permitted),
@@ -296,7 +300,7 @@ efa_reliability(GRiPS_raw)
 
 ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 ## factor with its largest loading.
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = "promax")
 efa_reliability(efa_mod)
 
@@ -311,7 +315,7 @@ efa_reliability(sl_mod, factor_map = fc,
 
 ## From an oblique pattern matrix and its factor intercorrelations. This is
 ## the same correlated-factors solution, and gives the same coefficients.
-efa_reliability(efa_mod$rot_loadings, Phi = efa_mod$Phi,
+efa_reliability(efa_mod$rot_loadings, phi = efa_mod$Phi,
                 cormat = test_models$baseline$cormat)
 
 ## From lavaan fits: a bifactor solution, and a correlated-factors one.

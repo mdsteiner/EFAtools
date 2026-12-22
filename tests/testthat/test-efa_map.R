@@ -127,7 +127,7 @@ test_that("a short grid stays silent, keeps the computed prefix, and records how
 
 test_that("a short grid does not take MAP out of efa_retain()", {
   expect_no_warning(
-    nf <- efa_retain(map_trunc_cor, N = 500, suitability = FALSE,
+    nf <- efa_retain(map_trunc_cor, n_obs = 500, suitability = FALSE,
                      criteria = "MAP")
   )
   expect_named(nf$outputs, "MAP")

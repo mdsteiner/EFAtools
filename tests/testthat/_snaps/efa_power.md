@@ -1,7 +1,7 @@
 # printed output is stable
 
     Code
-      print(efa_power(df = 100, N = 200))
+      print(efa_power(df = 100, n_obs = 200))
     Output
       
       -- RMSEA power analysis --------------------------------------------------------
@@ -29,7 +29,7 @@
 ---
 
     Code
-      print(efa_power(df = 100, N = 200, type = "notclose", group = 2))
+      print(efa_power(df = 100, n_obs = 200, type = "notclose", group = 2))
     Output
       
       -- RMSEA power analysis --------------------------------------------------------

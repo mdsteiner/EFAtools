@@ -5,11 +5,11 @@
 \title{Simulate data from a common-factor population model}
 \usage{
 efa_simulate(
-  N = NULL,
-  Lambda = NULL,
-  Phi = NULL,
-  Psi = NULL,
-  R = NULL,
+  n_obs = NULL,
+  lambda = NULL,
+  phi = NULL,
+  psi = NULL,
+  cormat = NULL,
   model_error = c("CB", "TKL", "WB", "none"),
   target_rmsea = NULL,
   target_cfi = NULL,
@@ -28,37 +28,38 @@ efa_simulate(
   missing_vars = NULL,
   n_datasets = 1L,
   seed = NULL,
-  return_pop = FALSE
+  return_pop = FALSE,
+  ...
 )
 }
 \arguments{
-\item{N}{numeric. Number of cases (rows) to draw per dataset. Required unless
+\item{n_obs}{numeric. Number of cases (rows) to draw per dataset. Required unless
 \code{return_pop = TRUE}.}
 
-\item{Lambda}{matrix or \code{\link[=efa_fit]{efa_fit()}} solution. A \code{p} by \code{m} matrix of factor loadings. Supply this
-(optionally with \code{Phi} and \code{Psi}) instead of \code{R} to build the population
-from a factor model. An \code{\link[=efa_fit]{efa_fit()}} solution gives its rotated loadings (the
+\item{lambda}{matrix or \code{\link[=efa_fit]{efa_fit()}} solution. A \code{p} by \code{m} matrix of factor loadings.
+Supply this (optionally with \code{phi} and \code{psi}) instead of \code{cormat} to build the
+population from a factor model. An \code{\link[=efa_fit]{efa_fit()}} solution gives its rotated loadings (the
 unrotated loadings if it has no rotation) and its factor intercorrelations.}
 
-\item{Phi}{matrix. The \code{m} by \code{m} factor intercorrelation matrix. Only used
-with \code{Lambda}. Default is \code{NULL}, in which case the factors are orthogonal
+\item{phi}{matrix. The \code{m} by \code{m} factor intercorrelation matrix. Only used
+with \code{lambda}. Default is \code{NULL}, in which case the factors are orthogonal
 (an identity matrix), or have the factor intercorrelations of an \code{\link[=efa_fit]{efa_fit()}}
-solution in \code{Lambda}.}
+solution in \code{lambda}.}
 
-\item{Psi}{numeric vector or matrix. The unique variances: either a length-\code{p}
+\item{psi}{numeric vector or matrix. The unique variances: either a length-\code{p}
 vector or a \code{p} by \code{p} matrix (added as the residual covariance). Only used
-with \code{Lambda}. Default is \code{NULL}, in which case the unique variances that
+with \code{lambda}. Default is \code{NULL}, in which case the unique variances that
 standardize the population to a correlation matrix are used.}
 
-\item{R}{matrix. A \code{p} by \code{p} population correlation matrix to draw from
-directly. Supply this instead of \code{Lambda}/\code{Phi}/\code{Psi}. It must have a unit
+\item{cormat}{matrix. A \code{p} by \code{p} population correlation matrix to draw from
+directly. Supply this instead of \code{lambda}/\code{phi}/\code{psi}. It must have a unit
 diagonal; standardize a covariance matrix with \code{\link[stats:cov2cor]{stats::cov2cor()}} first.}
 
 \item{model_error}{character. The method used to perturb the population so the factor model
 fits it imperfectly ("model error"): one of \code{"CB"} (Cudeck-Browne, the default), \code{"TKL"}
 (Tucker-Koopman-Linn), \code{"WB"} (Wu-Browne), or \code{"none"}. Model error is only applied when a
 target is supplied in \code{target_rmsea} or \code{target_cfi}; without one the population is exact,
-whatever \code{model_error}. Only used with a factor-model population (\code{Lambda}). Note that
+whatever \code{model_error}. Only used with a factor-model population (\code{lambda}). Note that
 \code{\link[=efa_power]{efa_power()}} defaults to \code{"TKL"} instead, because its minor common factors degrade
 factor recovery as well as the fit, so passing the same target to the two functions
 perturbs the population differently unless \code{model_error} is set explicitly.}
@@ -171,10 +172,13 @@ matrix and draw no data. Default is \code{FALSE}. Because no data are drawn, the
 intermediate correlation matrix of \code{marginals = "VM"} or \code{"empirical"} is never
 formed, so its positive-definiteness (and any \code{force_pd} smoothing of it) is neither
 checked nor reflected in the returned population.}
+
+\item{...}{Only for the former argument names \code{N}, \code{Lambda}, \code{Phi}, \code{Psi}, and \code{R},
+which still work. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_simulated}, a list containing:
-\item{data}{The simulated data: an \code{N} by \code{p} numeric matrix, an integer matrix of
+\item{data}{The simulated data: an \code{n_obs} by \code{p} numeric matrix, an integer matrix of
 category codes when \code{categories} is set, or a length-\code{n_datasets} list of these when
 \code{n_datasets > 1}. \code{NULL} when \code{return_pop = TRUE}.}
 \item{population}{The \code{p} by \code{p} population correlation matrix drawn from,
@@ -194,23 +198,23 @@ Printing the object shows a compact summary.
 \description{
 Draws data from a population correlation matrix, given either directly or
 built from a factor model. The population correlation is either supplied in
-\code{R}, or assembled from a loading matrix \code{Lambda}, the factor intercorrelations
-\code{Phi}, and the unique variances \code{Psi} as
+\code{cormat}, or assembled from a loading matrix \code{lambda}, the factor intercorrelations
+\code{phi}, and the unique variances \code{psi} as
 \eqn{R = Lambda\, Phi\, Lambda' + Psi}, standardized to a correlation matrix.
 \code{marginals} chooses the marginal distribution of the drawn cases, \code{categories}
 discretizes them into ordered categories, \code{missing} imposes a missing-data mechanism,
 and a misfit target perturbs the population with model error; see \emph{Details}.
 }
 \details{
-Provide the population either as a ready correlation matrix in \code{R}, or through
-the model components \code{Lambda}, \code{Phi}, and \code{Psi}; the two ways are mutually
-exclusive. When the model components are used, \code{Phi} defaults to the identity
-matrix (orthogonal factors) and \code{Psi} defaults to the unique variances that
+Provide the population either as a ready correlation matrix in \code{cormat}, or through
+the model components \code{lambda}, \code{phi}, and \code{psi}; the two ways are mutually
+exclusive. When the model components are used, \code{phi} defaults to the identity
+matrix (orthogonal factors) and \code{psi} defaults to the unique variances that
 make the population a correlation matrix (\eqn{1 - \mathrm{diag}(Lambda\, Phi\,
 Lambda')}); the assembled covariance is standardized with
-\code{\link[stats:cov2cor]{stats::cov2cor()}} so a non-standardized \code{Psi} still yields a correlation
-matrix. With the default \code{Psi}, a factor model whose implied communalities
-exceed 1 (a Heywood case) leaves no unique variance and is rejected; a \code{Psi}
+\code{\link[stats:cov2cor]{stats::cov2cor()}} so a non-standardized \code{psi} still yields a correlation
+matrix. With the default \code{psi}, a factor model whose implied communalities
+exceed 1 (a Heywood case) leaves no unique variance and is rejected; a \code{psi}
 you supply is instead only required to give positive variances and a
 positive-semidefinite (a mathematically valid, internally consistent
 correlation/covariance structure) population. Cases with normal marginals (the
@@ -282,7 +286,7 @@ with. The returned matrix carries the \code{NA}s, which the correlation estimato
 downstream.
 
 With \code{model_error}, the population is perturbed away from the exact factor
-structure so the \code{q}-factor model (\code{q = ncol(Lambda)}) fits it only approximately,
+structure so the \code{q}-factor model (\code{q = ncol(lambda)}) fits it only approximately,
 at a prescribed misfit; exact factor structures are unrealistic (see
 \code{target_rmsea}). The perturbation is applied once to
 the population. The achieved misfit is that of the best-fitting \code{q}-factor model, that
@@ -290,7 +294,7 @@ is, the minimum ML discrepancy. This discrepancy defines the population RMSEA (B
 Cudeck, 1992), and an ML EFA of a large sample estimates it. The \code{model_error} element
 gives the achieved RMSEA and CFI, from the same fit-index formulas as \code{\link[=efa_fit]{efa_fit()}}.
 Model error needs a factor-model population with residual degrees of freedom and an
-exact factor structure (a diagonal \code{Psi}), and is orthogonal to the marginal, ordinal,
+exact factor structure (a diagonal \code{psi}), and is orthogonal to the marginal, ordinal,
 and missing-data options. Three methods are available. \code{"CB"} (Cudeck & Browne,
 1992) matches the target RMSEA to numerical precision, and the specified model stays
 the best-fitting one (the CFI follows from the RMSEA). Near the largest RMSEA that CB
@@ -316,45 +320,45 @@ Lambda <- population_models$loadings$baseline
 Phi <- population_models$phis_3$moderate
 
 # Draw one normal dataset of 500 cases (the data live in $data)
-sim <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, seed = 42)
+sim <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, seed = 42)
 dim(sim$data)
 
 # Return only the population correlation matrix
-R_pop <- efa_simulate(Lambda = Lambda, Phi = Phi, return_pop = TRUE)$population
+R_pop <- efa_simulate(lambda = Lambda, phi = Phi, return_pop = TRUE)$population
 
 # Draw several datasets at once from a supplied correlation matrix
-sims <- efa_simulate(N = 500, R = R_pop, n_datasets = 3, seed = 42)
+sims <- efa_simulate(n_obs = 500, cormat = R_pop, n_datasets = 3, seed = 42)
 length(sims$data)
 
 # Reproduce the population correlation but with skewed, empirical marginals
 # (here from a chi-squared source with one column per variable)
 src <- matrix(rchisq(200 * nrow(Lambda), df = 3), ncol = nrow(Lambda))
-dat_emp <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+dat_emp <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                         marginals = "empirical", marginal_data = src, seed = 42)
 
 # Draw skewed, leptokurtic data with the Vale-Maurelli method
-dat_vm <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, marginals = "VM",
+dat_vm <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, marginals = "VM",
                        skewness = 1.5, kurtosis = 4, seed = 42)
 
-# Draw five-category ordinal data whose polychoric correlation matches R
-dat_ord <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+# Draw five-category ordinal data whose polychoric correlation matches the population
+dat_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                         categories = 5, match = "polychoric", seed = 42)
 
 # Draw data with 15\% missing at random, driven by a neighbouring item
-dat_mar <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+dat_mar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
                         missing_prop = 0.15, seed = 42)
 colMeans(is.na(dat_mar$data))
 
 # An ignorably MAR design: only the first nine items are holed, each driven by one of
 # the last nine, which stay complete
-dat_ign <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+dat_ign <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
                         missing_prop = 0.15, missing_vars = 1:9,
                         missing_predictor = 10:18, seed = 42)
 colMeans(is.na(dat_ign$data))
 
 # Add realistic model error: a population the model fits with RMSEA of about .05
 # (Cudeck-Browne, the default method; the achieved fit is reported)
-sim_me <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+sim_me <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
                        target_rmsea = 0.05, seed = 42)
 sim_me$model_error$rmsea
 }

@@ -50,7 +50,7 @@ test_that("plot-less criteria return NULL with a message", {
 test_that("NEST plots its empirical eigenvalues against the reference series", {
   # few simulated datasets: the plot only needs a well-formed record
   set.seed(42)
-  nest <- efa_nest(test_models$baseline$cormat, N = 500, n_datasets = 50)
+  nest <- efa_nest(test_models$baseline$cormat, n_obs = 500, n_datasets = 50)
 
   expect_s3_class(plot(nest), "ggplot")
 
@@ -92,7 +92,7 @@ test_that("hull plot with no solution on the hull returns NULL with a message", 
 test_that("efa_retain reports when none of its criteria has a plot", {
   # plot.efa_retain() drops the per-criterion NULLs; with MAP and SMT the only
   # criteria run, nothing is left to return.
-  nf <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                    criteria = c("MAP", "SMT"))
   expect_message(p <- plot(nf), class = "efa_no_plot")
   expect_null(p)
@@ -132,7 +132,7 @@ test_that("plot.efa_retain's deterministic members are visually stable", {
   # plot.efa_retain() dispatches one plot per plottable criterion that was run. Only the
   # deterministic ones carry a baseline: CD, PARALLEL, and NEST simulate, so their
   # reference series depend on the RNG state and no SVG baseline would be portable.
-  nf <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                    criteria = c("EKC", "KGC", "SCREE"), eigen_type_other = "PCA")
   p <- plot(nf)
 

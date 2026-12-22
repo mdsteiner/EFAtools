@@ -1563,7 +1563,7 @@
       # save target-rotated loading matrix
       aligned_i <- tryCatch(
         efa_procrustes(boot_fit[[boot_i]]$unrot_loadings,
-                       Target = L_rot, rotation = "orthogonal"),
+                       target = L_rot, rotation = "orthogonal"),
         error = function(e) NULL
       )
       if (is.null(aligned_i)) {

@@ -2,14 +2,14 @@
 # wraps a line or how far it indents a continuation.
 flat <- function(x) gsub("\\s+", " ", cli::ansi_strip(paste(format(x), collapse = " ")))
 
-scr_cor <- efa_screen(test_models$baseline$cormat, N = 500)
+scr_cor <- efa_screen(test_models$baseline$cormat, n_obs = 500)
 scr_raw <- efa_screen(GRiPS_raw)
 scr_iris <- efa_screen(iris[, 1:4])
 
 dat_nonames <- test_models$baseline$cormat
 colnames(dat_nonames) <- NULL
 rownames(dat_nonames) <- NULL
-scr_nona <- efa_screen(dat_nonames, N = 500)
+scr_nona <- efa_screen(dat_nonames, n_obs = 500)
 
 # correlation matrix without N: Bartlett's test skipped
 scr_non <- efa_screen(test_models$baseline$cormat)
@@ -117,7 +117,7 @@ test_that("a too-small N is reported rather than left as a bare NA", {
   # N is known here, so the test is attempted and comes back undefined: the multiplier
   # N - 1 - (2p + 5)/6 is non-positive at N = 5 for p = 18. The report gives the reason
   # (as efa_bartlett() does) and a recommendation, so no warning repeats it.
-  expect_no_warning(scr_small <- efa_screen(test_models$baseline$cormat, N = 5))
+  expect_no_warning(scr_small <- efa_screen(test_models$baseline$cormat, n_obs = 5))
   expect_true(is.na(scr_small$bartlett$chisq))
   expect_true(is.na(scr_small$bartlett$p_value))
   # the remaining suitability diagnostics are unaffected
@@ -135,7 +135,7 @@ test_that("a too-small N is reported rather than left as a bare NA", {
 test_that("a non-significant Bartlett's test cancels the all-clear recommendation", {
   R <- matrix(.3, 6, 6)
   diag(R) <- 1
-  scr <- efa_screen(R, N = 12)
+  scr <- efa_screen(R, n_obs = 12)
   expect_gt(scr$bartlett$p_value, .05)
   recs <- EFAtools:::.screen_recommendations(scr, raw = FALSE, kmo = scr$kmo$KMO,
                                              mvn_nonnormal = FALSE, multicollinear = FALSE,
@@ -162,7 +162,7 @@ test_that("settings are returned correctly", {
   expect_equal(scr_cor$settings$mcd_alpha, 0.75)
   expect_equal(scr_raw$settings$mcd_alpha, 0.75)
   expect_equal(
-    efa_screen(test_models$baseline$cormat, N = 500, mcd_alpha = 0.5)$settings$mcd_alpha,
+    efa_screen(test_models$baseline$cormat, n_obs = 500, mcd_alpha = 0.5)$settings$mcd_alpha,
     0.5)
 })
 
@@ -887,11 +887,11 @@ test_that("outlier_cutoff is bounded to the range in which it defines a cutoff",
   # endpoints against the values just outside them fixes where the bound sits, which the
   # error class alone cannot do
   R <- test_models$baseline$cormat
-  expect_no_error(efa_screen(R, N = 500, outlier_cutoff = 0.5))
-  expect_no_error(efa_screen(R, N = 500, outlier_cutoff = 0.9999))
-  expect_error(efa_screen(R, N = 500, outlier_cutoff = 0.4999), class = "efa_invalid_argument")
-  expect_error(efa_screen(R, N = 500, outlier_cutoff = 1), class = "efa_invalid_argument")
-  expect_error(efa_screen(R, N = 500, outlier_cutoff = 0), class = "efa_invalid_argument")
+  expect_no_error(efa_screen(R, n_obs = 500, outlier_cutoff = 0.5))
+  expect_no_error(efa_screen(R, n_obs = 500, outlier_cutoff = 0.9999))
+  expect_error(efa_screen(R, n_obs = 500, outlier_cutoff = 0.4999), class = "efa_invalid_argument")
+  expect_error(efa_screen(R, n_obs = 500, outlier_cutoff = 1), class = "efa_invalid_argument")
+  expect_error(efa_screen(R, n_obs = 500, outlier_cutoff = 0), class = "efa_invalid_argument")
 })
 
 test_that("fewer than three variables is refused rather than reported on", {
@@ -901,11 +901,11 @@ test_that("fewer than three variables is refused rather than reported on", {
                class = "efa_screen_too_few_vars")
   expect_error(efa_screen(data.frame(a = rnorm(50), b = rnorm(50))),
                class = "efa_screen_too_few_vars")
-  expect_error(efa_screen(matrix(1, 1, 1), N = 100),
+  expect_error(efa_screen(matrix(1, 1, 1), n_obs = 100),
                class = "efa_screen_too_few_vars")
-  expect_error(efa_screen(diag(2), N = 100), class = "efa_screen_too_few_vars")
+  expect_error(efa_screen(diag(2), n_obs = 100), class = "efa_screen_too_few_vars")
   # Three variables is the first usable width and still runs.
-  expect_s3_class(efa_screen(test_models$baseline$cormat[1:3, 1:3], N = 500),
+  expect_s3_class(efa_screen(test_models$baseline$cormat[1:3, 1:3], n_obs = 500),
                   "efa_screen")
 })
 
@@ -926,9 +926,9 @@ test_that("an exactly singular matrix names the redundancy that caused it", {
   # A correlation-matrix input takes the same route, and an unnamed one falls back to
   # the V-names used elsewhere in the report.
   R_dup <- stats::cor(dup)
-  expect_error(efa_screen(R_dup, N = 120), class = "efa_cor_singular")
+  expect_error(efa_screen(R_dup, n_obs = 120), class = "efa_cor_singular")
   R_un <- unname(R_dup)
-  cnd_un <- tryCatch(efa_screen(R_un, N = 120), efa_cor_singular = function(e) e)
+  cnd_un <- tryCatch(efa_screen(R_un, n_obs = 120), efa_cor_singular = function(e) e)
   expect_identical(cnd_un$pairs, "V1-V4")
 
   # Rank deficiency without a perfect pair (a sum score) has no pair to name, so it
@@ -961,7 +961,7 @@ test_that("the multicollinearity verdict follows the condition index, not the de
   R60 <- L %*% t(L)
   diag(R60) <- 1
   dimnames(R60) <- list(paste0("v", seq_len(p)), paste0("v", seq_len(p)))
-  scr_wide <- efa_screen(R60, N = 500)
+  scr_wide <- efa_screen(R60, n_obs = 500)
   expect_lt(scr_wide$determinant, 1e-5)
   expect_lt(sqrt(scr_wide$condition), 10)
 
@@ -992,7 +992,7 @@ test_that("the variance-decomposition proportions name a dependency among three 
   set.seed(8)
   X <- matrix(stats::rnorm(300 * 5), 300, 5, dimnames = list(NULL, paste0("x", 1:5)))
   X[, 3] <- X[, 1] + X[, 2] + 0.01 * stats::rnorm(300)
-  scr <- efa_screen(stats::cor(X), N = 300)
+  scr <- efa_screen(stats::cor(X), n_obs = 300)
   expect_gt(sqrt(scr$condition), 100)
   expect_identical(scr$collinear, c("x1", "x2", "x3"))
 })
@@ -1009,7 +1009,7 @@ test_that("the condition-index verdict is graded on Belsley's progression", {
     R
   }
   screened <- function(r) {
-    scr <- efa_screen(eqcor(r), N = 500)
+    scr <- efa_screen(eqcor(r), n_obs = 500)
     expect_equal(sqrt(scr$condition), sqrt((1 + 2 * r) / (1 - r)), tolerance = 1e-6,
                  label = paste0("condition index at r = ", r))
     flat(scr)
@@ -1039,8 +1039,8 @@ test_that("errors and warnings are thrown correctly", {
   # helper-singular.R, so both branches are exercised on the same inputs everywhere.
   expect_error(efa_screen(1:5), class = "efa_input_not_matrix")
   expect_error(efa_screen(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_screen(sing_cor, N = sing_N), class = "efa_cor_singular")
-  expect_warning(efa_screen(cor_nposdef, N = 10), class = "efa_cor_smoothed")
+  expect_error(efa_screen(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
+  expect_warning(efa_screen(cor_nposdef, n_obs = 10), class = "efa_cor_smoothed")
 })
 
 test_that("a flag rate far above the nominal one is reported as a calibration issue", {
@@ -1166,7 +1166,7 @@ test_that("the report tracks a narrow console", {
   # The same holds in the recommendations: "p = value" stays on one line.
   R <- matrix(.3, 6, 6)
   diag(R) <- 1
-  out <- format(efa_screen(R, N = 12))
+  out <- format(efa_screen(R, n_obs = 12))
   expect_length(grep("p = [0-9.]+\\)", out), 1L)
 })
 

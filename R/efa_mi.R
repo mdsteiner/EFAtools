@@ -92,9 +92,10 @@
 #' @param procrustes_args A list of [efa_procrustes()] controls for the alignment of the
 #'   rotated solutions, for example `oblique_maxit`.
 #' @param ... Arguments to [efa_fit()], for example `n_factors`, `estimator`,
-#'   `rotation`, `se`, `N`, `estimate_control`, and `rotate_control`. `ci` also sets the
+#'   `rotation`, `se`, `n_obs`, `estimate_control`, and `rotate_control`. `ci` also sets the
 #'   level of the pooled confidence intervals. `seed` seeds the whole call once, so the
 #'   result is reproducible and each imputation draws different bootstrap samples.
+#'   The former name `N` of `n_obs` still works.
 #'
 #' @returns A list of class `c("efa_mi", "EFA_POOLED", "efa", "EFA")`. It has the slots
 #'   of an [efa_fit()] solution, with pooled values, and these additional slots:
@@ -185,6 +186,7 @@ efa_mi <- function(data_list,
                    rmsr_upper = lifecycle::deprecated(),
                    ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_mi")) return(.recall_renamed("efa_mi"))
 
   efa_args <- list(...)
 
@@ -466,7 +468,7 @@ efa_mi <- function(data_list,
       }
       target_rotations[[d]] <- do.call(
         efa_procrustes,
-        c(list(A = unrot_loadings[[d]], Target = final_target, rotation = proc_rotation),
+        c(list(a = unrot_loadings[[d]], target = final_target, rotation = proc_rotation),
           procrustes_args)
       )
       point_rotation_failures[d] <- isFALSE(target_rotations[[d]]$valid)
@@ -843,12 +845,12 @@ efa_mi <- function(data_list,
 
 .efa_pooled_check_procrustes_args <- function(procrustes_args) {
   # Restrict `procrustes_args` to efa_procrustes() algorithm controls. The matrices and
-  # the rotation family are derived from the imputations, and `S` is the cross-product
+  # the rotation family are derived from the imputations, and `s` is the cross-product
   # of the loadings being rotated: supplying any of them here would either duplicate a
   # formal do.call() already supplies or replace an internally derived quantity with one
-  # that does not belong to the alignment being run. efa_procrustes() has no dots, so R
-  # would match a partially spelled name onto a formal; canonicalize the names the same
-  # way before deciding, or `Tar =` would slip through as an override of `Target`.
+  # that does not belong to the alignment being run. efa_procrustes() accepts abbreviated
+  # and former argument names; canonicalize the names the same way before deciding, or
+  # `tar =` would slip through as an override of `target`.
   # `charmatch()` rather than `pmatch()`: it separates an abbreviation that matches
   # several formals (0) from one that matches none (NA), so an ambiguous name is
   # diagnosed as ambiguous instead of as a typo.
@@ -864,18 +866,20 @@ efa_mi <- function(data_list,
     )
   }
 
-  procrustes_formals <- names(formals(efa_procrustes))
+  current <- setdiff(names(formals(efa_procrustes)), "...")
+  former <- .former_args$efa_procrustes
+  procrustes_formals <- c(current, names(former))
   matched <- charmatch(nms, procrustes_formals)
   resolved <- !is.na(matched) & matched > 0L
   canonical <- nms
   canonical[resolved] <- procrustes_formals[matched[resolved]]
-  reserved <- c("A", "Target", "rotation", "S")
+  reserved <- c("a", "target", "rotation", "s", "A", "Target", "S")
 
   bad_reserved <- nms[canonical %in% reserved]
   if (length(bad_reserved) > 0L) {
     cli::cli_abort(
       c("{.arg procrustes_args} must not set {.arg {bad_reserved}}.",
-        "i" = "{.fn efa_mi} derives the loadings, the alignment target, the rotation family, and the cross-product {.arg S} from the imputations; pass only {.fn efa_procrustes} algorithm controls (for example {.arg oblique_maxit})."),
+        "i" = "{.fn efa_mi} derives the loadings, the alignment target, the rotation family, and the cross-product {.arg s} from the imputations; pass only {.fn efa_procrustes} algorithm controls (for example {.arg oblique_maxit})."),
       class = "efa_pooled_bad_procrustes_args"
     )
   }
@@ -895,7 +899,7 @@ efa_mi <- function(data_list,
     cli::cli_abort(
       c("{.arg procrustes_args} may only contain {.fn efa_procrustes} arguments.",
         "x" = "{cli::qty(length(bad_unknown))}Unknown name{?s}: {.val {bad_unknown}}.",
-        "i" = "Available controls: {.arg {setdiff(procrustes_formals, reserved)}}."),
+        "i" = "Available controls: {.arg {setdiff(current, reserved)}}."),
       class = "efa_pooled_bad_procrustes_args"
     )
   }
@@ -1095,8 +1099,8 @@ efa_mi <- function(data_list,
   Ns_ok <- Ns[is.finite(Ns)]
   if (length(Ns_ok) == 0L) {
     cli::cli_abort(
-      c("MI2S sandwich pooling requires the sample size {.arg N}.",
-        "i" = "Supply raw data or {.arg N} for the imputations."),
+      c("MI2S sandwich pooling requires the sample size.",
+        "i" = "Supply raw data or {.arg n_obs} for the imputations."),
       class = "efa_pooled_mi2s_no_n"
     )
   }
@@ -1242,8 +1246,8 @@ efa_mi <- function(data_list,
     if (!is.null(fits[[d]]$settings$N) && !is.na(fits[[d]]$settings$N)) {
       return(as.numeric(fits[[d]]$settings$N))
     }
-    if (!is.null(efa_args$N) && !is.na(efa_args$N)) {
-      return(as.numeric(efa_args$N))
+    if (!is.null(efa_args$n_obs) && !is.na(efa_args$n_obs)) {
+      return(as.numeric(efa_args$n_obs))
     }
     if (!.is_cormat(data_list[[d]])) {
       return(nrow(data_list[[d]]))

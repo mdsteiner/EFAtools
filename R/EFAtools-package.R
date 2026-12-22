@@ -1,6 +1,6 @@
 #' @section Where to start:
 #' Most functions accept raw data or a correlation matrix. With a correlation matrix, many
-#' functions also need the sample size `N`. The functions follow the stages of an analysis:
+#' functions also need the sample size, `n_obs`. The functions follow the stages of an analysis:
 #'
 #' - **Screening**: [efa_screen()] checks if the data are suitable for factor analysis.
 #'   [efa_kmo()] and [efa_bartlett()] give the two classic tests alone.

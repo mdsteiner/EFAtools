@@ -39,7 +39,7 @@ test_that("every orthogonal rotation labels its factor columns", {
   for (rot in .orth_rotations) {
     set.seed(42)
     fit <- suppressWarnings(
-      efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+      efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
               estimator = "PAF", rotation = rot)
     )
     expect_equal(sort(colnames(fit$rot_loadings)), paste0("F", 1:3),
@@ -103,7 +103,7 @@ test_that("a two-factor bifactorT request warns that the criterion is degenerate
 
   # the warning reaches the public surface too, not just the rotation core
   expect_warning(
-    efa_fit(test_models$baseline$cormat, n_factors = 2, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 2, n_obs = 500, estimator = "PAF",
             rotation = "bifactorT"),
     class = "efa_bifactor_trivial"
   )
@@ -133,7 +133,7 @@ test_that("the orthogonal engines validate their arguments before the compiled e
   # are covered in test-rotate_model-oblique.R.
   cm <- test_models$baseline$cormat
   fit <- function(rotation, ...) {
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = rotation,
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = rotation,
             rotate_control = rotate_control(...))
   }
 

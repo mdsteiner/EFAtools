@@ -2,23 +2,23 @@
 #'
 #' Draws data from a population correlation matrix, given either directly or
 #' built from a factor model. The population correlation is either supplied in
-#' `R`, or assembled from a loading matrix `Lambda`, the factor intercorrelations
-#' `Phi`, and the unique variances `Psi` as
+#' `cormat`, or assembled from a loading matrix `lambda`, the factor intercorrelations
+#' `phi`, and the unique variances `psi` as
 #' \eqn{R = Lambda\, Phi\, Lambda' + Psi}, standardized to a correlation matrix.
 #' `marginals` chooses the marginal distribution of the drawn cases, `categories`
 #' discretizes them into ordered categories, `missing` imposes a missing-data mechanism,
 #' and a misfit target perturbs the population with model error; see *Details*.
 #'
 #' @details
-#' Provide the population either as a ready correlation matrix in `R`, or through
-#' the model components `Lambda`, `Phi`, and `Psi`; the two ways are mutually
-#' exclusive. When the model components are used, `Phi` defaults to the identity
-#' matrix (orthogonal factors) and `Psi` defaults to the unique variances that
+#' Provide the population either as a ready correlation matrix in `cormat`, or through
+#' the model components `lambda`, `phi`, and `psi`; the two ways are mutually
+#' exclusive. When the model components are used, `phi` defaults to the identity
+#' matrix (orthogonal factors) and `psi` defaults to the unique variances that
 #' make the population a correlation matrix (\eqn{1 - \mathrm{diag}(Lambda\, Phi\,
 #' Lambda')}); the assembled covariance is standardized with
-#' [stats::cov2cor()] so a non-standardized `Psi` still yields a correlation
-#' matrix. With the default `Psi`, a factor model whose implied communalities
-#' exceed 1 (a Heywood case) leaves no unique variance and is rejected; a `Psi`
+#' [stats::cov2cor()] so a non-standardized `psi` still yields a correlation
+#' matrix. With the default `psi`, a factor model whose implied communalities
+#' exceed 1 (a Heywood case) leaves no unique variance and is rejected; a `psi`
 #' you supply is instead only required to give positive variances and a
 #' positive-semidefinite (a mathematically valid, internally consistent
 #' correlation/covariance structure) population. Cases with normal marginals (the
@@ -91,7 +91,7 @@
 #' downstream.
 #'
 #' With `model_error`, the population is perturbed away from the exact factor
-#' structure so the `q`-factor model (`q = ncol(Lambda)`) fits it only approximately,
+#' structure so the `q`-factor model (`q = ncol(lambda)`) fits it only approximately,
 #' at a prescribed misfit; exact factor structures are unrealistic (see
 #' `target_rmsea`). The perturbation is applied once to
 #' the population. The achieved misfit is that of the best-fitting `q`-factor model, that
@@ -99,7 +99,7 @@
 #' Cudeck, 1992), and an ML EFA of a large sample estimates it. The `model_error` element
 #' gives the achieved RMSEA and CFI, from the same fit-index formulas as [efa_fit()].
 #' Model error needs a factor-model population with residual degrees of freedom and an
-#' exact factor structure (a diagonal `Psi`), and is orthogonal to the marginal, ordinal,
+#' exact factor structure (a diagonal `psi`), and is orthogonal to the marginal, ordinal,
 #' and missing-data options. Three methods are available. `"CB"` (Cudeck & Browne,
 #' 1992) matches the target RMSEA to numerical precision, and the specified model stays
 #' the best-fitting one (the CFI follows from the RMSEA). Near the largest RMSEA that CB
@@ -119,28 +119,28 @@
 #' assigned its own reproducible random-number stream, so with a fixed `seed` the
 #' output is identical regardless of the number of workers.
 #'
-#' @param N numeric. Number of cases (rows) to draw per dataset. Required unless
+#' @param n_obs numeric. Number of cases (rows) to draw per dataset. Required unless
 #'   `return_pop = TRUE`.
-#' @param Lambda matrix or [efa_fit()] solution. A `p` by `m` matrix of factor loadings. Supply this
-#'   (optionally with `Phi` and `Psi`) instead of `R` to build the population
-#'   from a factor model. An [efa_fit()] solution gives its rotated loadings (the
+#' @param lambda matrix or [efa_fit()] solution. A `p` by `m` matrix of factor loadings.
+#'   Supply this (optionally with `phi` and `psi`) instead of `cormat` to build the
+#'   population from a factor model. An [efa_fit()] solution gives its rotated loadings (the
 #'   unrotated loadings if it has no rotation) and its factor intercorrelations.
-#' @param Phi matrix. The `m` by `m` factor intercorrelation matrix. Only used
-#'   with `Lambda`. Default is `NULL`, in which case the factors are orthogonal
+#' @param phi matrix. The `m` by `m` factor intercorrelation matrix. Only used
+#'   with `lambda`. Default is `NULL`, in which case the factors are orthogonal
 #'   (an identity matrix), or have the factor intercorrelations of an [efa_fit()]
-#'   solution in `Lambda`.
-#' @param Psi numeric vector or matrix. The unique variances: either a length-`p`
+#'   solution in `lambda`.
+#' @param psi numeric vector or matrix. The unique variances: either a length-`p`
 #'   vector or a `p` by `p` matrix (added as the residual covariance). Only used
-#'   with `Lambda`. Default is `NULL`, in which case the unique variances that
+#'   with `lambda`. Default is `NULL`, in which case the unique variances that
 #'   standardize the population to a correlation matrix are used.
-#' @param R matrix. A `p` by `p` population correlation matrix to draw from
-#'   directly. Supply this instead of `Lambda`/`Phi`/`Psi`. It must have a unit
+#' @param cormat matrix. A `p` by `p` population correlation matrix to draw from
+#'   directly. Supply this instead of `lambda`/`phi`/`psi`. It must have a unit
 #'   diagonal; standardize a covariance matrix with [stats::cov2cor()] first.
 #' @param model_error character. The method used to perturb the population so the factor model
 #'   fits it imperfectly ("model error"): one of `"CB"` (Cudeck-Browne, the default), `"TKL"`
 #'   (Tucker-Koopman-Linn), `"WB"` (Wu-Browne), or `"none"`. Model error is only applied when a
 #'   target is supplied in `target_rmsea` or `target_cfi`; without one the population is exact,
-#'   whatever `model_error`. Only used with a factor-model population (`Lambda`). Note that
+#'   whatever `model_error`. Only used with a factor-model population (`lambda`). Note that
 #'   [efa_power()] defaults to `"TKL"` instead, because its minor common factors degrade
 #'   factor recovery as well as the fit, so passing the same target to the two functions
 #'   perturbs the population differently unless `model_error` is set explicitly.
@@ -235,9 +235,11 @@
 #'   intermediate correlation matrix of `marginals = "VM"` or `"empirical"` is never
 #'   formed, so its positive-definiteness (and any `force_pd` smoothing of it) is neither
 #'   checked nor reflected in the returned population.
+#' @param ... Only for the former argument names `N`, `Lambda`, `Phi`, `Psi`, and `R`,
+#'   which still work. Any other argument is an error.
 #'
 #' @returns An object of class `efa_simulated`, a list containing:
-#' \item{data}{The simulated data: an `N` by `p` numeric matrix, an integer matrix of
+#' \item{data}{The simulated data: an `n_obs` by `p` numeric matrix, an integer matrix of
 #'   category codes when `categories` is set, or a length-`n_datasets` list of these when
 #'   `n_datasets > 1`. `NULL` when `return_pop = TRUE`.}
 #' \item{population}{The `p` by `p` population correlation matrix drawn from,
@@ -320,49 +322,49 @@
 #' Phi <- population_models$phis_3$moderate
 #'
 #' # Draw one normal dataset of 500 cases (the data live in $data)
-#' sim <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, seed = 42)
+#' sim <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, seed = 42)
 #' dim(sim$data)
 #'
 #' # Return only the population correlation matrix
-#' R_pop <- efa_simulate(Lambda = Lambda, Phi = Phi, return_pop = TRUE)$population
+#' R_pop <- efa_simulate(lambda = Lambda, phi = Phi, return_pop = TRUE)$population
 #'
 #' # Draw several datasets at once from a supplied correlation matrix
-#' sims <- efa_simulate(N = 500, R = R_pop, n_datasets = 3, seed = 42)
+#' sims <- efa_simulate(n_obs = 500, cormat = R_pop, n_datasets = 3, seed = 42)
 #' length(sims$data)
 #'
 #' # Reproduce the population correlation but with skewed, empirical marginals
 #' # (here from a chi-squared source with one column per variable)
 #' src <- matrix(rchisq(200 * nrow(Lambda), df = 3), ncol = nrow(Lambda))
-#' dat_emp <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+#' dat_emp <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
 #'                         marginals = "empirical", marginal_data = src, seed = 42)
 #'
 #' # Draw skewed, leptokurtic data with the Vale-Maurelli method
-#' dat_vm <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, marginals = "VM",
+#' dat_vm <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, marginals = "VM",
 #'                        skewness = 1.5, kurtosis = 4, seed = 42)
 #'
-#' # Draw five-category ordinal data whose polychoric correlation matches R
-#' dat_ord <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+#' # Draw five-category ordinal data whose polychoric correlation matches the population
+#' dat_ord <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
 #'                         categories = 5, match = "polychoric", seed = 42)
 #'
 #' # Draw data with 15% missing at random, driven by a neighbouring item
-#' dat_mar <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+#' dat_mar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
 #'                         missing_prop = 0.15, seed = 42)
 #' colMeans(is.na(dat_mar$data))
 #'
 #' # An ignorably MAR design: only the first nine items are holed, each driven by one of
 #' # the last nine, which stay complete
-#' dat_ign <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, missing = "MAR",
+#' dat_ign <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
 #'                         missing_prop = 0.15, missing_vars = 1:9,
 #'                         missing_predictor = 10:18, seed = 42)
 #' colMeans(is.na(dat_ign$data))
 #'
 #' # Add realistic model error: a population the model fits with RMSEA of about .05
 #' # (Cudeck-Browne, the default method; the achieved fit is reported)
-#' sim_me <- efa_simulate(N = 500, Lambda = Lambda, Phi = Phi,
+#' sim_me <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi,
 #'                        target_rmsea = 0.05, seed = 42)
 #' sim_me$model_error$rmsea
-efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
-                         R = NULL,
+efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
+                         cormat = NULL,
                          model_error = c("CB", "TKL", "WB", "none"),
                          target_rmsea = NULL, target_cfi = NULL,
                          marginals = c("normal", "empirical", "VM", "IG"),
@@ -372,8 +374,16 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
                          missing = c("none", "MCAR", "MAR", "MNAR"),
                          missing_prop = NULL, missing_strength = NULL,
                          missing_predictor = NULL, missing_vars = NULL,
-                         n_datasets = 1L, seed = NULL, return_pop = FALSE) {
+                         n_datasets = 1L, seed = NULL, return_pop = FALSE, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_simulate")) return(.recall_renamed("efa_simulate"))
+  .reject_dots(...names(), ...length(), fn = "efa_simulate")
+
+  # the symbols of the factor model
+  Lambda <- lambda
+  Phi <- phi
+  Psi <- psi
+  R <- cormat
 
   # Eigenvalues below -tol mark the population as indefinite (not a valid
   # covariance); kept equal to the compiled core's default so both agree.
@@ -569,14 +579,14 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
   if (have_lambda == have_R) {
     cli::cli_abort(
       c("Specify the population in exactly one way.",
-        "x" = "Provide either {.arg R}, or {.arg Lambda} (with optional {.arg Phi}/{.arg Psi})."),
+        "x" = "Provide either {.arg cormat}, or {.arg lambda} (with optional {.arg phi}/{.arg psi})."),
       class = "efa_simulate_input"
     )
   }
   if (have_R && (!is.null(Phi) || !is.null(Psi))) {
     cli::cli_abort(
-      c("{.arg Phi} and {.arg Psi} only apply when the population is built from {.arg Lambda}.",
-        "x" = "You supplied {.arg R} together with {.arg Phi}/{.arg Psi}."),
+      c("{.arg phi} and {.arg psi} only apply when the population is built from {.arg lambda}.",
+        "x" = "You supplied {.arg cormat} together with {.arg phi}/{.arg psi}."),
       class = "efa_simulate_input"
     )
   }
@@ -590,12 +600,12 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     }
     Lambda <- as.matrix(Lambda)
     .assert_args(checkmate::assert_matrix(Lambda, mode = "numeric", any.missing = FALSE,
-                                          min.rows = 1, min.cols = 1))
+                                          min.rows = 1, min.cols = 1, .var.name = "lambda"))
     # assert_matrix's any.missing rejects NA/NaN but not Inf; a non-finite loading
     # would propagate NaN into the communalities and turn the Heywood guard below
     # into an uninformative `if (NA)` error, so reject it up front.
     if (!all(is.finite(Lambda))) {
-      cli::cli_abort("{.arg Lambda} must contain only finite values.",
+      cli::cli_abort("{.arg lambda} must contain only finite values.",
                      class = "efa_simulate_input")
     }
     p <- nrow(Lambda)
@@ -606,9 +616,9 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     } else {
       Phi <- as.matrix(Phi)
       .assert_args(checkmate::assert_matrix(Phi, mode = "numeric", nrows = m, ncols = m,
-                                            any.missing = FALSE))
+                                            any.missing = FALSE, .var.name = "phi"))
       if (!isSymmetric(unname(Phi))) {
-        cli::cli_abort(c("{.arg Phi} must be a symmetric {m} by {m} matrix."),
+        cli::cli_abort(c("{.arg phi} must be a symmetric {m} by {m} matrix."),
                        class = "efa_simulate_input")
       }
     }
@@ -625,24 +635,25 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
         cli::cli_abort(
           c("The factor model implies a communality above 1 (a Heywood case).",
             "x" = "There is no unique variance left to simulate from.",
-            "i" = "Provide unique variances in {.arg Psi}, or reduce the loadings."),
+            "i" = "Provide unique variances in {.arg psi}, or reduce the loadings."),
           class = "efa_simulate_heywood"
         )
       }
       Psi_mat <- diag(psi_vec, p)
     } else if (is.matrix(Psi)) {
       .assert_args(checkmate::assert_matrix(Psi, mode = "numeric", nrows = p, ncols = p,
-                                            any.missing = FALSE))
+                                            any.missing = FALSE, .var.name = "psi"))
       # A residual covariance must be finite and symmetric; a non-finite or
       # non-symmetric matrix would otherwise be silently averaged into shape by the
       # symmetrization below (as Phi and R are also checked to be symmetric).
       if (!all(is.finite(Psi)) || !isSymmetric(unname(Psi))) {
-        cli::cli_abort("{.arg Psi} must be a finite, symmetric {p} by {p} matrix.",
+        cli::cli_abort("{.arg psi} must be a finite, symmetric {p} by {p} matrix.",
                        class = "efa_simulate_input")
       }
       Psi_mat <- Psi
     } else {
-      .assert_args(checkmate::assert_numeric(Psi, len = p, any.missing = FALSE, finite = TRUE))
+      .assert_args(checkmate::assert_numeric(Psi, len = p, any.missing = FALSE, finite = TRUE,
+                                             .var.name = "psi"))
       Psi_mat <- diag(Psi, p)
     }
 
@@ -650,7 +661,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     if (any(diag(Sigma) <= 0)) {
       cli::cli_abort(
         c("The assembled population has a non-positive variance and cannot be standardized.",
-          "x" = "Check {.arg Lambda}, {.arg Phi}, and {.arg Psi}."),
+          "x" = "Check {.arg lambda}, {.arg phi}, and {.arg psi}."),
         class = "efa_simulate_heywood"
       )
     }
@@ -661,12 +672,12 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
 
     R <- as.matrix(R)
     .assert_args(checkmate::assert_matrix(R, mode = "numeric", any.missing = FALSE,
-                                          min.rows = 1))
+                                          min.rows = 1, .var.name = "cormat"))
     # `any.missing` does not reject Inf, so check finiteness explicitly; otherwise a
     # non-finite R reaches eigen() below and aborts with an unclassed base error.
     if (nrow(R) != ncol(R) || !all(is.finite(R)) || !isSymmetric(unname(R))) {
       cli::cli_abort(
-        c("{.arg R} must be a square, symmetric correlation matrix with finite values."),
+        c("{.arg cormat} must be a square, symmetric correlation matrix with finite values."),
         class = "efa_simulate_input")
     }
     p <- nrow(R)
@@ -678,7 +689,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     diag_dev <- max(abs(diag(R) - 1))
     if (diag_dev > tol) {
       cli::cli_abort(
-        c("{.arg R} must be a correlation matrix, with a unit diagonal.",
+        c("{.arg cormat} must be a correlation matrix, with a unit diagonal.",
           "x" = "Its largest deviation of a diagonal element from 1 is {.val {diag_dev}}.",
           "i" = "Standardize a covariance matrix with {.fun stats::cov2cor} first."),
         class = "efa_simulate_input")
@@ -731,8 +742,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
     if (!have_lambda) {
       cli::cli_abort(
         c("Model error requires a factor-model population.",
-          "x" = "You supplied {.arg R}, so there is no factor model to misfit against.",
-          "i" = "Provide {.arg Lambda} (with optional {.arg Phi}/{.arg Psi}) to use {.arg model_error}."),
+          "x" = "You supplied {.arg cormat}, so there is no factor model to misfit against.",
+          "i" = "Provide {.arg lambda} (with optional {.arg phi}/{.arg psi}) to use {.arg model_error}."),
         class = "efa_simulate_input"
       )
     }
@@ -780,7 +791,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       categories = categories, match = match, missing = missing, seed = seed))
   }
 
-  .assert_args(checkmate::assert_count(N, positive = TRUE))
+  .assert_args(checkmate::assert_count(n_obs, positive = TRUE))
+  N <- n_obs
 
   # The empirical path needs a marginal source with one column per variable.
   if (marginals == "empirical") {
@@ -1035,7 +1047,7 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       }
       cli::cli_warn(
         c(lead,
-          "i" = "Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase {.arg N} or request fewer categories."),
+          "i" = "Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase {.arg n_obs} or request fewer categories."),
         class = "efa_simulate_empty_category"
       )
     }
@@ -1783,8 +1795,8 @@ efa_simulate <- function(N = NULL, Lambda = NULL, Phi = NULL, Psi = NULL,
       max(abs(tcrossprod(L) + diag(psi, p) - R_pop)) > 1e-8) {
     cli::cli_abort(
       c("Model error requires a population that is exactly a {q}-factor structure with non-negative uniquenesses.",
-        "x" = "The population has correlated residuals (an off-diagonal {.arg Psi}) or a communality above 1, which the {q}-factor model cannot represent.",
-        "i" = "Use a factor model with a diagonal {.arg Psi} and communalities below 1, or omit the model-error target."),
+        "x" = "The population has correlated residuals (an off-diagonal {.arg psi}) or a communality above 1, which the {q}-factor model cannot represent.",
+        "i" = "Use a factor model with a diagonal {.arg psi} and communalities below 1, or omit the model-error target."),
       class = "efa_simulate_model_error", call = rlang::caller_env()
     )
   }

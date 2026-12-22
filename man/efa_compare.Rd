@@ -128,13 +128,13 @@ only control how the result is displayed; each is stored in the returned object'
 }
 \examples{
 # A type SPSS EFA to mimic the SPSS implementation
-EFA_SPSS <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+EFA_SPSS <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                     rotation = "promax",
                     estimate_control = estimate_control(type = "SPSS"),
                     rotate_control = rotate_control(type = "SPSS"))
 
 # A type psych EFA to mimic the psych::fa() implementation
-EFA_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+EFA_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                      rotation = "promax",
                      estimate_control = estimate_control(type = "psych"),
                      rotate_control = rotate_control(type = "psych"))

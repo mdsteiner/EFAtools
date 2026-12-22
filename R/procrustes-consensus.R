@@ -87,11 +87,11 @@
 }
 
 .procrustes_validate_matrix_pair <- function(A, B) {
-  A <- .procrustes_as_matrix(A, "A")
-  B <- .procrustes_as_matrix(B, "Target")
+  A <- .procrustes_as_matrix(A, "a")
+  B <- .procrustes_as_matrix(B, "target")
 
   if (!identical(dim(A), dim(B))) {
-    cli::cli_abort("{.arg A} and {.arg Target} must have identical dimensions.",
+    cli::cli_abort("{.arg a} and {.arg target} must have identical dimensions.",
                    class = "efa_dim_mismatch")
   }
 
@@ -164,17 +164,17 @@
 # measure the returned loadings and is not even bounded below by zero. So `S` is
 # validated wherever it is used.
 .procrustes_validate_crossprod <- function(S, k, A) {
-  S <- .procrustes_as_matrix(S, "S")
+  S <- .procrustes_as_matrix(S, "s")
   if (!identical(dim(S), c(k, k))) {
-    cli::cli_abort("{.arg S} must be a {k} x {k} matrix.", class = "efa_dim_mismatch")
+    cli::cli_abort("{.arg s} must be a {k} x {k} matrix.", class = "efa_dim_mismatch")
   }
   SA <- crossprod(A)
   dev <- max(abs(S - SA))
   if (dev > 1e-8 * max(1, max(abs(SA)))) {
     cli::cli_abort(
-      c("{.arg S} must be {.code crossprod(A)}.",
-        "x" = "Largest absolute deviation from {.code crossprod(A)}: {signif(dev, 3)}.",
-        "i" = "Omit {.arg S} to have it computed from {.arg A}."),
+      c("{.arg s} must be {.code crossprod(a)}.",
+        "x" = "Largest absolute deviation from {.code crossprod(a)}: {signif(dev, 3)}.",
+        "i" = "Omit {.arg s} to have it computed from {.arg a}."),
       class = "efa_bad_crossprod"
     )
   }
@@ -186,16 +186,16 @@
 }
 
 .procrustes_validate_t_init <- function(T_init, k) {
-  T_init <- .procrustes_as_matrix(T_init, "T_init")
+  T_init <- .procrustes_as_matrix(T_init, "t_init")
   if (!identical(dim(T_init), c(k, k))) {
-    cli::cli_abort("{.arg T_init} must be a {k} x {k} matrix.", class = "efa_dim_mismatch")
+    cli::cli_abort("{.arg t_init} must be a {k} x {k} matrix.", class = "efa_dim_mismatch")
   }
   if (any(sqrt(colSums(T_init * T_init)) <= sqrt(.Machine$double.eps))) {
-    cli::cli_abort("{.arg T_init} must not contain zero or near-zero columns.",
+    cli::cli_abort("{.arg t_init} must not contain zero or near-zero columns.",
                    class = "efa_zero_column")
   }
   if (qr(T_init)$rank < k) {
-    cli::cli_abort("{.arg T_init} must be nonsingular.", class = "efa_singular")
+    cli::cli_abort("{.arg t_init} must be nonsingular.", class = "efa_singular")
   }
   T_init
 }

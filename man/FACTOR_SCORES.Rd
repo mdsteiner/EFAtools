@@ -82,7 +82,7 @@ fac_scores_raw <- FACTOR_SCORES(DOSPERT_raw, f = EFA_raw, method = "Bartlett")
 
 # Same as above, but with raw data AND a correlation matrix
 cor_pearson <- cor(DOSPERT_raw)
-EFA_cor_pearson <- efa_fit(cor_pearson, n_factors = 10, N = nrow(DOSPERT_raw),
+EFA_cor_pearson <- efa_fit(cor_pearson, n_factors = 10, n_obs = nrow(DOSPERT_raw),
                            estimator = "PAF", rotation = "oblimin",
                            rotate_control = rotate_control(random_starts = 1))
 fac_scores_cor_pearson <- FACTOR_SCORES(DOSPERT_raw, f = EFA_cor_pearson,
@@ -94,7 +94,7 @@ isTRUE(all.equal(fac_scores_raw$scores, fac_scores_cor_pearson$scores,
                  check.attributes = FALSE))
 
 # Example with a correlation matrix only (does not return factor scores)
-EFA_cor <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+EFA_cor <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                    estimator = "PAF", rotation = "oblimin")
 fac_scores_cor <- FACTOR_SCORES(test_models$baseline$cormat, f = EFA_cor)
 

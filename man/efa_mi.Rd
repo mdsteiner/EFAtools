@@ -48,9 +48,10 @@ a 90\% interval, as in \code{\link[=efa_fit]{efa_fit()}}.}
 \item{rmsr_upper}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Ignored.}
 
 \item{...}{Arguments to \code{\link[=efa_fit]{efa_fit()}}, for example \code{n_factors}, \code{estimator},
-\code{rotation}, \code{se}, \code{N}, \code{estimate_control}, and \code{rotate_control}. \code{ci} also sets the
+\code{rotation}, \code{se}, \code{n_obs}, \code{estimate_control}, and \code{rotate_control}. \code{ci} also sets the
 level of the pooled confidence intervals. \code{seed} seeds the whole call once, so the
-result is reproducible and each imputation draws different bootstrap samples.}
+result is reproducible and each imputation draws different bootstrap samples.
+The former name \code{N} of \code{n_obs} still works.}
 }
 \value{
 A list of class \code{c("efa_mi", "EFA_POOLED", "efa", "EFA")}. It has the slots

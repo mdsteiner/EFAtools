@@ -1,5 +1,5 @@
 
-ekc_cor <- efa_ekc(test_models$baseline$cormat, N = 500)
+ekc_cor <- efa_ekc(test_models$baseline$cormat, n_obs = 500)
 ekc_raw <- efa_ekc(GRiPS_raw)
 
 test_that("output class and dimensions are correct", {
@@ -54,7 +54,7 @@ test_that("the BvA2017 reference series reproduces the published equation", {
       ref[j] <- max((J - used) / (J - j + 1) * (1 + sqrt(J / N))^2, 1)
     }
 
-    out <- efa_ekc(cmat, N = N)
+    out <- efa_ekc(cmat, n_obs = N)
     expect_equal(.retention_record(out, "BvA2017")$reference, ref)
     # the paper's stopping rule: retain the leading run of eigenvalues above their
     # reference value
@@ -68,13 +68,13 @@ test_that("the retained count is always an integer", {
   # is checked alongside a retained one because a single expression has to cover both.
   # (The report and the plot label render the count through .retention_count(); see
   # test-efa_retention.R.)
-  some <- efa_ekc(test_models$baseline$cormat, N = 500)
+  some <- efa_ekc(test_models$baseline$cormat, n_obs = 500)
   expect_identical(some$results[[1]]$n_factors, 3L)
   expect_identical(some$results[[1]]$highlight, 3L)
 
   # a sample size just above the number of variables lifts the reference series above every
   # eigenvalue, so nothing is retained
-  none <- efa_ekc(test_models$case_1a$cormat, N = 11)
+  none <- efa_ekc(test_models$case_1a$cormat, n_obs = 11)
   expect_identical(none$results[[1]]$n_factors, 0L)
   expect_null(none$results[[1]]$highlight)
 })
@@ -82,22 +82,22 @@ test_that("the retained count is always an integer", {
 test_that("the deprecated type argument warns and is ignored", {
   cmat <- test_models$baseline$cormat
 
-  expect_warning(efa_ekc(cmat, N = 500, type = "AM2019"),
+  expect_warning(efa_ekc(cmat, n_obs = 500, type = "AM2019"),
                  class = "lifecycle_warning_deprecated")
-  expect_warning(efa_ekc(cmat, N = 500, type = c("BvA2017", "AM2019")),
+  expect_warning(efa_ekc(cmat, n_obs = 500, type = c("BvA2017", "AM2019")),
                  class = "lifecycle_warning_deprecated")
-  expect_warning(efa_retain(cmat, N = 500, criteria = "EKC", suitability = FALSE,
+  expect_warning(efa_retain(cmat, n_obs = 500, criteria = "EKC", suitability = FALSE,
                             ekc_type = "AM2019"),
                  class = "lifecycle_warning_deprecated")
 
   # ignored: whatever is passed, the result is the one the argument-free call gives
-  deprecated <- suppressWarnings(efa_ekc(cmat, N = 500, type = "AM2019"))
+  deprecated <- suppressWarnings(efa_ekc(cmat, n_obs = 500, type = "AM2019"))
   expect_equal(deprecated, ekc_cor)
 
   # the criteria themselves never trip the deprecation, and the argument-free calls
   # stay silent
-  expect_no_condition(efa_ekc(cmat, N = 500))
-  expect_no_condition(efa_retain(cmat, N = 500, criteria = "EKC", suitability = FALSE))
+  expect_no_condition(efa_ekc(cmat, n_obs = 500))
+  expect_no_condition(efa_retain(cmat, n_obs = 500, criteria = "EKC", suitability = FALSE))
 
   # the superseded wrappers keep both arguments, and a call that does not name one stays
   # silent
@@ -148,24 +148,24 @@ test_that("the deprecation warning repeats and is not attributed to the package"
   }
 
   # both routes, because both resolve to this package
-  expect_identical(count_two(function() efa_ekc(cmat, N = 500, type = "AM2019")), 2L)
+  expect_identical(count_two(function() efa_ekc(cmat, n_obs = 500, type = "AM2019")), 2L)
   expect_identical(count_two(function() EKC(cmat, N = 500, type = "AM2019")), 2L)
 })
 
 test_that("errors are thrown correctly", {
   expect_error(efa_ekc(1:5), class = "efa_input_not_matrix")
   expect_error(efa_ekc(test_models$baseline$cormat), class = "efa_n_required")
-  expect_warning(efa_ekc(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_warning(efa_ekc(GRiPS_raw, n_obs = 20), class = "efa_n_from_data")
   expect_error(efa_ekc(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_ekc(sing_cor, N = sing_N), class = "efa_cor_singular")
-  expect_warning(efa_ekc(cor_nposdef, N = 20), class = "efa_cor_smoothed")
+  expect_error(efa_ekc(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
+  expect_warning(efa_ekc(cor_nposdef, n_obs = 20), class = "efa_cor_smoothed")
 })
 
 test_that("EKC requires more observations than variables", {
   # the EKC reference series (1 + sqrt(J / N))^2 is only defined above that boundary
   R8 <- stats::cor(GRiPS_raw)  # 8 variables
-  expect_error(efa_ekc(R8, N = 8), class = "efa_n_too_small")
-  expect_s3_class(efa_ekc(R8, N = 9), "efa_retention")
+  expect_error(efa_ekc(R8, n_obs = 8), class = "efa_n_too_small")
+  expect_s3_class(efa_ekc(R8, n_obs = 9), "efa_retention")
 })
 
 test_that("settings are returned correctly", {

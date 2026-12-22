@@ -9,17 +9,17 @@ efa_power(
   type = c("close", "notclose"),
   eps0 = NULL,
   eps1 = NULL,
-  N = NULL,
+  n_obs = NULL,
   n_vars = NULL,
   n_factors = NULL,
   df = NULL,
   alpha = 0.05,
   power = NULL,
   group = 1,
-  Lambda = NULL,
-  Phi = NULL,
-  Psi = NULL,
-  R = NULL,
+  lambda = NULL,
+  phi = NULL,
+  psi = NULL,
+  cormat = NULL,
   n_datasets = 500,
   criteria = c("EKC", "MAP"),
   estimator = "PAF",
@@ -29,15 +29,16 @@ efa_power(
   target_rmsea = NULL,
   target_cfi = NULL,
   seed = NULL,
-  p = lifecycle::deprecated(),
-  k = lifecycle::deprecated()
+  ...,
+  p,
+  k
 )
 }
 \arguments{
 \item{mode}{character. \code{"rmsea"} (the default) or \code{"simulation"}. If \code{mode} is not given,
-\code{Lambda} or \code{R} selects \code{"simulation"}. \code{type}, \code{eps0}, \code{eps1}, \code{df}, \code{alpha}, \code{power}, and
-\code{group} apply only to RMSEA mode. The arguments marked \emph{Simulation mode} apply only to
-simulation mode. An argument of the other mode is an error.}
+\code{lambda} or \code{cormat} selects \code{"simulation"}. \code{type}, \code{eps0}, \code{eps1}, \code{df}, \code{alpha},
+\code{power}, and \code{group} apply only to RMSEA mode. The arguments marked \emph{Simulation mode}
+apply only to simulation mode. An argument of the other mode is an error.}
 
 \item{type}{character. The RMSEA test: \code{"close"} or \code{"notclose"}. See \emph{Details}.}
 
@@ -46,16 +47,16 @@ simulation mode. An argument of the other mode is an error.}
 \item{eps1}{numeric. The alternative-hypothesis RMSEA, at which power is calculated. Default
 is \code{0.08} for \code{type = "close"} and \code{0.01} for \code{type = "notclose"}.}
 
-\item{N}{numeric. The sample size. In RMSEA mode, the total of all groups: give \code{N} to get the
-power, or leave it \code{NULL} to get the required \code{N}. In simulation mode (required), the size
-of each sample.}
+\item{n_obs}{numeric. The sample size. In RMSEA mode, the total of all groups: give
+\code{n_obs} to get the power, or leave it \code{NULL} to get the required sample size. In simulation
+mode (required), the size of each sample.}
 
 \item{n_vars}{numeric. The number of variables. In RMSEA mode, it gives \code{df} together with
 \code{n_factors}. In simulation mode, it comes from the population; if given, it must agree.}
 
 \item{n_factors}{numeric. The number of factors. In RMSEA mode, it gives \code{df} together with
-\code{n_vars}. In simulation mode, the true number of factors: necessary with \code{R}; with
-\code{Lambda}, if given, it must agree with \code{ncol(Lambda)}.}
+\code{n_vars}. In simulation mode, the true number of factors: necessary with \code{cormat}; with
+\code{lambda}, if given, it must agree with \code{ncol(lambda)}.}
 
 \item{df}{numeric. The model degrees of freedom. Give \code{df}, or \code{n_vars} and \code{n_factors},
 which give \code{df = group * ((n_vars - n_factors)^2 - (n_vars + n_factors)) / 2} (a separate
@@ -63,24 +64,25 @@ EFA in each group).}
 
 \item{alpha}{numeric. The significance level. Default is \code{0.05}.}
 
-\item{power}{numeric. The target power for the required \code{N}. Default is \code{NULL}, which uses
-\code{0.80} if \code{N} is also \code{NULL}. Give only one of \code{N} and \code{power}.}
+\item{power}{numeric. The target power for the required sample size. Default is \code{NULL}, which
+uses \code{0.80} if \code{n_obs} is also \code{NULL}. Give only one of \code{n_obs} and \code{power}.}
 
 \item{group}{numeric. The number of groups of equal size. Default is \code{1}. See \emph{Details}.}
 
-\item{Lambda}{matrix or \code{\link[=efa_fit]{efa_fit()}} solution. Simulation mode. The population loadings (variables by factors) of a
-factor-model population. Structure recovery is available only with \code{Lambda}. An
-\code{\link[=efa_fit]{efa_fit()}} solution gives its loadings and factor correlations (see \code{\link[=efa_simulate]{efa_simulate()}}).}
+\item{lambda}{matrix or \code{\link[=efa_fit]{efa_fit()}} solution. Simulation mode. The population loadings
+(variables by factors) of a factor-model population. Structure recovery is available
+only with \code{lambda}. An \code{\link[=efa_fit]{efa_fit()}} solution gives its loadings and factor correlations
+(see \code{\link[=efa_simulate]{efa_simulate()}}).}
 
-\item{Phi}{matrix. Simulation mode. The population factor correlations. Only used with
-\code{Lambda}. Default is orthogonal factors, or the factor correlations of an \code{\link[=efa_fit]{efa_fit()}}
-solution in \code{Lambda}.}
+\item{phi}{matrix. Simulation mode. The population factor correlations. Only used with
+\code{lambda}. Default is orthogonal factors, or the factor correlations of an \code{\link[=efa_fit]{efa_fit()}}
+solution in \code{lambda}.}
 
-\item{Psi}{numeric or matrix. Simulation mode. The population unique variances. Only used with
-\code{Lambda}. See \code{\link[=efa_simulate]{efa_simulate()}}.}
+\item{psi}{numeric or matrix. Simulation mode. The population unique variances. Only used
+with \code{lambda}. See \code{\link[=efa_simulate]{efa_simulate()}}.}
 
-\item{R}{matrix. Simulation mode. A population correlation matrix, instead of \code{Lambda}. It
-needs \code{n_factors}.}
+\item{cormat}{matrix. Simulation mode. A population correlation matrix, instead of
+\code{lambda}. It needs \code{n_factors}.}
 
 \item{n_datasets}{numeric. Simulation mode. The number of samples. Default is \code{500}.}
 
@@ -102,7 +104,7 @@ consider two factors equal.}
 
 \item{model_error}{character. Simulation mode. The \code{\link[=efa_simulate]{efa_simulate()}} method for model error:
 \code{"TKL"} (the default; it adds minor common factors), \code{"CB"}, \code{"WB"}, or \code{"none"}. It applies
-only with \code{target_rmsea} or \code{target_cfi}, which need \code{Lambda}. Note that \code{\link[=efa_simulate]{efa_simulate()}}
+only with \code{target_rmsea} or \code{target_cfi}, which need \code{lambda}. Note that \code{\link[=efa_simulate]{efa_simulate()}}
 has the default \code{"CB"}.}
 
 \item{target_rmsea}{numeric. Simulation mode. The population RMSEA. Default is \code{NULL} (no
@@ -114,12 +116,16 @@ is \code{NULL}. See \code{\link[=efa_simulate]{efa_simulate()}}.}
 \item{seed}{numeric. Simulation mode. An optional seed for a reproducible result. Default is
 \code{NULL}.}
 
-\item{p, k}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{n_vars} and \code{n_factors}.}
+\item{...}{Only for the former argument names \code{N}, \code{Lambda}, \code{Phi}, \code{Psi}, and \code{R}, which
+still work. Any other argument is an error.}
+
+\item{p, k}{The former names of \code{n_vars} and \code{n_factors}, which still work.}
 }
 \value{
 An object of class \code{efa_power}. For \code{mode = "rmsea"}, a list with:
-\item{power}{The power at \code{N} (for a required \code{N}, at least the target power).}
-\item{N}{The total sample size: the given \code{N}, or the required \code{N} (a multiple of \code{group}).}
+\item{power}{The power at \code{N} (for a required sample size, at least the target power).}
+\item{N}{The total sample size, given or required. A required sample size is a multiple of
+\code{group}.}
 \item{N_per_group}{The group size \code{N / group}.}
 \item{crit}{The critical chi-square value.}
 \item{ncp}{The noncentrality parameters under the null (\code{H0}) and the alternative (\code{H1}).}
@@ -133,9 +139,9 @@ For \code{mode = "simulation"}, a list with:
 replicates
 with a suggestion (\code{n_valid}), the number of hits (\code{hits}), \code{hit_rate}
 (\code{hits / n_datasets}), and its Monte Carlo standard error (\code{mcse}).}
-\item{recovery}{For \code{Lambda}, a list with the recovery rates (\code{min_rate}, \code{mean_rate}), the
-\code{threshold}, and the number of replicates with a congruence (\code{n_valid}); \code{NULL} for \code{R}.
-Non-converged and Heywood solutions are included.}
+\item{recovery}{For \code{lambda}, a list with the recovery rates (\code{min_rate}, \code{mean_rate}),
+the \code{threshold}, and the number of replicates with a congruence (\code{n_valid}); \code{NULL} for
+\code{cormat}. Non-converged and Heywood solutions are included.}
 \item{convergence}{A list with \code{n_datasets}, the number of completed fits (\code{n_fit_ok}), the
 number of those that converged (\code{n_converged}) or have a Heywood case (\code{n_heywood}), and
 the rates \code{fit_rate} (of all datasets), \code{convergence_rate}, and \code{heywood_rate} (of the
@@ -157,7 +163,7 @@ necessary sample size.
 
 \code{mode = "simulation"} runs a Monte-Carlo study: it draws \code{n_datasets} samples from a known
 population (with \code{\link[=efa_simulate]{efa_simulate()}}), analyses each sample, and reports how frequently the
-analysis finds the population structure. A call with \code{Lambda} or \code{R} and no \code{mode} uses
+analysis finds the population structure. A call with \code{lambda} or \code{cormat} and no \code{mode} uses
 this mode.
 }
 \section{RMSEA mode}{
@@ -171,24 +177,25 @@ the null and the alternative RMSEA (MacCallum et al., 1996). \code{type} selects
 the probability to reject it if the RMSEA is \code{eps1} (conventionally 0.01). \code{eps0} must be
 larger than \code{eps1}.}
 }
-The required sample size is the smallest \code{N} that reaches \code{power}. The result applies to the
-RMSEA test only: it does not make sure that the estimates are precise. With many degrees of
-freedom, the required \code{N} can be smaller than the number of variables. The sample correlation
-matrix is then singular (MacCallum et al., 1996, p. 144). If \code{n_vars} is known, such a sample
-size gives a warning.
+The required sample size is the smallest \code{n_obs} that reaches \code{power}. The result applies
+to the RMSEA test only: it does not make sure that the estimates are precise. With many
+degrees of freedom, the required sample size can be smaller than the number of variables. The
+sample correlation matrix is then singular (MacCallum et al., 1996, p. 144). If \code{n_vars}
+is known, such a sample size gives a warning.
 
-With \code{group > 1}, \code{N} is the total of \code{group} groups of equal size, and \code{df} is that of the
-whole multiple-group model. The noncentrality parameter is
+With \code{group > 1}, \code{n_obs} is the total of \code{group} groups of equal size, and \code{df} is that
+of the whole multiple-group model. The noncentrality parameter is
 \eqn{(N - G)\, df\, \varepsilon^2 / G} for \eqn{G} groups (Steiger, 1998). Thus, at a given
-\code{df}, power depends only on the group size \code{N / group}, and a required \code{N} is \code{group} times
-the smallest group size that reaches \code{power}.
+\code{df}, power depends only on the group size \code{n_obs / group}, and the required sample size
+is \code{group} times the smallest group size that reaches \code{power}.
 }
 
 \section{Simulation mode}{
-\code{\link[=efa_simulate]{efa_simulate()}} draws \code{n_datasets} samples of size \code{N} from the population. The true number
-of factors, \code{k_true}, is \code{ncol(Lambda)}, or \code{n_factors} for a correlation matrix \code{R}. Without
-\code{target_rmsea} or \code{target_cfi}, a factor-model population fits the model exactly, which gives
-optimistic results. A misfit target makes the population more realistic (MacCallum, 2003).
+\code{\link[=efa_simulate]{efa_simulate()}} draws \code{n_datasets} samples of size \code{n_obs} from the population. The true
+number of factors, \code{k_true}, is \code{ncol(lambda)}, or \code{n_factors} for a correlation matrix
+\code{cormat}. Without \code{target_rmsea} or \code{target_cfi}, a factor-model population fits the model
+exactly, which gives optimistic results. A misfit target makes the population more
+realistic (MacCallum, 2003).
 
 The hit-rate and the recovery rates are proportions of all \code{n_datasets} replicates:
 \describe{
@@ -212,22 +219,22 @@ and your random-number stream does not change.
 
 \examples{
 # Power of the test of close fit at N = 200 for a 100-df model
-efa_power(df = 100, N = 200)
+efa_power(df = 100, n_obs = 200)
 
 # df from the number of variables and factors
-efa_power(n_vars = 20, n_factors = 3, N = 200)
+efa_power(n_vars = 20, n_factors = 3, n_obs = 200)
 
 # Required sample size for 80\% power
 efa_power(df = 100, power = 0.80)
 
 # Test of not-close fit
-efa_power(df = 100, N = 200, type = "notclose")
+efa_power(df = 100, n_obs = 200, type = "notclose")
 
 \donttest{
 # Simulation mode: hit-rate and structure recovery for a known three-factor
 # population at N = 300
-efa_power("simulation", Lambda = population_models$loadings$baseline,
-          Phi = population_models$phis_3$moderate, N = 300,
+efa_power("simulation", lambda = population_models$loadings$baseline,
+          phi = population_models$phis_3$moderate, n_obs = 300,
           n_datasets = 50, criteria = c("EKC", "MAP"), seed = 42)
 }
 

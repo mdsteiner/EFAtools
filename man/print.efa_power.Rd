@@ -36,7 +36,7 @@ The lines follow the active console theme, so they are plain text when colours a
 for example in a file, or after \code{\link[cli:ansi_strip]{cli::ansi_strip()}}.
 }
 \examples{
-pw <- efa_power(df = 100, N = 200)
+pw <- efa_power(df = 100, n_obs = 200)
 pw
 
 # format() returns the same lines as a character vector:

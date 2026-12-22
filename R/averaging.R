@@ -52,7 +52,7 @@
 # the same in every fit (from .avg_controls()); only its rotation part is used here.
 .avg_fit_row <- function(row, R, n_factors, N, fixed) {
   na_or <- function(x, default) if (is.na(x)) default else x
-  efa_fit(R, n_factors, N = N, estimator = row$estimator, rotation = row$rotation,
+  efa_fit(R, n_factors, n_obs = N, estimator = row$estimator, rotation = row$rotation,
           estimate_control = estimate_control(
             type = "none", init_comm = row$init_comm, criterion = row$criterion,
             criterion_type = row$criterion_type, max_iter = row$max_iter,

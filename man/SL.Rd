@@ -14,12 +14,11 @@ SL(
 )
 }
 \arguments{
-\item{x}{An oblique \code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution, a pattern matrix (give its
-factor intercorrelations in \code{Phi}), or a second-order CFA solution from \code{lavaan}.}
+\item{x}{An oblique \code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution, a pattern matrix (also give
+its factor intercorrelations), or a second-order CFA solution from \code{lavaan}.}
 
-\item{Phi}{matrix. The factor intercorrelations of the pattern matrix in \code{x}. With an
-\code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution in \code{x}, \code{Phi} replaces the fitted factor
-intercorrelations. Not used for a \code{lavaan} solution.}
+\item{Phi}{matrix. The factor intercorrelations of the pattern matrix in \code{x}; passed to
+\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} as \code{phi}.}
 
 \item{type}{character. One of "EFAtools" (default), "psych", "SPSS", or "none". This is
 used to control the procedure of the second-order factor analysis. In

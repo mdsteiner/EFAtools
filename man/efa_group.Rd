@@ -8,7 +8,7 @@ efa_group(
   x,
   groups = NULL,
   n_factors,
-  N = NA,
+  n_obs = NA,
   reference_group = NULL,
   b_boot = 0L,
   ci = 0.95,
@@ -32,9 +32,9 @@ are dropped with a warning.}
 \item{n_factors}{numeric. The common number of factors extracted in every
 group.}
 
-\item{N}{numeric. The number of observations per group, used only for
+\item{n_obs}{numeric. The number of observations per group, used only for
 correlation-matrix input: either a single value applied to all groups or one
-value per group. Ignored for raw data, where \code{N} is taken from each group's
+value per group. Ignored for raw data, where the sample size is taken from each group's
 data. Default is \code{NA}.}
 
 \item{reference_group}{The group to align the others to (a group name or an
@@ -73,7 +73,8 @@ for bootstrap intervals. Default is \code{NULL}.}
 
 \item{...}{Additional arguments passed to \code{\link[=efa_fit]{efa_fit()}} for every group (for
 example \code{estimator}, \code{rotation}, \code{cor_method}, \code{estimate_control}, or
-\code{rotate_control}). A name that is not an \code{\link[=efa_fit]{efa_fit()}} argument is an error.}
+\code{rotate_control}). A name that is not an \code{\link[=efa_fit]{efa_fit()}} argument is an error.
+The former name \code{N} of \code{n_obs} still works.}
 }
 \value{
 An object of class \code{efa_group}, a list containing:
@@ -147,7 +148,7 @@ or to a chosen reference group (see \emph{Alignment}).
 Groups can be supplied in two ways: raw data together with a grouping vector or
 column name (\code{x} a data frame or matrix, \code{groups} one value per row or the name of a
 column of \code{x}), or a named list of per-group data sets in \code{x} (with \code{groups} left
-\code{NULL}). The list may hold raw data frames or correlation matrices (supply \code{N}), but
+\code{NULL}). The list may hold raw data frames or correlation matrices (supply \code{n_obs}), but
 not a mix of the two. All groups must contain the same items in the same order; a
 different item set or order is an error.
 
@@ -212,10 +213,10 @@ mg_ci
 # oblique rotation
 bands <- list(age_6_8 = WJIV_ages_6_8$cormat, age_14_19 = WJIV_ages_14_19$cormat)
 Ns <- c(WJIV_ages_6_8$N, WJIV_ages_14_19$N)
-efa_group(bands, n_factors = 3, N = Ns)
+efa_group(bands, n_factors = 3, n_obs = Ns)
 
 # Align to a reference group instead
-efa_group(bands, n_factors = 3, N = Ns, reference_group = "age_6_8")
+efa_group(bands, n_factors = 3, n_obs = Ns, reference_group = "age_6_8")
 }
 
 }

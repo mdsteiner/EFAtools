@@ -142,7 +142,7 @@ test_that("cases with a missing model variable are counted and reported", {
 test_that("Phi supplied alongside an efa object is ignored with a warning", {
   expect_warning(
     fs <- suppressMessages(efa_scores(test_models$baseline$cormat, f = efa_ob,
-                                      Phi = diag(3))),
+                                      phi = diag(3))),
     class = "efa_scores_phi_ignored")
   expect_equal(fs$weights, fs_ob_cor$weights)
 })
@@ -207,8 +207,8 @@ test_that("a correlation matrix in `x` is checked against the model it is scored
   # can be asserted on.)
   L <- unclass(efa_ob$rot_loadings)
   p <- c(4:18, 1:3)
-  expect_equal(suppressMessages(efa_scores(cm[p, p], f = L, Phi = efa_ob$Phi)),
-               suppressMessages(efa_scores(cm, f = L, Phi = efa_ob$Phi)))
+  expect_equal(suppressMessages(efa_scores(cm[p, p], f = L, phi = efa_ob$Phi)),
+               suppressMessages(efa_scores(cm, f = L, phi = efa_ob$Phi)))
 
   # The inputs the check must not turn away: a data frame, which `x` is documented to
   # take, and a wholly unnamed matrix, which is matched by position.
@@ -228,7 +228,7 @@ test_that("loadings with missing or duplicate factor names are relabelled F1..Fm
   colnames(L) <- c("F1", "F1", "F2")           # duplicate factor labels
 
   # Must not abort with the opaque base-R "duplicate row.names" error.
-  fs <- suppressMessages(efa_scores(test_models$baseline$cormat, f = L, Phi = diag(3)))
+  fs <- suppressMessages(efa_scores(test_models$baseline$cormat, f = L, phi = diag(3)))
   expect_identical(colnames(fs$weights), c("F1", "F2", "F3"))
   expect_identical(rownames(fs$determinacy), c("F1", "F2", "F3"))
 })
@@ -303,9 +303,9 @@ test_that("alignment holds for the loadings-matrix path and multiple factors", {
 
   for (m in c("Bartlett", "components")) {
     fs_ordered <- suppressMessages(suppressWarnings(
-      efa_scores(GRiPS_raw, f = L, Phi = Phi, method = m)))
+      efa_scores(GRiPS_raw, f = L, phi = Phi, method = m)))
     fs_shuffled <- suppressMessages(suppressWarnings(
-      efa_scores(GRiPS_raw[, rev_idx], f = L, Phi = Phi, method = m)))
+      efa_scores(GRiPS_raw[, rev_idx], f = L, phi = Phi, method = m)))
 
     expect_equal(fs_shuffled$scores, fs_ordered$scores, info = m)
     expect_equal(fs_shuffled$weights, fs_ordered$weights, info = m)
@@ -318,11 +318,11 @@ test_that("named scoring and factor correlations are aligned to the loadings", {
   R <- test_models$baseline$cormat
   Phi <- efa_ob$Phi
 
-  base <- suppressMessages(efa_scores(R, f = L, Phi = Phi))
+  base <- suppressMessages(efa_scores(R, f = L, phi = Phi))
 
   var_perm <- rev(seq_len(nrow(R)))
   R_perm <- R[var_perm, var_perm]
-  from_permuted_R <- suppressMessages(efa_scores(R_perm, f = L, Phi = Phi))
+  from_permuted_R <- suppressMessages(efa_scores(R_perm, f = L, phi = Phi))
   expect_equal(from_permuted_R$weights, base$weights)
   expect_equal(from_permuted_R$score_cor, base$score_cor)
 
@@ -330,13 +330,13 @@ test_that("named scoring and factor correlations are aligned to the loadings", {
   col_perm <- c(seq.int(2L, ncol(R)), 1L)
   R_axis_perm <- R[var_perm, col_perm]
   expect_error(
-    suppressMessages(efa_scores(R, f = L, Phi = Phi, rho = R_axis_perm)),
+    suppressMessages(efa_scores(R, f = L, phi = Phi, rho = R_axis_perm)),
     class = "efa_scores_matrix_names"
   )
 
   fac_perm <- c(3L, 1L, 2L)
   Phi_perm <- Phi[fac_perm, fac_perm]
-  from_permuted_Phi <- suppressMessages(efa_scores(R, f = L, Phi = Phi_perm))
+  from_permuted_Phi <- suppressMessages(efa_scores(R, f = L, phi = Phi_perm))
   expect_equal(from_permuted_Phi$weights, base$weights)
   expect_equal(from_permuted_Phi$score_cor, base$score_cor)
 
@@ -358,28 +358,28 @@ test_that("invalid scoring-correlation matrices fail before matrix algebra", {
   R <- test_models$baseline$cormat
 
   expect_error(
-    suppressMessages(efa_scores(R, f = L, Phi = efa_ob$Phi,
+    suppressMessages(efa_scores(R, f = L, phi = efa_ob$Phi,
                                 rho = diag(nrow(R) - 1L))),
     class = "efa_scores_matrix_dim")
 
   R_asym <- R
   R_asym[1, 2] <- R_asym[1, 2] + 0.1
   expect_error(
-    suppressMessages(efa_scores(R, f = L, Phi = efa_ob$Phi, rho = R_asym)),
+    suppressMessages(efa_scores(R, f = L, phi = efa_ob$Phi, rho = R_asym)),
     class = "efa_scores_matrix_symmetric")
 
   R_bad_names <- R
   dimnames(R_bad_names) <- list(paste0("bad", seq_len(nrow(R))),
                                 paste0("bad", seq_len(ncol(R))))
   expect_error(
-    suppressMessages(efa_scores(R_bad_names, f = L, Phi = efa_ob$Phi)),
+    suppressMessages(efa_scores(R_bad_names, f = L, phi = efa_ob$Phi)),
     class = "efa_scores_matrix_names")
 
   # Matching name sets do not excuse inconsistent labels on the two axes.
   R_bad_axes <- R
   colnames(R_bad_axes) <- rev(colnames(R_bad_axes))
   expect_error(
-    suppressMessages(efa_scores(R_bad_axes, f = L, Phi = efa_ob$Phi)),
+    suppressMessages(efa_scores(R_bad_axes, f = L, phi = efa_ob$Phi)),
     class = "efa_scores_matrix_names")
 })
 
@@ -458,7 +458,7 @@ test_that("component scores stay raw-scale while their diagnostics are standardi
   colnames(x) <- rownames(L)
 
   fs <- suppressMessages(suppressWarnings(
-    efa_scores(x, f = L, Phi = efa_ob$Phi, method = "components")))
+    efa_scores(x, f = L, phi = efa_ob$Phi, method = "components")))
 
   expect_equal(fs$scores, x %*% fs$weights, ignore_attr = TRUE)
   # Uncentered. Taken on the absolute mean because a rotated factor carries no fixed
@@ -469,7 +469,7 @@ test_that("component scores stay raw-scale while their diagnostics are standardi
   expect_gt(max(abs(fs$r.scores - stats::cor(fs$scores))), 0.01)
 
   fs_b <- suppressMessages(suppressWarnings(
-    efa_scores(x, f = L, Phi = efa_ob$Phi, method = "Bartlett")))
+    efa_scores(x, f = L, phi = efa_ob$Phi, method = "Bartlett")))
   expect_equal(unname(fs_b$r.scores), unname(stats::cor(fs_b$scores)),
                tolerance = 1e-8)
 })
@@ -652,7 +652,7 @@ test_that("the f error names the averaged matrix an efa_average object carries",
   # An efa_average object is rejected while "a matrix" is listed as acceptable, and its
   # averaged loadings are exactly that. The message says where they are.
   avg <- suppressWarnings(suppressMessages(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ULS"), rotation = "promax", type = "EFAtools",
                 start_method = "psych", show_progress = FALSE)))
 

@@ -14,7 +14,7 @@
 #' @param suitability logical. Whether the data should be checked for suitability
 #' for factor analysis using Bartlett's test of sphericity and the
 #' Kaiser-Meyer-Olkin criterion (see details). Default is `TRUE`.
-#' @param N  numeric. The number of observations. Only needed if x is a
+#' @param n_obs numeric. The number of observations. Only needed if x is a
 #' correlation matrix.
 #' @param use character. Passed to [stats::cor()] if raw data is given as input. Default
 #'   is `"pairwise.complete.obs"`. `"CD"` always uses only the complete cases: it removes
@@ -30,15 +30,15 @@
 #' Larger numbers will increase the duration the procedure takes, but test more
 #' possible solutions. If left NA (default), the maximum number of factors for
 #' which the model is still over-identified (df > 0) is used.
-#' @param N_pop numeric. Passed to [efa_cd()]. Size of finite populations
+#' @param n_pop numeric. Passed to [efa_cd()]. Size of finite populations
 #' of comparison data. Default is 10000.
-#' @param N_samples numeric. Passed to [efa_cd()]. Number of samples drawn
+#' @param n_samples numeric. Passed to [efa_cd()]. Number of samples drawn
 #'  from each population. Default is 500.
-#' @param alpha `r lifecycle::badge("deprecated")` Use `alpha_CD` instead.
-#' @param alpha_CD numeric. Passed to [efa_cd()] as `alpha`. The alpha level used to
+#' @param alpha_cd numeric. Passed to [efa_cd()] as `alpha`. The alpha level used to
 #'   test the significance of the improvement added by an additional factor. Default is
 #'   .30.
-#' @param max_iter_CD numeric. Passed to [efa_cd()]. The maximum number of
+#'   The former name `alpha` still works.
+#' @param max_iter_cd numeric. Passed to [efa_cd()]. The maximum number of
 #'  iterations to perform after which the iterative PAF procedure is halted.
 #'   Default is 50.
 #' @param n_fac_theor numeric. Passed to [efa_hull()]. Theoretical number
@@ -57,20 +57,19 @@
 #'   was the most accurate index. With strongly correlated factors (e.g., .70), CFI and
 #'   RMSEA can make the Hull method retain too few factors. For details on the CAF, see
 #'   Lorenzo-Seva et al. (2011).
-#' @param eigen_type_HULL character. Passed to [efa_parallel()] in [efa_hull()]. The
+#' @param eigen_type_hull character. Passed to [efa_parallel()] in [efa_hull()]. The
 #'   eigenvalues of the parallel analysis: `"PCA"` (default) uses the correlation
 #'   matrix, `"SMC"` puts the squared multiple correlations on its diagonal, and `"EFA"`
 #'   puts the communalities of an EFA solution on its diagonal (see details).
-#' @param decision_rule_HULL character. Passed to [efa_hull()] as `decision_rule`. The
+#' @param decision_rule_hull character. Passed to [efa_hull()] as `decision_rule`. The
 #'   rule of the parallel analysis that sets the upper bound of the Hull method, with the
 #'   same choices as `decision_rule`. Default is `"percentile"` (see details).
 #' @param eigen_type_other character. Passed to [efa_kgc()], [efa_scree()], and
-#'   [efa_parallel()]. The same types as `eigen_type_HULL`, but one or more of them.
+#'   [efa_parallel()]. The same types as `eigen_type_hull`, but one or more of them.
 #'   Default is `"PCA"`.
 #' @param n_factors numeric. Passed to [efa_parallel()] (also within
 #' [efa_hull()]), [efa_kgc()], and [efa_scree()]. Number of
-#' factors to extract if `"EFA"` is included in `eigen_type_HULL` or
-#'  `eigen_type_other`. Default is 1.
+#' factors to extract if `"EFA"` is one of the eigenvalue types. Default is 1.
 #' @param n_datasets numeric. Passed to [efa_parallel()] (also within
 #' [efa_hull()]). The number of reference correlation matrices to simulate. Default is
 #' 1000.
@@ -78,20 +77,18 @@
 #' [efa_hull()]). The percentile to take from the simulated eigenvalues.
 #'  Default is 95.
 #' @param decision_rule character. Passed to [efa_parallel()] for the `"PARALLEL"`
-#'  criterion only (the Hull method uses `decision_rule_HULL`). Which rule to use to
+#'  criterion only (the Hull method uses `decision_rule_hull`). Which rule to use to
 #'  determine the number of factors to retain. Default is `"means"`, which uses the
 #'  average simulated eigenvalues. `"percentile"` uses the percentiles specified in
 #'  `percent`. `"crawford"` uses the 95th percentile for the first factor and the mean
 #'  afterwards (based on Crawford et al., 2010).
 #' @param ekc_type `r lifecycle::badge("deprecated")` Accepted and ignored (see
 #'   the `type` argument of [efa_ekc()]).
-#' @param n_datasets_NEST numeric. Passed to [efa_nest()] as `n_datasets`. The number of
+#' @param n_datasets_nest numeric. Passed to [efa_nest()] as `n_datasets`. The number of
 #'   reference correlation matrices to simulate. Default is 1000.
-#' @param alpha_NEST numeric. Passed to [efa_nest()] as `alpha`. The alpha level to use.
-#'   The reference values are the eigenvalues at the (1 - alpha_NEST)
+#' @param alpha_nest numeric. Passed to [efa_nest()] as `alpha`. The alpha level to use.
+#'   The reference values are the eigenvalues at the (1 - alpha_nest)
 #'   percentile. Default is .05.
-#' @param n_datasets_nest `r lifecycle::badge("deprecated")` Use `n_datasets_NEST` instead.
-#' @param alpha_nest `r lifecycle::badge("deprecated")` Use `alpha_NEST` instead.
 #' @param show_progress logical. Whether the name of each criterion is shown in the
 #'   console while it runs. Default is `rlang::is_interactive()`: shown in an interactive
 #'   session, not in a non-interactive session, R Markdown, or tests.
@@ -103,11 +100,12 @@
 #' @param ... Further arguments passed to [efa_fit()] in the criteria that fit a model,
 #'   except [efa_smt()]. Unknown arguments, rotation settings, estimation settings (use
 #'   `estimate_control`), and the standard-error arguments (`se`, `b_boot`, `ci`, `seed`)
-#'   cause an error. Arguments after `...` must be given by their full name.
+#'   cause an error. The former names `N`, `N_pop`, `N_samples`, `max_iter_CD`, and
+#'   `eigen_type_HULL` still work. Arguments after `...` must be given by their full name.
 #'
 #' @details
 #' By default, `efa_retain()` checks if the data are suitable for factor analysis. It
-#' uses Bartlett's test of sphericity ([efa_bartlett()]), which needs `N`, and the
+#' uses Bartlett's test of sphericity ([efa_bartlett()]), which needs `n_obs`, and the
 #' Kaiser-Meyer-Olkin criterion ([efa_kmo()]). A significant Bartlett's test only shows
 #' that the correlation matrix is not an identity matrix. This is almost always true for
 #' realistic sample sizes. With `cor_method = "poly"` or `"tetra"` and raw data,
@@ -151,7 +149,7 @@
 #' A criterion that cannot use the input is skipped: `"CD"` with a correlation matrix,
 #' and `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"` with `cor_method = "poly"` or
 #' `"tetra"`. If you do not set `criteria`, this occurs without a warning. With a
-#' correlation matrix and no `N`, the criteria that need `N` (`"EKC"`, `"HULL"`,
+#' correlation matrix and no `n_obs`, the criteria that need `n_obs` (`"EKC"`, `"HULL"`,
 #' `"NEST"`, `"PARALLEL"`, and `"SMT"`) are skipped with a warning. The printed result
 #' shows all criteria that did not run. With `cor_method = "poly"` or `"tetra"`,
 #' comparison data use the Pearson correlations of the raw data (see [efa_cd()]).
@@ -159,8 +157,8 @@
 #' Comparison data, parallel analysis, NEST, and the Hull method use simulated reference
 #' data, so their suggestions can change slightly from run to run. The Hull method uses
 #' simulation only for the parallel analysis that sets its upper bound. If parallel
-#' analysis also runs and `eigen_type_other` includes `eigen_type_HULL`, the Hull method
-#' uses its simulated eigenvalues with `decision_rule_HULL`, and does not simulate again.
+#' analysis also runs and `eigen_type_other` includes `eigen_type_hull`, the Hull method
+#' uses its simulated eigenvalues with `decision_rule_hull`, and does not simulate again.
 #' To make the results reproducible, call [base::set.seed()] first.
 #'
 #' @returns A list of class `c("efa_retain", "N_FACTORS")`, the trailing class
@@ -168,7 +166,7 @@
 #'   superseded name. It contains
 #' \item{suitability}{A list with the results from [efa_bartlett()] and
 #'   [efa_kmo()] (`bartlett` and `kmo`), or `NULL` if
-#'   `suitability = FALSE`. `bartlett` is `NULL` if `N` is missing.}
+#'   `suitability = FALSE`. `bartlett` is `NULL` if `n_obs` is missing.}
 #' \item{outputs}{A named list with one `efa_retention` object per factor
 #'   retention criterion that was run, in alphabetical order (see, e.g., [efa_ekc()]).}
 #' \item{n_factors}{A named numeric vector with the suggested number of factors per
@@ -209,66 +207,52 @@
 #' set.seed(42)
 #'
 #' # Raw data: the default criteria
-#' efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
-#'            n_datasets_NEST = 100)
+#' efa_retain(GRiPS_raw, n_pop = 500, n_samples = 20, n_datasets = 100,
+#'            n_datasets_nest = 100)
 #'
 #' # Correlation matrix: the default criteria except "CD", which needs raw data
-#' efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
-#'            n_datasets_NEST = 100)
+#' efa_retain(test_models$baseline$cormat, n_obs = 500, n_datasets = 100,
+#'            n_datasets_nest = 100)
 #' }
 efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARALLEL"),
-                       suitability = TRUE, N = NA,
+                       suitability = TRUE, n_obs = NA,
                        use = c("pairwise.complete.obs", "all.obs",
                                "complete.obs", "everything", "na.or.complete"),
                        cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-                       n_factors_max = NA, N_pop = 10000, N_samples = 500,
-                       alpha = lifecycle::deprecated(),
+                       n_factors_max = NA, n_pop = 10000, n_samples = 500,
+                       alpha_cd = .30,
                        # arguments after `...` must be given by their full name
                        ...,
-                       alpha_CD = .30, max_iter_CD = 50, n_fac_theor = NA,
+                       max_iter_cd = 50, n_fac_theor = NA,
                        estimator = c("ML", "PAF", "ULS"),
                        gof = "CAF",
-                       eigen_type_HULL = c("PCA", "SMC", "EFA"),
-                       decision_rule_HULL = c("percentile", "means", "crawford"),
+                       eigen_type_hull = c("PCA", "SMC", "EFA"),
+                       decision_rule_hull = c("percentile", "means", "crawford"),
                        eigen_type_other = "PCA",
                        n_factors = 1, n_datasets = 1000,
                        percent = 95,
                        decision_rule = c("means", "percentile", "crawford"),
                        ekc_type = lifecycle::deprecated(),
-                       n_datasets_NEST = 1000, alpha_NEST = .05,
-                       n_datasets_nest = lifecycle::deprecated(),
-                       alpha_nest = lifecycle::deprecated(),
+                       n_datasets_nest = 1000, alpha_nest = .05,
                        show_progress = rlang::is_interactive(),
                        estimate_control = NULL){
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_retain")) return(.recall_renamed("efa_retain"))
 
   # default criteria that cannot use the input are skipped without a warning
   default_criteria <- missing(criteria) || is.null(criteria)
 
   # refuse here the dots that the criterion fits cannot take (see R/control.R)
   .reject_flat_knobs(...names(), fn = "efa_retain")
-  .reject_unknown_fit_dots(...names(), fn = "efa_retain", unrotated = TRUE,
-                           own = names(formals(efa_retain)))
+  .reject_unknown_fit_dots(...names(), fn = "efa_retain", unrotated = TRUE)
   .reject_rotation_dots(list(...), fn = "efa_retain")
   .assert_cor_input(x)
   .assert_estimate_control(estimate_control)
 
-  if (lifecycle::is_present(alpha)) {
-    alpha_CD <- .retain_renamed(alpha, !missing(alpha_CD), "alpha", "alpha_CD")
-  }
-  if (lifecycle::is_present(n_datasets_nest)) {
-    n_datasets_NEST <- .retain_renamed(n_datasets_nest, !missing(n_datasets_NEST),
-                                       "n_datasets_nest", "n_datasets_NEST")
-  }
-  if (lifecycle::is_present(alpha_nest)) {
-    alpha_NEST <- .retain_renamed(alpha_nest, !missing(alpha_NEST),
-                                  "alpha_nest", "alpha_NEST")
-  }
-
   criteria <- .match_arg_ci(criteria, several.ok = TRUE,
                             choices = c("CD", "EKC", "HULL", "KGC", "PARALLEL",
                                         "SCREE", "SMT", "NEST", "MAP"))
-  eigen_type_HULL <- .match_arg_ci(eigen_type_HULL)
+  eigen_type_hull <- .match_arg_ci(eigen_type_hull)
   eigen_type_other <- .match_arg_ci(eigen_type_other, several.ok = TRUE,
                                     choices = c("PCA", "SMC", "EFA"))
   gof <- .match_arg_ci(gof, several.ok = TRUE, choices = c("CAF", "CFI", "RMSEA"))
@@ -276,29 +260,29 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   use <- .match_arg_ci(use)
   estimator <- .match_arg_ci(estimator)
   decision_rule <- .match_arg_ci(decision_rule)
-  decision_rule_HULL <- .match_arg_ci(decision_rule_HULL)
+  decision_rule_hull <- .match_arg_ci(decision_rule_hull)
   if (lifecycle::is_present(ekc_type)) .deprecate_ekc_type("efa_retain(ekc_type)")
 
   # the checks of the criteria, done before any of them runs
   .assert_args({
     checkmate::assert_flag(suitability)
-    checkmate::assert_count(N, na.ok = TRUE, positive = TRUE)
+    checkmate::assert_count(n_obs, na.ok = TRUE, positive = TRUE)
     checkmate::assert_count(n_factors_max, na.ok = TRUE, positive = TRUE)
-    checkmate::assert_int(N_pop, lower = 2)
-    checkmate::assert_count(N_samples, positive = TRUE)
-    checkmate::assert_number(alpha_CD, lower = 0, upper = 1)
-    checkmate::assert_count(max_iter_CD, positive = TRUE)
+    checkmate::assert_int(n_pop, lower = 2)
+    checkmate::assert_count(n_samples, positive = TRUE)
+    checkmate::assert_number(alpha_cd, lower = 0, upper = 1)
+    checkmate::assert_count(max_iter_cd, positive = TRUE)
     checkmate::assert_count(n_fac_theor, na.ok = TRUE)
     checkmate::assert_count(n_factors, positive = TRUE)
     checkmate::assert_count(n_datasets, positive = TRUE)
     checkmate::assert_number(percent, lower = 0, upper = 100)
-    checkmate::assert_count(n_datasets_NEST, positive = TRUE)
-    checkmate::assert_number(alpha_NEST, lower = 0, upper = 1)
+    checkmate::assert_count(n_datasets_nest, positive = TRUE)
+    checkmate::assert_number(alpha_nest, lower = 0, upper = 1)
     checkmate::assert_flag(show_progress)
   })
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
-  prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+  prep <- .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                              N_policy = "optional")
   R <- prep$R
   N <- prep$N
@@ -316,9 +300,9 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
       pearson <- withCallingHandlers(
         .prepare_cor_input(data.matrix(x), use = use),
         efa_cor_smoothed = function(w) invokeRestart("muffleWarning"))
-      efa_bartlett(pearson$R, N = pearson$N, use = use, cor_method = "pearson")
+      efa_bartlett(pearson$R, n_obs = pearson$N, use = use, cor_method = "pearson")
     } else {
-      efa_bartlett(R, N = N, use = use, cor_method = cor_method)
+      efa_bartlett(R, n_obs = N, use = use, cor_method = cor_method)
     }
     suitability_out <- list(
       bartlett = bartlett_out,
@@ -327,23 +311,23 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   }
 
   ## Factor retention criteria, driven by the registry
-  ctl <- .n_factors_ctl(N = N, use = use, cor_method = cor_method,
-                        n_factors_max = n_factors_max, N_pop = N_pop,
-                        N_samples = N_samples, alpha_CD = alpha_CD,
-                        max_iter_CD = max_iter_CD, n_fac_theor = n_fac_theor,
+  ctl <- .n_factors_ctl(n_obs = N, use = use, cor_method = cor_method,
+                        n_factors_max = n_factors_max, n_pop = n_pop,
+                        n_samples = n_samples, alpha_cd = alpha_cd,
+                        max_iter_cd = max_iter_cd, n_fac_theor = n_fac_theor,
                         estimator = estimator, gof = gof,
-                        eigen_type_HULL = eigen_type_HULL,
-                        decision_rule_HULL = decision_rule_HULL,
+                        eigen_type_hull = eigen_type_hull,
+                        decision_rule_hull = decision_rule_hull,
                         eigen_type_other = eigen_type_other,
                         n_factors = n_factors, n_datasets = n_datasets,
                         percent = percent, decision_rule = decision_rule,
-                        n_datasets_NEST = n_datasets_NEST,
-                        alpha_NEST = alpha_NEST,
+                        n_datasets_nest = n_datasets_nest,
+                        alpha_nest = alpha_nest,
                         estimate_control = estimate_control, dots = list(...))
 
   run <- intersect(names(.retention_registry), criteria)
   # the Hull method reuses the parallel analysis, so that one runs first
-  hull_from_pa <- all(c("HULL", "PARALLEL") %in% run) && eigen_type_HULL %in% eigen_type_other
+  hull_from_pa <- all(c("HULL", "PARALLEL") %in% run) && eigen_type_hull %in% eigen_type_other
   if (hull_from_pa) {
     run <- setdiff(run, "PARALLEL")
     run <- append(run, "PARALLEL", after = match("HULL", run) - 1L)
@@ -353,7 +337,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   not_run <- character(0)   # id -> reason it was skipped or failed
   kind <- character(0)      # id -> "silent" or "skipped" (both not run), or "failed"
   first_cnd <- NULL         # the first criterion error, chained into the abort below
-  no_n <- "needs N, which was not supplied"
+  no_n <- "needs the sample size (n_obs), which was not supplied"
 
   for (id in run) {
 
@@ -380,12 +364,12 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
 
     if (id == "HULL" && hull_from_pa && !is.null(outputs[["PARALLEL"]])) {
       pa <- outputs[["PARALLEL"]]
-      ctl$n_fac_PA <- if (decision_rule_HULL == decision_rule) {
-        unname(pa$n_factors[[eigen_type_HULL]])
+      ctl$n_fac_PA <- if (decision_rule_hull == decision_rule) {
+        unname(pa$n_factors[[eigen_type_hull]])
       } else {
         # the same simulated eigenvalues, compared with the rule of the Hull method
-        rec <- pa$results[[match(eigen_type_HULL, names(pa$n_factors))]]
-        .determine_factors(decision_rule_HULL, rec$y, do.call(cbind, rec$references),
+        rec <- pa$results[[match(eigen_type_hull, names(pa$n_factors))]]
+        .determine_factors(decision_rule_hull, rec$y, do.call(cbind, rec$references),
                            percent)
       }
     }
@@ -434,7 +418,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
       c("{n_skip} factor retention criteri{?on was/a were} skipped:",
         .retain_reason_bullets(skipped),
         if (any(skipped == no_n)) {
-          c("i" = "Supply {.arg N}, or raw data, to run the criteria that need it.")
+          c("i" = "Supply {.arg n_obs}, or raw data, to run the criteria that need it.")
         }),
       class = "efa_criterion_skipped"
     )
@@ -455,13 +439,11 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                    N = N,
                    use = use,
                    n_factors_max = n_factors_max,
-                   N_pop = N_pop,
-                   N_samples = N_samples,
-                   alpha_CD = alpha_CD,
-                   # back-compat alias of alpha_CD
-                   alpha = alpha_CD,
+                   N_pop = n_pop,
+                   N_samples = n_samples,
+                   alpha = alpha_cd,
                    cor_method = cor_method,
-                   max_iter_CD = max_iter_CD,
+                   max_iter_CD = max_iter_cd,
                    n_fac_theor = n_fac_theor,
                    estimator = estimator,
                    # back-compat alias, as for the frozen P_type key
@@ -470,18 +452,15 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                    # the Hull indices actually computed (PAF reduces them to the CAF)
                    gof_used = if (is.null(outputs[["HULL"]])) NA_character_
                               else outputs[["HULL"]]$settings$gof,
-                   eigen_type_HULL = eigen_type_HULL,
-                   decision_rule_HULL = decision_rule_HULL,
+                   eigen_type_HULL = eigen_type_hull,
+                   decision_rule_hull = decision_rule_hull,
                    eigen_type_other = eigen_type_other,
                    n_factors = n_factors,
                    n_datasets = n_datasets,
                    percent = percent,
                    decision_rule = decision_rule,
-                   n_datasets_NEST = n_datasets_NEST,
-                   alpha_NEST = alpha_NEST,
-                   # back-compat aliases of the two keys above
-                   n_datasets_nest = n_datasets_NEST,
-                   alpha_nest = alpha_NEST,
+                   n_datasets_nest = n_datasets_nest,
+                   alpha_nest = alpha_nest,
                    estimate_control = estimate_control)
 
   # Aggregate the suggested numbers of factors as "<id>" or "<id>_<variant>".
@@ -506,24 +485,6 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
 
   return(output)
 
-}
-
-# Resolve an efa_retain() argument that has a new name: abort if the caller gave both names,
-# else warn and return the value of the old name. `user_env` is the caller of efa_retain(),
-# so lifecycle attributes the warning to the user (see .deprecate_ekc_type()).
-.retain_renamed <- function(old_value, new_given, old, new,
-                            call = rlang::caller_env(),
-                            user_env = rlang::caller_env(2)) {
-  if (new_given) {
-    cli::cli_abort(
-      c("{.arg {old}} and {.arg {new}} cannot both be supplied.",
-        "i" = "{.arg {old}} is the former name of {.arg {new}}; pass only one."),
-      class = "efa_renamed_arg", call = call
-    )
-  }
-  lifecycle::deprecate_warn(when = "1.2.0", what = paste0("efa_retain(", old, ")"),
-                            with = paste0("efa_retain(", new, ")"), user_env = user_env)
-  old_value
 }
 
 # One cli bullet "<id>: <reason>" per element of a named character vector, with the

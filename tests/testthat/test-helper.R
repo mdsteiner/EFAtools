@@ -254,11 +254,11 @@ test_that("numbers in messages and printed output ignore a negative options(scip
   # .efa_num() is correct on its own, outside an entry point
   expect_identical(.efa_num(0.5, digits = 3, pad = FALSE), ".500")
 
-  out <- c(format(efa_fit(R, N = 500, n_factors = 3)), format(efa_kmo(R)),
-           format(efa_bartlett(R, N = 500)))
+  out <- c(format(efa_fit(R, n_obs = 500, n_factors = 3)), format(efa_kmo(R)),
+           format(efa_bartlett(R, n_obs = 500)))
   expect_false(any(grepl(sci, out)))
 
-  cnd <- expect_error(efa_ekc(R, N = 3), class = "efa_n_too_small")
+  cnd <- expect_error(efa_ekc(R, n_obs = 3), class = "efa_n_too_small")
   expect_false(grepl(sci, conditionMessage(cnd)))
 
   # the caller's option is restored
@@ -270,7 +270,7 @@ test_that("printed output ignores options(OutDec) and options(digits)", {
   X <- DOSPERT_raw[1:200, 1:6]
   # Build the fixtures under the options too: some strings are built with the object.
   report <- function() {
-    c(format(efa_kmo(R)), format(efa_bartlett(R, N = 500)), format(efa_screen(X)),
+    c(format(efa_kmo(R)), format(efa_bartlett(R, n_obs = 500)), format(efa_screen(X)),
       format(rotate_control()))
   }
   plain <- report()

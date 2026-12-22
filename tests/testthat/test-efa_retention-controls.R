@@ -21,7 +21,7 @@ no_start <- estimate_control(start_method = NA)
 
 test_that("efa_hull() honours the estimation control", {
   skip_on_cran()
-  args <- list(cormat, N = 500, estimator = "PAF", gof = "CAF", n_datasets = 10)
+  args <- list(cormat, n_obs = 500, estimator = "PAF", gof = "CAF", n_datasets = 10)
 
   set.seed(42L)
   default <- suppressWarnings(do.call(efa_hull, args))
@@ -33,7 +33,7 @@ test_that("efa_hull() honours the estimation control", {
 
   # the control reaches those fits on the ML route too
   expect_error(
-    efa_hull(cormat, N = 500, estimator = "ML", n_datasets = 10,
+    efa_hull(cormat, n_obs = 500, estimator = "ML", n_datasets = 10,
              estimate_control = no_start),
     class = "efa_ml_start_missing")
 })
@@ -57,7 +57,7 @@ test_that("efa_scree() honours the estimation control", {
 })
 
 test_that("efa_parallel() honours the estimation control", {
-  args <- list(cormat, N = 500, eigen_type = "EFA", n_datasets = 2)
+  args <- list(cormat, n_obs = 500, eigen_type = "EFA", n_datasets = 2)
 
   set.seed(42L)
   default <- suppressWarnings(do.call(efa_parallel, args))
@@ -71,7 +71,7 @@ test_that("efa_parallel() honours the estimation control", {
 })
 
 test_that("efa_nest() honours the estimation control", {
-  args <- list(cormat, N = 500, n_datasets = 2)
+  args <- list(cormat, n_obs = 500, n_datasets = 2)
 
   set.seed(42L)
   default <- suppressWarnings(do.call(efa_nest, args))
@@ -89,18 +89,18 @@ test_that("efa_nest() honours the estimation control", {
 
 test_that("efa_smt() honours the estimation control", {
   # SMT could not be tuned at all before: it had no way to receive a control
-  expect_error(efa_smt(cormat, N = 500, estimate_control = no_start),
+  expect_error(efa_smt(cormat, n_obs = 500, estimate_control = no_start),
                class = "efa_ml_start_missing")
 
   # the other ML starting values are accepted and still produce a valid result
   expect_s3_class(
-    efa_smt(cormat, N = 500,
+    efa_smt(cormat, n_obs = 500,
             estimate_control = estimate_control(start_method = "factanal")),
     "efa_retention")
 })
 
 test_that("efa_schmid_leiman() honours the estimation control", {
-  efa_mod <- efa_fit(cormat, n_factors = 3, N = 500, estimator = "PAF",
+  efa_mod <- efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
                      rotation = "promax")
 
   # type = "none" resolves nothing from a preset, so the second-order fit only runs if the
@@ -118,8 +118,8 @@ test_that("efa_schmid_leiman() honours the estimation control", {
 
 test_that("efa_retain() threads the estimation control into every criterion that fits", {
   ids <- c("KGC", "NEST", "PARALLEL", "SCREE")
-  args <- list(cormat, N = 500, suitability = FALSE, criteria = ids, estimator = "PAF",
-               eigen_type_other = "EFA", n_datasets = 2, n_datasets_NEST = 2)
+  args <- list(cormat, n_obs = 500, suitability = FALSE, criteria = ids, estimator = "PAF",
+               eigen_type_other = "EFA", n_datasets = 2, n_datasets_nest = 2)
 
   set.seed(42L)
   default <- suppressWarnings(suppressMessages(do.call(efa_retain, args)))
@@ -136,7 +136,7 @@ test_that("efa_retain() threads the estimation control into every criterion that
   # the control reaches SMT as well: its models are fitted with ML, so the missing starting
   # values abort that criterion (efa_retain() excludes a failing criterion and carries on)
   smt <- suppressWarnings(suppressMessages(
-    efa_retain(cormat, N = 500, suitability = FALSE, criteria = c("EKC", "SMT"),
+    efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = c("EKC", "SMT"),
                estimate_control = no_start)))
   expect_named(smt$not_run, "SMT")
   expect_named(smt$outputs, "EKC")
@@ -145,25 +145,25 @@ test_that("efa_retain() threads the estimation control into every criterion that
 })
 
 test_that("efa_retain() rejects a flat knob that R would partial-match to a formal", {
-  # `max_iter` is a unique prefix of `max_iter_CD`. As a formal before `...`, R would match the
-  # knob there and silently cap the comparison-data iterations. `max_iter_CD` sits behind `...`,
+  # `max_iter` is a unique prefix of `max_iter_cd`. As a formal before `...`, R would match the
+  # knob there and silently cap the comparison-data iterations. `max_iter_cd` sits behind `...`,
   # where R matches it by its full name only, so the knob lands in the dots and is named for
   # what it is.
-  expect_error(efa_retain(cormat, N = 500, criteria = "EKC", max_iter = 500),
+  expect_error(efa_retain(cormat, n_obs = 500, criteria = "EKC", max_iter = 500),
                class = "efa_flat_knob_in_dots")
 
   # the same holds when the knob arrives through a caller's own `...`, where the partial match
   # would happen before efa_retain() ever ran and no inspection of the call could catch it
-  forwarder <- function(...) efa_retain(cormat, N = 500, criteria = "EKC", ...)
+  forwarder <- function(...) efa_retain(cormat, n_obs = 500, criteria = "EKC", ...)
   expect_error(forwarder(max_iter = 500), class = "efa_flat_knob_in_dots")
 
   # the comparison-data argument it was mistaken for still works, spelled out
   expect_no_error(suppressWarnings(suppressMessages(
-    efa_retain(cormat, N = 500, criteria = "EKC", max_iter_CD = 5))))
+    efa_retain(cormat, n_obs = 500, criteria = "EKC", max_iter_cd = 5))))
   expect_identical(
     suppressWarnings(suppressMessages(
-      efa_retain(cormat, N = 500, criteria = "EKC",
-                 max_iter_CD = 5)))$settings$max_iter_CD,
+      efa_retain(cormat, n_obs = 500, criteria = "EKC",
+                 max_iter_cd = 5)))$settings$max_iter_CD,
     5)
 })
 
@@ -174,12 +174,12 @@ test_that("a bare flat knob is rejected even when the call runs no fit", {
                class = "efa_flat_knob_in_dots")
   expect_error(efa_scree(cormat, eigen_type = "PCA", init_comm = "mac"),
                class = "efa_flat_knob_in_dots")
-  expect_error(efa_parallel(cormat, N = 500, eigen_type = "PCA", n_datasets = 2,
+  expect_error(efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 2,
                             type = "SPSS"),
                class = "efa_flat_knob_in_dots")
-  expect_error(efa_nest(cormat, N = 500, n_datasets = 2, criterion = 1e-4),
+  expect_error(efa_nest(cormat, n_obs = 500, n_datasets = 2, criterion = 1e-4),
                class = "efa_flat_knob_in_dots")
-  expect_error(efa_hull(cormat, N = 500, gof = "CAF", abs_eigen = TRUE),
+  expect_error(efa_hull(cormat, n_obs = 500, gof = "CAF", abs_eigen = TRUE),
                class = "efa_flat_knob_in_dots")
 })
 
@@ -190,10 +190,10 @@ test_that("an unknown dot is rejected even when the call runs no fit", {
                class = "efa_unused_dots")
   expect_error(efa_scree(cormat, eigen_type = "PCA", percnt = 99),
                class = "efa_unused_dots")
-  expect_error(efa_parallel(cormat, N = 500, eigen_type = "PCA", n_datasets = 2,
+  expect_error(efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 2,
                             cor_methd = "poly"),
                class = "efa_unused_dots")
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP",
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "MAP",
                           nfactors = 3),
                class = "efa_unused_dots")
 
@@ -212,19 +212,19 @@ test_that("the retention criteria refuse a rotation setting and its engine extra
                class = "efa_unused_dots")
   expect_error(efa_scree(cormat, eigen_type = "EFA", rotation = "promax"),
                class = "efa_unused_dots")
-  expect_error(efa_parallel(cormat, N = 500, eigen_type = "EFA", n_datasets = 2,
+  expect_error(efa_parallel(cormat, n_obs = 500, eigen_type = "EFA", n_datasets = 2,
                             rotation = "promax"),
                class = "efa_unused_dots")
-  expect_error(efa_nest(cormat, N = 500, n_datasets = 2, rotation = "promax"),
+  expect_error(efa_nest(cormat, n_obs = 500, n_datasets = 2, rotation = "promax"),
                class = "efa_unused_dots")
-  expect_error(efa_hull(cormat, N = 500, rotation = "promax"),
+  expect_error(efa_hull(cormat, n_obs = 500, rotation = "promax"),
                class = "efa_unused_dots")
 
   # the engine extras, refused at entry rather than deep inside the criterion's fit
   expect_error(efa_kgc(cormat, eigen_type = "EFA", maxit = 10),
                class = "efa_unused_dots")
-  expect_error(efa_hull(cormat, N = 500, maxit = 500), class = "efa_unused_dots")
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "HULL",
+  expect_error(efa_hull(cormat, n_obs = 500, maxit = 500), class = "efa_unused_dots")
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "HULL",
                           maxit = 10),
                class = "efa_unused_dots")
 
@@ -239,21 +239,21 @@ test_that("the retention criteria refuse efa_fit()'s inference arguments", {
   # only eigenvalues and fit measures from those fits, so a standard error is computed and
   # discarded, and `seed` is spent on a fit that draws no random numbers while the simulated
   # reference data -- the only stochastic part -- are still drawn from the caller's stream.
-  expect_error(efa_parallel(cormat, N = 500, eigen_type = "PCA", n_datasets = 2, seed = 42),
+  expect_error(efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 2, seed = 42),
                class = "efa_unused_dots")
-  expect_error(efa_nest(cormat, N = 500, n_datasets = 2, seed = 42),
+  expect_error(efa_nest(cormat, n_obs = 500, n_datasets = 2, seed = 42),
                class = "efa_unused_dots")
-  expect_error(efa_hull(cormat, N = 500, gof = "CAF", n_datasets = 2, seed = 42),
+  expect_error(efa_hull(cormat, n_obs = 500, gof = "CAF", n_datasets = 2, seed = 42),
                class = "efa_unused_dots")
   expect_error(efa_kgc(cormat, eigen_type = "EFA", seed = 42), class = "efa_unused_dots")
   expect_error(efa_scree(cormat, eigen_type = "EFA", seed = 42), class = "efa_unused_dots")
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "PARALLEL",
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "PARALLEL",
                           n_datasets = 2, seed = 42),
                class = "efa_unused_dots")
 
   # refused even when the selected criteria run no fit at all, where a dropped argument would
   # leave no trace
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP", seed = 42),
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "MAP", seed = 42),
                class = "efa_unused_dots")
   expect_error(efa_kgc(cormat, eigen_type = "PCA", se = "information"),
                class = "efa_unused_dots")
@@ -268,15 +268,15 @@ test_that("the retention criteria refuse efa_fit()'s inference arguments", {
   # every accepted name in full, is what refuses it -- with the misspelling message, since an
   # abbreviation is not one of this function's arguments either.
   expect_error(efa_kgc(cormat, eigen_type = "EFA", b_b = 10), class = "efa_unused_dots")
-  expect_error(efa_parallel(cormat, N = 500, eigen_type = "PCA", n_datasets = 2, see = 42),
+  expect_error(efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 2, see = 42),
                class = "efa_unused_dots")
 
   # the standard-error group, refused at entry rather than doing discarded work in the fit
   expect_error(efa_kgc(cormat, eigen_type = "EFA", estimator = "ML", se = "information"),
                class = "efa_unused_dots")
-  expect_error(efa_nest(cormat, N = 500, n_datasets = 2, se = "np-boot", b_boot = 10),
+  expect_error(efa_nest(cormat, n_obs = 500, n_datasets = 2, se = "np-boot", b_boot = 10),
                class = "efa_unused_dots")
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "KGC",
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "KGC",
                           eigen_type_other = "EFA", ci = .90),
                class = "efa_unused_dots")
 
@@ -291,18 +291,18 @@ test_that("the retention criteria refuse efa_fit()'s inference arguments", {
 
   # what replaces it: set.seed() beforehand, which pins the simulation the criterion draws
   set.seed(42L)
-  a <- efa_parallel(cormat, N = 500, eigen_type = "PCA", n_datasets = 5)
+  a <- efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 5)
   set.seed(42L)
-  b <- efa_parallel(cormat, N = 500, eigen_type = "PCA", n_datasets = 5)
+  b <- efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 5)
   expect_equal(a$results, b$results)
 })
 
 test_that("efa_retain() refuses a rotation setting but keeps the wrappers' repacked control", {
   # the criterion fits are always unrotated, so a rotation setting is meaningless here
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP",
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "MAP",
                           rotation = "promax"),
                class = "efa_unused_dots")
-  expect_error(efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP",
+  expect_error(efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "MAP",
                           rotate_control = "SPSS"),
                class = "efa_unused_dots")
 
@@ -310,19 +310,19 @@ test_that("efa_retain() refuses a rotation setting but keeps the wrappers' repac
   # these same dots, so a real control object -- and a NULL, efa_fit()'s "not supplied"
   # default, which the repack passes through untouched -- must still be accepted
   expect_no_error(suppressWarnings(suppressMessages(
-    efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP",
+    efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "MAP",
                rotate_control = rotate_control()))))
   expect_no_error(suppressWarnings(suppressMessages(
-    efa_retain(cormat, N = 500, suitability = FALSE, criteria = "MAP",
+    efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "MAP",
                rotate_control = NULL))))
 })
 
 test_that("an estimation control that is not a control object is rejected", {
-  expect_error(efa_smt(cormat, N = 500, estimate_control = list(max_iter = 1)),
+  expect_error(efa_smt(cormat, n_obs = 500, estimate_control = list(max_iter = 1)),
                class = "efa_control_input")
   expect_error(efa_kgc(cormat, eigen_type = "PCA", estimate_control = "SPSS"),
                class = "efa_control_input")
-  expect_error(efa_retain(cormat, N = 500, criteria = "EKC",
+  expect_error(efa_retain(cormat, n_obs = 500, criteria = "EKC",
                           estimate_control = rotate_control()),
                class = "efa_control_input")
 })
@@ -332,11 +332,11 @@ test_that("N_FACTORS() tunes the criteria its dots claim to reach", {
   # the default preset there without a message. A coarse `criterion` ends the PAF
   # iterations almost at once; unlike `max_iter`, which R partial-matches to the frozen
   # `max_iter_CD` formal, it really does travel through the wrapper's dots.
-  # the frozen wrapper still selects the estimator with `method`; the successor takes
+  # the frozen wrapper still takes `N` and `method`; the successor takes `n_obs` and
   # `estimator`
-  args <- list(cormat, N = 500, suitability = FALSE, criteria = "NEST")
-  args_old <- c(args, list(method = "PAF", n_datasets_nest = 2))
-  args_new <- c(args, list(estimator = "PAF", n_datasets_NEST = 2))
+  args <- list(cormat, suitability = FALSE, criteria = "NEST", n_datasets_nest = 2)
+  args_old <- c(args, list(N = 500, method = "PAF"))
+  args_new <- c(args, list(n_obs = 500, estimator = "PAF"))
 
   set.seed(42L)
   old <- suppressWarnings(suppressMessages(

@@ -591,7 +591,7 @@ test_that("type = 'psych' reproduces psych::fa() for the criterion rotations", {
   R <- test_models$baseline$cormat
   for (rot in c("quartimax", "oblimin", "geominQ")) {
     ref <- suppressWarnings(psych::fa(R, nfactors = 3, n.obs = 500, fm = "ml", rotate = rot))
-    efa <- suppressWarnings(efa_fit(R, n_factors = 3, N = 500, estimator = "ML", rotation = rot,
+    efa <- suppressWarnings(efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ML", rotation = rot,
                                     rotate_control = rotate_control(type = "psych"), seed = 1))
     expect_lt(aligned_max_diff(efa$rot_loadings, unclass(ref$loadings)), 1e-3)
   }

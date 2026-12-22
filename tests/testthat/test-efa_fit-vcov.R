@@ -374,9 +374,9 @@ test_that("Gamma is returned only while efa_mi() asks for it, and NULL outside t
                   rotation = "none", se = "sandwich")
   expect_false("Gamma" %in% names(fit_sand))
 
-  fit_none <- .efa_fit(cormat, n_factors = 3, N = 20000, estimator = "ML",
+  fit_none <- .efa_fit(cormat, n_factors = 3, n_obs = 20000, estimator = "ML",
                        rotation = "none", se = "none", keep_gamma = TRUE)
-  fit_info <- .efa_fit(cormat, n_factors = 3, N = 20000, estimator = "ML",
+  fit_info <- .efa_fit(cormat, n_factors = 3, n_obs = 20000, estimator = "ML",
                        rotation = "none", se = "information", keep_gamma = TRUE)
   for (fit in list(fit_none, fit_info)) {
     expect_true("Gamma" %in% names(fit))

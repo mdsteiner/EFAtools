@@ -35,13 +35,13 @@ test_that("output class and dimensions are correct", {
                  "PARALLEL_PCA"))
 
   expect_named(nf_grips$settings, c("criteria", "suitability", "N", "use",
-                                    "n_factors_max", "N_pop", "N_samples", "alpha_CD",
+                                    "n_factors_max", "N_pop", "N_samples",
                                     "alpha", "cor_method", "max_iter_CD", "n_fac_theor",
                                     "estimator", "method", "gof", "gof_used",
-                                    "eigen_type_HULL", "decision_rule_HULL",
+                                    "eigen_type_HULL", "decision_rule_hull",
                                     "eigen_type_other", "n_factors", "n_datasets",
-                                    "percent", "decision_rule", "n_datasets_NEST",
-                                    "alpha_NEST", "n_datasets_nest", "alpha_nest",
+                                    "percent", "decision_rule", "n_datasets_nest",
+                                    "alpha_nest",
                                     "estimate_control"))
 })
 
@@ -115,7 +115,7 @@ test_that("settings record the Hull goodness-of-fit indices that actually ran", 
 
   # PAF supports only the CAF, so the Hull method reduces the requested set to it
   expect_message(
-    r_paf <- efa_retain(cormat, N = 500, suitability = FALSE, criteria = "HULL",
+    r_paf <- efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "HULL",
                         estimator = "PAF", gof = c("CAF", "CFI", "RMSEA")),
     class = "efa_hull_gof_caf")
   expect_equal(r_paf$settings$gof, c("CAF", "CFI", "RMSEA"))
@@ -123,12 +123,12 @@ test_that("settings record the Hull goodness-of-fit indices that actually ran", 
   expect_named(r_paf$n_factors, "HULL_CAF")
 
   # with an estimator that supports all three, requested and used coincide
-  r_ml <- efa_retain(cormat, N = 500, suitability = FALSE, criteria = "HULL",
+  r_ml <- efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "HULL",
                      estimator = "ML", gof = c("CAF", "CFI", "RMSEA"))
   expect_equal(r_ml$settings$gof_used, r_ml$settings$gof)
 
   # no HULL result to read it off
-  r_no_hull <- efa_retain(cormat, N = 500, suitability = FALSE, criteria = "EKC")
+  r_no_hull <- efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = "EKC")
   expect_identical(r_no_hull$settings$gof_used, NA_character_)
 })
 
@@ -154,7 +154,7 @@ test_that("the aggregate report carries each criterion's own context line", {
   # The bullets are keyed by eigenvalue type / fit index, so the group has to repeat
   # the criterion's subtitle -- otherwise the aggregate report shows a bare "PCA: 3"
   # with nothing saying what that key is. Criteria without a subtitle add no line.
-  nf <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                    criteria = c("EKC", "KGC"), eigen_type_other = c("PCA", "SMC"))
   txt <- format(nf)
 
@@ -248,14 +248,14 @@ test_that("default criteria that cannot use the input are skipped without a warn
   cormat <- test_models$baseline$cormat
   set.seed(1)
   expect_length(warning_classes(
-    nf <- efa_retain(cormat, N = 500, n_datasets = 20, n_datasets_NEST = 20)), 0L)
+    nf <- efa_retain(cormat, n_obs = 500, n_datasets = 20, n_datasets_nest = 20)), 0L)
   expect_named(nf$not_run, "CD")
   expect_named(nf$outputs, c("EKC", "HULL", "MAP", "NEST", "PARALLEL"))
 
   # NULL selects the default criteria, so it skips silently too
   expect_length(warning_classes(
-    nf_null <- efa_retain(cormat, N = 500, criteria = NULL, suitability = FALSE,
-                          n_datasets = 20, n_datasets_NEST = 20)), 0L)
+    nf_null <- efa_retain(cormat, n_obs = 500, criteria = NULL, suitability = FALSE,
+                          n_datasets = 20, n_datasets_nest = 20)), 0L)
   expect_named(nf_null$not_run, "CD")
 })
 
@@ -265,14 +265,14 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
   # correlations of the same data, as in the original method (Ruscio & Roche, 2012)
   set.seed(1)
   expect_length(warning_classes(
-    nf <- efa_retain(GRiPS_raw, cor_method = "poly", N_pop = 500, N_samples = 20)), 0L)
+    nf <- efa_retain(GRiPS_raw, cor_method = "poly", n_pop = 500, n_samples = 20)), 0L)
   expect_named(nf$outputs, c("CD", "EKC", "MAP"))
   expect_named(nf$not_run, c("HULL", "NEST", "PARALLEL"))
   expect_identical(nf$outputs$CD$settings$cor_method, "pearson")
   expect_false(is.null(nf$outputs$CD$subtitle))
   set.seed(1)
   expect_equal(nf$outputs$CD$results,
-               efa_cd(GRiPS_raw, N_pop = 500, N_samples = 20)$results)
+               efa_cd(GRiPS_raw, n_pop = 500, n_samples = 20)$results)
 
   # Bartlett's test uses the Pearson correlations of the raw data, the KMO the polychoric ones
   expect_identical(nf$suitability$bartlett$settings$cor_method, "pearson")
@@ -285,13 +285,13 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
   set.seed(1)
   expect_length(warning_classes(
     nf_ord <- efa_retain(ord, cor_method = "poly", criteria = c("CD", "MAP"),
-                         N_pop = 500, N_samples = 20)), 0L)
+                         n_pop = 500, n_samples = 20)), 0L)
   expect_equal(nf_ord$suitability$bartlett$chisq, nf$suitability$bartlett$chisq)
   expect_equal(nf_ord$outputs$CD$results, nf$outputs$CD$results)
 
   # without raw data there is no Pearson matrix: the matrix supplied is tested
   expect_identical(
-    efa_retain(stats::cor(GRiPS_raw), N = 810, cor_method = "poly",
+    efa_retain(stats::cor(GRiPS_raw), n_obs = 810, cor_method = "poly",
                criteria = "MAP")$suitability$bartlett$settings$cor_method,
     "poly")
 
@@ -335,7 +335,7 @@ test_that("a skipped criterion is reported in not_run", {
   # CD needs raw data and is skipped on a correlation matrix; pairing it with the cheap MAP
   # exercises the skip path without the simulating default criteria, so this runs on CRAN.
   expect_warning(
-    nf_skip <- efa_retain(test_models$baseline$cormat, N = 500,
+    nf_skip <- efa_retain(test_models$baseline$cormat, n_obs = 500,
                           criteria = c("CD", "MAP")),
     class = "efa_criterion_skipped"
   )
@@ -354,7 +354,7 @@ test_that("an all-failed run is a hard error with no warning before it", {
   # when a criterion failed with an error rather than being skipped, its condition is
   # chained onto the abort, so the cause is reported with it
   expect_length(warning_classes(err <- tryCatch(
-    efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+    efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                criteria = "SMT", estimate_control = estimate_control(start_method = NA)),
     error = function(e) e
   )), 0L)
@@ -365,7 +365,7 @@ test_that("an all-failed run is a hard error with no warning before it", {
 test_that("a failed Hull method reports its own error", {
   # too few indicators: the abort chains the error of the Hull method itself
   cnd <- expect_error(
-    efa_retain(test_models$baseline$cormat[1:5, 1:5], N = 500, criteria = "HULL",
+    efa_retain(test_models$baseline$cormat[1:5, 1:5], n_obs = 500, criteria = "HULL",
                suitability = FALSE),
     class = "efa_no_criteria")
   expect_s3_class(cnd$parent, "efa_hull_min_indicators")
@@ -374,8 +374,8 @@ test_that("a failed Hull method reports its own error", {
   # gives for the same data
   set.seed(1)
   expect_identical(
-    warning_classes(nf <- efa_retain(GRiPS_raw[, 1:5], N_pop = 500, N_samples = 20,
-                                     n_datasets = 20, n_datasets_NEST = 20)),
+    warning_classes(nf <- efa_retain(GRiPS_raw[, 1:5], n_pop = 500, n_samples = 20,
+                                     n_datasets = 20, n_datasets_nest = 20)),
     "efa_criterion_failed")
   hull_cnd <- expect_error(efa_hull(GRiPS_raw[, 1:5]), class = "efa_hull_min_indicators")
   expect_identical(nf$not_run[["HULL"]], unname(hull_cnd$message))
@@ -383,18 +383,18 @@ test_that("a failed Hull method reports its own error", {
 
 test_that("invalid arguments abort before any criterion runs", {
   cormat <- test_models$baseline$cormat
-  bad <- list(list(n_datasets = 0), list(N_pop = -1), list(N_pop = 1),
-              list(N_samples = 0), list(alpha_CD = 2), list(max_iter_CD = 0),
+  bad <- list(list(n_datasets = 0), list(n_pop = -1), list(n_pop = 1),
+              list(n_samples = 0), list(alpha_cd = 2), list(max_iter_cd = 0),
               list(n_factors_max = 0), list(n_fac_theor = -1), list(n_factors = 0),
-              list(percent = 101), list(n_datasets_NEST = 0), list(alpha_NEST = -1),
-              list(show_progress = NA), list(suitability = "yes"), list(N = 0))
+              list(percent = 101), list(n_datasets_nest = 0), list(alpha_nest = -1),
+              list(show_progress = NA), list(suitability = "yes"), list(n_obs = 0))
   for (b in bad) {
     expect_error(do.call(efa_retain, c(list(cormat, criteria = "MAP"), b)),
                  class = "efa_invalid_argument", info = names(b))
   }
   # also when the criterion that uses the argument is requested: an error, not a warning
   expect_length(warning_classes(expect_error(
-    efa_retain(cormat, N = 500, criteria = c("MAP", "PARALLEL"), n_datasets = 0),
+    efa_retain(cormat, n_obs = 500, criteria = c("MAP", "PARALLEL"), n_datasets = 0),
     class = "efa_invalid_argument")), 0L)
 })
 
@@ -404,7 +404,7 @@ test_that("parallel analysis and the Hull method use PCA eigenvalues and the CAF
   # CAF works with every estimator, so PAF gives no message about the indices
   set.seed(1)
   expect_no_message(
-    nf <- efa_retain(cormat, N = 500, suitability = FALSE, criteria = c("HULL", "PARALLEL"),
+    nf <- efa_retain(cormat, n_obs = 500, suitability = FALSE, criteria = c("HULL", "PARALLEL"),
                      estimator = "PAF", n_datasets = 20),
     class = "efa_hull_gof_caf")
   expect_named(nf$n_factors, c("HULL_CAF", "PARALLEL_PCA"))
@@ -426,7 +426,7 @@ test_that("the Hull method reuses the simulated eigenvalues of the parallel anal
   })
 
   set.seed(1)
-  nf <- efa_retain(cormat, N = 300, suitability = FALSE, criteria = c("HULL", "PARALLEL"),
+  nf <- efa_retain(cormat, n_obs = 300, suitability = FALSE, criteria = c("HULL", "PARALLEL"),
                    n_datasets = 20)
   expect_identical(calls, 1L)
   # the upper bound is the suggestion of the percentile rule plus one, and at least 3,
@@ -439,75 +439,39 @@ test_that("the Hull method reuses the simulated eigenvalues of the parallel anal
   expect_named(nf$outputs, c("HULL", "PARALLEL"))
   # efa_hull() gives the same result from the same reference draws
   set.seed(1)
-  expect_equal(nf$outputs$HULL, efa_hull(cormat, N = 300, n_datasets = 20))
+  expect_equal(nf$outputs$HULL, efa_hull(cormat, n_obs = 300, n_datasets = 20))
 
   # with the same rule for both, the Hull method takes the suggestion of PARALLEL
   calls <- 0L
   set.seed(1)
-  nf_means <- efa_retain(cormat, N = 300, suitability = FALSE,
+  nf_means <- efa_retain(cormat, n_obs = 300, suitability = FALSE,
                          criteria = c("HULL", "PARALLEL"), n_datasets = 20,
-                         decision_rule_HULL = "means")
+                         decision_rule_hull = "means")
   expect_identical(calls, 1L)
   expect_equal(nf_means$outputs$HULL$settings$n_fac_max,
                max(nf_means$n_factors[["PARALLEL_PCA"]] + 1, 3))
 
   # without a shared eigenvalue type, the Hull method runs its own parallel analysis
   calls <- 0L
-  efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
-             criteria = c("HULL", "PARALLEL"), n_datasets = 20, eigen_type_HULL = "SMC")
+  efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
+             criteria = c("HULL", "PARALLEL"), n_datasets = 20, eigen_type_hull = "SMC")
   expect_identical(calls, 2L)
 })
 
-test_that("alpha is deprecated in favour of alpha_CD", {
-  cormat <- test_models$baseline$cormat
-  expect_warning(
-    nf <- efa_retain(cormat, criteria = "MAP", suitability = FALSE, alpha = .2),
-    class = "lifecycle_warning_deprecated")
-  expect_identical(nf$settings$alpha_CD, .2)
-  # the former settings key stays as an alias
-  expect_identical(nf$settings$alpha, .2)
-  expect_error(efa_retain(cormat, criteria = "MAP", alpha = .2, alpha_CD = .1),
-               class = "efa_renamed_arg")
-
-  # alpha_CD reaches the comparison data
+test_that("the significance levels and the number of NEST datasets reach their criteria", {
   set.seed(1)
-  nf_cd <- efa_retain(GRiPS_raw, criteria = "CD", suitability = FALSE, alpha_CD = .1,
-                      N_pop = 500, N_samples = 20)
-  expect_identical(nf_cd$outputs$CD$settings$alpha, .1)
-})
-
-test_that("n_datasets_nest and alpha_nest are deprecated in favour of the NEST names", {
-  cormat <- test_models$baseline$cormat
-  set.seed(1)
-  expect_warning(
-    expect_warning(
-      nf <- efa_retain(cormat, N = 500, criteria = "NEST", suitability = FALSE,
-                       n_datasets_nest = 20, alpha_nest = .1),
-      class = "lifecycle_warning_deprecated"),
-    class = "lifecycle_warning_deprecated")
-  # the values reach efa_nest(), and the former settings keys stay as aliases
+  nf <- efa_retain(GRiPS_raw, criteria = c("CD", "NEST"), suitability = FALSE, alpha_cd = .1,
+                   n_pop = 500, n_samples = 20, n_datasets_nest = 20, alpha_nest = .1)
+  expect_identical(nf$outputs$CD$settings$alpha, .1)
   expect_identical(nf$outputs$NEST$settings$n_datasets, 20)
   expect_identical(nf$outputs$NEST$settings$alpha, .1)
-  expect_identical(nf$settings[c("n_datasets_NEST", "alpha_NEST")],
-                   list(n_datasets_NEST = 20, alpha_NEST = .1))
-  expect_identical(nf$settings[c("n_datasets_nest", "alpha_nest")],
-                   list(n_datasets_nest = 20, alpha_nest = .1))
-  expect_error(efa_retain(cormat, N = 500, criteria = "NEST", n_datasets_nest = 20,
-                          n_datasets_NEST = 20),
-               class = "efa_renamed_arg")
-  expect_error(efa_retain(cormat, N = 500, criteria = "NEST", alpha_nest = .1,
-                          alpha_NEST = .1),
-               class = "efa_renamed_arg")
+  expect_identical(nf$settings[c("alpha", "n_datasets_nest", "alpha_nest")],
+                   list(alpha = .1, n_datasets_nest = 20, alpha_nest = .1))
 })
 
 test_that("an argument name in the wrong case is refused", {
-  # R matches argument names case-sensitively, so `alpha_cd` lands in the dots
-  expect_error(efa_retain(test_models$baseline$cormat, criteria = "MAP", alpha_cd = .2),
+  expect_error(efa_retain(test_models$baseline$cormat, criteria = "MAP", n_datasets_NEST = 20),
                class = "efa_unused_dots")
-  # the error names the intended arguments
-  expect_snapshot(efa_retain(test_models$baseline$cormat, criteria = "MAP",
-                             alpha_cd = .2, n_pop = 10),
-                  error = TRUE)
 })
 
 burt <- matrix(c(1.00,  0.83,  0.81,  0.80,   0.71, 0.70, 0.54, 0.53,  0.59,  0.24, 0.13,
@@ -525,12 +489,12 @@ burt <- matrix(c(1.00,  0.83,  0.81,  0.80,   0.71, 0.70, 0.54, 0.53,  0.59,  0.
 
 test_that("errors etc. are thrown correctly", {
   expect_error(efa_retain(1:10), class = "efa_input_not_matrix")
-  expect_warning(efa_retain(GRiPS_raw, N = 10, criteria = "MAP",
+  expect_warning(efa_retain(GRiPS_raw, n_obs = 10, criteria = "MAP",
                            suitability = FALSE), class = "efa_n_from_data")
   expect_error(efa_retain(sing_raw), class = "efa_cor_singular")
   # CD is skipped on a correlation matrix; a small criteria set keeps the skip-warning check
   # off the simulating default criteria so it runs on CRAN.
-  expect_warning(efa_retain(test_models$baseline$cormat, N = 500,
+  expect_warning(efa_retain(test_models$baseline$cormat, n_obs = 500,
                             criteria = c("CD", "MAP")), class = "efa_criterion_skipped")
   # burt is near-singular: it is smoothed, and PARALLEL finds every real SMC
   # eigenvalue above its reference (no crossing), so both warnings are expected.
@@ -539,7 +503,7 @@ test_that("errors etc. are thrown correctly", {
   # slow gate, because the gated bodies return before drawing).
   set.seed(42)
   expect_warning(
-    expect_warning(efa_retain(burt, N = 170, criteria = c("PARALLEL", "EKC"),
+    expect_warning(efa_retain(burt, n_obs = 170, criteria = c("PARALLEL", "EKC"),
                               eigen_type_other = "SMC"),
                    class = "efa_parallel_no_crossing"),
     class = "efa_cor_smoothed")

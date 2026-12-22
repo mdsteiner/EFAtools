@@ -26,10 +26,10 @@
       pearson <- .is_poly_cor(ctl$cor_method)
       # data.matrix() codes ordered factors by level, as .polychoric() does
       out <- efa_cd(if (pearson) data.matrix(x) else x,
-                    n_factors_max = ctl$n_factors_max, N_pop = ctl$N_pop,
-                    N_samples = ctl$N_samples, alpha = ctl$alpha_CD,
+                    n_factors_max = ctl$n_factors_max, n_pop = ctl$n_pop,
+                    n_samples = ctl$n_samples, alpha = ctl$alpha_cd,
                     cor_method = if (pearson) "pearson" else ctl$cor_method,
-                    max_iter = ctl$max_iter_CD)
+                    max_iter = ctl$max_iter_cd)
       if (pearson) {
         out$subtitle <- "Correlations: Pearson (the comparison data resample the observed values)."
       }
@@ -38,18 +38,18 @@
   EKC = list(
     label = "Empirical Kaiser Criterion", needs_raw = FALSE, needs_N = TRUE,
     fun = function(x, ctl) {
-      efa_ekc(x, N = ctl$N, use = ctl$use, cor_method = ctl$cor_method)
+      efa_ekc(x, n_obs = ctl$n_obs, use = ctl$use, cor_method = ctl$cor_method)
     }),
   HULL = list(
     label = "Hull method", needs_raw = FALSE, poly_ok = FALSE, needs_N = TRUE,
     fun = function(x, ctl) {
       # quote = TRUE passes the values as they are, so `error_call` stays a call
-      do.call(.efa_hull_run, c(list(x, N = ctl$N, n_fac_theor = ctl$n_fac_theor,
+      do.call(.efa_hull_run, c(list(x, n_obs = ctl$n_obs, n_fac_theor = ctl$n_fac_theor,
                                     estimator = ctl$estimator, gof = ctl$gof,
-                                    eigen_type = ctl$eigen_type_HULL, use = ctl$use,
+                                    eigen_type = ctl$eigen_type_hull, use = ctl$use,
                                     cor_method = ctl$cor_method,
                                     n_datasets = ctl$n_datasets, percent = ctl$percent,
-                                    decision_rule = ctl$decision_rule_HULL,
+                                    decision_rule = ctl$decision_rule_hull,
                                     n_factors = ctl$n_factors,
                                     estimate_control = ctl$estimate_control),
                                ctl$dots,
@@ -75,16 +75,16 @@
     label = "Next Eigenvalue Sufficiency Test", needs_raw = FALSE, poly_ok = FALSE,
     needs_N = TRUE,
     fun = function(x, ctl) {
-      do.call(efa_nest, c(list(x, N = ctl$N, use = ctl$use,
-                           cor_method = ctl$cor_method, alpha = ctl$alpha_NEST,
-                           n_datasets = ctl$n_datasets_NEST, estimator = ctl$estimator,
+      do.call(efa_nest, c(list(x, n_obs = ctl$n_obs, use = ctl$use,
+                           cor_method = ctl$cor_method, alpha = ctl$alpha_nest,
+                           n_datasets = ctl$n_datasets_nest, estimator = ctl$estimator,
                            estimate_control = ctl$estimate_control),
                       ctl$dots))
     }),
   PARALLEL = list(
     label = "Parallel analysis", needs_raw = FALSE, poly_ok = FALSE, needs_N = TRUE,
     fun = function(x, ctl) {
-      do.call(efa_parallel, c(list(x, N = ctl$N, n_datasets = ctl$n_datasets,
+      do.call(efa_parallel, c(list(x, n_obs = ctl$n_obs, n_datasets = ctl$n_datasets,
                                percent = ctl$percent,
                                eigen_type = ctl$eigen_type_other, use = ctl$use,
                                cor_method = ctl$cor_method,
@@ -105,7 +105,7 @@
   SMT = list(
     label = "Sequential model tests", needs_raw = FALSE, poly_ok = FALSE, needs_N = TRUE,
     fun = function(x, ctl) {
-      efa_smt(x, N = ctl$N, use = ctl$use, cor_method = ctl$cor_method,
+      efa_smt(x, n_obs = ctl$n_obs, use = ctl$use, cor_method = ctl$cor_method,
           estimate_control = ctl$estimate_control)
     })
 )
@@ -113,25 +113,25 @@
 # Control list consumed by the factor-retention registry funs. The defaults
 # mirror the efa_retain() argument defaults so any requested criterion resolves;
 # callers pass only what they override.
-.n_factors_ctl <- function(N = NA, use = "pairwise.complete.obs",
+.n_factors_ctl <- function(n_obs = NA, use = "pairwise.complete.obs",
                            cor_method = "pearson", n_factors_max = NA,
-                           N_pop = 10000, N_samples = 500, alpha_CD = .30,
-                           max_iter_CD = 50, n_fac_theor = NA, estimator = "ML",
-                           gof = "CAF", eigen_type_HULL = "PCA",
-                           decision_rule_HULL = "percentile", eigen_type_other = "PCA",
+                           n_pop = 10000, n_samples = 500, alpha_cd = .30,
+                           max_iter_cd = 50, n_fac_theor = NA, estimator = "ML",
+                           gof = "CAF", eigen_type_hull = "PCA",
+                           decision_rule_hull = "percentile", eigen_type_other = "PCA",
                            n_factors = 1, n_datasets = 1000, percent = 95,
                            decision_rule = "means",
-                           n_datasets_NEST = 1000, alpha_NEST = .05,
+                           n_datasets_nest = 1000, alpha_nest = .05,
                            estimate_control = NULL, dots = list()) {
-  list(N = N, use = use, cor_method = cor_method,
-       n_factors_max = n_factors_max, N_pop = N_pop,
-       N_samples = N_samples, alpha_CD = alpha_CD, max_iter_CD = max_iter_CD,
+  list(n_obs = n_obs, use = use, cor_method = cor_method,
+       n_factors_max = n_factors_max, n_pop = n_pop,
+       n_samples = n_samples, alpha_cd = alpha_cd, max_iter_cd = max_iter_cd,
        n_fac_theor = n_fac_theor, estimator = estimator, gof = gof,
-       eigen_type_HULL = eigen_type_HULL, decision_rule_HULL = decision_rule_HULL,
+       eigen_type_hull = eigen_type_hull, decision_rule_hull = decision_rule_hull,
        eigen_type_other = eigen_type_other, n_factors = n_factors,
        n_datasets = n_datasets, percent = percent,
        decision_rule = decision_rule,
-       n_datasets_NEST = n_datasets_NEST, alpha_NEST = alpha_NEST,
+       n_datasets_nest = n_datasets_nest, alpha_nest = alpha_nest,
        estimate_control = estimate_control, dots = dots)
 }
 
@@ -147,8 +147,8 @@
 .assert_n_gt_vars <- function(N, n_vars, error_call = rlang::caller_env()) {
   if (N <= n_vars) {
     cli::cli_abort(
-      c("{.arg N} must be larger than the number of variables.",
-        "x" = "You supplied {.arg N} = {N} for {n_vars} variable{?s}."),
+      c("The sample size must be larger than the number of variables.",
+        "x" = "The sample size is {N}, for {n_vars} variable{?s}."),
       class = "efa_n_too_small",
       call = error_call
     )

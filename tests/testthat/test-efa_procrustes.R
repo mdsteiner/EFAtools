@@ -67,7 +67,7 @@ test_that("oblique efa_procrustes recovers a known oblique transform from its de
   T0 <- chol(Phi0)                       # unit-norm columns; t(T0) %*% T0 == Phi0
   A <- L0 %*% t(T0)
 
-  fit <- efa_procrustes(A, Target = L0, rotation = "oblique")
+  fit <- efa_procrustes(A, target = L0, rotation = "oblique")
 
   expect_lt(fit$value, 1e-6)
   expect_true(fit$convergence)
@@ -89,11 +89,11 @@ test_that("oblique efa_procrustes warm start escapes identity-start local minima
   # orthogonal-Procrustes start reaches a far lower target-criterion value.
   target <- rot_loadings(1)
   warm <- vapply(2:10, function(d)
-    efa_procrustes(unrot_loadings(d), Target = target, rotation = "oblique")$value,
+    efa_procrustes(unrot_loadings(d), target = target, rotation = "oblique")$value,
     numeric(1))
   identity_start <- vapply(2:10, function(d)
-    efa_procrustes(unrot_loadings(d), Target = target, rotation = "oblique",
-               T_init = diag(6))$value,
+    efa_procrustes(unrot_loadings(d), target = target, rotation = "oblique",
+               t_init = diag(6))$value,
     numeric(1))
 
   # The default start is never worse than the identity start. Where the two starts land in
@@ -123,11 +123,11 @@ test_that("oblique multi-start selection keeps the lowest objective, not the con
   A <- L0 %*% t(T0)
 
   # a converged suboptimal stationary point (objective ~2.13 vs 0 at the global)
-  trapped <- efa_procrustes(A, Target = L0, rotation = "oblique",
-                        T_init = T0 %*% diag(c(-1, 1)), oblique_maxit = 1000)$T
+  trapped <- efa_procrustes(A, target = L0, rotation = "oblique",
+                        t_init = T0 %*% diag(c(-1, 1)), oblique_maxit = 1000)$T
 
   set.seed(2)
-  fit <- efa_procrustes(A, Target = L0, rotation = "oblique", T_init = trapped,
+  fit <- efa_procrustes(A, target = L0, rotation = "oblique", t_init = trapped,
                     oblique_random_starts = 12, oblique_screen_keep = 12,
                     oblique_maxit = 3, oblique_triage_maxit = 2)
 
@@ -160,11 +160,11 @@ test_that("efa_procrustes rejects invalid matrices and oblique controls", {
   k <- ncol(A)
   T_zero <- diag(k)
   T_zero[, 1] <- 0
-  expect_error(ob(T_init = T_zero), class = "efa_zero_column")
+  expect_error(ob(t_init = T_zero), class = "efa_zero_column")
   # nonzero columns throughout, but rank k - 1
   T_sing <- diag(k)
   T_sing[, k] <- T_sing[, 1]
-  expect_error(ob(T_init = T_sing), class = "efa_singular")
+  expect_error(ob(t_init = T_sing), class = "efa_singular")
 })
 
 
@@ -179,15 +179,15 @@ test_that("S is rejected unless it is crossprod(A)", {
   S_asym <- S_ok
   S_asym[1, 2] <- S_asym[1, 2] + 1
 
-  expect_error(efa_procrustes(A, target, rotation = "oblique", S = S_wrong),
+  expect_error(efa_procrustes(A, target, rotation = "oblique", s = S_wrong),
                class = "efa_bad_crossprod")
-  expect_error(efa_procrustes(A, target, rotation = "oblique", S = S_asym),
+  expect_error(efa_procrustes(A, target, rotation = "oblique", s = S_asym),
                class = "efa_bad_crossprod")
-  expect_error(efa_procrustes(A, target, rotation = "oblique", S = S_ok[-1, -1]),
+  expect_error(efa_procrustes(A, target, rotation = "oblique", s = S_ok[-1, -1]),
                class = "efa_dim_mismatch")
 
   # the correct cross-product is accepted, and is only the shortcut it claims to be
-  fit_S <- efa_procrustes(A, target, rotation = "oblique", S = S_ok)
+  fit_S <- efa_procrustes(A, target, rotation = "oblique", s = S_ok)
   fit_internal <- efa_procrustes(A, target, rotation = "oblique")
   expect_equal(fit_S$value, fit_internal$value, tolerance = 1e-8)
   expect_equal(fit_S$loadings, fit_internal$loadings, tolerance = 1e-6)
@@ -204,15 +204,15 @@ test_that("S is left unchecked, and unused, on the paths that never consume it",
   # an error: a wrong S must not reach the result on these paths either.
 
   # orthogonal alignment is closed-form and never sees S ...
-  expect_equal(efa_procrustes(A, target, rotation = "orthogonal", S = S_wrong),
+  expect_equal(efa_procrustes(A, target, rotation = "orthogonal", s = S_wrong),
                efa_procrustes(A, target, rotation = "orthogonal"))
   # ... a one-factor oblique request is answered with the orthogonal solution ...
   expect_equal(efa_procrustes(A_1, target_1, rotation = "oblique",
-                              S = S_wrong[1, 1, drop = FALSE]),
+                              s = S_wrong[1, 1, drop = FALSE]),
                efa_procrustes(A_1, target_1, rotation = "oblique"))
   # ... and Kaiser normalization changes the loadings, so the solver recomputes the
   # cross-product on the normalized matrix regardless of what was supplied.
-  expect_equal(efa_procrustes(A, target, rotation = "oblique", S = S_wrong,
+  expect_equal(efa_procrustes(A, target, rotation = "oblique", s = S_wrong,
                               oblique_normalize = TRUE, oblique_maxit = 5),
                efa_procrustes(A, target, rotation = "oblique",
                               oblique_normalize = TRUE, oblique_maxit = 5))

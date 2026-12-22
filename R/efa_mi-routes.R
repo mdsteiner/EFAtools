@@ -438,8 +438,8 @@
 
   if (align_unrotated == "procrustes") {
     return(.change_class(efa_procrustes(
-      A = as.matrix(L_boot),
-      Target = as.matrix(target),
+      a = as.matrix(L_boot),
+      target = as.matrix(target),
       rotation = "orthogonal"
     )$loadings, "matrix"))
   }
@@ -461,8 +461,8 @@
 
   pr <- do.call(
     efa_procrustes,
-    c(list(A = as.matrix(L_boot_unrot),
-           Target = as.matrix(final_target),
+    c(list(a = as.matrix(L_boot_unrot),
+           target = as.matrix(final_target),
            rotation = rotation_type),
       procrustes_args)
   )

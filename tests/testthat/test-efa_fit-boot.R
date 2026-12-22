@@ -216,7 +216,7 @@ test_that("seed makes a criterion rotation reproducible without a bootstrap", {
   # the most prone to landing in different optima from different starts -- unseeded, two
   # calls disagree by a wide margin, so this would fail if `seed` were ignored.
   fit <- function(s) suppressWarnings(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "simplimax", seed = s))
 
   a <- fit(42)
@@ -228,11 +228,11 @@ test_that("seed makes a criterion rotation reproducible without a bootstrap", {
   # rather than the fit being deterministic to begin with.
   set.seed(1)
   unseeded_1 <- suppressWarnings(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "simplimax"))
   set.seed(2)
   unseeded_2 <- suppressWarnings(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "simplimax"))
   expect_false(identical(unclass(unseeded_1$rot_loadings),
                          unclass(unseeded_2$rot_loadings)))
@@ -244,7 +244,7 @@ test_that("seed leaves the caller's RNG stream unchanged without a bootstrap", {
   state_before <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
 
   invisible(suppressWarnings(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "simplimax", seed = 99)))
 
   expect_identical(get(".Random.seed", envir = globalenv(), inherits = FALSE),
@@ -253,7 +253,7 @@ test_that("seed leaves the caller's RNG stream unchanged without a bootstrap", {
 
 test_that("np-boot on a correlation matrix is an error", {
   expect_error(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, se = "np-boot"),
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, se = "np-boot"),
     class = "efa_boot_cormat"
   )
 })
@@ -492,32 +492,32 @@ test_that("a ci at either end of the unit interval is rejected", {
   cm <- test_models$baseline$cormat
 
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "ML", se = "information", ci = 1),
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "ML", se = "information", ci = 1),
     class = "efa_ci_out_of_bounds"
   )
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "ML", se = "information", ci = 0),
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "ML", se = "information", ci = 0),
     class = "efa_ci_out_of_bounds"
   )
   # The guard sits in the argument checks, so it fires whatever the SE path -- including none.
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", se = "np-boot", ci = 1),
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "PAF", se = "np-boot", ci = 1),
     class = "efa_ci_out_of_bounds"
   )
   # It owns the whole range, so a level outside the unit interval reports the same rule.
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "ML", se = "information", ci = 1.5),
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "ML", se = "information", ci = 1.5),
     class = "efa_ci_out_of_bounds"
   )
   # A non-number stays with the shared argument assertion.
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "ML", se = "information", ci = NA),
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "ML", se = "information", ci = NA),
     class = "efa_invalid_argument"
   )
 
   # A level inside the interval still passes.
   expect_no_error(
-    efa_fit(cm, n_factors = 3, N = 20000, estimator = "ML", rotation = "none",
+    efa_fit(cm, n_factors = 3, n_obs = 20000, estimator = "ML", rotation = "none",
             se = "information", ci = .99)
   )
 })
@@ -1010,7 +1010,7 @@ test_that(".oblique_procrustes_batch matches the per-replicate efa_procrustes al
   set.seed(99)
   loop_L <- array(NA_real_, c(p, m, b))
   for (j in seq_len(b)) {
-    loop_L[, , j] <- efa_procrustes(cube[, , j], Target = L_rot, rotation = "oblique",
+    loop_L[, , j] <- efa_procrustes(cube[, , j], target = L_rot, rotation = "oblique",
                                     oblique_random_starts = 5)$loadings
   }
   set.seed(99)

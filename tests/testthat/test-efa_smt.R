@@ -1,5 +1,5 @@
-smt_cor <- efa_smt(test_models$baseline$cormat, N = 500)
-smt_zero <- efa_smt(diag(nrow = 5, ncol = 5), N = 500)
+smt_cor <- efa_smt(test_models$baseline$cormat, n_obs = 500)
+smt_zero <- efa_smt(diag(nrow = 5, ncol = 5), n_obs = 500)
 smt_raw <- efa_smt(GRiPS_raw)
 
 test_that("output class and dimensions are correct", {
@@ -127,8 +127,8 @@ test_that("SMT requires more observations than variables", {
   # The sequential tests rest on normal-theory chi-squares whose Bartlett
   # multiplier N - 1 - (2p + 5)/6 is only positive above that boundary.
   R <- stats::cor(GRiPS_raw)  # 8 variables
-  expect_error(efa_smt(R, N = 8), class = "efa_n_too_small")
-  expect_s3_class(suppressWarnings(efa_smt(R, N = 9)), "efa_retention")
+  expect_error(efa_smt(R, n_obs = 8), class = "efa_n_too_small")
+  expect_s3_class(suppressWarnings(efa_smt(R, n_obs = 9)), "efa_retention")
 })
 
 test_that("an undefined value stops both sequential rules with no suggestion", {
@@ -180,7 +180,7 @@ test_that("an inadmissible selected solution raises a classed warning", {
 
   # On this matrix the chi-square and AIC rules both select a 6-factor model that
   # has Heywood cases, while the RMSEA rule selects an admissible 4-factor model.
-  w <- expect_warning(smt_bad <- efa_smt(test_models$case_11b$cormat, N = 500),
+  w <- expect_warning(smt_bad <- efa_smt(test_models$case_11b$cormat, n_obs = 500),
                       class = "efa_smt_inadmissible")
   expect_equal(smt_bad$n_factors[["chi"]], 6)
   expect_equal(smt_bad$n_factors[["AIC"]], 6)
@@ -191,7 +191,7 @@ test_that("an inadmissible selected solution raises a classed warning", {
   expect_false(grepl("e[+-][0-9]", conditionMessage(w)))
 
   # a clean sequence stays silent
-  expect_no_warning(efa_smt(test_models$baseline$cormat, N = 500),
+  expect_no_warning(efa_smt(test_models$baseline$cormat, n_obs = 500),
                     class = "efa_smt_inadmissible")
 })
 
@@ -208,9 +208,9 @@ test_that("settings are returned correctly", {
 test_that("errors are thrown correctly", {
   expect_error(efa_smt(1:5), class = "efa_input_not_matrix")
   expect_error(efa_smt(test_models$baseline$cormat), class = "efa_n_required")
-  expect_warning(efa_smt(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_warning(efa_smt(GRiPS_raw, n_obs = 20), class = "efa_n_from_data")
   expect_error(efa_smt(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_smt(sing_cor, N = sing_N), class = "efa_cor_singular")
+  expect_error(efa_smt(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
   # underidentified case, then just identified case
   expect_error(efa_smt(matrix(rnorm(50), ncol = 2)),
                class = "efa_smt_underidentified")

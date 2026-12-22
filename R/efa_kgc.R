@@ -26,7 +26,7 @@
 #' `estimator`, to change the estimator (PAF is default). The estimation tuning knobs are not
 #' passed here; they live in `estimate_control`, and the standard-error arguments (`se`,
 #' `b_boot`, `ci`, `seed`) are not accepted because the fit is an internal step that keeps
-#' only its communalities.
+#' only its communalities. The former name `N` of `n_obs` still works.
 #'
 #' @details The two cutoffs apply to different matrices. The eigenvalues of the
 #' correlation matrix sum to the number of variables, and an eigenvalue greater
@@ -94,6 +94,7 @@ efa_kgc <- function(x, eigen_type = "PCA",
                 estimate_control = NULL,
                 ...){
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_kgc")) return(.recall_renamed("efa_kgc"))
 
   # Perform argument checks
   .reject_flat_knobs(...names(), fn = "efa_kgc")

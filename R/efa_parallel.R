@@ -8,9 +8,9 @@
 #' @param x matrix or data.frame. The real data to compare the simulated eigenvalues
 #'  against. Must not contain variables of classes other than numeric. Can be a
 #'  correlation matrix or raw data.
-#' @param N numeric. The number of cases / observations to simulate. Only has to
+#' @param n_obs numeric. The number of cases / observations to simulate. Only has to
 #'  be specified if `x` is either a correlation matrix or `NULL`. If
-#'  x contains raw data, `N` is found from the dimensions of `x`. Must be larger
+#'  x contains raw data, `n_obs` is found from the dimensions of `x`. Must be larger
 #'  than the number of variables.
 #' @param n_vars numeric. The number of variables / indicators to simulate.
 #' Only has to be specified if `x` is left as `NULL` as otherwise the
@@ -53,6 +53,7 @@
 #' available ("ML" and "ULS"). The estimation tuning knobs are not passed here; they live in
 #' `estimate_control`, and the standard-error arguments (`se`, `b_boot`, `ci`, `seed`) are
 #' not accepted because the fits are internal steps that keep only their eigenvalues.
+#'   The former name `N` of `n_obs` still works.
 #'
 #' @details Parallel analysis (Horn, 1965) compares the eigenvalues obtained from
 #' the sample
@@ -73,7 +74,7 @@
 #'  Braeken & van Assen, 2017).
 #'
 #'  For Pearson correlations, each simulated correlation matrix comes directly from the
-#'  exact sampling distribution of the correlation matrix of `N` cases of uncorrelated
+#'  exact sampling distribution of the correlation matrix of `n_obs` cases of uncorrelated
 #'  normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
 #'  Sec. 7.2).
 #'  No raw data are simulated.
@@ -106,7 +107,7 @@
 #'   [plot.efa_retention()] for the print and plot methods). Its main fields are:
 #' \item{n_factors}{A named numeric vector with the suggested number of factors for
 #'   each requested eigenvalue type (`"PCA"`, `"SMC"`, and/or `"EFA"`). These are
-#'   `NA` when no real data are supplied (i.e. only `N` and `n_vars` are given). When
+#'   `NA` when no real data are supplied (i.e. only `n_obs` and `n_vars` are given). When
 #'   every observed eigenvalue exceeds its reference value (no crossing is found), all
 #'   `n_vars` components are retained and a warning is issued.}
 #' \item{results}{A list with one record per eigenvalue type, each holding the
@@ -146,11 +147,11 @@
 #'                        eigen_type = c("PCA", "SMC", "EFA"))
 #'
 #' # example with correlation matrix with all eigen_types and ML estimation
-#' pa_ml <- efa_parallel(test_models$case_11b$cormat, N = 500, estimator = "ML",
+#' pa_ml <- efa_parallel(test_models$case_11b$cormat, n_obs = 500, estimator = "ML",
 #'                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
 #'
 #' # example without real data
-#' pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
+#' pa_unreal <- efa_parallel(n_obs = 500, n_vars = 10, n_datasets = 100)
 #'}
 #'
 #' \donttest{
@@ -159,12 +160,12 @@
 #' pa_faster <- local({
 #'   old_plan <- future::plan(future::multisession, workers = 2)
 #'   on.exit(future::plan(old_plan), add = TRUE)
-#'   efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
+#'   efa_parallel(test_models$case_11b$cormat, n_obs = 500, n_datasets = 100)
 #' })
 #' }
 
 efa_parallel <- function(x = NULL,
-                     N = NA,
+                     n_obs = NA,
                      n_vars = NA,
                      n_datasets = 1000,
                      percent = 95,
@@ -177,6 +178,7 @@ efa_parallel <- function(x = NULL,
                      estimate_control = NULL,
                      ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_parallel")) return(.recall_renamed("efa_parallel"))
 
   .reject_flat_knobs(...names(), fn = "efa_parallel")
   .reject_unknown_fit_dots(...names(), fn = "efa_parallel", unrotated = TRUE)
@@ -200,7 +202,7 @@ efa_parallel <- function(x = NULL,
   .assert_estimate_control(estimate_control)
   .assert_args({
     checkmate::assert_count(n_factors, positive = TRUE)
-    checkmate::assert_count(N, na.ok = TRUE, positive = TRUE)
+    checkmate::assert_count(n_obs, na.ok = TRUE, positive = TRUE)
     checkmate::assert_count(n_vars, na.ok = TRUE, positive = TRUE)
     checkmate::assert_count(n_datasets, positive = TRUE)
     checkmate::assert_number(percent, lower = 0, upper = 100)
@@ -217,6 +219,7 @@ efa_parallel <- function(x = NULL,
   size_vec <- .parallel_chunks(n_datasets, max(1L, min(n_datasets, 20L)))
 
   # Prepare objects
+  N <- n_obs
   results_PCA <- NA
   results_SMC <- NA
   results_EFA <- NA
@@ -243,7 +246,7 @@ efa_parallel <- function(x = NULL,
       x_dat <- TRUE
 
       # Detect or compute the correlation matrix, check it, and smooth it if needed
-      prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+      prep <- .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                                  N_policy = "optional",
                                  singular_tail = "parallel analysis is not possible")
       R <- prep$R
@@ -269,7 +272,7 @@ efa_parallel <- function(x = NULL,
         # forwarded estimator that does not converge does not raise a warning from
         # inside efa_parallel().
         eigvals_real_EFA <- matrix(suppressWarnings(
-          efa_fit(R, n_factors = n_factors, N = N, rotation = "none",
+          efa_fit(R, n_factors = n_factors, n_obs = N, rotation = "none",
                   estimate_control = estimate_control, ...)$final_eigen),  ncol = 1)
         colnames(eigvals_real_EFA) <- "Real Eigenvalues"
       }
@@ -287,8 +290,8 @@ efa_parallel <- function(x = NULL,
   if (is.na(N)) {
 
     cli::cli_abort(
-      c("{.arg N} was not set and could not be taken from the data.",
-        "i" = "Specify {.arg N} and try again."),
+      c("The sample size was not set and could not be taken from the data.",
+        "i" = "Specify it in {.arg n_obs} and try again."),
       class = "efa_n_required"
     )
 
@@ -472,13 +475,13 @@ efa_parallel <- function(x = NULL,
 
     R <- draw_R()
     eigvals_i <- try(suppressWarnings(suppressMessages(
-      efa_fit(R, n_factors = n_factors, N = N, rotation = "none",
+      efa_fit(R, n_factors = n_factors, n_obs = N, rotation = "none",
               estimate_control = estimate_control, ...)$final_eigen)), silent = TRUE)
     it_i <- 1
     while (inherits(eigvals_i, "try-error") && it_i < 25) {
       R <- draw_R()
       eigvals_i <- try(suppressWarnings(suppressMessages(
-        efa_fit(R, n_factors = n_factors, N = N, rotation = "none",
+        efa_fit(R, n_factors = n_factors, n_obs = N, rotation = "none",
                 estimate_control = estimate_control, ...)$final_eigen)), silent = TRUE)
       it_i <- it_i + 1
     }

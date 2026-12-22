@@ -19,7 +19,7 @@
 #' @method print efa_procrustes
 #'
 #' @examples
-#' efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+#' efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
 #'                    rotation = "none")
 #' pr <- efa_procrustes(efa_mod$unrot_loadings, population_models$loadings$baseline,
 #'                      rotation = "oblique")

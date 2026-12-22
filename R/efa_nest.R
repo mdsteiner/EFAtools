@@ -24,6 +24,7 @@
 #' available ("ML" and "ULS"). The estimation tuning knobs are not passed here; they
 #' live in `estimate_control`, and the standard-error arguments (`se`, `b_boot`, `ci`,
 #' `seed`) are not accepted because the reference-model fits are internal steps.
+#'   The former name `N` of `n_obs` still works.
 #'
 #' @details NEST uses the eigenvalues of the full correlation matrix (with ones on the
 #' diagonal), as in Achim (2017).
@@ -53,7 +54,7 @@
 #'
 #'  At each candidate factor count, NEST draws `n_datasets` new reference correlation
 #'  matrices. Each matrix comes directly from the exact sampling distribution of the
-#'  Pearson correlation matrix of `N` normal cases from the reference model. It is a
+#'  Pearson correlation matrix of `n_obs` normal cases from the reference model. It is a
 #'  Wishart matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
 #'  simulated.
 #'
@@ -105,9 +106,9 @@
 #' efa_nest(GRiPS_raw)
 #'
 #' # with correlation matrix
-#' efa_nest(test_models$baseline$cormat, N = 500)
+#' efa_nest(test_models$baseline$cormat, n_obs = 500)
 #' }
-efa_nest <- function(x, N = NA,
+efa_nest <- function(x, n_obs = NA,
                  alpha = .05,
                  use = c("pairwise.complete.obs", "all.obs",
                          "complete.obs", "everything",
@@ -117,6 +118,7 @@ efa_nest <- function(x, N = NA,
                  estimate_control = NULL,
                  ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_nest")) return(.recall_renamed("efa_nest"))
 
 
   # Perform argument checks
@@ -126,7 +128,7 @@ efa_nest <- function(x, N = NA,
   .assert_cor_input(x)
 
   .assert_args({
-    checkmate::assert_count(N, na.ok = TRUE, positive = TRUE)
+    checkmate::assert_count(n_obs, na.ok = TRUE, positive = TRUE)
     checkmate::assert_number(alpha, lower = 0, upper = 1)
   })
   use <- .match_arg_ci(use)
@@ -137,7 +139,7 @@ efa_nest <- function(x, N = NA,
                                        positive = TRUE))
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
-  prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+  prep <- .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                              N_policy = "required")
   R <- prep$R
   N <- prep$N
@@ -187,7 +189,7 @@ efa_nest <- function(x, N = NA,
       # estimator (e.g. estimator = "ML") cannot turn per-model Heywood or non-convergence
       # warnings into one warning per loop iteration. A Heywood case is handled
       # explicitly below.
-      mm <- suppressWarnings(efa_fit(R, N = N, n_factors = nf - 1, rotation = "none",
+      mm <- suppressWarnings(efa_fit(R, n_obs = N, n_factors = nf - 1, rotation = "none",
                                      estimate_control = estimate_control, ...))
       Lambda <- mm$unrot_loadings
       Psi <- 1 - mm$h2

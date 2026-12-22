@@ -99,9 +99,9 @@
 #'   variables observed together in at least one case.
 #' @param f object of class [efa_fit()], an `efa_loadings` object, or a matrix of factor
 #'   loadings.
-#' @param Phi matrix. Factor intercorrelations. Only used when a loading matrix is
+#' @param phi matrix. Factor intercorrelations. Only used when a loading matrix is
 #'   supplied directly in `f`; taken from the `efa` object otherwise, in which
-#'   case a supplied `Phi` is ignored with a warning. Named rows and columns are
+#'   case a supplied `phi` is ignored with a warning. Named rows and columns are
 #'   matched to the loading columns and must use the same order.
 #'   Default is `NULL`, in which case the factors are assumed uncorrelated.
 #' @param rho matrix. Correlation matrix used to derive the scoring weights.
@@ -114,6 +114,8 @@
 #' @param method character. The factor-score method: one of `"regression"`
 #'   (default), `"Bartlett"`, `"Anderson"`, `"tenBerge"`, `"Harman"`, or
 #'   `"components"`.
+#' @param ... Only for the former argument name `Phi`,
+#'   which still works. Any other argument is an error.
 #'
 #' @return An object of class `efa_scores`, a list containing:
 #'
@@ -182,12 +184,14 @@
 #'
 #' # From a correlation matrix: weights and score diagnostics only (no scores),
 #' # here with the loadings and factor intercorrelations supplied directly
-#' efa_scores(cor(dospert), f = efa$rot_loadings, Phi = efa$Phi)
+#' efa_scores(cor(dospert), f = efa$rot_loadings, phi = efa$Phi)
 #'
-efa_scores <- function(x, f, Phi = NULL, rho = NULL,
+efa_scores <- function(x, f, phi = NULL, rho = NULL,
                        method = c("regression", "Bartlett", "Anderson",
-                                  "tenBerge", "Harman", "components")) {
+                                  "tenBerge", "Harman", "components"), ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_scores")) return(.recall_renamed("efa_scores"))
+  .reject_dots(...names(), ...length(), fn = "efa_scores")
 
   # A fitted model as `x` most likely means the arguments were given in the wrong order.
   if (inherits(x, c("efa", "EFA"))) {
@@ -211,7 +215,8 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   }
 
   method <- .match_arg_ci(method)
-  .assert_args(checkmate::assert_matrix(Phi, null.ok = TRUE))
+  .assert_args(checkmate::assert_matrix(phi, null.ok = TRUE))
+  Phi <- phi
 
   if (!inherits(f, c("EFA", "matrix", "LOADINGS"))) {
     cli::cli_abort(
@@ -235,9 +240,9 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
     # supplied `Phi` cannot be honoured here; say so instead of discarding it silently.
     if (!is.null(Phi)) {
       cli::cli_warn(
-        c("{.arg Phi} is ignored when {.arg f} is an {.cls efa} object.",
+        c("{.arg phi} is ignored when {.arg f} is an {.cls efa} object.",
           "i" = "The factor intercorrelations of the fitted solution are used instead.",
-          "i" = "Pass the loading matrix (for example {.code f$rot_loadings}) in {.arg f} to score against a different {.arg Phi}."),
+          "i" = "Pass the loading matrix (for example {.code f$rot_loadings}) in {.arg f} to score against a different {.arg phi}."),
         class = "efa_scores_phi_ignored"
       )
     }
@@ -265,7 +270,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
 
     if (is.null(Phi)) {
       cli::cli_inform(
-        c("i" = "{.arg Phi} was left {.code NULL} and loadings were entered directly in {.arg f}; assuming uncorrelated factors."),
+        c("i" = "{.arg phi} was left {.code NULL} and loadings were entered directly in {.arg f}; assuming uncorrelated factors."),
         class = "efa_scores_phi_null"
       )
     }
@@ -318,7 +323,7 @@ efa_scores <- function(x, f, Phi = NULL, rho = NULL,
   }
 
   Phi <- .align_correlation_axis(
-    Phi, n = ncol(Lambda), target_names = colnames(Lambda), arg = "Phi"
+    Phi, n = ncol(Lambda), target_names = colnames(Lambda), arg = "phi"
   )
 
   # A directly supplied loading matrix carries no stored communalities, so derive

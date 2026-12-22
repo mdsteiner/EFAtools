@@ -193,7 +193,7 @@ correlation matrix, in which case the sample size must be supplied. On a cleaner
 criteria often agree:
 
 ```{r}
-efa_retain(test_models$baseline$cormat, N = 500, estimator = "uls",
+efa_retain(test_models$baseline$cormat, n_obs = 500, estimator = "uls",
            criteria = c("parallel", "ekc", "smt"),
            eigen_type_other = c("smc", "pca"))
 ```

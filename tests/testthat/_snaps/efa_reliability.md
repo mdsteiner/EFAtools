@@ -53,5 +53,5 @@
     Output
       Invalid `model`.
       i Enter an `efa_fit()`, `efa_schmid_leiman()`, `psych::schmid()`, or <lavaan> solution, or a loading matrix.
-      i From an <efa_average> object, use the averaged loading matrix in `$loadings$average`, with `$Phi$average` as `Phi` and `$orig_R` as `cormat`.
+      i From an <efa_average> object, use the averaged loading matrix in `$loadings$average`, with `$Phi$average` as `phi` and `$orig_R` as `cormat`.
 

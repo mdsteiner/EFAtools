@@ -143,7 +143,7 @@ test_that("settings record the seed and how the correlations were obtained", {
 
   # a correlation matrix consumes no correlation method, so the resolved record is NA
   # while the requested value is kept unchanged
-  s_cor <- efa_fit(cormat, n_factors = 3, N = 500)$settings
+  s_cor <- efa_fit(cormat, n_factors = 3, n_obs = 500)$settings
   expect_identical(s_cor$input_type, "correlation")
   expect_identical(s_cor$cor_method_used, NA_character_)
   expect_identical(s_cor$cor_method, "pearson")
@@ -151,7 +151,7 @@ test_that("settings record the seed and how the correlations were obtained", {
 
   # a method requested but never run is still echoed as requested, and still not
   # reported as the one that ran
-  s_tetra <- efa_fit(cormat, n_factors = 3, N = 500, cor_method = "tetra")$settings
+  s_tetra <- efa_fit(cormat, n_factors = 3, n_obs = 500, cor_method = "tetra")$settings
   expect_identical(s_tetra$cor_method, "tetra")
   expect_identical(s_tetra$cor_method_used, NA_character_)
 
@@ -222,15 +222,15 @@ test_that("an unusable N is rejected or reported, and never left silent", {
   # N = 0 is an impossible sample size, not an unknown one: it goes through the classed
   # argument-validation path. NA remains the supported way of saying "sample size unknown",
   # and still warns.
-  expect_error(efa_fit(R, n_factors = 3, N = 0, estimator = "ML"),
+  expect_error(efa_fit(R, n_factors = 3, n_obs = 0, estimator = "ML"),
                class = "efa_invalid_argument")
-  expect_warning(efa_fit(R, n_factors = 3, N = NA, estimator = "ML"),
+  expect_warning(efa_fit(R, n_factors = 3, n_obs = NA, estimator = "ML"),
                  class = "efa_fit_na_n")
 
   # A valid but very small N relative to p turns Bartlett's small-sample multiplier
   # non-positive, so the chi-square block is undefined. The fit warns, and the residual
   # summaries and df stay populated.
-  expect_warning(fit_small <- efa_fit(R, n_factors = 3, N = 8, estimator = "ML"),
+  expect_warning(fit_small <- efa_fit(R, n_factors = 3, n_obs = 8, estimator = "ML"),
                  class = "efa_fit_indices_undefined")
   expect_true(is.na(fit_small$fit_indices$chi))
   expect_true(is.na(fit_small$fit_indices$CFI))
@@ -239,14 +239,14 @@ test_that("an unusable N is rejected or reported, and never left silent", {
   expect_equal(fit_small$fit_indices$df, .efa_df(ncol(R), 3))
 
   # PAF reports the chi-square block of the ULS solution, so it loses the block in the same way.
-  expect_warning(efa_fit(R, n_factors = 3, N = 8, estimator = "PAF", rotation = "none"),
+  expect_warning(efa_fit(R, n_factors = 3, n_obs = 8, estimator = "PAF", rotation = "none"),
                  class = "efa_fit_indices_undefined")
 
   # An underidentified model leaves the same block undefined, and its warning must not claim
   # that no fit indices at all were computed: the residual summaries are returned, and are
   # exactly the numbers a reader would otherwise misread as a flawless solution.
   expect_warning(
-    fit_ui <- suppressWarnings(efa_fit(R, n_factors = 17, N = 500, estimator = "ML",
+    fit_ui <- suppressWarnings(efa_fit(R, n_factors = 17, n_obs = 500, estimator = "ML",
                                        rotation = "none"),
                                classes = c("efa_heywood", "efa_nonconvergence")),
     class = "efa_underidentified"
@@ -267,7 +267,7 @@ test_that("a singular correlation matrix is rejected for every type except psych
     for (est in c("PAF", "ML", "ULS")) {
       if (ty == "psych" && est == "PAF") next
       expect_error(
-        efa_fit(sing_cor, n_factors = 1, N = sing_N, estimator = est,
+        efa_fit(sing_cor, n_factors = 1, n_obs = sing_N, estimator = est,
                 estimate_control = estimate_control(type = ty)),
         class = "efa_cor_singular"
       )
@@ -278,7 +278,7 @@ test_that("a singular correlation matrix is rejected for every type except psych
   # at their squared multiple correlation of 1, and a classed message says so.
   expect_message(
     fit <- suppressWarnings(
-      efa_fit(sing_cor, n_factors = 1, N = sing_N, estimator = "PAF",
+      efa_fit(sing_cor, n_factors = 1, n_obs = sing_N, estimator = "PAF",
               estimate_control = estimate_control(type = "psych"))
     ),
     class = "efa_smc_adjusted"
@@ -310,13 +310,13 @@ test_that("EFA rejects n_factors below 1 and a missing n_factors", {
   # extracting"), so the retain-then-fit idiom can hand efa_fit() a zero. It must
   # be rejected in R with a classed condition, not by the C++ bound check.
   for (est in c("PAF", "ML", "ULS")) {
-    expect_error(efa_fit(cm, n_factors = 0, N = 500, estimator = est),
+    expect_error(efa_fit(cm, n_factors = 0, n_obs = 500, estimator = est),
                  class = "efa_too_few_factors")
   }
   expect_error(EFA(cm, n_factors = 0, N = 500), class = "efa_too_few_factors")
 
   # Omitting n_factors points at the function whose job is to answer it.
-  expect_error(efa_fit(cm, N = 500), class = "efa_missing_n_factors")
+  expect_error(efa_fit(cm, n_obs = 500), class = "efa_missing_n_factors")
   expect_error(EFA(cm, N = 500), class = "efa_missing_n_factors")
 })
 
@@ -326,22 +326,22 @@ test_that("a whole retention object as n_factors names the component that holds 
   # with the component to take the count from. Both retention classes reach the guard.
   cm <- test_models$baseline$cormat
   bad_n_factors <- function(nf) {
-    e <- tryCatch(efa_fit(cm, n_factors = nf, N = 500),
+    e <- tryCatch(efa_fit(cm, n_factors = nf, n_obs = 500),
                   efa_n_factors_object = function(e) e)
     expect_s3_class(e, "efa_n_factors_object")
     conditionMessage(e)
   }
 
   ret <- suppressWarnings(suppressMessages(
-    efa_retain(cm, N = 500, criteria = c("EKC", "MAP"), suitability = FALSE)))
+    efa_retain(cm, n_obs = 500, criteria = c("EKC", "MAP"), suitability = FALSE)))
 
   # `$n_factors` carries one count per criterion (or per variant), so a single element of it
   # is the value the message asks for, and it is accepted.
-  expect_s3_class(efa_fit(cm, n_factors = ret$n_factors[["MAP_TR4"]], N = 500), "efa")
+  expect_s3_class(efa_fit(cm, n_factors = ret$n_factors[["MAP_TR4"]], n_obs = 500), "efa")
 
   expect_snapshot(cat(bad_n_factors(ret)))
   # A single criterion reporting a single variant is the singular branch of the count.
-  expect_snapshot(cat(bad_n_factors(suppressMessages(efa_ekc(cm, N = 500)))))
+  expect_snapshot(cat(bad_n_factors(suppressMessages(efa_ekc(cm, n_obs = 500)))))
 })
 
 test_that("print.efa output is stable (PAF, promax)", {
@@ -607,7 +607,7 @@ test_that("the Heywood warning names the affected variables", {
     for (est in c("ML", "ULS")) {
       cat("--", est, "--\n")
       withCallingHandlers(
-        efa_fit(R_bnd, 1, N = 200, estimator = est),
+        efa_fit(R_bnd, 1, n_obs = 200, estimator = est),
         efa_heywood = function(w) cat(conditionMessage(w), "\n"),
         warning = function(w) invokeRestart("muffleWarning")
       )
@@ -617,7 +617,7 @@ test_that("the Heywood warning names the affected variables", {
 
 test_that("print() shows the h2 and u2 of a boundary Heywood case in red", {
   # At the lower bound of the uniqueness, h2 stays below 1, so only the detector marks the row.
-  fit <- suppressWarnings(efa_fit(boundary_heywood_cormat(), 1, N = 200, estimator = "ML"))
+  fit <- suppressWarnings(efa_fit(boundary_heywood_cormat(), 1, n_obs = 200, estimator = "ML"))
   withr::local_options(cli.num_colors = 256L)
   red_on <- sub("x.*", "", cli::col_red("x"))
   out <- format(fit)
@@ -756,8 +756,8 @@ test_that("the print banner reports optimiser non-convergence", {
 })
 
 test_that("coef() gives the loadings and plot() a classed error", {
-  fit_obl <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "promax")
-  fit_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "none")
+  fit_obl <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "promax")
+  fit_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "none")
   expect_identical(coef(fit_obl), unclass(fit_obl$rot_loadings))
   expect_identical(coef(fit_none), unclass(fit_none$unrot_loadings))
   expect_error(plot(fit_obl), class = "efa_plot_unsupported")
@@ -799,21 +799,21 @@ test_that("print.efa argument validators raise classed conditions", {
 
 test_that("efa_fit() rotates with oblimin by default, but not a single factor", {
   R <- test_models$baseline$cormat
-  fit <- efa_fit(R, n_factors = 3, N = 500, seed = 1)
+  fit <- efa_fit(R, n_factors = 3, n_obs = 500, seed = 1)
   expect_identical(fit$settings$rotation, "oblimin")
   expect_false(is.null(fit$Phi))
 
-  expect_no_warning(fit_1 <- efa_fit(R, n_factors = 1, N = 500))
+  expect_no_warning(fit_1 <- efa_fit(R, n_factors = 1, n_obs = 500))
   expect_identical(fit_1$settings$rotation, "none")
-  expect_warning(efa_fit(R, n_factors = 1, N = 500, rotation = "oblimin"),
+  expect_warning(efa_fit(R, n_factors = 1, n_obs = 500, rotation = "oblimin"),
                  class = "efa_single_factor")
 })
 
 test_that("PAF reports the fit indices of the ULS solution it converges to", {
   R <- test_models$baseline$cormat
-  paf <- efa_fit(R, n_factors = 3, N = 500, rotation = "none",
+  paf <- efa_fit(R, n_factors = 3, n_obs = 500, rotation = "none",
                  estimate_control = estimate_control(criterion = 1e-10, max_iter = 10000))
-  uls <- efa_fit(R, n_factors = 3, N = 500, estimator = "ULS", rotation = "none")
+  uls <- efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ULS", rotation = "none")
   for (nm in c("chi", "CFI", "TLI", "RMSEA", "AIC", "BIC", "ECVI")) {
     expect_equal(paf$fit_indices[[nm]], uls$fit_indices[[nm]], tolerance = 1e-4)
   }
@@ -835,7 +835,7 @@ test_that("efa_fit() drops the covariance of the correlations from a sandwich fi
 })
 
 test_that("the header shows a large N in fixed notation", {
-  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 100000, rotation = "none")
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 100000, rotation = "none")
   header <- paste(cli::ansi_strip(format(fit))[1:3], collapse = " ")
   expect_match(header, "N = 100000", fixed = TRUE)
 })

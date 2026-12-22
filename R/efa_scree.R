@@ -56,6 +56,7 @@ efa_scree <- function(x, eigen_type = "PCA",
                   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                   n_factors = 1, estimate_control = NULL, ...){
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_scree")) return(.recall_renamed("efa_scree"))
 
   # Perform argument checks
   .reject_flat_knobs(...names(), fn = "efa_scree")

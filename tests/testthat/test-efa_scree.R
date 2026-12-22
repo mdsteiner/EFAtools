@@ -43,8 +43,8 @@ test_that("found eigenvalues are correct", {
 test_that("errors are thrown correctly", {
   expect_error(efa_scree(1:5), class = "efa_input_not_matrix")
   expect_error(efa_scree(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_scree(sing_cor, N = sing_N), class = "efa_cor_singular")
-  expect_warning(efa_scree(cor_nposdef, N = 10), class = "efa_cor_smoothed")
+  expect_error(efa_scree(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
+  expect_warning(efa_scree(cor_nposdef, n_obs = 10), class = "efa_cor_smoothed")
 })
 
 test_that("settings are returned correctly", {

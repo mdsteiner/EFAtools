@@ -24,10 +24,7 @@ PARALLEL(
 against. Must not contain variables of classes other than numeric. Can be a
 correlation matrix or raw data.}
 
-\item{N}{numeric. The number of cases / observations to simulate. Only has to
-be specified if \code{x} is either a correlation matrix or \code{NULL}. If
-x contains raw data, \code{N} is found from the dimensions of \code{x}. Must be larger
-than the number of variables.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_parallel]{efa_parallel()}} as \code{n_obs}.}
 
 \item{n_vars}{numeric. The number of variables / indicators to simulate.
 Only has to be specified if \code{x} is left as \code{NULL} as otherwise the

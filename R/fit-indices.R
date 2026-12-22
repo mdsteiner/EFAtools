@@ -137,7 +137,7 @@
   if (!isTRUE(.bartlett_mult(N, p) <= 0)) return(invisible(NULL))
   mult_note <- .fit_unavailable_text("bartlett_mult", N = N, p = p)
   cli::cli_warn(
-    c("Bartlett's test of sphericity could not be computed; {.arg N} is too small relative
+    c("Bartlett's test of sphericity could not be computed; the sample size is too small relative
        to the number of variables.",
       "i" = "{mult_note}"),
     class = "efa_bartlett_n_too_small"

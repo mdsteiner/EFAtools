@@ -16,8 +16,7 @@ EKC(
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_ekc]{efa_ekc()}} as \code{n_obs}.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
 \code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /

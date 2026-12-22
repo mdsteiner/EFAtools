@@ -11,7 +11,7 @@
 #'
 #' @param x data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
 #'   variables, none of which is a perfect linear combination of the others.
-#' @param N numeric. The number of observations. Set this only when you supply a
+#' @param n_obs numeric. The number of observations. Set this only when you supply a
 #'   correlation matrix; it is needed for Bartlett's test of sphericity and is taken from
 #'   the data automatically when you supply raw data. Default is `NA`.
 #' @param use character. How to handle missing values in raw data. For
@@ -35,6 +35,8 @@
 #'   data in which all variables are continuous.
 #' @param seed `r lifecycle::badge("deprecated")` Accepted and ignored. The outlier
 #'   detection is deterministic, so it needs no seed.
+#' @param ... Only for the former argument name `N`,
+#'   which still works. Any other argument is an error.
 #'
 #' @details
 #' The diagnostics are computed from the analysis correlation matrix \eqn{R}:
@@ -48,7 +50,7 @@
 #'     correlate with each other at all; see [efa_bartlett()]. At usual sample sizes the
 #'     test is almost always significant, so a significant result is weak evidence of
 #'     suitability, but a non-significant result is a strong warning. The test needs the
-#'     sample size `N`; without it, `$bartlett` is `NULL`. If `N` is too small relative to
+#'     sample size `n_obs`; without it, `$bartlett` is `NULL`. If `n_obs` is too small relative to
 #'     the number of variables, the statistic is `NA`.}
 #'   \item{Determinant}{The determinant of \eqn{R}, returned but not used for a verdict. It
 #'     falls as you add variables, also when they are not collinear, so a fixed cut-off on
@@ -68,7 +70,7 @@
 #'   \item{Variance and missing data}{For raw data: each variable's variance (over its
 #'     available values) and percentage of missing values over all rows you supplied.
 #'     Factor columns are recoded to integer levels first, so `variance` reflects those
-#'     codes. With `use = "complete.obs"` or `"na.or.complete"`, `N` is the number of
+#'     codes. With `use = "complete.obs"` or `"na.or.complete"`, the sample size is the number of
 #'     complete rows; otherwise it is the number of rows.}
 #'   \item{Categories}{For raw data: for each variable with fewer than ten distinct values
 #'     (treated as categorical), the count of responses in each category. A category with
@@ -112,8 +114,8 @@
 #' @returns An object of class `efa_screen`, a list containing:
 #' \item{kmo}{A list with the overall KMO (`KMO`) and the per-variable KMO (`KMO_i`).}
 #' \item{bartlett}{A list with Bartlett's chi-square statistic (`chisq`), its `p_value`,
-#'   and its degrees of freedom (`df`); `chisq` and `p_value` are `NA` when `N` was too
-#'   small for the correction. `NULL` when `N` is unavailable.}
+#'   and its degrees of freedom (`df`); `chisq` and `p_value` are `NA` when `n_obs` was too
+#'   small for the correction. `NULL` when `n_obs` is unavailable.}
 #' \item{determinant}{The determinant of the correlation matrix.}
 #' \item{condition}{The condition number of the correlation matrix (largest eigenvalue
 #'   over smallest). Its square root is the condition index.}
@@ -142,9 +144,9 @@
 #' \item{note}{A note (`$message`) that tells why the raw-data diagnostics (`per_item`,
 #'   `normality`, `outliers`, `categories`) are missing, when a correlation matrix is
 #'   supplied instead of raw data. `NULL` when raw data are supplied.}
-#' \item{settings}{The settings used: `N`, `n_obs` (rows in the raw data supplied, `NA`
-#'   for a correlation-matrix input), `use`, `cor_method`, `mcd_alpha`, and
-#'   `outlier_cutoff`.}
+#' \item{settings}{The settings used: `N` (the sample size), `n_obs` (the rows in the raw
+#'   data supplied, `NA` for a correlation-matrix input), `use`, `cor_method`, `mcd_alpha`,
+#'   and `outlier_cutoff`.}
 #'
 #' @source Bartlett, M. S. (1951). The effect of standardization on a Chi-square
 #'   approximation in factor analysis. Biometrika, 38, 337-344.
@@ -195,17 +197,19 @@
 #' # From raw data (N is taken from the data)
 #' efa_screen(GRiPS_raw)
 #'
-#' # From a correlation matrix (supply N for Bartlett's test of sphericity)
-#' efa_screen(test_models$baseline$cormat, N = 500)
+#' # From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)
+#' efa_screen(test_models$baseline$cormat, n_obs = 500)
 #'
-efa_screen <- function(x, N = NA,
+efa_screen <- function(x, n_obs = NA,
                        use = c("pairwise.complete.obs", "all.obs", "complete.obs",
                                "everything", "na.or.complete"),
                        cor_method = c("pearson", "spearman", "kendall", "poly",
                                       "tetra"),
                        mcd_alpha = 0.75, outlier_cutoff = 0.975,
-                       seed = lifecycle::deprecated()) {
+                       seed = lifecycle::deprecated(), ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_screen")) return(.recall_renamed("efa_screen"))
+  .reject_dots(...names(), ...length(), fn = "efa_screen")
 
   # Perform argument checks
   .assert_cor_input(x)
@@ -232,7 +236,7 @@ efa_screen <- function(x, N = NA,
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
   .assert_args({
-    checkmate::assert_count(N, na.ok = TRUE)
+    checkmate::assert_count(n_obs, na.ok = TRUE)
     checkmate::assert_number(mcd_alpha, lower = 0.5, upper = 1)
     # A cutoff probability of 0 flags every case and 1 puts the threshold at infinity.
     checkmate::assert_number(outlier_cutoff, lower = 0.5, upper = 0.9999)
@@ -257,7 +261,7 @@ efa_screen <- function(x, N = NA,
   # redundant variables. The handler runs in tryCatch()'s frame, so it gets this call.
   screen_call <- rlang::current_env()
   prep <- tryCatch(
-    .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+    .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                        N_policy = "optional"),
     efa_cor_singular = function(cnd) .screen_singular_abort(cnd, call = screen_call))
   R <- prep$R

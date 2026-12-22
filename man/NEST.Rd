@@ -18,8 +18,7 @@ NEST(
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_nest]{efa_nest()}} as \code{n_obs}.}
 
 \item{alpha}{numeric. The alpha level to use (i.e., 1-alpha percentile of eigenvalues is used for reference values).}
 

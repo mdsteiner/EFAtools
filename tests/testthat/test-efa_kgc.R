@@ -85,8 +85,8 @@ test_that("PCA counts the eigenvalues above 1, SMC and EFA those above 0", {
 test_that("errors are thrown correctly", {
   expect_error(efa_kgc(1:5), class = "efa_input_not_matrix")
   expect_error(efa_kgc(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_kgc(sing_cor, N = sing_N), class = "efa_cor_singular")
-  expect_warning(efa_kgc(cor_nposdef, N = 10), class = "efa_cor_smoothed")
+  expect_error(efa_kgc(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
+  expect_warning(efa_kgc(cor_nposdef, n_obs = 10), class = "efa_cor_smoothed")
 })
 
 test_that("settings are returned correctly", {

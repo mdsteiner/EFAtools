@@ -129,7 +129,7 @@ doi: 10.1080/00273171.2020.1717922
 efa_fit(
   x,
   n_factors,
-  N = NA,
+  n_obs = NA,
   estimator = c("PAF", "ML", "ULS", "MINRES", "DWLS"),
   rotation = c("oblimin", "none", "varimax", "equamax", "quartimax", "geominT",
     "bentlerT", "bifactorT", "promax", "quartimin", "simplimax", "bentlerQ", "geominQ",
@@ -155,10 +155,10 @@ data.}
 smaller than the number of variables (the common factor model is not identified
 otherwise). Use \code{\link[=efa_retain]{efa_retain()}} to decide on a value.}
 
-\item{N}{numeric. The number of observations. Give \code{N} only if \code{x} is a
-correlation matrix. Without \code{N}, the chi-square-based fit indices are not
-available, with a warning; the same applies to a positive \code{N} that is very small
-relative to the number of variables. With raw data, \code{N} is found from the data:
+\item{n_obs}{numeric. The number of observations. Give \code{n_obs} only if \code{x} is a
+correlation matrix. Without \code{n_obs}, the chi-square-based fit indices are not
+available, with a warning; the same applies to a positive \code{n_obs} that is very small
+relative to the number of variables. With raw data, \code{n_obs} is found from the data:
 \itemize{
 \item the number of rows under the default pairwise deletion (\code{use}), with a warning
 if values are missing, because each correlation then rests on fewer cases, so the
@@ -235,7 +235,8 @@ estimation, so a smaller value may be advisable.}
 \item{...}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} The rotation-engine arguments that the
 selected rotation reads (\code{gam} for oblimin, \code{delta} for geomin, \code{maxit} for the
 criterion rotations). Give them to \code{\link[=rotate_control]{rotate_control()}} instead. Any other argument is an
-error.}
+error.
+The former name \code{N} of \code{n_obs} still works.}
 }
 \value{
 A list of class \code{c("efa", "EFA")} containing (a subset of) the following:
@@ -473,7 +474,7 @@ RMSEA, CFI, and TLI.
 \item \strong{"none"} (default): no standard errors.
 \item \strong{"information"}: analytic standard errors from the expected (Fisher) information of
 the ML solution. It needs \code{cor_method = "pearson"} with \code{estimator = "ML"}, where a
-correlation matrix with \code{N} is sufficient, or \code{cor_method = "fiml"} (see below). The
+correlation matrix with \code{n_obs} is sufficient, or \code{cor_method = "fiml"} (see below). The
 rotated standard errors propagate the
 unrotated covariance through the rotation (Jennrich, 1973). They assume multivariate
 normality and a correct model; under heavy tails or misfit they can be too small.
@@ -581,8 +582,8 @@ Value). If \code{se = "sandwich"} or DWLS cannot form the scaled chi-square (e.g
 covariance of the correlations), the chi-square and the indices built on it are \code{NA} with a
 warning, except under \code{cor_method = "fiml"} (see above). The normal-theory statistic is not a
 substitute: it is valid only for multivariate normal data. The chi-square and the fit
-indices are \code{NA}, each with a warning, when \code{N} is not
-given, when df < 0, or when \code{N} is too small for the small-sample correction. RMSR, SRMR,
+indices are \code{NA}, each with a warning, when \code{n_obs} is not
+given, when df < 0, or when \code{n_obs} is too small for the small-sample correction. RMSR, SRMR,
 CAF, and df are still returned, but below zero df a near-zero residual comes from
 over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
 method shows only SRMR and df; with \code{se = "sandwich"} (except under \code{"fiml"}) its
@@ -599,14 +600,14 @@ mod_paf <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 mod_paf
 summary(mod_paf)
 
-# From a correlation matrix (give N): ML estimation with promax rotation
-mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+# From a correlation matrix (give `n_obs`): ML estimation with promax rotation
+mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                   estimator = "ML", rotation = "promax")
 mod_ml
 
 # Tuning knobs are supplied through the control objects. Here the SPSS preset is
 # used for the estimation and rotation, with the maximum PAF iterations raised.
-mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                     rotation = "promax",
                     estimate_control = estimate_control(type = "SPSS", max_iter = 500),
                     rotate_control = rotate_control(type = "SPSS"))

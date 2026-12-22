@@ -23,7 +23,7 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
 efa_average(
   x,
   n_factors,
-  N = NA,
+  n_obs = NA,
   estimator = "PAF",
   rotation = "promax",
   type = "none",
@@ -45,12 +45,12 @@ efa_average(
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra", "fiml"),
-  estimate_control = NULL,
-  rotate_control = NULL,
   show_progress = TRUE,
   seed = NULL,
-  P_type = lifecycle::deprecated(),
-  se = NULL
+  estimate_control = NULL,
+  rotate_control = NULL,
+  se = NULL,
+  ...
 )
 }
 \arguments{
@@ -58,8 +58,8 @@ efa_average(
 
 \item{n_factors}{numeric. The number of factors to extract.}
 
-\item{N}{numeric. The number of observations. Needed only for a correlation
-matrix. Without \code{N}, the chi-square-based fit indices are \code{NA}.}
+\item{n_obs}{numeric. The number of observations. Needed only for a correlation
+matrix. Without \code{n_obs}, the chi-square-based fit indices are \code{NA}.}
 
 \item{estimator}{character vector. Any combination of "PAF", "ML", and "ULS"
 ("MINRES" is a synonym for "ULS"). Default is "PAF". "DWLS" is not available,
@@ -139,6 +139,13 @@ the ML starting values of \code{\link[psych:fa]{psych::fa()}} or \code{\link[sta
 \item{cor_method}{character. The correlation for raw data: "pearson" (default),
 "spearman", "kendall", "poly", "tetra", or "fiml" (see \code{\link[=efa_fit]{efa_fit()}} and Details).}
 
+\item{show_progress}{logical. If TRUE (default), a progress bar is shown.}
+
+\item{seed}{numeric or \code{NULL}. A seed that makes the result reproducible, also with
+parallel workers (set a plan with \code{\link[future:plan]{future::plan()}}). Necessary only for
+criterion-based rotations, which use random starts. The random-number state of
+the session is restored afterwards. Default is \code{NULL}.}
+
 \item{estimate_control}{An \code{\link[=estimate_control]{estimate_control()}} object or \code{NULL} (default). Only
 \code{fiml_max_iter} and \code{fiml_tol} are used, for \code{cor_method = "fiml"}. Keep the other
 fields at their defaults. Its \code{type} and \code{start_method} have no effect: use the
@@ -150,17 +157,11 @@ same for all fits. An extra applies only to the rotations that use it. Default
 \code{maxit} is 50,000. Keep the other fields at their defaults. Its \code{type} has no
 effect: use the argument \code{type}.}
 
-\item{show_progress}{logical. If TRUE (default), a progress bar is shown.}
-
-\item{seed}{numeric or \code{NULL}. A seed that makes the result reproducible, also with
-parallel workers (set a plan with \code{\link[future:plan]{future::plan()}}). Necessary only for
-criterion-based rotations, which use random starts. The random-number state of
-the session is restored afterwards. Default is \code{NULL}.}
-
-\item{P_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{p_type} instead.}
-
 \item{se}{Not used. \code{efa_average()} gives no standard errors, so a value other than
 \code{NULL} (default) is an error.}
+
+\item{...}{Only for the former argument names \code{N} and \code{P_type},
+which still work. Any other argument is an error.}
 }
 \value{
 A list of class \code{efa_average} with:
@@ -228,7 +229,7 @@ separately across the solutions. Thus, the average, minimum, and maximum loading
 matrices are not fitted solutions: they do not reproduce the correlation matrix.
 Likewise, the fit indices are averages of the fit indices of the solutions, not
 the fit of the averaged loadings. The averaged \code{p_chi} is descriptive only. Without
-\code{N}, only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
+\code{n_obs}, only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
 available.
 
 With \code{cor_method = "fiml"}, the EM algorithm estimates the saturated moments one
@@ -244,24 +245,24 @@ Aver_meth <- efa_average(DOSPERT_raw[, 1:12], n_factors = 3,
 
 \donttest{
 # Different implementations of PAF and promax (72 EFAs)
-Aver_PAF <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
+Aver_PAF <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
 
 # The median instead of the mean (72 EFAs)
-Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                            averaging = "median")
 
 # Different implementations of PAF and promax, and ULS and different
 # versions of ML (108 EFAs)
-Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                              estimator = c("PAF", "ULS", "ML"))
 
 # Different oblique rotations with one implementation of ML (6 EFAs)
-Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                          estimator = "ML", rotation = "oblique", type = "EFAtools",
                          start_method = "psych")
 
 # The same, with more random starts and a larger geomin delta
-Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                            estimator = "ML", rotation = "oblique", type = "EFAtools",
                            start_method = "psych",
                            rotate_control = rotate_control(random_starts = 200,

@@ -10,16 +10,17 @@ approximation in factor analysis. Biometrika, 38, 337-344.
 \usage{
 efa_bartlett(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
-  cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")
+  cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
+  ...
 )
 }
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Give \code{N} only if \code{x} is a
+\item{n_obs}{numeric. The number of observations. Give \code{n_obs} only if \code{x} is a
 correlation matrix.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
@@ -32,10 +33,13 @@ of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} /
 \code{"tetra"} for polychoric / tetrachoric correlations of ordinal / binary data
 (a two-step estimator). Default is \code{"pearson"}.}
+
+\item{...}{Only for the former argument name \code{N},
+which still works. Any other argument is an error.}
 }
 \value{
 A list containing
-\item{chisq}{The chi square statistic, or \code{NA}, with a warning, if \code{N} is too
+\item{chisq}{The chi square statistic, or \code{NA}, with a warning, if \code{n_obs} is too
 small for the Bartlett correction (i.e. \eqn{N - 1 - (2p + 5)/6 \le 0}).}
 \item{p_value}{The p value of the chi square statistic, or \code{NA} when \code{chisq}
 is \code{NA}.}
@@ -72,8 +76,8 @@ in the \code{\link[=efa_retain]{efa_retain()}} function.
 # with raw data
 efa_bartlett(DOSPERT_raw[, 1:12])
 
-# with a correlation matrix (give N)
-efa_bartlett(test_models$baseline$cormat, N = 500)
+# with a correlation matrix (give `n_obs`)
+efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 
 }
 \seealso{

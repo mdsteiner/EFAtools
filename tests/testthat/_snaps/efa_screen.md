@@ -100,7 +100,7 @@
       -- Sampling adequacy and sphericity --------------------------------------------
       
       v Overall KMO = <num>: marvellous (Kaiser & Rice, 1974).
-      ! Bartlett's test of sphericity was not computed; no sample size (N) was
+      ! Bartlett's test of sphericity was not computed; no sample size (n_obs) was
       supplied.
       
       -- Multicollinearity -----------------------------------------------------------

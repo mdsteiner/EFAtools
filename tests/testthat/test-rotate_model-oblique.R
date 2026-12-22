@@ -47,7 +47,7 @@ test_that("every oblique rotation labels its factor columns", {
   for (rot in .oblq_rotations) {
     set.seed(42)
     fit <- suppressWarnings(
-      efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+      efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
               estimator = "PAF", rotation = rot)
     )
     fac_names <- colnames(fit$rot_loadings)
@@ -66,12 +66,12 @@ test_that("maxit bounds every optimization the multistart solver runs", {
   # Every start is optimized under the same `maxit`: with maxit = 1 no start can converge, so
   # the fit warns whether or not random starts are in play.
   expect_warning(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "geominQ", rotate_control = rotate_control(maxit = 1)),
     class = "efa_rotation_no_convergence"
   )
   expect_warning(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "geominQ",
             rotate_control = rotate_control(maxit = 1, random_starts = 0)),
     class = "efa_rotation_no_convergence"
@@ -85,7 +85,7 @@ test_that("the non-convergence warning names the knobs that move the outcome", {
   # convergence tolerance through `precision`. The warning names both, not only the exhausted
   # budget.
   w <- tryCatch(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
             rotation = "geominQ", rotate_control = rotate_control(maxit = 1)),
     efa_rotation_no_convergence = function(w) w)
   expect_s3_class(w, "efa_rotation_no_convergence")
@@ -167,7 +167,7 @@ test_that("the oblique engines validate their criterion arguments before the com
   # name are both available.
   cm <- test_models$baseline$cormat
   fit <- function(rotation, ...) {
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = rotation,
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = rotation,
             rotate_control = rotate_control(...))
   }
 
@@ -186,12 +186,12 @@ test_that("the oblique engines validate their criterion arguments before the com
   # the number of loadings (18 * 3 here). `rotate_control()` already refuses a non-positive
   # `k` with its own class, so the lower bound is exercised on the engine directly.
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = "simplimax",
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "simplimax",
             rotate_control = rotate_control(k = 55)),
     class = "efa_rotation_arg"
   )
   expect_error(
-    efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = "simplimax",
+    efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "simplimax",
             rotate_control = rotate_control(k = 2.5)),
     class = "efa_rotation_arg"
   )

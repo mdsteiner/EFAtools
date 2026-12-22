@@ -9,9 +9,9 @@
 #'  Larger numbers will increase the duration the procedure takes, but test more
 #'  possible solutions. If left NA (default) the maximum number of factors for
 #'  which the model is still over-identified (df > 0) is used.
-#' @param N_pop numeric. Size of finite populations of comparison data. Default
+#' @param n_pop numeric. Size of finite populations of comparison data. Default
 #'  is 10000.
-#' @param N_samples numeric. Number of samples drawn from each population.
+#' @param n_samples numeric. Number of samples drawn from each population.
 #'  Default is 500.
 #' @param alpha numeric. The alpha level used to test the significance of the
 #'  improvement added by an additional factor. Default is .30.
@@ -22,6 +22,8 @@
 #' @param max_iter numeric. The maximum number of iterations after which the
 #'  iterative PAF procedure inside the comparison-data generation is halted; it
 #'  does not cap an EFA of `x`. Default is 50.
+#' @param ... Only for the former argument names `N_pop` and `N_samples`,
+#'   which still work. Any other argument is an error.
 #'
 #' @details Comparison data (CD) extends parallel analysis by reproducing the
 #' observed correlation matrix rather than generating random data: datasets with a
@@ -34,7 +36,7 @@
 #' CD was among the more accurate criteria across a broad range of conditions in
 #' Ruscio and Roche (2012). It is, however, the only criterion in this family that
 #' requires raw data, and by some margin the most computationally intensive one: a
-#' finite population of `N_pop` cases is generated and `N_samples` samples are drawn
+#' finite population of `n_pop` cases is generated and `n_samples` samples are drawn
 #' from it at every candidate factor count. It is therefore a good choice when the
 #' raw data are at hand and the runtime is acceptable, and a poor one for a quick
 #' look at a correlation matrix.
@@ -80,15 +82,17 @@
 #' @examples
 #' \donttest{
 #' # determine n factors of the GRiPS
-#' efa_cd(GRiPS_raw, N_pop = 500, N_samples = 20)
+#' efa_cd(GRiPS_raw, n_pop = 500, n_samples = 20)
 #'
 #' # determine n factors of the DOSPERT risk subscale
-#' efa_cd(DOSPERT_raw, N_pop = 500, N_samples = 20)
+#' efa_cd(DOSPERT_raw, n_pop = 500, n_samples = 20)
 #'}
-efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .30,
+efa_cd <- function(x, n_factors_max = NA, n_pop = 10000, n_samples = 500, alpha = .30,
                cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-               max_iter = 50) {
+               max_iter = 50, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_cd")) return(.recall_renamed("efa_cd"))
+  .reject_dots(...names(), ...length(), fn = "efa_cd")
 
   # Perform argument checks
   .assert_cor_input(x, raw_only = TRUE)
@@ -109,16 +113,16 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
 
   .assert_args({
     checkmate::assert_count(n_factors_max, na.ok = TRUE, positive = TRUE)
-    checkmate::assert_count(N_pop)
-    checkmate::assert_count(N_samples, positive = TRUE)
+    checkmate::assert_count(n_pop)
+    checkmate::assert_count(n_samples, positive = TRUE)
     checkmate::assert_number(alpha, lower = 0, upper = 1)
     checkmate::assert_count(max_iter, positive = TRUE)
   })
 
-  if (N_pop < 2L) {
+  if (n_pop < 2L) {
     cli::cli_abort(
       c("The comparison-data population needs at least 2 cases.",
-        "x" = "{.arg N_pop} is {N_pop}."),
+        "x" = "{.arg n_pop} is {n_pop}."),
       class = "efa_cd_degenerate_population"
     )
   }
@@ -211,7 +215,7 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
   eigvals_real <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
 
   # initialize objects for iterative procedures; untested factor counts stay NA
-  RMSE_eigvals <- matrix(NA_real_, nrow = N_samples, ncol = n_factors_max)
+  RMSE_eigvals <- matrix(NA_real_, nrow = n_samples, ncol = n_factors_max)
   sig <- TRUE
   n_factors <- 1
 
@@ -219,12 +223,12 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
 
   while (n_factors <= n_factors_max && isTRUE(sig)) {
 
-    pop <- .simulate_cfm_empirical(R = R, x = x, n_factors = n_factors, N = N_pop,
+    pop <- .simulate_cfm_empirical(R = R, x = x, n_factors = n_factors, N = n_pop,
                                    cor_method = cor_method, max_iter = max_iter)
 
-    for (j in seq_len(N_samples)) {
+    for (j in seq_len(n_samples)) {
 
-      samp <- pop[sample.int(N_pop, size = n_cases, replace = TRUE),]
+      samp <- pop[sample.int(n_pop, size = n_cases, replace = TRUE),]
       R_samp <- stats::cor(samp, method = cor_method)
       eigvals_samp <- eigen(R_samp, symmetric = TRUE, only.values = TRUE)$values
       RMSE_eigvals[j,n_factors] <- sqrt(sum((eigvals_samp - eigvals_real) *
@@ -246,8 +250,8 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
 
   settings <- list(
     n_factors_max = n_factors_max,
-    N_pop = N_pop,
-    N_samples = N_samples,
+    N_pop = n_pop,
+    N_samples = n_samples,
     alpha = alpha,
     cor_method = cor_method,
     max_iter = max_iter
@@ -309,7 +313,7 @@ efa_cd <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha 
     cli::cli_abort(
       c("The comparison-data population could not be generated from these data.",
         "x" = "{cli::qty(bad)}Resampling the marginals gave {?a constant column/constant columns} ({bad}).",
-        "i" = "Increase {.arg N_pop} (currently {N}), or collapse response categories too rare to be drawn."),
+        "i" = "Increase {.arg n_pop} (currently {N}), or collapse response categories too rare to be drawn."),
       class = "efa_cd_degenerate_population", call = rlang::caller_env()
     )
   }

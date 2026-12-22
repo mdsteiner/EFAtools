@@ -20,6 +20,8 @@
 #'   values always follow Braeken and van Assen (2017). The `"AM2019"` reference values
 #'   do not depend on the observed eigenvalues, so they do not apply the empirical
 #'   correction that defines the criterion.
+#' @param ... Only for the former argument name `N`,
+#'   which still works. Any other argument is an error.
 #'
 #' @details The Kaiser-Guttman criterion was defined with the intention that a factor
 #'  should only be extracted if it explains at least as much variance as a single
@@ -75,27 +77,29 @@
 #' # with raw data
 #' efa_ekc(DOSPERT_raw[, 1:12])
 #'
-#' # with a correlation matrix (give N)
-#' efa_ekc(test_models$baseline$cormat, N = 500)
-efa_ekc <- function(x, N = NA,
+#' # with a correlation matrix (give `n_obs`)
+#' efa_ekc(test_models$baseline$cormat, n_obs = 500)
+efa_ekc <- function(x, n_obs = NA,
                 use = c("pairwise.complete.obs", "all.obs",
                            "complete.obs", "everything",
                            "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-                type = lifecycle::deprecated()) {
+                type = lifecycle::deprecated(), ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_ekc")) return(.recall_renamed("efa_ekc"))
+  .reject_dots(...names(), ...length(), fn = "efa_ekc")
 
   # Perform argument checks
   .assert_cor_input(x)
 
-  .assert_args(checkmate::assert_count(N, na.ok = TRUE))
+  .assert_args(checkmate::assert_count(n_obs, na.ok = TRUE))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
 
   if (lifecycle::is_present(type)) .deprecate_ekc_type("efa_ekc(type)")
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
-  prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+  prep <- .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                              N_policy = "required")
   R <- prep$R
   N <- prep$N

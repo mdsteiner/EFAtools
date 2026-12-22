@@ -47,6 +47,6 @@
     Code
       cat(conditionMessage(e))
     Output
-      `x` must be an oblique `efa_fit()` or `psych::fa()` solution, a second-order <lavaan> solution, or a pattern matrix with `Phi`.
+      `x` must be an oblique `efa_fit()` or `psych::fa()` solution, a second-order <lavaan> solution, or a pattern matrix with `phi`.
       i From an <efa_average> object, use the averaged loading matrix in `$loadings$average`, with the averaged factor correlations in `$Phi$average`.
 

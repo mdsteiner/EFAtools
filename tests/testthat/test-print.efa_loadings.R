@@ -227,7 +227,7 @@ test_that("the efa report carries the loading legend through its nested render",
                        cli.default_num_colors = 256L)
   skip_if_not(cli::num_ansi_colors() > 1L, "no colour-capable stand-in available")
 
-  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                  estimator = "PAF", rotation = "promax")
   has_legend <- function(lines) any(grepl("Legend:", lines, fixed = TRUE))
 
@@ -583,7 +583,7 @@ test_that("the shared argument checks keep their caller's frame and reject huge 
                class = "efa_print_invalid_max_name_length")
   expect_error(print(L, max_factors_per_block = 3e9),
                class = "efa_print_invalid_max_factors_per_block")
-  expect_error(format(efa_fit(test_models$baseline$cormat, n_factors = 2, N = 500,
+  expect_error(format(efa_fit(test_models$baseline$cormat, n_factors = 2, n_obs = 500,
                               estimator = "PAF"), digits = 1e10),
                class = "efa_print_invalid_digits")
 })

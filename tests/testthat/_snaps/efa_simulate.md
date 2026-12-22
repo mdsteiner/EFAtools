@@ -1,26 +1,27 @@
 # empty categories are reported with a warning
 
     Code
-      invisible(efa_simulate(N = 3, R = R_vm[1, 1, drop = FALSE], categories = 5,
-      seed = 1))
+      invisible(efa_simulate(n_obs = 3, cormat = R_vm[1, 1, drop = FALSE],
+      categories = 5, seed = 1))
     Condition
       Warning:
       Variable "V1" did not fill every requested category.
-      i Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase `N` or request fewer categories.
+      i Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase `n_obs` or request fewer categories.
 
 ---
 
     Code
-      invisible(efa_simulate(N = 3, R = R_vm, categories = 5, n_datasets = 2, seed = 1))
+      invisible(efa_simulate(n_obs = 3, cormat = R_vm, categories = 5, n_datasets = 2,
+        seed = 1))
     Condition
       Warning:
       2 of 2 datasets have an empty category. Variables with an empty category: "V1", "V2", "V3", "V4", "V5", and "V6".
-      i Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase `N` or request fewer categories.
+      i Empty or near-empty categories destabilize the polychoric correlation and the factor analysis; increase `n_obs` or request fewer categories.
 
 # model-error arguments are validated and gated
 
     Code
-      efa_simulate(N = 10, Lambda = Lambda_me, Phi = Phi_me, force_pd = TRUE,
+      efa_simulate(n_obs = 10, lambda = Lambda_me, phi = Phi_me, force_pd = TRUE,
         model_error = "TKL", target_rmsea = 0.05)
     Condition
       Error in `efa_simulate()`:

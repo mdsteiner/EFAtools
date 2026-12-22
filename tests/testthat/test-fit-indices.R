@@ -83,7 +83,7 @@ test_that("the documented fit-index definitions are the ones computed", {
   expect_equal(fi$df_null, p * (p - 1) / 2)
   # chi_null is documented as Bartlett's test of sphericity, so it must be that statistic and
   # not merely some baseline that p_null happens to be a chi-square tail of.
-  expect_equal(fi$chi_null, efa_bartlett(R, N = N)$chisq)
+  expect_equal(fi$chi_null, efa_bartlett(R, n_obs = N)$chisq)
 
   # ECVI = (chi^2 + 2q)/(N - 1) with q = p(p + 1)/2 - df free parameters, built on the
   # reported (Bartlett-corrected) chi-square rather than the uncorrected Browne-Cudeck one.
@@ -187,7 +187,7 @@ test_that("the RMSEA noncentrality solve does not leak pchisq() warnings", {
 
   # ... and no such warning leaves an efa_fit() call.
   expect_no_warning(suppressMessages(
-    efa_fit(test_models$baseline$cormat, n_factors = 1, N = 500, estimator = "ML")))
+    efa_fit(test_models$baseline$cormat, n_factors = 1, n_obs = 500, estimator = "ML")))
 })
 
 
@@ -205,7 +205,7 @@ test_that("an RMSEA interval that excludes its point estimate is reported as und
 
   # ... and efa_fit() reports the same.
   fit <- suppressMessages(
-    efa_fit(test_models$baseline$cormat, n_factors = 1, N = 500, estimator = "ML"))
+    efa_fit(test_models$baseline$cormat, n_factors = 1, n_obs = 500, estimator = "ML"))
   expect_true(is.finite(fit$fit_indices$RMSEA))
   expect_true(is.na(fit$fit_indices$RMSEA_LB))
   expect_true(is.na(fit$fit_indices$RMSEA_UB))
@@ -303,7 +303,7 @@ test_that("CAF equals 1 minus the psych KMO of the residual matrix with a unit d
   # and uses psych::KMO().
   R <- test_models$baseline$cormat
   for (est in c("PAF", "ML", "ULS")) {
-    fit <- efa_fit(R, n_factors = 2, N = 500, estimator = est, rotation = "none")
+    fit <- efa_fit(R, n_factors = 2, n_obs = 500, estimator = est, rotation = "none")
     resid <- R - tcrossprod(fit$unrot_loadings)
     diag(resid) <- 1
     expect_equal(fit$fit_indices$CAF, 1 - psych::KMO(resid)$MSA, tolerance = 1e-10)

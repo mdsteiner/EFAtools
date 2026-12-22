@@ -22,7 +22,7 @@
 #' @export
 #'
 #' @examples
-#' efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+#' efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
 #'                    estimator = "PAF", rotation = "promax")
 #' sl_mod <- efa_schmid_leiman(efa_mod, estimator = "PAF")
 #'

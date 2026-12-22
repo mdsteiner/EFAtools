@@ -38,9 +38,10 @@ Methods, 6}, 430-450.
 efa_scores(
   x,
   f,
-  Phi = NULL,
+  phi = NULL,
   rho = NULL,
-  method = c("regression", "Bartlett", "Anderson", "tenBerge", "Harman", "components")
+  method = c("regression", "Bartlett", "Anderson", "tenBerge", "Harman", "components"),
+  ...
 )
 }
 \arguments{
@@ -70,9 +71,9 @@ variables observed together in at least one case.}
 \item{f}{object of class \code{\link[=efa_fit]{efa_fit()}}, an \code{efa_loadings} object, or a matrix of factor
 loadings.}
 
-\item{Phi}{matrix. Factor intercorrelations. Only used when a loading matrix is
+\item{phi}{matrix. Factor intercorrelations. Only used when a loading matrix is
 supplied directly in \code{f}; taken from the \code{efa} object otherwise, in which
-case a supplied \code{Phi} is ignored with a warning. Named rows and columns are
+case a supplied \code{phi} is ignored with a warning. Named rows and columns are
 matched to the loading columns and must use the same order.
 Default is \code{NULL}, in which case the factors are assumed uncorrelated.}
 
@@ -87,6 +88,9 @@ same order.}
 \item{method}{character. The factor-score method: one of \code{"regression"}
 (default), \code{"Bartlett"}, \code{"Anderson"}, \code{"tenBerge"}, \code{"Harman"}, or
 \code{"components"}.}
+
+\item{...}{Only for the former argument name \code{Phi},
+which still works. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_scores}, a list containing:
@@ -196,7 +200,7 @@ efa_scores(dospert, f = efa, method = "Bartlett")
 
 # From a correlation matrix: weights and score diagnostics only (no scores),
 # here with the loadings and factor intercorrelations supplied directly
-efa_scores(cor(dospert), f = efa$rot_loadings, Phi = efa$Phi)
+efa_scores(cor(dospert), f = efa$rot_loadings, phi = efa$Phi)
 
 }
 \seealso{

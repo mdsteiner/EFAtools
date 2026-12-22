@@ -12,8 +12,8 @@ p <- ncol(cmat)
 # block that reads it -- and a second one with the invariance verdict switched on, since
 # that adds tables without changing anything that is fitted.
 ident_bands <- list(a = cmat, b = cmat, c = cmat)
-ident_fit <- efa_group(ident_bands, n_factors = 3, N = 500, rotation = "varimax")
-ident_fit_inv <- efa_group(ident_bands, n_factors = 3, N = 500, rotation = "varimax",
+ident_fit <- efa_group(ident_bands, n_factors = 3, n_obs = 500, rotation = "varimax")
+ident_fit_inv <- efa_group(ident_bands, n_factors = 3, n_obs = 500, rotation = "varimax",
                            invariance = TRUE)
 
 # The three WJIV age bands cut to their twelve leading variables: genuinely different
@@ -59,7 +59,7 @@ test_that("consensus alignment is invariant to the order of the groups", {
   # and it removes that dependence: three genuinely different WJIV age bands are aligned
   # in every group order and must yield the same shared frame and statistics.
   fit <- function(o) {
-    efa_group(wj_trio[o], n_factors = 2, N = wj_trio_N[o],
+    efa_group(wj_trio[o], n_factors = 2, n_obs = wj_trio_N[o],
               rotation = "varimax", invariance = TRUE)
   }
   # All six orders, not just the reversal: the centroid iteration is seeded by the
@@ -118,7 +118,7 @@ test_that("consensus alignment is invariant to the order of the groups", {
     expect_equal(k1$abs_diff, k2$abs_diff, tolerance = 1e-8, info = info)
     expect_identical(k1$flagged, k2$flagged, info = info)
   }
-  expect_null(efa_group(wj_trio[1:2], n_factors = 2, N = wj_trio_N[1:2],
+  expect_null(efa_group(wj_trio[1:2], n_factors = 2, n_obs = wj_trio_N[1:2],
                         rotation = "varimax",
                         reference_group = "a")$settings$alignment_start)
 })
@@ -130,7 +130,7 @@ test_that("an unrotated consensus solution uses the principal-axes gauge", {
   # frame is fixed by the principal axes of the target: t(M) %*% M diagonal with a
   # decreasing diagonal and non-negative column sums. That gauge is order-invariant too.
   fit <- function(o) {
-    efa_group(wj_trio[o], n_factors = 2, N = wj_trio_N[o], rotation = "none")
+    efa_group(wj_trio[o], n_factors = 2, n_obs = wj_trio_N[o], rotation = "none")
   }
   mg1 <- fit(c(1, 2, 3))
   mg2 <- fit(c(3, 2, 1))
@@ -174,7 +174,7 @@ test_that("the consensus gauge follows the requested rotation criterion", {
   # returned a 9/4/6 salience split with a leading column whose smallest |loading| was .14,
   # and matched congruences against the per-group solutions of only .74-.81.
   mg <- suppressWarnings(
-    efa_group(wj_trio, n_factors = 3, N = wj_trio_N,
+    efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N,
               rotation = "bifactorT", seed = 11))
   tgt <- unclass(mg$target)
   expect_identical(mg$settings$gauge, "bifactorT")
@@ -199,7 +199,7 @@ test_that("the criterion gauge is invariant to the order of the groups", {
   # iteration's own convergence floor, not the gauge's, so the tolerance is set from that.
   fit <- function(o, rot) {
     suppressWarnings(
-      efa_group(wj_trio[o], n_factors = 3, N = wj_trio_N[o],
+      efa_group(wj_trio[o], n_factors = 3, n_obs = wj_trio_N[o],
                 rotation = rot, seed = 11))
   }
 
@@ -268,7 +268,7 @@ test_that("a criterion parameter set on the fits also reaches the gauge", {
   # the fit settings do not record it. Kaiser normalization is the same kind of setting and
   # is taken from the fit settings, where it is recorded.
   fit <- function(...) {
-    suppressWarnings(efa_group(wj_trio, n_factors = 3, N = wj_trio_N,
+    suppressWarnings(efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N,
                                rotation = "geominT", seed = 11, ...))
   }
   base <- fit()
@@ -302,7 +302,7 @@ test_that("a two-factor bifactor request falls back to the principal-axes gauge"
   # over, which is both order-invariant and what the per-group solutions look like anyway.
   fit <- function(o) {
     suppressWarnings(
-      efa_group(wj_trio[o], n_factors = 2, N = wj_trio_N[o],
+      efa_group(wj_trio[o], n_factors = 2, n_obs = wj_trio_N[o],
                 rotation = "bifactorT", seed = 11))
   }
   mg1 <- fit(c(1, 2, 3))
@@ -360,10 +360,10 @@ test_that(".consensus_gauge falls back where no criterion identifies a frame", {
 test_that("the alignment method follows the rotation and reference_group", {
   bands <- list(a = cmat, b = cmat)
   expect_identical(
-    efa_group(bands, n_factors = 3, N = 500, rotation = "varimax")$settings$alignment,
+    efa_group(bands, n_factors = 3, n_obs = 500, rotation = "varimax")$settings$alignment,
     "consensus")
   expect_identical(
-    efa_group(bands, n_factors = 3, N = 500, rotation = "varimax",
+    efa_group(bands, n_factors = 3, n_obs = 500, rotation = "varimax",
               reference_group = 1)$settings$alignment,
     "reference")
 })
@@ -371,7 +371,7 @@ test_that("the alignment method follows the rotation and reference_group", {
 
 test_that("reference alignment keeps the reference group fixed", {
   bands <- list(a = cmat, b = cmat)
-  mg <- efa_group(bands, n_factors = 3, N = 500, rotation = "varimax",
+  mg <- efa_group(bands, n_factors = 3, n_obs = 500, rotation = "varimax",
                   reference_group = "b")
 
   expect_identical(mg$settings$alignment, "reference")
@@ -388,7 +388,7 @@ test_that("reference alignment keeps the reference group fixed", {
 test_that("an oblique rotation uses the consensus target and keeps a Phi per group", {
   bands <- list(a = cmat, b = cmat)
   expect_no_message(
-    mg <- efa_group(bands, n_factors = 3, N = 500, rotation = "promax")
+    mg <- efa_group(bands, n_factors = 3, n_obs = 500, rotation = "promax")
   )
 
   expect_identical(mg$settings$alignment, "consensus")
@@ -411,7 +411,7 @@ test_that("a consensus that does not converge warns and keeps its alignment fiel
     out
   })
   expect_warning(
-    mg <- efa_group(wj_trio, n_factors = 2, N = wj_trio_N, rotation = "varimax"),
+    mg <- efa_group(wj_trio, n_factors = 2, n_obs = wj_trio_N, rotation = "varimax"),
     class = "efa_group_align_failed"
   )
   expect_named(mg$alignment, c("converged", "iterations", "loss", "target",
@@ -425,9 +425,9 @@ test_that("the oblique consensus does not depend on the group order", {
   skip_on_cran()
   # A reference group would anchor on whichever group is first; the consensus does not.
   for (rot in c("oblimin", "promax", "geominQ")) {
-    mg1 <- suppressWarnings(efa_group(wj_trio, n_factors = 3, N = wj_trio_N,
+    mg1 <- suppressWarnings(efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N,
                                       rotation = rot, seed = 11))
-    mg2 <- suppressWarnings(efa_group(wj_trio[3:1], n_factors = 3, N = wj_trio_N[3:1],
+    mg2 <- suppressWarnings(efa_group(wj_trio[3:1], n_factors = 3, n_obs = wj_trio_N[3:1],
                                       rotation = rot, seed = 11))
     expect_equal(mg1$target, mg2$target, tolerance = 1e-6, ignore_attr = TRUE, info = rot)
     for (g in c("a", "b", "c")) {
@@ -452,7 +452,7 @@ test_that("the consensus target is rotated by the requested oblique criterion", 
   skip_on_cran()
   for (rot in c("simplimax", "bentlerQ", "quartimin")) {
     expect_no_warning(
-      mg <- efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = rot, seed = 11),
+      mg <- efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N, rotation = rot, seed = 11),
       class = "efa_group_gauge_failed"
     )
     expect_identical(mg$settings$gauge, rot)
@@ -465,7 +465,7 @@ test_that("a list of correlation matrices disables the bootstrap and threads N",
   b2 <- WJIV_ages_20_39$cormat[1:12, 1:12]
   mg <- suppressWarnings(
     efa_group(list(young = b1, adult = b2), n_factors = 2,
-              N = c(WJIV_ages_14_19$N, WJIV_ages_20_39$N), rotation = "varimax"))
+              n_obs = c(WJIV_ages_14_19$N, WJIV_ages_20_39$N), rotation = "varimax"))
 
   expect_identical(mg$settings$input_type, "cormat")
   expect_false(mg$settings$can_bootstrap)
@@ -507,7 +507,7 @@ test_that("Tucker congruence matches psych::factor.congruence and is symmetric",
   b1 <- WJIV_ages_14_19$cormat[1:12, 1:12]
   b2 <- WJIV_ages_20_39$cormat[1:12, 1:12]
   mg <- efa_group(list(young = b1, adult = b2), n_factors = 2,
-                  N = c(WJIV_ages_14_19$N, WJIV_ages_20_39$N),
+                  n_obs = c(WJIV_ages_14_19$N, WJIV_ages_20_39$N),
                   rotation = "varimax")
 
   cong <- mg$congruence
@@ -585,21 +585,21 @@ test_that("efa_group guards its inputs with classed conditions", {
   m1 <- cmat[1:5, 1:5]
   m2 <- m1
   dimnames(m2) <- list(paste0("z", 1:5), paste0("z", 1:5))
-  expect_error(efa_group(list(m1, m2), n_factors = 1, N = 500),
+  expect_error(efa_group(list(m1, m2), n_factors = 1, n_obs = 500),
                class = "efa_group_unequal_items")
 
   # Fewer than two groups.
-  expect_error(efa_group(list(only = cmat), n_factors = 3, N = 500),
+  expect_error(efa_group(list(only = cmat), n_factors = 3, n_obs = 500),
                class = "efa_group_too_few_groups")
 
   # Under-identified model (p = 4, k = 2 -> df = -1).
   m4 <- cmat[1:4, 1:4]
-  expect_error(efa_group(list(m4, m4), n_factors = 2, N = 500),
+  expect_error(efa_group(list(m4, m4), n_factors = 2, n_obs = 500),
                class = "efa_group_under_identified")
 
   # A correlation matrix cannot be split into groups.
   expect_error(efa_group(cmat, groups = rep(1:2, length.out = ncol(cmat)),
-                         n_factors = 2, N = 500),
+                         n_factors = 2, n_obs = 500),
                class = "efa_group_cormat_needs_list")
 
   # Single raw data set without a grouping vector.
@@ -607,7 +607,7 @@ test_that("efa_group guards its inputs with classed conditions", {
                class = "efa_group_needs_groups")
 
   # A grouping vector supplied together with a list.
-  expect_error(efa_group(list(cmat, cmat), groups = c(1, 2), n_factors = 3, N = 500),
+  expect_error(efa_group(list(cmat, cmat), groups = c(1, 2), n_factors = 3, n_obs = 500),
                class = "efa_group_groups_with_list")
 
   # A list mixing raw data and a correlation matrix.
@@ -617,24 +617,24 @@ test_that("efa_group guards its inputs with classed conditions", {
                class = "efa_group_mixed_input")
 
   # An unknown reference group.
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500,
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500,
                          reference_group = "nope"),
                class = "efa_group_bad_reference")
 
   # Duplicated group names in a list.
-  expect_error(efa_group(list(a = cmat, a = cmat), n_factors = 3, N = 500),
+  expect_error(efa_group(list(a = cmat, a = cmat), n_factors = 3, n_obs = 500),
                class = "efa_group_duplicate_groups")
 
   # A confidence level outside (0, 1).
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500, ci = 1.5),
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500, ci = 1.5),
                class = "efa_group_bad_ci")
 
   # N length neither 1 nor one-per-group (correlation-matrix input).
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = c(100, 200, 300)),
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = c(100, 200, 300)),
                class = "efa_group_bad_n")
 
   # A single bootstrap replicate has no spread to build an interval from.
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500, b_boot = 1),
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500, b_boot = 1),
                class = "efa_group_bad_b_boot")
 
   # A grouping vector shorter than the data it splits.
@@ -642,28 +642,28 @@ test_that("efa_group guards its inputs with classed conditions", {
                class = "efa_group_groups_length")
 
   # A list element that is neither a matrix nor a data frame.
-  expect_error(efa_group(list(a = cmat, b = 1:5), n_factors = 3, N = 500),
+  expect_error(efa_group(list(a = cmat, b = 1:5), n_factors = 3, n_obs = 500),
                class = "efa_group_input")
 
   # Neither raw data with `groups` nor a list of per-group data sets.
-  expect_error(efa_group(1:5, n_factors = 3, N = 500),
+  expect_error(efa_group(1:5, n_factors = 3, n_obs = 500),
                class = "efa_group_input")
 
   # An efa_simulate() result is not taken as a list of groups; the error points to its data.
-  one <- efa_simulate(N = 20, R = diag(4), seed = 1)
-  several <- efa_simulate(N = 20, R = diag(4), n_datasets = 2, seed = 1)
-  pop <- efa_simulate(R = diag(4), return_pop = TRUE)
+  one <- efa_simulate(n_obs = 20, cormat = diag(4), seed = 1)
+  several <- efa_simulate(n_obs = 20, cormat = diag(4), n_datasets = 2, seed = 1)
+  pop <- efa_simulate(cormat = diag(4), return_pop = TRUE)
   expect_snapshot(error = TRUE, efa_group(one, n_factors = 1))
   expect_snapshot(error = TRUE, efa_group(several, n_factors = 1))
   expect_snapshot(error = TRUE, efa_group(pop, n_factors = 1))
 
   # A misspelled argument in the dots is refused before any group is fitted, so it is
   # not reported as a statistical failure of whichever group happened to be fitted first.
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500, bogus = 1),
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500, bogus = 1),
                class = "efa_unused_dots")
 
   # the guard reads the names only, so the rejection wins over evaluating the value
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500,
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500,
                          bogus = stop("must not be evaluated")),
                class = "efa_unused_dots")
 })
@@ -673,7 +673,7 @@ test_that("a failing group names the group and hands the cause on unaltered", {
   # under "Caused by error:" with its own bullets intact. Repeating the parent's message as a
   # bullet of this one would flatten it: every marker of a multi-bullet cause -- most of
   # efa_fit()'s input guards raise one -- would show inline, mid-sentence.
-  e <- tryCatch(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500,
+  e <- tryCatch(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500,
                           estimator = "DWLS"),
                 efa_group_fit_failed = function(e) e)
   expect_s3_class(e, "efa_group_fit_failed")
@@ -686,13 +686,13 @@ test_that("a failing group names the group and hands the cause on unaltered", {
 test_that("efa_group forwards genuine efa_fit arguments and the controls", {
   # the guard above must not refuse what the per-group fits legitimately consume
   expect_s3_class(
-    efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500,
+    efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500,
               estimator = "ML", rotation = "oblimin",
               rotate_control = rotate_control(maxit = 750)),
     "efa_group"
   )
   # a rotation extra belongs in rotate_control()
-  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, N = 500, maxit = 750),
+  expect_error(efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500, maxit = 750),
                class = "efa_unused_dots")
 })
 
@@ -924,7 +924,7 @@ test_that("a correlation-matrix input skips the bootstrap with a warning", {
 
   expect_warning(
     mg <- efa_group(list(young = b1, adult = b2), n_factors = 2,
-                    N = c(WJIV_ages_14_19$N, WJIV_ages_20_39$N),
+                    n_obs = c(WJIV_ages_14_19$N, WJIV_ages_20_39$N),
                     rotation = "varimax", b_boot = 50),
     class = "efa_group_boot_unavailable"
   )
@@ -972,20 +972,20 @@ test_that("a supplied se is dropped with a classed warning", {
 test_that("a delta given directly is the flag threshold, not the geomin parameter", {
   # The geomin criterion parameter can only be set through rotate_control().
   mg <- suppressMessages(
-    efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT",
+    efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N, rotation = "geominT",
               delta = 0.001, seed = 1))
   expect_identical(mg$settings$delta, 0.001)
 
   # The flag threshold moves, the rotation does not.
   base <- suppressMessages(
-    efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT", seed = 1))
+    efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N, rotation = "geominT", seed = 1))
   expect_equal(mg$loadings, base$loadings)
   expect_true(all(mg$diffs$n_flagged > base$diffs$n_flagged))
 
   # rotate_control() moves the rotation. Movement, not its size: the criterion optimum at
   # this delta is ill-conditioned, so the threshold only has to clear numerical noise.
   rc <- suppressMessages(
-    efa_group(wj_trio, n_factors = 3, N = wj_trio_N, rotation = "geominT", seed = 1,
+    efa_group(wj_trio, n_factors = 3, n_obs = wj_trio_N, rotation = "geominT", seed = 1,
               rotate_control = rotate_control(delta = 0.001)))
   expect_identical(rc$settings$delta, 0.1)
   expect_gt(max(abs(unlist(rc$loadings) - unlist(base$loadings))), 1e-3)
@@ -1210,8 +1210,8 @@ scrub_group <- function(lines) {
 # which tables are printed but nothing that is fitted.
 wj_pair <- list(age_6_8 = WJIV_ages_6_8$cormat, age_14_19 = WJIV_ages_14_19$cormat)
 wj_pair_N <- c(WJIV_ages_6_8$N, WJIV_ages_14_19$N)
-wj_pair_fit <- efa_group(wj_pair, n_factors = 3, N = wj_pair_N, rotation = "varimax")
-wj_pair_fit_inv <- efa_group(wj_pair, n_factors = 3, N = wj_pair_N,
+wj_pair_fit <- efa_group(wj_pair, n_factors = 3, n_obs = wj_pair_N, rotation = "varimax")
+wj_pair_fit_inv <- efa_group(wj_pair, n_factors = 3, n_obs = wj_pair_N,
                              rotation = "varimax", invariance = TRUE)
 
 test_that("print and format render the efa_group report", {
@@ -1223,12 +1223,12 @@ test_that("print and format render the efa_group report", {
 
   # three groups -> one row per pair; identical groups -> perfect congruence
   cmat <- test_models$baseline$cormat
-  mg_ident <- efa_group(list(a = cmat, b = cmat, c = cmat), n_factors = 2, N = 500,
+  mg_ident <- efa_group(list(a = cmat, b = cmat, c = cmat), n_factors = 2, n_obs = 500,
                         rotation = "varimax", invariance = TRUE)
 
   # oblique rotation aligned to a reference group, no invariance section
   mg_ob <- suppressWarnings(
-    efa_group(wj_pair, n_factors = 3, N = wj_pair_N, rotation = "promax",
+    efa_group(wj_pair, n_factors = 3, n_obs = wj_pair_N, rotation = "promax",
               reference_group = "age_6_8"))
 
   expect_snapshot(print(mg), transform = scrub_group)
@@ -1265,7 +1265,7 @@ test_that("print points out an 'equal' verdict that rests on scale-invariance", 
   }
   scaled <- list(g1 = implied(L), g2 = implied(0.55 * L))
 
-  mg <- efa_group(scaled, n_factors = 2, N = c(500, 500), rotation = "varimax",
+  mg <- efa_group(scaled, n_factors = 2, n_obs = c(500, 500), rotation = "varimax",
                   invariance = TRUE, seed = 42)
   # the premise: perfect congruence, but substantial cell-wise differences
   expect_equal(unname(mg$congruence$matched["g1", "g2", ]), c(1, 1), tolerance = 1e-6)
@@ -1279,7 +1279,7 @@ test_that("print points out an 'equal' verdict that rests on scale-invariance", 
   }
   expect_true(shows_pointer(mg))
 
-  mg_d0 <- efa_group(scaled, n_factors = 2, N = c(500, 500), rotation = "varimax",
+  mg_d0 <- efa_group(scaled, n_factors = 2, n_obs = c(500, 500), rotation = "varimax",
                      invariance = TRUE, delta = 0, seed = 42)
   expect_false(shows_pointer(mg_d0))
 
@@ -1300,7 +1300,7 @@ test_that("the report wraps its header to the console width", {
   bands <- list(age_6_8 = WJIV_ages_6_8$cormat, age_9_13 = WJIV_ages_9_13$cormat,
                 age_14_19 = WJIV_ages_14_19$cormat, age_20_39 = WJIV_ages_20_39$cormat)
   Ns <- c(WJIV_ages_6_8$N, WJIV_ages_9_13$N, WJIV_ages_14_19$N, WJIV_ages_20_39$N)
-  mg <- efa_group(bands, n_factors = 3, N = Ns, rotation = "varimax",
+  mg <- efa_group(bands, n_factors = 3, n_obs = Ns, rotation = "varimax",
                   invariance = TRUE, seed = 42)
 
   lines <- format(mg)
@@ -1317,7 +1317,7 @@ test_that("the report wraps its header to the console width", {
   R2 <- tcrossprod(L)
   diag(R2) <- 1
   dimnames(R) <- dimnames(R2) <- list(rownames(L), rownames(L))
-  mg_scaled <- efa_group(list(g1 = R2, g2 = R), n_factors = 2, N = c(500, 500),
+  mg_scaled <- efa_group(list(g1 = R2, g2 = R), n_factors = 2, n_obs = c(500, 500),
                          rotation = "varimax", invariance = TRUE, seed = 42)
   expect_lte(max(cli::ansi_nchar(format(mg_scaled), type = "width")), 60L)
 

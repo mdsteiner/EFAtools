@@ -27,32 +27,29 @@ efa_retain(
   x,
   criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARALLEL"),
   suitability = TRUE,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
   n_factors_max = NA,
-  N_pop = 10000,
-  N_samples = 500,
-  alpha = lifecycle::deprecated(),
+  n_pop = 10000,
+  n_samples = 500,
+  alpha_cd = 0.3,
   ...,
-  alpha_CD = 0.3,
-  max_iter_CD = 50,
+  max_iter_cd = 50,
   n_fac_theor = NA,
   estimator = c("ML", "PAF", "ULS"),
   gof = "CAF",
-  eigen_type_HULL = c("PCA", "SMC", "EFA"),
-  decision_rule_HULL = c("percentile", "means", "crawford"),
+  eigen_type_hull = c("PCA", "SMC", "EFA"),
+  decision_rule_hull = c("percentile", "means", "crawford"),
   eigen_type_other = "PCA",
   n_factors = 1,
   n_datasets = 1000,
   percent = 95,
   decision_rule = c("means", "percentile", "crawford"),
   ekc_type = lifecycle::deprecated(),
-  n_datasets_NEST = 1000,
-  alpha_NEST = 0.05,
-  n_datasets_nest = lifecycle::deprecated(),
-  alpha_nest = lifecycle::deprecated(),
+  n_datasets_nest = 1000,
+  alpha_nest = 0.05,
   show_progress = rlang::is_interactive(),
   estimate_control = NULL
 )
@@ -70,7 +67,7 @@ details).}
 for factor analysis using Bartlett's test of sphericity and the
 Kaiser-Meyer-Olkin criterion (see details). Default is \code{TRUE}.}
 
-\item{N}{numeric. The number of observations. Only needed if x is a
+\item{n_obs}{numeric. The number of observations. Only needed if x is a
 correlation matrix.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data is given as input. Default
@@ -90,24 +87,24 @@ Larger numbers will increase the duration the procedure takes, but test more
 possible solutions. If left NA (default), the maximum number of factors for
 which the model is still over-identified (df > 0) is used.}
 
-\item{N_pop}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. Size of finite populations
+\item{n_pop}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. Size of finite populations
 of comparison data. Default is 10000.}
 
-\item{N_samples}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. Number of samples drawn
+\item{n_samples}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. Number of samples drawn
 from each population. Default is 500.}
 
-\item{alpha}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{alpha_CD} instead.}
+\item{alpha_cd}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}} as \code{alpha}. The alpha level used to
+test the significance of the improvement added by an additional factor. Default is
+.30.
+The former name \code{alpha} still works.}
 
 \item{...}{Further arguments passed to \code{\link[=efa_fit]{efa_fit()}} in the criteria that fit a model,
 except \code{\link[=efa_smt]{efa_smt()}}. Unknown arguments, rotation settings, estimation settings (use
 \code{estimate_control}), and the standard-error arguments (\code{se}, \code{b_boot}, \code{ci}, \code{seed})
-cause an error. Arguments after \code{...} must be given by their full name.}
+cause an error. The former names \code{N}, \code{N_pop}, \code{N_samples}, \code{max_iter_CD}, and
+\code{eigen_type_HULL} still work. Arguments after \code{...} must be given by their full name.}
 
-\item{alpha_CD}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}} as \code{alpha}. The alpha level used to
-test the significance of the improvement added by an additional factor. Default is
-.30.}
-
-\item{max_iter_CD}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. The maximum number of
+\item{max_iter_cd}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. The maximum number of
 iterations to perform after which the iterative PAF procedure is halted.
 Default is 50.}
 
@@ -130,23 +127,22 @@ was the most accurate index. With strongly correlated factors (e.g., .70), CFI a
 RMSEA can make the Hull method retain too few factors. For details on the CAF, see
 Lorenzo-Seva et al. (2011).}
 
-\item{eigen_type_HULL}{character. Passed to \code{\link[=efa_parallel]{efa_parallel()}} in \code{\link[=efa_hull]{efa_hull()}}. The
+\item{eigen_type_hull}{character. Passed to \code{\link[=efa_parallel]{efa_parallel()}} in \code{\link[=efa_hull]{efa_hull()}}. The
 eigenvalues of the parallel analysis: \code{"PCA"} (default) uses the correlation
 matrix, \code{"SMC"} puts the squared multiple correlations on its diagonal, and \code{"EFA"}
 puts the communalities of an EFA solution on its diagonal (see details).}
 
-\item{decision_rule_HULL}{character. Passed to \code{\link[=efa_hull]{efa_hull()}} as \code{decision_rule}. The
+\item{decision_rule_hull}{character. Passed to \code{\link[=efa_hull]{efa_hull()}} as \code{decision_rule}. The
 rule of the parallel analysis that sets the upper bound of the Hull method, with the
 same choices as \code{decision_rule}. Default is \code{"percentile"} (see details).}
 
 \item{eigen_type_other}{character. Passed to \code{\link[=efa_kgc]{efa_kgc()}}, \code{\link[=efa_scree]{efa_scree()}}, and
-\code{\link[=efa_parallel]{efa_parallel()}}. The same types as \code{eigen_type_HULL}, but one or more of them.
+\code{\link[=efa_parallel]{efa_parallel()}}. The same types as \code{eigen_type_hull}, but one or more of them.
 Default is \code{"PCA"}.}
 
 \item{n_factors}{numeric. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
 \code{\link[=efa_hull]{efa_hull()}}), \code{\link[=efa_kgc]{efa_kgc()}}, and \code{\link[=efa_scree]{efa_scree()}}. Number of
-factors to extract if \code{"EFA"} is included in \code{eigen_type_HULL} or
-\code{eigen_type_other}. Default is 1.}
+factors to extract if \code{"EFA"} is one of the eigenvalue types. Default is 1.}
 
 \item{n_datasets}{numeric. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
 \code{\link[=efa_hull]{efa_hull()}}). The number of reference correlation matrices to simulate. Default is
@@ -157,7 +153,7 @@ factors to extract if \code{"EFA"} is included in \code{eigen_type_HULL} or
 Default is 95.}
 
 \item{decision_rule}{character. Passed to \code{\link[=efa_parallel]{efa_parallel()}} for the \code{"PARALLEL"}
-criterion only (the Hull method uses \code{decision_rule_HULL}). Which rule to use to
+criterion only (the Hull method uses \code{decision_rule_hull}). Which rule to use to
 determine the number of factors to retain. Default is \code{"means"}, which uses the
 average simulated eigenvalues. \code{"percentile"} uses the percentiles specified in
 \code{percent}. \code{"crawford"} uses the 95th percentile for the first factor and the mean
@@ -166,16 +162,12 @@ afterwards (based on Crawford et al., 2010).}
 \item{ekc_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored (see
 the \code{type} argument of \code{\link[=efa_ekc]{efa_ekc()}}).}
 
-\item{n_datasets_NEST}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{n_datasets}. The number of
+\item{n_datasets_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{n_datasets}. The number of
 reference correlation matrices to simulate. Default is 1000.}
 
-\item{alpha_NEST}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{alpha}. The alpha level to use.
-The reference values are the eigenvalues at the (1 - alpha_NEST)
+\item{alpha_nest}{numeric. Passed to \code{\link[=efa_nest]{efa_nest()}} as \code{alpha}. The alpha level to use.
+The reference values are the eigenvalues at the (1 - alpha_nest)
 percentile. Default is .05.}
-
-\item{n_datasets_nest}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{n_datasets_NEST} instead.}
-
-\item{alpha_nest}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{alpha_NEST} instead.}
 
 \item{show_progress}{logical. Whether the name of each criterion is shown in the
 console while it runs. Default is \code{rlang::is_interactive()}: shown in an interactive
@@ -193,7 +185,7 @@ keeping \code{inherits(x, "N_FACTORS")} working for code written against the
 superseded name. It contains
 \item{suitability}{A list with the results from \code{\link[=efa_bartlett]{efa_bartlett()}} and
 \code{\link[=efa_kmo]{efa_kmo()}} (\code{bartlett} and \code{kmo}), or \code{NULL} if
-\code{suitability = FALSE}. \code{bartlett} is \code{NULL} if \code{N} is missing.}
+\code{suitability = FALSE}. \code{bartlett} is \code{NULL} if \code{n_obs} is missing.}
 \item{outputs}{A named list with one \code{efa_retention} object per factor
 retention criterion that was run, in alphabetical order (see, e.g., \code{\link[=efa_ekc]{efa_ekc()}}).}
 \item{n_factors}{A named numeric vector with the suggested number of factors per
@@ -211,7 +203,7 @@ also check whether the data are suitable for factor analysis.
 }
 \details{
 By default, \code{efa_retain()} checks if the data are suitable for factor analysis. It
-uses Bartlett's test of sphericity (\code{\link[=efa_bartlett]{efa_bartlett()}}), which needs \code{N}, and the
+uses Bartlett's test of sphericity (\code{\link[=efa_bartlett]{efa_bartlett()}}), which needs \code{n_obs}, and the
 Kaiser-Meyer-Olkin criterion (\code{\link[=efa_kmo]{efa_kmo()}}). A significant Bartlett's test only shows
 that the correlation matrix is not an identity matrix. This is almost always true for
 realistic sample sizes. With \code{cor_method = "poly"} or \code{"tetra"} and raw data,
@@ -255,7 +247,7 @@ the CAF by default (see \code{gof}).
 A criterion that cannot use the input is skipped: \code{"CD"} with a correlation matrix,
 and \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} with \code{cor_method = "poly"} or
 \code{"tetra"}. If you do not set \code{criteria}, this occurs without a warning. With a
-correlation matrix and no \code{N}, the criteria that need \code{N} (\code{"EKC"}, \code{"HULL"},
+correlation matrix and no \code{n_obs}, the criteria that need \code{n_obs} (\code{"EKC"}, \code{"HULL"},
 \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"}) are skipped with a warning. The printed result
 shows all criteria that did not run. With \code{cor_method = "poly"} or \code{"tetra"},
 comparison data use the Pearson correlations of the raw data (see \code{\link[=efa_cd]{efa_cd()}}).
@@ -263,8 +255,8 @@ comparison data use the Pearson correlations of the raw data (see \code{\link[=e
 Comparison data, parallel analysis, NEST, and the Hull method use simulated reference
 data, so their suggestions can change slightly from run to run. The Hull method uses
 simulation only for the parallel analysis that sets its upper bound. If parallel
-analysis also runs and \code{eigen_type_other} includes \code{eigen_type_HULL}, the Hull method
-uses its simulated eigenvalues with \code{decision_rule_HULL}, and does not simulate again.
+analysis also runs and \code{eigen_type_other} includes \code{eigen_type_hull}, the Hull method
+uses its simulated eigenvalues with \code{decision_rule_hull}, and does not simulate again.
 To make the results reproducible, call \code{\link[base:set.seed]{base::set.seed()}} first.
 }
 \examples{
@@ -273,12 +265,12 @@ To make the results reproducible, call \code{\link[base:set.seed]{base::set.seed
 set.seed(42)
 
 # Raw data: the default criteria
-efa_retain(GRiPS_raw, N_pop = 500, N_samples = 20, n_datasets = 100,
-           n_datasets_NEST = 100)
+efa_retain(GRiPS_raw, n_pop = 500, n_samples = 20, n_datasets = 100,
+           n_datasets_nest = 100)
 
 # Correlation matrix: the default criteria except "CD", which needs raw data
-efa_retain(test_models$baseline$cormat, N = 500, n_datasets = 100,
-           n_datasets_NEST = 100)
+efa_retain(test_models$baseline$cormat, n_obs = 500, n_datasets = 100,
+           n_datasets_nest = 100)
 }
 }
 \seealso{

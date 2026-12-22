@@ -19,17 +19,18 @@ determining the number of components to retain. Psychological Bulletin, 99,
 \usage{
 efa_ekc(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  type = lifecycle::deprecated()
+  type = lifecycle::deprecated(),
+  ...
 )
 }
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
+\item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
 matrix. Must be larger than the number of variables.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
@@ -52,6 +53,9 @@ approximation.}
 values always follow Braeken and van Assen (2017). The \code{"AM2019"} reference values
 do not depend on the observed eigenvalues, so they do not apply the empirical
 correction that defines the criterion.}
+
+\item{...}{Only for the former argument name \code{N},
+which still works. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_retention} (see \code{\link[=print.efa_retention]{print.efa_retention()}} and
@@ -97,8 +101,8 @@ characteristic of many applications these days" (p.463-464).
 # with raw data
 efa_ekc(DOSPERT_raw[, 1:12])
 
-# with a correlation matrix (give N)
-efa_ekc(test_models$baseline$cormat, N = 500)
+# with a correlation matrix (give `n_obs`)
+efa_ekc(test_models$baseline$cormat, n_obs = 500)
 }
 \seealso{
 \code{\link[=efa_retain]{efa_retain()}} as a wrapper function for this and the other factor

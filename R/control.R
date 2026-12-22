@@ -481,6 +481,92 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   )
 }
 
+# The former names of the efa_*() arguments, as c(former = "current"). A former name is not a
+# formal, so it lands in the dots, where .has_former_arg() finds it (`p` and `k` of efa_power()
+# are formals, see there).
+.former_args <- list(
+  efa_average = c(N = "n_obs", P_type = "p_type"),
+  efa_bartlett = c(N = "n_obs"),
+  efa_cd = c(N_pop = "n_pop", N_samples = "n_samples"),
+  efa_ekc = c(N = "n_obs"),
+  efa_fit = c(N = "n_obs"),
+  efa_group = c(N = "n_obs"),
+  efa_hull = c(N = "n_obs"),
+  efa_kgc = c(N = "n_obs"),
+  efa_mi = c(N = "n_obs"),
+  efa_nest = c(N = "n_obs"),
+  efa_parallel = c(N = "n_obs"),
+  efa_power = c(N = "n_obs", Lambda = "lambda", Phi = "phi", Psi = "psi", R = "cormat",
+                p = "n_vars", k = "n_factors"),
+  efa_procrustes = c(A = "a", Target = "target", S = "s", T_init = "t_init"),
+  efa_reliability = c(Phi = "phi"),
+  # `alpha` is not listed: R completes it to `alpha_cd`
+  efa_retain = c(N = "n_obs", N_pop = "n_pop", N_samples = "n_samples",
+                 max_iter_CD = "max_iter_cd", eigen_type_HULL = "eigen_type_hull"),
+  efa_schmid_leiman = c(Phi = "phi"),
+  efa_scores = c(Phi = "phi"),
+  efa_scree = c(N = "n_obs"),
+  efa_screen = c(N = "n_obs"),
+  efa_simulate = c(N = "n_obs", Lambda = "lambda", Phi = "phi", Psi = "psi", R = "cormat"),
+  efa_smt = c(N = "n_obs")
+)
+
+# The position in .former_args[[fn]] of each name in `nms`, or 0. An abbreviation (`Lam`)
+# counts only with an initial capital: the other former names follow `...` in efa_retain(),
+# where R completes no name, and `max_iter` there is a misplaced tuning knob.
+.match_former_arg <- function(nms, fn) {
+  former <- names(.former_args[[fn]])
+  pos <- charmatch(nms, former, nomatch = 0L)
+  pos[!(nms %in% former | grepl("^[A-Z]", nms))] <- 0L
+  pos
+}
+.has_former_arg <- function(nms, fn) any(.match_former_arg(nms, fn) > 0L)
+
+# Repeat the call of the function `fn` with the current argument names and return its value. A
+# message, shown once per session, names the changes. The names change before R matches the
+# arguments, so the arguments without a name keep their meaning. Call this first in `fn`, before
+# an argument is evaluated: the call is evaluated in the frame of the user, as in efa_fit().
+.recall_renamed <- function(fn) {
+  call <- sys.call(-1L)
+  user_env <- parent.frame(2L)
+  # this definition only expands a `...` in the call, so that its names are visible
+  call <- match.call(function(...) NULL, call, envir = user_env)
+  pos <- .match_former_arg(names(call), fn)
+  used <- .former_args[[fn]][pos]
+  names(call)[pos > 0L] <- used
+  twice <- used[used %in% names(call)[duplicated(names(call))]]
+  if (length(twice) > 0L) {
+    cli::cli_abort(
+      c("{.arg {names(twice)[1L]}} and {.arg {twice[[1L]]}} cannot both be supplied.",
+        "i" = "{.arg {names(twice)[1L]}} is the former name of {.arg {twice[[1L]]}}; pass only one."),
+      class = "efa_renamed_arg", call = parent.frame())
+  }
+  # not cli_inform(): it formats the message before the frequency check, so that each later
+  # call would be slow
+  rlang::inform(
+    c("i" = paste0("In `", fn, "()`, ",
+                   paste0("`", names(used), "` is now `", used, "`", collapse = ", "), "."),
+      " " = "Former names still work."),
+    class = "efa_renamed_arg_note",
+    .frequency = "once",
+    .frequency_id = paste(c("EFAtools", fn, names(used)), collapse = "-"))
+  eval(call, user_env)
+}
+
+# Refuse all dots of a function that has `...` only for the former argument names.
+.reject_dots <- function(nms, n, fn) {
+  if (n == 0L) return(invisible(NULL))
+  nms <- unique(nms[nzchar(nms)])
+  cli::cli_abort(
+    c(if (length(nms) > 0L) {
+      "{.arg {nms}} {?is/are} not {?an argument/arguments} of {.fn {fn}}."
+    } else {
+      "{.fn {fn}} got too many arguments without a name."
+    },
+    "i" = if (length(nms) > 0L) "Check for a misspelled argument name."),
+    class = "efa_unused_dots", call = rlang::caller_env())
+}
+
 # The flat estimation and rotation tuning knobs, split by the control object each one lives in.
 .flat_estimate_knobs <- c("init_comm", "criterion", "criterion_type", "max_iter",
                           "abs_eigen", "start_method")
@@ -536,11 +622,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 # It must stay lenient for the superseded wrappers, which repack their flat tuning knobs into
 # `estimate_control` / `rotate_control` objects and splice those into these same dots: both
 # control names are efa_fit() formals, so they are in the accepted set by construction.
-#
-# `own`: the caller's formal names. R matches argument names case-sensitively, so a formal
-# given in another case (e.g. `alpha_cd` for `alpha_CD`) lands in the dots; the error then
-# names it.
-.reject_unknown_fit_dots <- function(nms, fn, unrotated = FALSE, own = NULL,
+.reject_unknown_fit_dots <- function(nms, fn, unrotated = FALSE,
                                      call = rlang::caller_env()) {
   nms <- nms[nzchar(nms)]
   if (length(nms) == 0L) return(invisible(NULL))
@@ -552,10 +634,8 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   bad <- setdiff(nms, .efa_fit_arg_names())
   if (length(bad) == 0L) return(invisible(NULL))
   extra <- intersect(bad, .rotation_extra_union)
-  near <- unique(own[match(tolower(bad), tolower(own), nomatch = 0L)])
   cli::cli_abort(
     c("{.arg {bad}} {?is/are} not {?an argument/arguments} of {.fn {fn}} or {.fn efa_fit}.",
-      "i" = if (length(near) > 0L) "Did you mean {.arg {near}}?",
       "i" = if (length(extra) > 0L && !unrotated) {
         "Give rotation engine extras to {.fn rotate_control}, for example
          {.code rotate_control = rotate_control(gam = 0.5)}."
@@ -656,8 +736,8 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 # that nothing on the flat surface can consume is dropped without comment. The drop occurs
 # before .repack_flat_dots() translates the flat knobs and extras and before the successors'
 # guards (.reject_unknown_fit_dots(), .reject_rotation_dots()) can refuse the name. The kept
-# universe is everything the flat surface consumes: the efa_fit() formals, the flat tuning
-# knobs, and the alias spellings.
+# universe is everything the flat surface consumes: the efa_fit() formals, `N` (its former
+# `n_obs`), the flat tuning knobs, and the alias spellings.
 # The flat knobs are kept so that a call with a control object and a flat knob (the repack
 # then translates nothing) still fails loudly in the successor's flat-knob guard.
 # The retention wrappers' criterion fits are always unrotated, so a `rotation` setting and
@@ -679,7 +759,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 .drop_unknown_frozen_dots <- function(dots, extras = character(), unrotated = TRUE) {
   nms <- names(dots)
   if (is.null(nms)) return(dots)
-  known <- c(.efa_fit_arg_names(),
+  known <- c(.efa_fit_arg_names(), "N",
              .flat_estimate_knobs, .flat_rotate_knobs, .flat_alias_names, extras)
   if (unrotated) known <- setdiff(known, "rotation")
   # charmatch(), not %in%: an abbreviation of a consumable name (e.g. `max_it`; an ambiguous
@@ -713,6 +793,9 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
     dots$estimator <- dots$method
     dots$method <- NULL
   }
+
+  # `N` stays the name of the sample size in the flat interface
+  if ("N" %in% names(dots)) names(dots)[names(dots) == "N"] <- "n_obs"
 
   # A control object passed explicitly is the current interface; never second-guess it.
   if (any(c("estimate_control", "rotate_control") %in% names(dots))) return(dots)

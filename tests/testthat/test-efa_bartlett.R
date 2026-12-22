@@ -1,4 +1,4 @@
-bart_cor <- efa_bartlett(test_models$baseline$cormat, N = 500)
+bart_cor <- efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 bart_raw <- efa_bartlett(GRiPS_raw)
 
 set.seed(500)
@@ -63,13 +63,13 @@ test_that("the chi-square is NA when N is too small for the Bartlett correction"
   # the documented guard: the multiplier N - 1 - (2p + 5)/6 turns non-positive at
   # N = 5 for these p = 18 variables, so no statistic is reported. N relative to p is the
   # only actionable fact behind that NA, so it is reported rather than left silent.
-  expect_warning(bart_small <- efa_bartlett(test_models$baseline$cormat, N = 5),
+  expect_warning(bart_small <- efa_bartlett(test_models$baseline$cormat, n_obs = 5),
                  class = "efa_bartlett_n_too_small")
   expect_true(is.na(bart_small$chisq))
   expect_true(is.na(bart_small$p_value))
 
   # An N that keeps the multiplier positive must not warn.
-  expect_no_warning(efa_bartlett(test_models$baseline$cormat, N = 500),
+  expect_no_warning(efa_bartlett(test_models$baseline$cormat, n_obs = 500),
                     class = "efa_bartlett_n_too_small")
 })
 
@@ -77,10 +77,10 @@ test_that("errors are thrown correctly", {
   expect_error(efa_bartlett(1:5), class = "efa_input_not_matrix")
   expect_error(efa_bartlett(test_models$baseline$cormat), class = "efa_n_required")
   expect_no_message(efa_bartlett(GRiPS_raw))
-  expect_warning(efa_bartlett(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_warning(efa_bartlett(GRiPS_raw, n_obs = 20), class = "efa_n_from_data")
   expect_error(efa_bartlett(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_bartlett(sing_cor, N = sing_N), class = "efa_cor_singular")
-  expect_warning(efa_bartlett(cor_nposdef, N = 10), class = "efa_cor_smoothed")
+  expect_error(efa_bartlett(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
+  expect_warning(efa_bartlett(cor_nposdef, n_obs = 10), class = "efa_cor_smoothed")
 })
 
 test_that("a near-singular but positive-definite matrix still yields a statistic", {
@@ -93,7 +93,7 @@ test_that("a near-singular but positive-definite matrix still yields a statistic
   expect_gt(min(eigen(R, symmetric = TRUE, only.values = TRUE)$values), 0)
   expect_equal(det(R), 0)  # documents why a naive determinant fails here
 
-  bart <- efa_bartlett(R, N = 500)
+  bart <- efa_bartlett(R, n_obs = 500)
   expect_true(is.finite(bart$chisq))
   expect_true(is.finite(bart$p_value))
 

@@ -5,10 +5,10 @@
 #' Leiman, 1957). With the same settings, the results agree with [psych::schmid()] and with
 #' the SPSS syntax of Wolff and Preising (2005).
 #'
-#' @param x An oblique [efa_fit()] or [psych::fa()] solution, a pattern matrix (give its
-#'   factor intercorrelations in `Phi`), or a second-order CFA solution from `lavaan`.
-#' @param Phi matrix. The factor intercorrelations of the pattern matrix in `x`. With an
-#'   [efa_fit()] or [psych::fa()] solution in `x`, `Phi` replaces the fitted factor
+#' @param x An oblique [efa_fit()] or [psych::fa()] solution, a pattern matrix (also give
+#'   its factor intercorrelations), or a second-order CFA solution from `lavaan`.
+#' @param phi matrix. The factor intercorrelations of the pattern matrix in `x`. With an
+#'   [efa_fit()] or [psych::fa()] solution in `x`, `phi` replaces the fitted factor
 #'   intercorrelations. Not used for a `lavaan` solution.
 #' @param estimator character. The estimator of the second-order [efa_fit()]: `"PAF"`,
 #'   `"ML"`, or `"ULS"`. `"MINRES"` is a synonym for `"ULS"`. If `NULL` (default), the
@@ -24,7 +24,8 @@
 #' @param estimate_control An [estimate_control()] object with the settings of the
 #'   second-order [efa_fit()]. `NULL` (default) uses the [efa_fit()] defaults. Not used for
 #'   a `lavaan` solution and for two first-order factors.
-#' @param ... Not used. Any argument given here is an error.
+#' @param ... Only for the former argument name `Phi`,
+#'   which still works. Any other argument is an error.
 #'
 #' @details
 #' The factor intercorrelations are factor analyzed to get one second-order (general)
@@ -97,7 +98,7 @@
 #'
 #' # A pattern matrix with its factor intercorrelations, for example from another
 #' # program, gives the same solution
-#' efa_schmid_leiman(efa_mod$rot_loadings, Phi = efa_mod$Phi)
+#' efa_schmid_leiman(efa_mod$rot_loadings, phi = efa_mod$Phi)
 #'
 #' \donttest{
 #' # A psych::fa() solution, with the psych settings for the second-order EFA
@@ -118,10 +119,11 @@
 #'   efa_schmid_leiman(fit)
 #' }
 #' }
-efa_schmid_leiman <- function(x, Phi = NULL,
+efa_schmid_leiman <- function(x, phi = NULL,
                               estimator = NULL,
                               g_name = NULL, estimate_control = NULL, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_schmid_leiman")) return(.recall_renamed("efa_schmid_leiman"))
 
   # `...` once passed efa_fit() arguments to the second-order fit; it is kept to give a
   # classed error for such calls.
@@ -132,7 +134,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
       c(if (length(nms) > 0L) {
         "{.arg {nms}} {?is/are} not {?an argument/arguments} of {.fn efa_schmid_leiman}."
       } else {
-        "{.fn efa_schmid_leiman} got more arguments without a name than it has."
+        "{.fn efa_schmid_leiman} got too many arguments without a name."
       },
         "i" = "The second-order fit takes only {.arg estimator} and {.arg estimate_control};
                give its tuning knobs to {.fn estimate_control}."),
@@ -141,10 +143,11 @@ efa_schmid_leiman <- function(x, Phi = NULL,
   }
 
   .assert_args({
-    checkmate::assert_matrix(Phi, null.ok = TRUE)
+    checkmate::assert_matrix(phi, null.ok = TRUE)
     checkmate::assert_string(g_name, null.ok = TRUE)
   })
   .assert_estimate_control(estimate_control)
+  Phi <- phi
   # SPSS has only PAF validated, so an SPSS control keeps PAF as the default.
   estimator <- if (is.null(estimator)) {
     if (identical(estimate_control$type, "SPSS")) "PAF" else .sl_first_order_estimator(x)
@@ -156,7 +159,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
 
   if (!inherits(x, c("EFA", "fa", "lavaan", "matrix", "LOADINGS", "loadings"))) {
     cli::cli_abort(
-      c("{.arg x} must be an oblique {.fn efa_fit} or {.fn psych::fa} solution, a second-order {.cls lavaan} solution, or a pattern matrix with {.arg Phi}.",
+      c("{.arg x} must be an oblique {.fn efa_fit} or {.fn psych::fa} solution, a second-order {.cls lavaan} solution, or a pattern matrix with {.arg phi}.",
         "i" = "From an {.cls efa_average} object, use the averaged loading matrix in
                {.code $loadings$average}, with the averaged factor correlations in
                {.code $Phi$average}."),
@@ -313,8 +316,8 @@ efa_schmid_leiman <- function(x, Phi = NULL,
 
       if (is.null(Phi)) {
         cli::cli_abort(
-          c("{.arg Phi} was not provided.",
-            "i" = "Enter an oblique solution from {.fn efa_fit} or {.fn psych::fa}, a second-order CFA from lavaan, or provide {.arg Phi}."),
+          c("The factor intercorrelations ({.arg phi}) were not provided.",
+            "i" = "Enter an oblique solution from {.fn efa_fit} or {.fn psych::fa}, or a second-order CFA from lavaan, or provide the factor intercorrelations."),
           class = "efa_sl_phi_missing"
         )
       }
@@ -336,7 +339,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
     }
 
     labels <- .sl_group_names(colnames(L1), k)
-    Phi <- .align_correlation_axis(Phi, n = k, target_names = colnames(L1), arg = "Phi",
+    Phi <- .align_correlation_axis(Phi, n = k, target_names = colnames(L1), arg = "phi",
                                   class_prefix = "efa_sl_phi")
     # so that the messages of the second-order EFA name the first-order factors
     dimnames(Phi) <- list(labels, labels)
@@ -358,7 +361,7 @@ efa_schmid_leiman <- function(x, Phi = NULL,
       # warning says nothing about the data; the other warnings of this EFA (e.g., a Heywood
       # case) reach the user. N only avoids the warning about a missing sample size.
       fit <- withCallingHandlers(
-        efa_fit(Phi, n_factors = 1, N = 100, estimator = estimator, rotation = "none",
+        efa_fit(Phi, n_factors = 1, n_obs = 100, estimator = estimator, rotation = "none",
                 estimate_control = estimate_control),
         efa_just_identified = function(w) invokeRestart("muffleWarning"))
 

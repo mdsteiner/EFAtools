@@ -71,7 +71,7 @@ test_that(".map_subset_ci maps onto the canonical spellings and leaves non-match
 })
 
 test_that("efa_fit stores the canonical estimator and rotation from lowercase input", {
-  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                  estimator = "ml", rotation = "geomint")
   expect_identical(fit$settings$estimator, "ML")
   # the settings keep a `method` entry duplicating `estimator`; it must stay in sync
@@ -87,7 +87,7 @@ test_that("the retention criteria canonicalize case-insensitive choices (fast pa
   kgc <- efa_kgc(cmat, eigen_type = c("pca", "smc"))
   expect_identical(kgc$settings$eigen_type, c("PCA", "SMC"))
 
-  ekc <- efa_ekc(cmat, N = 500, use = "PAIRWISE.COMPLETE.OBS")
+  ekc <- efa_ekc(cmat, n_obs = 500, use = "PAIRWISE.COMPLETE.OBS")
   expect_identical(ekc$settings$use, "pairwise.complete.obs")
 })
 
@@ -95,7 +95,7 @@ test_that("efa_retain matches criteria case-insensitively and keeps canonical na
   skip_if_not_slow()
 
   set.seed(500)
-  out <- efa_retain(test_models$baseline$cormat, N = 500,
+  out <- efa_retain(test_models$baseline$cormat, n_obs = 500,
                     criteria = c("hull", "parallel"), gof = "caf",
                     eigen_type_other = "smc", suitability = FALSE,
                     show_progress = FALSE)
@@ -118,63 +118,63 @@ sim_Lambda <- population_models$loadings$baseline
 sim_Phi <- population_models$phis_3$moderate
 
 test_that("efa_simulate matches marginals case-insensitively", {
-  sim <- efa_simulate(Lambda = sim_Lambda, Phi = sim_Phi,
+  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi,
                       marginals = "vm", return_pop = TRUE)
   expect_identical(sim$settings$marginals, "VM")
-  expect_error(efa_simulate(Lambda = sim_Lambda, marginals = "bogus", return_pop = TRUE),
+  expect_error(efa_simulate(lambda = sim_Lambda, marginals = "bogus", return_pop = TRUE),
                class = "efa_bad_choice")
 })
 
 test_that("efa_simulate matches the model-error method case-insensitively", {
-  sim <- efa_simulate(Lambda = sim_Lambda, Phi = sim_Phi,
+  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi,
                       model_error = "tkl", target_rmsea = 0.05, return_pop = TRUE)
   expect_identical(sim$model_error$method, "TKL")
-  expect_error(efa_simulate(Lambda = sim_Lambda, model_error = "bogus",
+  expect_error(efa_simulate(lambda = sim_Lambda, model_error = "bogus",
                             target_rmsea = 0.05, return_pop = TRUE),
                class = "efa_bad_choice")
 })
 
 test_that("efa_simulate matches the missing-data mechanism case-insensitively", {
-  sim <- efa_simulate(Lambda = sim_Lambda, Phi = sim_Phi,
+  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi,
                       missing = "mcar", missing_prop = 0.1, return_pop = TRUE)
   expect_identical(sim$settings$missing, "MCAR")
-  expect_error(efa_simulate(Lambda = sim_Lambda, missing = "bogus",
+  expect_error(efa_simulate(lambda = sim_Lambda, missing = "bogus",
                             missing_prop = 0.1, return_pop = TRUE),
                class = "efa_bad_choice")
 })
 
 test_that("efa_simulate matches the threshold-matching rule case-insensitively", {
-  sim <- efa_simulate(Lambda = sim_Lambda, Phi = sim_Phi, categories = 4,
+  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi, categories = 4,
                       match = "Polychoric", return_pop = TRUE)
   expect_identical(sim$settings$match, "polychoric")
-  expect_error(efa_simulate(Lambda = sim_Lambda, categories = 4, match = "bogus",
+  expect_error(efa_simulate(lambda = sim_Lambda, categories = 4, match = "bogus",
                             return_pop = TRUE),
                class = "efa_bad_choice")
 })
 
 test_that("efa_power matches mode and type case-insensitively", {
   # the analytic path resolves both without any simulation
-  pw <- efa_power(mode = "RMSEA", type = "NotClose", n_vars = 18, n_factors = 3, N = 200)
+  pw <- efa_power(mode = "RMSEA", type = "NotClose", n_vars = 18, n_factors = 3, n_obs = 200)
   expect_identical(pw$settings$mode, "rmsea")
   expect_identical(pw$settings$type, "notclose")
   expect_error(efa_power(mode = "bogus"), class = "efa_bad_choice")
-  expect_error(efa_power(type = "bogus", n_vars = 18, n_factors = 3, N = 200),
+  expect_error(efa_power(type = "bogus", n_vars = 18, n_factors = 3, n_obs = 200),
                class = "efa_bad_choice")
 })
 
 test_that("efa_power matches the model-error method case-insensitively", {
   skip_on_cran()
-  pw <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 150,
+  pw <- efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 150,
                   n_datasets = 3, criteria = "EKC", model_error = "tkl",
                   target_rmsea = 0.05, seed = 42)
   expect_identical(pw$settings$model_error, "TKL")
-  expect_error(efa_power("simulation", Lambda = sim_Lambda, N = 150, n_datasets = 3,
+  expect_error(efa_power("simulation", lambda = sim_Lambda, n_obs = 150, n_datasets = 3,
                          criteria = "EKC", model_error = "bogus", target_rmsea = 0.05),
                class = "efa_bad_choice")
 })
 
 test_that("efa_scores matches the factor-score method case-insensitively", {
-  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500)
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
   expect_message(
     fs <- efa_scores(test_models$baseline$cormat, f = fit, method = "bartlett"),
     class = "efa_scores_needs_raw"
@@ -193,39 +193,39 @@ test_that("efa_scores matches the factor-score method case-insensitively", {
 
 .choice_arg_cases <- function() {
   cmat <- test_models$baseline$cormat
-  fit <- efa_fit(cmat, n_factors = 3, N = 500, rotation = "promax")
+  fit <- efa_fit(cmat, n_factors = 3, n_obs = 500, rotation = "promax")
   loads <- unclass(fit$rot_loadings)
   case <- function(fn, args, ..., class = "efa_bad_choice") {
     lapply(c(...), function(a) list(fn = fn, args = args, arg = a, class = class))
   }
   c(
-    case("efa_fit", list(cmat, n_factors = 3, N = 500), "se", "use", "cor_method"),
-    case("efa_bartlett", list(cmat, N = 500), "use", "cor_method"),
+    case("efa_fit", list(cmat, n_factors = 3, n_obs = 500), "se", "use", "cor_method"),
+    case("efa_bartlett", list(cmat, n_obs = 500), "use", "cor_method"),
     case("efa_kmo", list(cmat), "use", "cor_method"),
     case("efa_map", list(cmat), "use", "cor_method"),
-    case("efa_smt", list(cmat, N = 500), "use", "cor_method"),
-    case("efa_ekc", list(cmat, N = 500), "use", "cor_method"),
+    case("efa_smt", list(cmat, n_obs = 500), "use", "cor_method"),
+    case("efa_ekc", list(cmat, n_obs = 500), "use", "cor_method"),
     case("efa_kgc", list(cmat), "use", "cor_method", "eigen_type"),
     case("efa_scree", list(cmat), "use", "cor_method", "eigen_type"),
-    case("efa_hull", list(cmat, N = 500),
+    case("efa_hull", list(cmat, n_obs = 500),
          "use", "cor_method", "decision_rule", "estimator", "gof", "eigen_type"),
-    case("efa_parallel", list(cmat, N = 500, n_datasets = 5),
+    case("efa_parallel", list(cmat, n_obs = 500, n_datasets = 5),
          "use", "cor_method", "decision_rule", "eigen_type"),
-    case("efa_nest", list(cmat, N = 500, n_datasets = 5), "use", "cor_method"),
+    case("efa_nest", list(cmat, n_obs = 500, n_datasets = 5), "use", "cor_method"),
     case("efa_cd", list(GRiPS_raw[1:50, ]), "cor_method"),
-    case("efa_screen", list(cmat, N = 500), "use", "cor_method"),
-    case("efa_retain", list(cmat, N = 500, suitability = FALSE),
+    case("efa_screen", list(cmat, n_obs = 500), "use", "cor_method"),
+    case("efa_retain", list(cmat, n_obs = 500, suitability = FALSE),
          "use", "cor_method", "decision_rule", "criteria", "estimator", "gof",
-         "eigen_type_HULL", "decision_rule_HULL", "eigen_type_other"),
-    case("efa_average", list(cmat, n_factors = 3, N = 500, show_progress = FALSE),
+         "eigen_type_hull", "decision_rule_hull", "eigen_type_other"),
+    case("efa_average", list(cmat, n_factors = 3, n_obs = 500, show_progress = FALSE),
          "use", "cor_method", "averaging"),
     case("efa_compare", list(loads, loads), "reorder"),
     case("efa_reliability", list(fit), "variance"),
     case("efa_procrustes", list(loads, loads), "rotation"),
-    case("efa_mi", list(list(cmat, cmat), n_factors = 3, N = 500),
+    case("efa_mi", list(list(cmat, cmat), n_factors = 3, n_obs = 500),
          "align_unrotated"),
     case("efa_scores", list(cmat, f = fit), "method"),
-    case("efa_power", list(n_vars = 18, n_factors = 3, N = 200), "mode", "type"),
+    case("efa_power", list(n_vars = 18, n_factors = 3, n_obs = 200), "mode", "type"),
     # the simulation branch validates its own choices before it draws anything
     case("efa_power", list("simulation"), "criteria", "estimator", "model_error", "rotation"),
     case("estimate_control", list(),
@@ -265,7 +265,7 @@ test_that("efa_average's grid arguments are case-insensitive but keep the subset
   # through to the subset assertion, whose message already names the argument and lists the
   # admissible values. The condition is therefore deliberately unclassed here.
   cmat <- test_models$baseline$cormat
-  avg <- efa_average(cmat, n_factors = 3, N = 500, estimator = c("paf", "PAF"),
+  avg <- efa_average(cmat, n_factors = 3, n_obs = 500, estimator = c("paf", "PAF"),
                      rotation = c("Promax", "Oblimin"), type = "psych", init_comm = "SMC",
                      criterion_type = "SUM", varimax_type = "SVD", p_type = "NORM",
                      start_method = "Psych", show_progress = FALSE)
@@ -276,7 +276,7 @@ test_that("efa_average's grid arguments are case-insensitive but keep the subset
   for (arg in c("estimator", "rotation", "type", "init_comm", "criterion_type",
                 "varimax_type", "p_type", "start_method")) {
     expect_error(
-      do.call(efa_average, c(list(cmat, n_factors = 3, N = 500, show_progress = FALSE),
+      do.call(efa_average, c(list(cmat, n_factors = 3, n_obs = 500, show_progress = FALSE),
                              stats::setNames(list("bogus"), arg))),
       class = "efa_invalid_argument", info = arg
     )
@@ -294,7 +294,7 @@ test_that("the correlation and inference arguments canonicalize a flipped spelli
   skip_on_cran()
   cmat <- test_models$baseline$cormat
 
-  fit <- efa_fit(cmat, n_factors = 3, N = 20000, estimator = "ML",
+  fit <- efa_fit(cmat, n_factors = 3, n_obs = 20000, estimator = "ML",
                  cor_method = "Pearson", use = "Complete.Obs", se = "Information")
   expect_identical(fit$settings$cor_method, "pearson")
   expect_identical(fit$settings$use, "complete.obs")
@@ -303,9 +303,9 @@ test_that("the correlation and inference arguments canonicalize a flipped spelli
   expect_identical(efa_kmo(cmat, cor_method = "Kendall")$settings$cor_method, "kendall")
   # efa_hull() does not record `decision_rule`, so the flipped spelling is pinned by the
   # result it produces being the one the canonical spelling produces
-  expect_identical(efa_parallel(cmat, N = 500, n_datasets = 20, decision_rule = "Crawford",
+  expect_identical(efa_parallel(cmat, n_obs = 500, n_datasets = 20, decision_rule = "Crawford",
                                 eigen_type = "PCA")$settings$decision_rule, "crawford")
-  expect_identical(efa_average(cmat, n_factors = 3, N = 500, rotation = "none",
+  expect_identical(efa_average(cmat, n_factors = 3, n_obs = 500, rotation = "none",
                                type = "none", averaging = "Median",
                                show_progress = FALSE)$settings$averaging, "median")
 
@@ -380,21 +380,21 @@ test_that("NULL selects the documented default at every affected call site", {
                    efa_kgc(cmat)$settings$eigen_type)
   expect_identical(efa_scree(cmat, eigen_type = NULL)$settings$eigen_type,
                    efa_scree(cmat)$settings$eigen_type)
-  expect_identical(efa_parallel(cmat, N = 500, n_datasets = 5,
+  expect_identical(efa_parallel(cmat, n_obs = 500, n_datasets = 5,
                                 eigen_type = NULL)$settings$eigen_type,
                    "PCA")
-  expect_identical(efa_hull(cmat, N = 500, gof = NULL)$settings$gof, "CAF")
+  expect_identical(efa_hull(cmat, n_obs = 500, gof = NULL)$settings$gof, "CAF")
   expect_identical(
-    efa_retain(cmat, N = 500, criteria = "KGC", suitability = FALSE,
+    efa_retain(cmat, n_obs = 500, criteria = "KGC", suitability = FALSE,
                eigen_type_other = NULL)$settings$eigen_type_other,
     "PCA")
   expect_identical(
-    efa_retain(cmat, N = 500, criteria = "HULL", suitability = FALSE, estimator = "ML",
+    efa_retain(cmat, n_obs = 500, criteria = "HULL", suitability = FALSE, estimator = "ML",
                gof = NULL)$settings$gof,
     "CAF")
 
   # efa_simulate()'s `match` documents NULL as "thresholds"; that must keep working
-  sim <- efa_simulate(Lambda = sim_Lambda, Phi = sim_Phi, categories = 4,
+  sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi, categories = 4,
                       match = NULL, return_pop = TRUE)
   expect_identical(sim$settings$match, "thresholds")
 })
@@ -405,8 +405,8 @@ test_that("efa_retain(criteria = NULL) runs the six documented default criteria"
   set.seed(500)
   # CD is one of the six defaults and needs raw data, so a correlation matrix skips it --
   # which is itself evidence that all six were requested
-  out <- efa_retain(test_models$baseline$cormat, N = 500, criteria = NULL,
-                    suitability = FALSE, n_datasets = 50, n_datasets_NEST = 50,
+  out <- efa_retain(test_models$baseline$cormat, n_obs = 500, criteria = NULL,
+                    suitability = FALSE, n_datasets = 50, n_datasets_nest = 50,
                     show_progress = FALSE)
   expect_named(out$not_run, "CD")
   expect_identical(out$settings$criteria,
@@ -416,7 +416,7 @@ test_that("efa_retain(criteria = NULL) runs the six documented default criteria"
 test_that("efa_power(criteria = NULL) evaluates the documented default criteria", {
   skip_if_not_slow()
 
-  pw <- efa_power("simulation", Lambda = sim_Lambda, Phi = sim_Phi, N = 150,
+  pw <- efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 150,
                   n_datasets = 3, criteria = NULL, seed = 42)
   expect_identical(pw$settings$criteria, eval(formals(efa_power)$criteria))
 })

@@ -19,7 +19,7 @@ SL_psych <- efa_schmid_leiman(fa_mod, estimate_control = estimate_control(type =
 
 ## Use more flexibly by entering a pattern matrix and phi directly, with method
 ## ML
-SL_flex <- efa_schmid_leiman(EFA_mod$rot_loadings, Phi = EFA_mod$Phi, estimator = "ML",
+SL_flex <- efa_schmid_leiman(EFA_mod$rot_loadings, phi = EFA_mod$Phi, estimator = "ML",
                              estimate_control = estimate_control(type = "EFAtools"))
 
 ## Use with a second-order lavaan solution
@@ -230,26 +230,26 @@ test_that("an unusable Phi gives the efa_sl_phi classes", {
   L <- matrix(unclass(EFA_mod$rot_loadings), ncol = 3,
               dimnames = list(NULL, c("F1", "F2", "F3")))
   P <- unname(EFA_mod$Phi)
-  expect_error(efa_schmid_leiman(L, Phi = diag(2)), class = "efa_sl_phi_dim")
+  expect_error(efa_schmid_leiman(L, phi = diag(2)), class = "efa_sl_phi_dim")
   P_na <- P
   P_na[1, 2] <- P_na[2, 1] <- NA
-  expect_error(efa_schmid_leiman(L, Phi = P_na), class = "efa_sl_phi_nonfinite")
+  expect_error(efa_schmid_leiman(L, phi = P_na), class = "efa_sl_phi_nonfinite")
   P_names <- P
   dimnames(P_names) <- list(letters[1:3], letters[1:3])
-  expect_error(efa_schmid_leiman(L, Phi = P_names), class = "efa_sl_phi_names")
+  expect_error(efa_schmid_leiman(L, phi = P_names), class = "efa_sl_phi_names")
   P_asym <- P
   P_asym[1, 2] <- 0.9
-  expect_error(efa_schmid_leiman(L, Phi = P_asym), class = "efa_sl_phi_symmetric")
+  expect_error(efa_schmid_leiman(L, phi = P_asym), class = "efa_sl_phi_symmetric")
   P_range <- P
   P_range[1, 2] <- P_range[2, 1] <- 1.2
-  expect_error(efa_schmid_leiman(L, Phi = P_range), class = "efa_sl_phi_correlation")
+  expect_error(efa_schmid_leiman(L, phi = P_range), class = "efa_sl_phi_correlation")
 })
 
 test_that("errors are thrown correctly", {
   skip_if_not_installed("lavaan")
   skip_if_not_installed("psych")
   expect_error(efa_schmid_leiman(1:5), class = "efa_sl_bad_input")
-  expect_error(efa_schmid_leiman(EFA_mod, Phi = as.data.frame(EFA_mod$Phi)),
+  expect_error(efa_schmid_leiman(EFA_mod, phi = as.data.frame(EFA_mod$Phi)),
                class = "efa_invalid_argument")
   expect_error(efa_schmid_leiman(EFA_mod_unrot, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"), class = "efa_sl_not_oblique")
   expect_error(efa_schmid_leiman(EFA_mod_orth, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"), class = "efa_sl_not_oblique")
@@ -264,7 +264,7 @@ test_that("errors are thrown correctly", {
 
   # an oblique bifactor solution carries Phi, but it already has a general factor
   bq <- suppressWarnings(suppressMessages(
-    efa_fit(test_models$baseline$cormat, N = 500, n_factors = 4, rotation = "bifactorQ",
+    efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 4, rotation = "bifactorQ",
             seed = 1)))
   expect_error(efa_schmid_leiman(bq), class = "efa_sl_bifactor")
 })
@@ -273,8 +273,8 @@ test_that("a Phi given with a fitted solution replaces the fitted one, without a
   Phi_alt <- EFA_mod$Phi * .8
   diag(Phi_alt) <- 1
 
-  expect_no_warning(sl_alt <- efa_schmid_leiman(EFA_mod, Phi = Phi_alt))
-  sl_flex_alt <- efa_schmid_leiman(EFA_mod$rot_loadings, Phi = Phi_alt)
+  expect_no_warning(sl_alt <- efa_schmid_leiman(EFA_mod, phi = Phi_alt))
+  sl_flex_alt <- efa_schmid_leiman(EFA_mod$rot_loadings, phi = Phi_alt)
   expect_equal(sl_alt$sl, sl_flex_alt$sl)
   expect_equal(sl_alt$L2, sl_flex_alt$L2)
   expect_false(isTRUE(all.equal(sl_alt$sl, efa_schmid_leiman(EFA_mod)$sl)))
@@ -489,12 +489,12 @@ test_that("the second-order fit's substantive warnings reach the user", {
   L1[1:3, 1] <- L1[4:6, 2] <- L1[7:9, 3] <- .7
   colnames(L1) <- c("F1", "F2", "F3")
 
-  expect_warning(efa_schmid_leiman(L1, Phi = Phi_hey, estimator = "ML"),
+  expect_warning(efa_schmid_leiman(L1, phi = Phi_hey, estimator = "ML"),
                  class = "efa_heywood")
   # PAF aborts on the same input, after the fit has named the improper first-order
   # factor -- the abort says that there is a Heywood case, the warning says where.
   expect_warning(
-    expect_error(efa_schmid_leiman(L1, Phi = Phi_hey, estimator = "PAF"),
+    expect_error(efa_schmid_leiman(L1, phi = Phi_hey, estimator = "PAF"),
                  class = "efa_sl_heywood"),
     class = "efa_heywood")
 
@@ -510,7 +510,7 @@ test_that("too few first-order factors are reported on the user's solution", {
   # supplied solution rather than the internal one-factor fit on the 1 x 1 matrix of
   # factor intercorrelations, which would otherwise abort about a single "variable".
   expect_error(
-    efa_schmid_leiman(matrix(c(.7, .6, .5, .4), 4, 1), Phi = matrix(1, 1, 1),
+    efa_schmid_leiman(matrix(c(.7, .6, .5, .4), 4, 1), phi = matrix(1, 1, 1),
                       estimator = "PAF"),
     class = "efa_sl_too_few_factors")
 
@@ -522,13 +522,13 @@ test_that("too few first-order factors are reported on the user's solution", {
   L2[3:4, 2] <- 0.7
   colnames(L2) <- c("F1", "F2")
   expect_warning(
-    sl2 <- efa_schmid_leiman(L2, Phi = matrix(c(1, .5, .5, 1), 2), estimator = "ML"),
+    sl2 <- efa_schmid_leiman(L2, phi = matrix(c(1, .5, .5, 1), 2), estimator = "ML"),
     class = "efa_sl_underidentified")
   expect_equal(unname(sl2$L2[, 1]), rep(sqrt(.5), 2))
   expect_true(is.na(sl2$settings) && is.na(sl2$iter) && is.na(sl2$convergence))
 
   expect_warning(
-    sl2_neg <- efa_schmid_leiman(L2, Phi = matrix(c(1, -.5, -.5, 1), 2)),
+    sl2_neg <- efa_schmid_leiman(L2, phi = matrix(c(1, -.5, -.5, 1), 2)),
     class = "efa_sl_underidentified")
   expect_equal(unname(sl2_neg$L2[, 1]), c(sqrt(.5), -sqrt(.5)))
 })
@@ -569,7 +569,7 @@ test_that("a second-order Heywood case raises a classed error", {
 
   # The second-order fit names the improper first-order factor before the abort.
   expect_warning(
-    expect_error(efa_schmid_leiman(L1, Phi = Phi_heywood, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"),
+    expect_error(efa_schmid_leiman(L1, phi = Phi_heywood, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF"),
                  class = "efa_sl_heywood"),
     class = "efa_heywood")
 })
@@ -586,9 +586,9 @@ test_that("oblique solutions with unlabelled factor columns keep all factors", {
 
   for (k in c(3L, 4L)) {
 
-    fitted <- suppressMessages(efa_fit(cormat, N = 500, n_factors = k,
+    fitted <- suppressMessages(efa_fit(cormat, n_obs = 500, n_factors = k,
                                        estimator = "PAF", rotation = "oblimin"))
-    pooled <- suppressMessages(efa_mi(cormat_list, N = 500, n_factors = k,
+    pooled <- suppressMessages(efa_mi(cormat_list, n_obs = 500, n_factors = k,
                                       estimator = "PAF", rotation = "oblimin"))
 
     # the fixtures only test what they are meant to if the columns are unlabelled
@@ -629,7 +629,7 @@ test_that("labelled factor columns keep their order and names", {
   L1 <- EFA_mod$rot_loadings[, perm]
   Phi_1 <- EFA_mod$Phi[perm, perm]
 
-  sl_perm <- efa_schmid_leiman(L1, Phi = Phi_1, estimator = "PAF",
+  sl_perm <- efa_schmid_leiman(L1, phi = Phi_1, estimator = "PAF",
                                estimate_control = estimate_control(type = "EFAtools"))
 
   expect_identical(colnames(sl_perm$sl), c("g", "F2", "F3", "F1", "h2", "u2"))
@@ -638,7 +638,7 @@ test_that("labelled factor columns keep their order and names", {
   # the messages of the second-order EFA name the first-order factors, also when the
   # pattern matrix and Phi have no names
   sl_bare <- efa_schmid_leiman(unname(unclass(EFA_mod$rot_loadings)),
-                               Phi = unname(EFA_mod$Phi))
+                               phi = unname(EFA_mod$Phi))
   expect_identical(rownames(sl_bare$L2), c("F1", "F2", "F3"))
 })
 
@@ -646,13 +646,13 @@ test_that("a named Phi is aligned to the loading factors", {
   L1 <- unclass(EFA_mod$rot_loadings)
   Phi <- EFA_mod$Phi
   base <- efa_schmid_leiman(
-    L1, Phi = Phi, estimator = "PAF",
+    L1, phi = Phi, estimator = "PAF",
     estimate_control = estimate_control(type = "EFAtools")
   )
 
   perm <- c(3L, 1L, 2L)
   aligned <- efa_schmid_leiman(
-    L1, Phi = Phi[perm, perm], estimator = "PAF",
+    L1, phi = Phi[perm, perm], estimator = "PAF",
     estimate_control = estimate_control(type = "EFAtools")
   )
 
@@ -705,7 +705,7 @@ test_that("the second-order fit uses the first-order estimator by default", {
                    "ULS")
   expect_identical(.sl_first_order_estimator(structure(list(fm = "alpha"), class = "fa")),
                    "PAF")
-  expect_identical(efa_schmid_leiman(EFA_mod$rot_loadings, Phi = EFA_mod$Phi)$settings$estimator,
+  expect_identical(efa_schmid_leiman(EFA_mod$rot_loadings, phi = EFA_mod$Phi)$settings$estimator,
                    "PAF")
   skip_if_not_installed("psych")
   expect_identical(efa_schmid_leiman(fa_mod)$settings$estimator, "PAF")
@@ -728,7 +728,7 @@ test_that("the input error names the averaged matrix an efa_average object carri
   # averaged loadings are exactly that. The message says where they are, together with
   # the averaged factor correlations, which this transformation always needs.
   avg <- suppressWarnings(suppressMessages(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ULS"), rotation = "promax", type = "EFAtools",
                 start_method = "psych", show_progress = FALSE)))
 
@@ -738,7 +738,7 @@ test_that("the input error names the averaged matrix an efa_average object carri
   # The components the message names are accepted.
   expect_s3_class(
     suppressWarnings(suppressMessages(
-      efa_schmid_leiman(avg$loadings$average, Phi = avg$Phi$average))),
+      efa_schmid_leiman(avg$loadings$average, phi = avg$Phi$average))),
     "efa_schmid_leiman")
 
   expect_snapshot(cat(conditionMessage(e)))

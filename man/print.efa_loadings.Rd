@@ -100,7 +100,7 @@ If \code{h2} is named and \code{x} has row names, \code{h2} is matched to the ro
 named \code{h2} vector is used in the supplied order.
 }
 \examples{
-EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                         estimator = "PAF", rotation = "promax")
 EFAtools_PAF
 

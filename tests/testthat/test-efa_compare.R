@@ -345,15 +345,15 @@ test_that("na.rm = TRUE reorders by congruence on the rows without missing value
 })
 
 test_that("efa_fit() solutions are compared by their loadings", {
-  fit_paf <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "PAF",
+  fit_paf <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
                      rotation = "promax")
-  fit_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+  fit_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                     rotation = "promax")
   expect_equal(efa_compare(fit_paf, fit_ml, plot = FALSE)$diff,
                efa_compare(fit_paf$rot_loadings, fit_ml$rot_loadings, plot = FALSE)$diff,
                tolerance = 1e-12)
   # A fit and a matrix mix; without a rotation, the unrotated loadings are used.
-  fit_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "none")
+  fit_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "none")
   expect_equal(efa_compare(fit_none, fit_ml$rot_loadings, plot = FALSE)$diff,
                efa_compare(fit_none$unrot_loadings, fit_ml$rot_loadings, plot = FALSE)$diff,
                tolerance = 1e-12)

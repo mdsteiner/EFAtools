@@ -26,7 +26,7 @@
 #' @examples
 #' Lambda <- population_models$loadings$baseline
 #' Phi <- population_models$phis_3$moderate
-#' efa_simulate(N = 500, Lambda = Lambda, Phi = Phi, target_rmsea = 0.05, seed = 42)
+#' efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, target_rmsea = 0.05, seed = 42)
 #'
 print.efa_simulated <- function(x, digits = 3, ...) {
   cat(format(x, digits = digits, ...), sep = "\n")

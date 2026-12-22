@@ -55,7 +55,7 @@ correlation of the discretised data equal to the target correlation; `match = "p
 records that this is what we are after.
 
 ```{r}
-d_ord <- efa_simulate(N = 400, Lambda = Lambda, Phi = Phi,
+d_ord <- efa_simulate(n_obs = 400, lambda = Lambda, phi = Phi,
                       categories = 4, match = "polychoric", seed = 2024)$data
 d_ord[1:5, 1:6]
 ```
@@ -154,7 +154,7 @@ use pairwise deletion (`use = "pairwise.complete.obs"`). Examples are `efa_fit()
 `efa_screen()`, and the retention criteria except comparison data (`efa_cd()` uses only the
 complete rows). The normality tests and the outlier search of `efa_screen()` also use only the
 complete rows. With pairwise deletion, each correlation uses the cases that answered both
-items. The sample size `N` is then the number of rows, which is more than most correlations
+items. The sample size is then the number of rows, which is more than most correlations
 use. Thus, `efa_fit()` warns that the chi-square test rejects the model too often and that the
 standard errors are too small. `efa_reliability()` and `efa_item_analysis()` with raw data use
 FIML instead (`missing = "fiml"`). Without FIML, a fit with `estimator = "DWLS"` or
@@ -175,7 +175,7 @@ routes below rely on -- not just MAR, but MAR with no incomplete predictor left 
 for.
 
 ```{r}
-d_miss <- efa_simulate(N = 250, Lambda = Lambda, Phi = Phi,
+d_miss <- efa_simulate(n_obs = 250, lambda = Lambda, phi = Phi,
                        missing = "MAR", missing_prop = 0.15,
                        missing_vars = 1:9, missing_predictor = 10:18,
                        seed = 2024)$data
@@ -273,7 +273,7 @@ cases exactly where the FIML route needs continuous ones. We draw the same four-
 items as before, now with 8% of the responses missing completely at random.
 
 ```{r}
-d_ord_miss <- efa_simulate(N = 300, Lambda = Lambda, Phi = Phi,
+d_ord_miss <- efa_simulate(n_obs = 300, lambda = Lambda, phi = Phi,
                            categories = 4, match = "polychoric",
                            missing = "MCAR", missing_prop = 0.08, seed = 2024)$data
 

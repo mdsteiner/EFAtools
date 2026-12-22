@@ -11,7 +11,7 @@
 #' Groups can be supplied in two ways: raw data together with a grouping vector or
 #' column name (`x` a data frame or matrix, `groups` one value per row or the name of a
 #' column of `x`), or a named list of per-group data sets in `x` (with `groups` left
-#' `NULL`). The list may hold raw data frames or correlation matrices (supply `N`), but
+#' `NULL`). The list may hold raw data frames or correlation matrices (supply `n_obs`), but
 #' not a mix of the two. All groups must contain the same items in the same order; a
 #' different item set or order is an error.
 #'
@@ -59,9 +59,9 @@
 #'   are dropped with a warning.
 #' @param n_factors numeric. The common number of factors extracted in every
 #'   group.
-#' @param N numeric. The number of observations per group, used only for
+#' @param n_obs numeric. The number of observations per group, used only for
 #'   correlation-matrix input: either a single value applied to all groups or one
-#'   value per group. Ignored for raw data, where `N` is taken from each group's
+#'   value per group. Ignored for raw data, where the sample size is taken from each group's
 #'   data. Default is `NA`.
 #' @param reference_group The group to align the others to (a group name or an
 #'   integer index). If `NULL` (default), the groups are aligned to the symmetric
@@ -93,6 +93,7 @@
 #' @param ... Additional arguments passed to [efa_fit()] for every group (for
 #'   example `estimator`, `rotation`, `cor_method`, `estimate_control`, or
 #'   `rotate_control`). A name that is not an [efa_fit()] argument is an error.
+#'   The former name `N` of `n_obs` still works.
 #'
 #' @returns An object of class `efa_group`, a list containing:
 #' \item{loadings}{A named list of the aligned per-group loading matrices. Their
@@ -203,16 +204,17 @@
 #' # oblique rotation
 #' bands <- list(age_6_8 = WJIV_ages_6_8$cormat, age_14_19 = WJIV_ages_14_19$cormat)
 #' Ns <- c(WJIV_ages_6_8$N, WJIV_ages_14_19$N)
-#' efa_group(bands, n_factors = 3, N = Ns)
+#' efa_group(bands, n_factors = 3, n_obs = Ns)
 #'
 #' # Align to a reference group instead
-#' efa_group(bands, n_factors = 3, N = Ns, reference_group = "age_6_8")
+#' efa_group(bands, n_factors = 3, n_obs = Ns, reference_group = "age_6_8")
 #' }
 #'
-efa_group <- function(x, groups = NULL, n_factors, N = NA,
+efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
                       reference_group = NULL, b_boot = 0L, ci = 0.95,
                       seed = NULL, delta = 0.1, invariance = FALSE, se = NULL, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_group")) return(.recall_renamed("efa_group"))
 
   # The per-group fits re-label their errors as a failure of one group, so reject a bad
   # name in the dots here, where the message can name it.
@@ -284,7 +286,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
     )
   }
 
-  Ns_in <- .efa_group_resolve_N(N, m, input_type)
+  Ns_in <- .efa_group_resolve_N(n_obs, m, input_type)
 
   # One seeded stream for the whole call, restored on exit. The per-group fits get
   # seed = NULL so that they continue this stream; keep the loop serial for this reason.
@@ -307,7 +309,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
   fits <- stats::setNames(vector("list", m), group_names)
   for (g in seq_len(m)) {
     # Only the unrotated replicates are read, so the other bootstraps are skipped.
-    fit_args <- c(list(x = group_data[[g]], n_factors = n_factors, N = Ns_in[[g]]),
+    fit_args <- c(list(x = group_data[[g]], n_factors = n_factors, n_obs = Ns_in[[g]]),
                   efa_args, list(unrot_boot_only = TRUE))
     if (do_boot) {
       fit_args <- c(fit_args,
@@ -624,7 +626,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
   }
   if (length(N) != m) {
     cli::cli_abort(
-      c("{.arg N} must be a single value or one value per group.",
+      c("{.arg n_obs} must be a single value or one value per group.",
         "x" = "You supplied {length(N)} value{?s} for {m} group{?s}."),
       class = "efa_group_bad_n"
     )
@@ -803,7 +805,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
                                   idx = seq_along(unrot_loadings)) {
   rotation <- if (oblique) "oblique" else "orthogonal"
   pr <- lapply(unrot_loadings[idx], function(A) {
-    efa_procrustes(A = A, Target = target, rotation = rotation)
+    efa_procrustes(a = A, target = target, rotation = rotation)
   })
   if (!all(vapply(pr, function(r) isTRUE(r$valid), logical(1L)))) {
     cli::cli_warn(
@@ -956,7 +958,7 @@ efa_group <- function(x, groups = NULL, n_factors, N = NA,
       Li <- cube[, , i]
       if (!all(is.finite(Li))) next
       pr <- tryCatch(
-        efa_procrustes(A = Li, Target = target, rotation = rotation),
+        efa_procrustes(a = Li, target = target, rotation = rotation),
         error = function(e) NULL
       )
       if (is.null(pr) || !isTRUE(pr$valid)) next

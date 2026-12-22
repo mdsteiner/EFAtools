@@ -28,7 +28,7 @@ test_that(".n_factors_ctl() defaults mirror efa_retain()'s", {
   # efa_retain() resolves these with a single-choice match.arg(), so its effective default
   # is the first element; every other default (including the several.ok ones, whose whole
   # vector is the default) has to match .n_factors_ctl()'s in full
-  single <- c("use", "cor_method", "estimator", "eigen_type_HULL", "decision_rule_HULL",
+  single <- c("use", "cor_method", "estimator", "eigen_type_hull", "decision_rule_hull",
               "decision_rule")
   ret[single] <- lapply(ret[single], `[`, 1L)
   expect_equal(ctl[shared], ret[shared])
@@ -111,16 +111,16 @@ test_that("counts are rendered the same way whatever options(scipen) is", {
   # this is the fixture whose exponent is not "e+00", and it holds the pattern below to a
   # general one. The other simulation counts are as low as still yields a record.
   fits <- list(
-    EKC = efa_ekc(cmat, N = 500),
+    EKC = efa_ekc(cmat, n_obs = 500),
     KGC = efa_kgc(cmat, eigen_type = c("PCA", "SMC")),
     MAP = efa_map(cmat),
-    PARALLEL = efa_parallel(cmat, N = 500, n_datasets = 20, eigen_type = "SMC"),
+    PARALLEL = efa_parallel(cmat, n_obs = 500, n_datasets = 20, eigen_type = "SMC"),
     SCREE = efa_scree(cmat, eigen_type = "SMC"),
-    SMT = efa_smt(cmat, N = 500),
-    HULL = efa_hull(cmat, N = 500, gof = "CAF"),
-    NEST = efa_nest(cmat, N = 500, n_datasets = 5),
+    SMT = efa_smt(cmat, n_obs = 500),
+    HULL = efa_hull(cmat, n_obs = 500, gof = "CAF"),
+    NEST = efa_nest(cmat, n_obs = 500, n_datasets = 5),
     # CD is the remaining criterion that stores its count as a double; it needs raw data
-    CD = suppressMessages(efa_cd(GRiPS_raw[1:300, ], N_pop = 1000, N_samples = 20))
+    CD = suppressMessages(efa_cd(GRiPS_raw[1:300, ], n_pop = 1000, n_samples = 20))
   )
 
   # every text a plot draws, coerced the way grid coerces it
@@ -151,7 +151,7 @@ test_that("the retention report fits a narrow console", {
   local_reproducible_output(width = 40)
   objs <- list(efa_kgc(test_models$baseline$cormat),
                efa_scree(test_models$baseline$cormat),
-               efa_ekc(test_models$baseline$cormat, N = 500),
+               efa_ekc(test_models$baseline$cormat, n_obs = 500),
                efa_map(test_models$baseline$cormat))
   for (obj in objs) {
     expect_true(all(nchar(format(obj)) <= 40),
@@ -165,7 +165,7 @@ test_that("format.efa_retention is the source of truth and honours the colour st
   # one -- but it makes no numeric suggestion, so its report has no bullets. EKC is the
   # other way round. Together they reach the rule, the note, and the bullet list.
   scree <- efa_scree(test_models$baseline$cormat, eigen_type = "SMC")
-  ekc <- efa_ekc(test_models$baseline$cormat, N = 500)
+  ekc <- efa_ekc(test_models$baseline$cormat, n_obs = 500)
   expect_true(all(is.na(scree$n_factors)))   # the bullets branch is skipped ...
   expect_true(any(!is.na(ekc$n_factors)))    # ... and taken
 

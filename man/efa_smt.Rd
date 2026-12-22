@@ -24,17 +24,18 @@ the Psychometric Society, Iowa City, IA.
 \usage{
 efa_smt(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  estimate_control = NULL
+  estimate_control = NULL,
+  ...
 )
 }
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
+\item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
 matrix. Must be larger than the number of variables.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
@@ -51,6 +52,9 @@ models are fitted with maximum likelihood (the chi-square, RMSEA, and AIC the SM
 are defined for it), so of the estimation knobs only \code{start_method} takes effect; the ones
 governing principal axis factoring do not apply. The models are unrotated, so no rotation
 settings apply either.}
+
+\item{...}{Only for the former argument name \code{N},
+which still works. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_retention} (see \code{\link[=print.efa_retention]{print.efa_retention()}} for
@@ -116,8 +120,8 @@ most generalizable model (Preacher, Zhang, Kim, & Mels, 2013).
 # with raw data
 efa_smt(GRiPS_raw)
 
-# with a correlation matrix (give N)
-SMT_base <- efa_smt(test_models$baseline$cormat, N = 500)
+# with a correlation matrix (give `n_obs`)
+SMT_base <- efa_smt(test_models$baseline$cormat, n_obs = 500)
 SMT_base
 
 }

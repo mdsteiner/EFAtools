@@ -22,25 +22,11 @@ PROCRUSTES(
 )
 }
 \arguments{
-\item{A}{Numeric loading matrix to be aligned. Its factors must be uncorrelated:
-give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.}
-
-\item{Target}{Numeric target matrix with the same dimensions as \code{A}.}
+\item{A, Target, S, T_init}{The loading matrix, the target matrix, the optional cross-product
+matrix \code{crossprod(A)}, and the optional starting transformation matrix; passed to
+\code{\link[=efa_procrustes]{efa_procrustes()}} as \code{a}, \code{target}, \code{s}, and \code{t_init}.}
 
 \item{rotation}{Character string, either \code{"orthogonal"} or \code{"oblique"}.}
-
-\item{S}{Optional \verb{k x k} cross-product matrix \code{crossprod(A)}. Omitting it gives
-the same result. It enters both the oblique criterion and its gradient, so it
-must agree with \code{crossprod(A)} up to a relative tolerance of \code{1e-8}. \code{S} is used,
-and checked, only on the oblique path with more than one factor and
-\code{oblique_normalize = FALSE}; under Kaiser normalization it is ignored.}
-
-\item{T_init}{Optional \verb{k x k} starting transformation matrix for the oblique
-solver. Its columns are normalized internally, and the normalized matrix must
-be well enough conditioned to define a proper factor correlation matrix: its
-smallest singular value must be at least \code{1e-4}, the same floor the solver
-applies to every candidate it evaluates. If \code{NULL} (the default), the oblique
-solver is warm-started from the closed-form orthogonal Procrustes solution.}
 
 \item{oblique_eps}{Positive convergence tolerance for the projected-gradient
 norm in the oblique solver.}
@@ -55,7 +41,7 @@ step-halving attempts after the initial line-search step.}
 
 \item{oblique_normalize}{Logical; if \code{TRUE}, apply Kaiser row normalization to
 the loadings (only) in the oblique solver and back-transform the aligned
-loadings afterwards, leaving \code{Target} unnormalized (as in
+loadings afterwards, leaving the target matrix unnormalized (as in
 \code{GPArotation::targetQ(normalize = TRUE)}).}
 
 \item{oblique_random_starts}{Non-negative integer. Number of additional random

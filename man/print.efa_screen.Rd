@@ -37,11 +37,11 @@ file or stripped with \code{\link[cli:ansi_strip]{cli::ansi_strip()}}). \code{pr
 # From raw data
 efa_screen(iris[, 1:4])
 
-# From a correlation matrix (supply N for Bartlett's test of sphericity)
-efa_screen(test_models$baseline$cormat, N = 500)
+# From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)
+efa_screen(test_models$baseline$cormat, n_obs = 500)
 
 # format() returns the same lines as a character vector:
-writeLines(format(efa_screen(test_models$baseline$cormat, N = 500)))
+writeLines(format(efa_screen(test_models$baseline$cormat, n_obs = 500)))
 
 }
 \seealso{

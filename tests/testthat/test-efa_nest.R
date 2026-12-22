@@ -4,7 +4,7 @@
 if (is_slow_test()) {
 # seed the reference-data simulation so the retained-factor counts are reproducible
 set.seed(42)
-nest_cor <- efa_nest(test_models$baseline$cormat, N = 500)
+nest_cor <- efa_nest(test_models$baseline$cormat, n_obs = 500)
 nest_raw <- efa_nest(GRiPS_raw)
 }  # is_slow_test()
 
@@ -59,9 +59,9 @@ test_that("errors are thrown correctly", {
   skip_if_not_slow()
   expect_error(efa_nest(1:5), class = "efa_input_not_matrix")
   expect_error(efa_nest(test_models$baseline$cormat), class = "efa_n_required")
-  expect_warning(efa_nest(GRiPS_raw, N = 20), class = "efa_n_from_data")
+  expect_warning(efa_nest(GRiPS_raw, n_obs = 20), class = "efa_n_from_data")
   expect_error(efa_nest(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_nest(sing_cor, N = sing_N), class = "efa_cor_singular")
+  expect_error(efa_nest(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
 })
 
 test_that("NEST requires more observations than variables", {
@@ -69,10 +69,10 @@ test_that("NEST requires more observations than variables", {
   # state reaching this test otherwise depends on which earlier blocks were skipped
   set.seed(321)
   R <- diag(5)
-  expect_error(efa_nest(R, N = 0, n_datasets = 1), class = "efa_invalid_argument")
-  expect_error(efa_nest(R, N = 1, n_datasets = 1), class = "efa_n_too_small")
-  expect_error(efa_nest(R, N = 5, n_datasets = 1), class = "efa_n_too_small")
-  expect_s3_class(efa_nest(R, N = 6, n_datasets = 1), "efa_retention")
+  expect_error(efa_nest(R, n_obs = 0, n_datasets = 1), class = "efa_invalid_argument")
+  expect_error(efa_nest(R, n_obs = 1, n_datasets = 1), class = "efa_n_too_small")
+  expect_error(efa_nest(R, n_obs = 5, n_datasets = 1), class = "efa_n_too_small")
+  expect_s3_class(efa_nest(R, n_obs = 6, n_datasets = 1), "efa_retention")
 })
 
 test_that("a Heywood case in the reference model stops NEST with a warning", {
@@ -86,14 +86,14 @@ test_that("a Heywood case in the reference model stops NEST with a warning", {
   R_hey[2, 3:4] <- R_hey[3:4, 2] <- .78
   R_hey[3, 4] <- R_hey[4, 3] <- .78
   expect_gt(min(eigen(R_hey, symmetric = TRUE, only.values = TRUE)$values), 0)
-  expect_warning(res <- efa_nest(R_hey, N = 200, n_datasets = 50),
+  expect_warning(res <- efa_nest(R_hey, n_obs = 200, n_datasets = 50),
                  class = "efa_nest_heywood")
   expect_equal(res$n_factors[["NEST"]], 1)
   expect_true(is.na(.retention_record(res, "NEST")$reference[2]))
   expect_no_match(res$note, "e[+-][0-9]")
   # ML bounds the uniquenesses, so its Heywood case is a uniqueness at the lower
   # bound, not a negative one; it stops NEST in the same way
-  expect_warning(res_ml <- efa_nest(R_hey, N = 200, n_datasets = 50, estimator = "ML"),
+  expect_warning(res_ml <- efa_nest(R_hey, n_obs = 200, n_datasets = 50, estimator = "ML"),
                  class = "efa_nest_heywood")
   expect_equal(res_ml$n_factors[["NEST"]], 1)
 })
@@ -112,7 +112,7 @@ test_that("the last accepted model is retained at the no-stop boundary", {
                       .1, .1, .7, 1), 4, 4)
 
   set.seed(123)
-  nest_bound <- efa_nest(R_bound, N = 200, n_datasets = 300)
+  nest_bound <- efa_nest(R_bound, n_obs = 200, n_datasets = 300)
   rec_bound <- .retention_record(nest_bound, "NEST")
 
   expect_equal(nest_bound$n_factors[["NEST"]], 2)
@@ -131,7 +131,7 @@ test_that("the last accepted model is retained at the no-stop boundary", {
   expect_no_warning(
     {
       set.seed(123)
-      efa_nest(R_bound, N = 200, n_datasets = 300)
+      efa_nest(R_bound, n_obs = 200, n_datasets = 300)
     },
     class = "efa_underidentified"
   )
@@ -215,7 +215,7 @@ test_that("NEST equals a replica built from factanal() and rWishart()", {
   R <- test_models$baseline$cormat
   N <- 500; nd <- 190; p <- ncol(R)
   set.seed(31)
-  res <- efa_nest(R, N = N, n_datasets = nd, estimator = "ML")
+  res <- efa_nest(R, n_obs = N, n_datasets = nd, estimator = "ML")
   ref <- .retention_record(res, "NEST")$reference
 
   emp <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
@@ -252,7 +252,7 @@ test_that("NEST recovers a clear two-factor structure end to end", {
   diag(R2) <- 1
 
   set.seed(2024)
-  nest_2f <- efa_nest(R2, N = 300, n_datasets = 100)
+  nest_2f <- efa_nest(R2, n_obs = 300, n_datasets = 100)
 
   expect_s3_class(nest_2f, "efa_retention")
   expect_equal(nest_2f$n_factors[["NEST"]], 2)

@@ -29,7 +29,7 @@ disabled (for example when captured into a file or stripped with
 \code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
 }
 \examples{
-bart <- efa_bartlett(test_models$baseline$cormat, N = 500)
+bart <- efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 bart
 
 # format() returns the same lines as a character vector:

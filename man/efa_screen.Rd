@@ -60,20 +60,21 @@ test and questionnaire data. Multivariate Behavioral Research, 42, 531-555.
 \usage{
 efa_screen(
   x,
-  N = NA,
+  n_obs = NA,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
   mcd_alpha = 0.75,
   outlier_cutoff = 0.975,
-  seed = lifecycle::deprecated()
+  seed = lifecycle::deprecated(),
+  ...
 )
 }
 \arguments{
 \item{x}{data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
 variables, none of which is a perfect linear combination of the others.}
 
-\item{N}{numeric. The number of observations. Set this only when you supply a
+\item{n_obs}{numeric. The number of observations. Set this only when you supply a
 correlation matrix; it is needed for Bartlett's test of sphericity and is taken from
 the data automatically when you supply raw data. Default is \code{NA}.}
 
@@ -102,13 +103,16 @@ data in which all variables are continuous.}
 
 \item{seed}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored. The outlier
 detection is deterministic, so it needs no seed.}
+
+\item{...}{Only for the former argument name \code{N},
+which still works. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_screen}, a list containing:
 \item{kmo}{A list with the overall KMO (\code{KMO}) and the per-variable KMO (\code{KMO_i}).}
 \item{bartlett}{A list with Bartlett's chi-square statistic (\code{chisq}), its \code{p_value},
-and its degrees of freedom (\code{df}); \code{chisq} and \code{p_value} are \code{NA} when \code{N} was too
-small for the correction. \code{NULL} when \code{N} is unavailable.}
+and its degrees of freedom (\code{df}); \code{chisq} and \code{p_value} are \code{NA} when \code{n_obs} was too
+small for the correction. \code{NULL} when \code{n_obs} is unavailable.}
 \item{determinant}{The determinant of the correlation matrix.}
 \item{condition}{The condition number of the correlation matrix (largest eigenvalue
 over smallest). Its square root is the condition index.}
@@ -137,9 +141,9 @@ without raw data.}
 \item{note}{A note (\verb{$message}) that tells why the raw-data diagnostics (\code{per_item},
 \code{normality}, \code{outliers}, \code{categories}) are missing, when a correlation matrix is
 supplied instead of raw data. \code{NULL} when raw data are supplied.}
-\item{settings}{The settings used: \code{N}, \code{n_obs} (rows in the raw data supplied, \code{NA}
-for a correlation-matrix input), \code{use}, \code{cor_method}, \code{mcd_alpha}, and
-\code{outlier_cutoff}.}
+\item{settings}{The settings used: \code{N} (the sample size), \code{n_obs} (the rows in the raw
+data supplied, \code{NA} for a correlation-matrix input), \code{use}, \code{cor_method}, \code{mcd_alpha},
+and \code{outlier_cutoff}.}
 }
 \description{
 Checks whether your data are suitable for exploratory factor analysis (EFA). From a
@@ -162,7 +166,7 @@ whether the correlation matrix is an identity matrix, i.e., whether your variabl
 correlate with each other at all; see \code{\link[=efa_bartlett]{efa_bartlett()}}. At usual sample sizes the
 test is almost always significant, so a significant result is weak evidence of
 suitability, but a non-significant result is a strong warning. The test needs the
-sample size \code{N}; without it, \verb{$bartlett} is \code{NULL}. If \code{N} is too small relative to
+sample size \code{n_obs}; without it, \verb{$bartlett} is \code{NULL}. If \code{n_obs} is too small relative to
 the number of variables, the statistic is \code{NA}.}
 \item{Determinant}{The determinant of \eqn{R}, returned but not used for a verdict. It
 falls as you add variables, also when they are not collinear, so a fixed cut-off on
@@ -182,7 +186,7 @@ low value flags a variable that has little in common with the rest of your set.}
 \item{Variance and missing data}{For raw data: each variable's variance (over its
 available values) and percentage of missing values over all rows you supplied.
 Factor columns are recoded to integer levels first, so \code{variance} reflects those
-codes. With \code{use = "complete.obs"} or \code{"na.or.complete"}, \code{N} is the number of
+codes. With \code{use = "complete.obs"} or \code{"na.or.complete"}, the sample size is the number of
 complete rows; otherwise it is the number of rows.}
 \item{Categories}{For raw data: for each variable with fewer than ten distinct values
 (treated as categorical), the count of responses in each category. A category with
@@ -227,8 +231,8 @@ items).}
 # From raw data (N is taken from the data)
 efa_screen(GRiPS_raw)
 
-# From a correlation matrix (supply N for Bartlett's test of sphericity)
-efa_screen(test_models$baseline$cormat, N = 500)
+# From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)
+efa_screen(test_models$baseline$cormat, n_obs = 500)
 
 }
 \seealso{

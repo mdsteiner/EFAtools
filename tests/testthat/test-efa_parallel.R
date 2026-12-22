@@ -16,13 +16,13 @@ if (is_slow_test()) {
 # seed the parallel-analysis simulation so the retained-factor counts are
 # reproducible (future_lapply uses future.seed = TRUE under the sequential plan)
 set.seed(42)
-pa_cor <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = c("PCA", "SMC", "EFA"))
-pa_cor_pca <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA")
+pa_cor <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = c("PCA", "SMC", "EFA"))
+pa_cor_pca <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA")
 pa_raw <- efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
-pa_nodat <- efa_parallel(N = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
-pa_craw <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA",
+pa_nodat <- efa_parallel(n_obs = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
+pa_craw <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA",
                     decision_rule = "crawford")
-pa_perc <- efa_parallel(test_models$baseline$cormat, N = 500, eigen_type = "PCA",
+pa_perc <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA",
                     decision_rule = "percentile")
 }  # is_slow_test()
 
@@ -142,17 +142,17 @@ test_that("errors are thrown correctly", {
   skip_if_not_slow()
   expect_error(efa_parallel(1:5), class = "efa_input_not_matrix")
   expect_warning(suppressMessages(efa_parallel(GRiPS_raw, n_vars = 5)), class = "efa_nvars_from_data")
-  expect_warning(suppressMessages(efa_parallel(GRiPS_raw, N = 20, eigen_type = "PCA")), class = "efa_n_from_data")
-  expect_error(suppressMessages(efa_parallel(N = 500)), class = "efa_nvars_required")
+  expect_warning(suppressMessages(efa_parallel(GRiPS_raw, n_obs = 20, eigen_type = "PCA")), class = "efa_n_from_data")
+  expect_error(suppressMessages(efa_parallel(n_obs = 500)), class = "efa_nvars_required")
   expect_error(efa_parallel(test_models$baseline$cormat, eigen_type = "PCA"), class = "efa_n_required")
-  expect_warning(efa_parallel(test_models$baseline$cormat, N = 500,
+  expect_warning(efa_parallel(test_models$baseline$cormat, n_obs = 500,
                           eigen_type = "PCA", decision_rule = "crawford",
                           percent = 80), class = "efa_parallel_crawford")
   expect_error(efa_parallel(sing_raw), class = "efa_cor_singular")
-  expect_error(efa_parallel(sing_cor, N = sing_N), class = "efa_cor_singular")
-  expect_warning(efa_parallel(burt, N = 100, eigen_type = "PCA"), class = "efa_cor_smoothed")
-  expect_error(efa_parallel(test_models$baseline$cormat, N = 15), class = "efa_n_too_small")
-  expect_error(efa_parallel(test_models$baseline$cormat, N = 18), class = "efa_n_too_small")
+  expect_error(efa_parallel(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
+  expect_warning(efa_parallel(burt, n_obs = 100, eigen_type = "PCA"), class = "efa_cor_smoothed")
+  expect_error(efa_parallel(test_models$baseline$cormat, n_obs = 15), class = "efa_n_too_small")
+  expect_error(efa_parallel(test_models$baseline$cormat, n_obs = 18), class = "efa_n_too_small")
 })
 
 test_that("the n_vars override names the input instead of assuming raw data", {
@@ -160,27 +160,27 @@ test_that("the n_vars override names the input instead of assuming raw data", {
   # message must not call that input "raw data", which is the one thing a correlation matrix
   # is not. The handler exits at the warning, so no reference datasets are simulated.
   w <- tryCatch(
-    efa_parallel(test_models$baseline$cormat, N = 500, n_vars = 18, n_datasets = 20),
+    efa_parallel(test_models$baseline$cormat, n_obs = 500, n_vars = 18, n_datasets = 20),
     efa_nvars_from_data = function(w) w)
   expect_s3_class(w, "efa_nvars_from_data")
   expect_snapshot(cat(conditionMessage(w)))
 })
 
 test_that("the default eigenvalue type is PCA", {
-  pa <- efa_parallel(N = 20, n_vars = 5, n_datasets = 5)
+  pa <- efa_parallel(n_obs = 20, n_vars = 5, n_datasets = 5)
   expect_identical(pa$settings$eigen_type, "PCA")
 })
 
 test_that("parallel-analysis simulation counts must be positive", {
   # all four are refused at the R boundary with the package's argument class,
   # rather than reaching the simulation and answering from an empty reference
-  expect_error(efa_parallel(N = 0, n_vars = 4, n_datasets = 1),
+  expect_error(efa_parallel(n_obs = 0, n_vars = 4, n_datasets = 1),
                class = "efa_invalid_argument")
-  expect_error(efa_parallel(N = 20, n_vars = 0, n_datasets = 1),
+  expect_error(efa_parallel(n_obs = 20, n_vars = 0, n_datasets = 1),
                class = "efa_invalid_argument")
-  expect_error(efa_parallel(N = 20, n_vars = 4, n_datasets = 0),
+  expect_error(efa_parallel(n_obs = 20, n_vars = 4, n_datasets = 0),
                class = "efa_invalid_argument")
-  expect_error(efa_parallel(N = 20, n_vars = 4, n_factors = 0),
+  expect_error(efa_parallel(n_obs = 20, n_vars = 4, n_factors = 0),
                class = "efa_invalid_argument")
 })
 
@@ -193,7 +193,7 @@ test_that("the simulated PCA reference matches psych::fa.parallel", {
   R <- test_models$baseline$cormat
 
   set.seed(42)
-  ours <- efa_parallel(R, N = 500, n_datasets = 2000, eigen_type = "PCA")
+  ours <- efa_parallel(R, n_obs = 500, n_datasets = 2000, eigen_type = "PCA")
 
   # fa.parallel reports its suggestion with cat(), so capture that output
   invisible(utils::capture.output(
@@ -247,7 +247,7 @@ test_that("efa_parallel does not size its chunks from the worker count", {
                                     .package = "future")
     set.seed(2024)
     suppressWarnings(suppressMessages(
-      efa_parallel(N = 250, n_vars = 6, n_datasets = 24, eigen_type = "PCA")))
+      efa_parallel(n_obs = 250, n_vars = 6, n_datasets = 24, eigen_type = "PCA")))
   }
 
   expect_equal(run_reporting(1L)$results[[1]]$references,
@@ -292,7 +292,7 @@ test_that("only the simulation chunk that failed is redrawn", {
     )
     set.seed(11)
     suppressWarnings(suppressMessages(
-      efa_parallel(N = 200, n_vars = 5, n_datasets = 40, eigen_type = "PCA")))
+      efa_parallel(n_obs = 200, n_vars = 5, n_datasets = 40, eigen_type = "PCA")))
     calls
   }
 
@@ -389,7 +389,7 @@ test_that("a seeded efa_parallel run is invariant to the number of workers", {
   run <- function() {
     set.seed(2024)
     suppressWarnings(suppressMessages(
-      efa_parallel(N = 300, n_vars = 8, n_datasets = 60, eigen_type = "PCA")))
+      efa_parallel(n_obs = 300, n_vars = 8, n_datasets = 60, eigen_type = "PCA")))
   }
 
   future::plan(future::sequential)
@@ -562,7 +562,7 @@ test_that("the PCA and SMC series are taken from one set of simulated datasets",
       })
     set.seed(3)
     suppressWarnings(suppressMessages(
-      efa_parallel(N = 200, n_vars = 5, n_datasets = n_datasets,
+      efa_parallel(n_obs = 200, n_vars = 5, n_datasets = n_datasets,
                    eigen_type = eigen_type)))
     list(drawn = drawn, types = types)
   }
@@ -640,7 +640,7 @@ test_that(".parallel_EFA_sim draws its reference matrices by correlation method"
   # the eigenvalues equal a direct recompute that draws the same way.
   N <- 60; p <- 5; nd <- 2
   efa_eigen <- function(R) {
-    suppressWarnings(suppressMessages(efa_fit(R, n_factors = 1, N = N)$final_eigen))
+    suppressWarnings(suppressMessages(efa_fit(R, n_factors = 1, n_obs = N)$final_eigen))
   }
 
   set.seed(303)

@@ -37,8 +37,7 @@ EFA_AVERAGE(
 
 \item{n_factors}{numeric. The number of factors to extract.}
 
-\item{N}{numeric. The number of observations. Needed only for a correlation
-matrix. Without \code{N}, the chi-square-based fit indices are \code{NA}.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_average]{efa_average()}} as \code{n_obs}.}
 
 \item{method}{character vector. Any combination of \code{"PAF"}, \code{"ML"}, and \code{"ULS"},
 the estimators to average across; passed to \code{\link[=efa_average]{efa_average()}} as its \code{estimator}

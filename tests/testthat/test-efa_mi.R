@@ -5,9 +5,9 @@ cormat <- test_models$baseline$cormat
 p_vars <- ncol(cormat)
 cormat_list <- list(cormat, cormat, cormat)
 
-pooled_obl <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+pooled_obl <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                          rotation = "promax")
-pooled_orth <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+pooled_orth <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                           rotation = "varimax")
 
 # The single-solution counterpart of `pooled_obl`: pooling identical imputations must
@@ -172,14 +172,14 @@ test_that("alignment variants produce well-formed pooled objects", {
                tolerance = 1e-12)
 
   # align_unrotated = "procrustes": orthogonal Procrustes of the unrotated axes
-  pr <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+  pr <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                    rotation = "none", align_unrotated = "procrustes")
   expect_identical(pr$settings$align_unrotated, "procrustes")
   expect_s3_class(pr$unrot_loadings, "LOADINGS")
 
   # align_unrotated = "none": average the unrotated loadings as returned. With
   # identical imputations the pooled result must equal the single fit.
-  nn <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+  nn <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                    rotation = "none", align_unrotated = "none")
   expect_identical(nn$settings$align_unrotated, "none")
   single <- EFA(cormat, n_factors = 3, N = 500, method = "PAF",
@@ -227,13 +227,13 @@ test_that("the pooled oblique solution does not depend on the imputation order",
 
 test_that("procrustes_args forwards algorithm controls and nothing else", {
   target <- matrix(0, p_vars, 3)
-  reserved <- list(list(A = target), list(Target = target),
-                   list(rotation = "orthogonal"), list(S = diag(3)),
+  reserved <- list(list(a = target), list(target = target),
+                   list(rotation = "orthogonal"), list(s = diag(3)),
                    # partially spelled names are matched the way do.call() matches them
-                   list(Tar = target))
+                   list(tar = target), list(A = target), list(Tar = target))
   for (args in reserved) {
     expect_error(
-      efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+      efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
              rotation = "promax", procrustes_args = args),
       class = "efa_pooled_bad_procrustes_args"
     )
@@ -242,12 +242,12 @@ test_that("procrustes_args forwards algorithm controls and nothing else", {
   # An unknown name is rejected here rather than surfacing as an unused-argument error
   # from inside the alignment, and an unnamed element cannot be matched at all.
   expect_error(
-    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
            rotation = "promax", procrustes_args = list(oblique_maxitt = 5)),
     class = "efa_pooled_bad_procrustes_args"
   )
   expect_error(
-    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
            rotation = "promax", procrustes_args = list(50)),
     class = "efa_pooled_bad_procrustes_args"
   )
@@ -255,7 +255,7 @@ test_that("procrustes_args forwards algorithm controls and nothing else", {
   # A genuine control reaches efa_procrustes(): capping the oblique solver at one
   # iteration stops the alignment exactly there.
   tuned <- suppressWarnings(efa_mi(
-    cormat_list, n_factors = 3, N = 500, estimator = "PAF", rotation = "promax",
+    cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "promax",
     procrustes_args = list(oblique_maxit = 1L)
   ))
   expect_identical(
@@ -308,14 +308,14 @@ test_that("RMSR is the root mean square of the unique off-diagonal residuals", {
 
 test_that("the deprecated rmsr_upper is accepted, warned about, and ignored", {
   expect_warning(
-    deprecated <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    deprecated <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                          rotation = "promax", rmsr_upper = TRUE),
     class = "lifecycle_warning_deprecated"
   )
   expect_equal(deprecated$fit_indices$RMSR, pooled_obl$fit_indices$RMSR)
 
   expect_warning(
-    flipped <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    flipped <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                       rotation = "promax", rmsr_upper = FALSE),
     class = "lifecycle_warning_deprecated"
   )
@@ -421,9 +421,9 @@ test_that(".efa_pooled_D4 follows Chan and Meng (2022)", {
 })
 
 test_that("ML pools with D4 and reproduces the single fit on identical imputations", {
-  pooled_ml <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+  pooled_ml <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "ML",
                       rotation = "none")
-  single_ml <- efa_fit(cormat, n_factors = 3, N = 500, estimator = "ML",
+  single_ml <- efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                        rotation = "none")
   expect_identical(pooled_ml$fit_indices$pool_method, "D4")
   expect_equal(pooled_ml$mi_diagnostics$ARIV, 0, tolerance = 1e-6)
@@ -478,18 +478,18 @@ test_that("component warnings are given once per kind, with their class", {
 
 test_that("p, fit_pool_method, and rmsea_ci_level are deprecated", {
   expect_warning(
-    old <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    old <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                   rotation = "promax", p = .1),
     class = "lifecycle_warning_deprecated"
   )
   expect_equal(old$settings$ci, .9)
   expect_warning(
-    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
            rotation = "promax", fit_pool_method = "D2"),
     class = "lifecycle_warning_deprecated"
   )
   expect_warning(
-    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF",
+    efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
            rotation = "promax", rmsea_ci_level = .95),
     class = "lifecycle_warning_deprecated"
   )
@@ -504,10 +504,10 @@ test_that("p, fit_pool_method, and rmsea_ci_level are deprecated", {
 test_that("ci sets the level of the pooled intervals", {
   # N = 20000 so that no unrotated SE is withheld (the orientation of factors 2 and 3 of the
   # baseline model is weakly determined at N = 500).
-  narrow <- efa_mi(cormat_list, n_factors = 3, N = 20000, estimator = "ML",
+  narrow <- efa_mi(cormat_list, n_factors = 3, n_obs = 20000, estimator = "ML",
                    rotation = "none", se = "information", ci = .8)
   expect_equal(narrow$settings$ci, .8)
-  wide <- efa_mi(cormat_list, n_factors = 3, N = 20000, estimator = "ML",
+  wide <- efa_mi(cormat_list, n_factors = 3, n_obs = 20000, estimator = "ML",
                  rotation = "none", se = "information")
   width <- function(x) x$CI$unrot_loadings$upper - x$CI$unrot_loadings$lower
   expect_true(all(width(narrow) < width(wide)))
@@ -516,7 +516,7 @@ test_that("ci sets the level of the pooled intervals", {
 test_that("a weak orientation under a rotation gives no condition", {
   # The baseline model at N = 500 has a weakly determined orientation of factors 2 and 3.
   expect_no_warning(expect_no_message(
-    pooled <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML", se = "information")
+    pooled <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "ML", se = "information")
   ))
   expect_true(anyNA(pooled$SE$unrot_loadings))
   expect_false(anyNA(pooled$SE$rot_loadings))
@@ -596,7 +596,7 @@ test_that("seed and b_boot in the dots govern the whole pooled call", {
 
 test_that("efa_mi validates its arguments with classed conditions", {
   expect_error(
-    efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "PAF", ci = 1),
+    efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF", ci = 1),
     class = "efa_pooled_bad_ci"
   )
   # A failed imputation still gives the warnings of the fits before it.
@@ -609,12 +609,12 @@ test_that("efa_mi validates its arguments with classed conditions", {
   # Too few imputations signals the documented condition class, not a bare
   # assertion error, and does so before any component fit is run.
   expect_error(
-    efa_mi(list(cormat), n_factors = 3, N = 500, estimator = "PAF",
+    efa_mi(list(cormat), n_factors = 3, n_obs = 500, estimator = "PAF",
                rotation = "none"),
     class = "efa_pooled_min_fits"
   )
   expect_error(
-    efa_mi(list(), n_factors = 3, N = 500, estimator = "PAF", rotation = "none"),
+    efa_mi(list(), n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "none"),
     class = "efa_pooled_min_fits"
   )
 })
@@ -642,7 +642,7 @@ test_that("an imputed data set with missing values is refused", {
   R <- stats::cor(x)
   R_na <- R
   R_na[1, 2] <- R_na[2, 1] <- NA
-  expect_error(efa_mi(list(R, R_na), n_factors = 1, N = nrow(x)),
+  expect_error(efa_mi(list(R, R_na), n_factors = 1, n_obs = nrow(x)),
                class = "efa_pooled_incomplete_data")
   # FIML fits incomplete data; the value is matched as in efa_fit(), abbreviation included.
   x_small <- x_na[1:200, 1:4]
@@ -691,7 +691,7 @@ test_that("a failing component fit names its imputation and keeps the original c
 test_that("efa_mi rejects non-conformable imputations", {
   expect_error(
     efa_mi(list(cormat, cormat[1:(p_vars - 1), 1:(p_vars - 1)]),
-               n_factors = 3, N = 500, estimator = "PAF", rotation = "none"),
+               n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "none"),
     class = "efa_pooled_dim_mismatch"
   )
 
@@ -699,7 +699,7 @@ test_that("efa_mi rejects non-conformable imputations", {
   dimnames(renamed) <- list(paste0("X", seq_len(p_vars)),
                             paste0("X", seq_len(p_vars)))
   expect_error(
-    efa_mi(list(cormat, renamed), n_factors = 3, N = 500, estimator = "PAF",
+    efa_mi(list(cormat, renamed), n_factors = 3, n_obs = 500, estimator = "PAF",
                rotation = "none"),
     class = "efa_pooled_var_mismatch"
   )
@@ -1204,7 +1204,7 @@ test_that("the medoid anchor is order-invariant with only two imputations", {
 
 test_that("re-gauging stands down when the gauge is not identified", {
   Ls <- lapply(1:3, function(i) unclass(
-    efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
             estimator = "ML", rotation = NULL)$unrot_loadings))
 
   # An improper average would enter Psi^-1 at the clamp and let one variable
@@ -1379,7 +1379,7 @@ test_that("pooled AIC/BIC/ECVI are withheld when the components fell back to the
 test_that("pooled AIC/BIC/ECVI are reported on an unscaled ML pool", {
   # The guard is conditional, not a blanket suppression: with plain (unscaled)
   # component statistics the descriptive criteria are still returned.
-  pooled_ml <- efa_mi(cormat_list, n_factors = 3, N = 500, estimator = "ML",
+  pooled_ml <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "ML",
                       rotation = "none")
 
   expect_true(all(vapply(pooled_ml$fits,

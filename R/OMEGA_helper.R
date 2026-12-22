@@ -391,7 +391,7 @@
 # Abort unless `Phi` is a k x k correlation matrix: symmetric, unit diagonal, and positive
 # semi-definite (within the usual tolerance, as an estimated Phi can be singular to rounding).
 # NULL means uncorrelated group factors.
-.rel_check_phi <- function(Phi, k, arg = "Phi") {
+.rel_check_phi <- function(Phi, k, arg = "phi") {
 
   if (is.null(Phi)) return(invisible(NULL))
 
@@ -582,7 +582,7 @@
     cli::cli_abort(
       c("{.arg cormat} and {.arg pattern} are two ways to give the same correlation matrix, so supply one or the other.",
         "i" = "Drop {.arg pattern} to score the components against {.arg cormat}.",
-        "i" = "Drop {.arg cormat} to reconstruct one instead, from {.arg pattern} and the {.arg Phi} of the oblique solution it came from."),
+        "i" = "Drop {.arg cormat} to reconstruct one instead, from {.arg pattern} and the {.arg phi} of the oblique solution it came from."),
       class = "efa_reliability_cormat_and_pattern"
     )
   }
@@ -596,9 +596,9 @@
   # A general factor and correlated group factors do not partition the composite variance.
   if (phi_solution && !isTRUE(all(g_load == 0))) {
     cli::cli_abort(
-      c("{.arg Phi} describes correlated group factors, which cannot be combined with a general factor.",
-        "i" = "Supply {.arg Phi} for a correlated-factors solution, whose {.arg g_load} is zero throughout.",
-        "i" = "For a Schmid-Leiman or bifactor solution the group factors are orthogonal; pass {.arg pattern} as well if {.arg Phi} belongs to the oblique solution it came from."),
+      c("{.arg phi} describes correlated group factors, which cannot be combined with a general factor.",
+        "i" = "Supply {.arg phi} for a correlated-factors solution, whose {.arg g_load} is zero throughout.",
+        "i" = "For a Schmid-Leiman or bifactor solution the group factors are orthogonal; pass {.arg pattern} as well if {.arg phi} belongs to the oblique solution it came from."),
       class = "efa_reliability_phi_with_general"
     )
   }
@@ -607,7 +607,7 @@
   # solution, so state the reading that is taken.
   if (!is.null(Phi) && !is.null(pattern) && isTRUE(all(g_load == 0))) {
     cli::cli_warn(
-      c("{.arg Phi} is read as the factor correlations of {.arg pattern}, not of {.arg s_load}.",
+      c("{.arg phi} is read as the factor correlations of {.arg pattern}, not of {.arg s_load}.",
         "i" = "It is used to reconstruct the correlation matrix only, so the coefficients describe uncorrelated group factors.",
         "i" = "Omit {.arg pattern} to score {.arg s_load} as a correlated-factors solution instead."),
       class = "efa_reliability_phi_pattern"

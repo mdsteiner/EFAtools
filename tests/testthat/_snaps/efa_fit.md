@@ -9,7 +9,7 @@
 ---
 
     Code
-      cat(bad_n_factors(suppressMessages(efa_ekc(cm, N = 500))))
+      cat(bad_n_factors(suppressMessages(efa_ekc(cm, n_obs = 500))))
     Output
       `n_factors` must be a single count, not an <efa_retention> object.
       i Its `$n_factors` holds 1 suggested count; supply it.
@@ -446,9 +446,9 @@
     Code
       for (est in c("ML", "ULS")) {
         cat("--", est, "--\n")
-        withCallingHandlers(efa_fit(R_bnd, 1, N = 200, estimator = est), efa_heywood = function(
-          w) cat(conditionMessage(w), "\n"), warning = function(w) invokeRestart(
-          "muffleWarning"))
+        withCallingHandlers(efa_fit(R_bnd, 1, n_obs = 200, estimator = est),
+        efa_heywood = function(w) cat(conditionMessage(w), "\n"), warning = function(
+          w) invokeRestart("muffleWarning"))
       }
     Output
       -- ML --

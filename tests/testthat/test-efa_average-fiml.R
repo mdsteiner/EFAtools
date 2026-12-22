@@ -48,7 +48,7 @@ test_that("efa_average with cor_method = 'fiml' analyses the two-stage FIML corr
   # (deterministic, unrotated ML/ULS) solutions, so the averaged loadings coincide. (That the
   # EM is run only once for the whole grid is pinned separately below.)
   avg_ref <- suppressMessages(suppressWarnings(
-    efa_average(R_fiml, N = em$n, n_factors = 2, estimator = c("ML", "ULS"),
+    efa_average(R_fiml, n_obs = em$n, n_factors = 2, estimator = c("ML", "ULS"),
                 rotation = "none", show_progress = FALSE)
   ))
   expect_equal(unclass(avg$loadings$average), unclass(avg_ref$loadings$average),

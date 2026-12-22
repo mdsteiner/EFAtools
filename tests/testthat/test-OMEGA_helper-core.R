@@ -390,7 +390,7 @@ test_that("the coefficients a single factor does not define are degenerate, not 
   # there being no group factors; and the ECV and the PUC are exactly 1, there being nothing
   # for the general factor to share the common variance with and no pair of variables
   # sharing a group factor.
-  fit <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 1, estimator = "PAF")
+  fit <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 1, estimator = "PAF")
   spec <- .rel_single_factor_spec(.rel_adapt_efa(fit))
   expect_identical(ncol(spec$s_load), 0L)
 

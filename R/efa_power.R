@@ -10,7 +10,7 @@
 #'
 #' `mode = "simulation"` runs a Monte-Carlo study: it draws `n_datasets` samples from a known
 #' population (with [efa_simulate()]), analyses each sample, and reports how frequently the
-#' analysis finds the population structure. A call with `Lambda` or `R` and no `mode` uses
+#' analysis finds the population structure. A call with `lambda` or `cormat` and no `mode` uses
 #' this mode.
 #'
 #' @details
@@ -26,24 +26,25 @@
 #'     the probability to reject it if the RMSEA is `eps1` (conventionally 0.01). `eps0` must be
 #'     larger than `eps1`.}
 #' }
-#' The required sample size is the smallest `N` that reaches `power`. The result applies to the
-#' RMSEA test only: it does not make sure that the estimates are precise. With many degrees of
-#' freedom, the required `N` can be smaller than the number of variables. The sample correlation
-#' matrix is then singular (MacCallum et al., 1996, p. 144). If `n_vars` is known, such a sample
-#' size gives a warning.
+#' The required sample size is the smallest `n_obs` that reaches `power`. The result applies
+#' to the RMSEA test only: it does not make sure that the estimates are precise. With many
+#' degrees of freedom, the required sample size can be smaller than the number of variables. The
+#' sample correlation matrix is then singular (MacCallum et al., 1996, p. 144). If `n_vars`
+#' is known, such a sample size gives a warning.
 #'
-#' With `group > 1`, `N` is the total of `group` groups of equal size, and `df` is that of the
-#' whole multiple-group model. The noncentrality parameter is
+#' With `group > 1`, `n_obs` is the total of `group` groups of equal size, and `df` is that
+#' of the whole multiple-group model. The noncentrality parameter is
 #' \eqn{(N - G)\, df\, \varepsilon^2 / G} for \eqn{G} groups (Steiger, 1998). Thus, at a given
-#' `df`, power depends only on the group size `N / group`, and a required `N` is `group` times
-#' the smallest group size that reaches `power`.
+#' `df`, power depends only on the group size `n_obs / group`, and the required sample size
+#' is `group` times the smallest group size that reaches `power`.
 #'
 #' # Simulation mode
 #'
-#' [efa_simulate()] draws `n_datasets` samples of size `N` from the population. The true number
-#' of factors, `k_true`, is `ncol(Lambda)`, or `n_factors` for a correlation matrix `R`. Without
-#' `target_rmsea` or `target_cfi`, a factor-model population fits the model exactly, which gives
-#' optimistic results. A misfit target makes the population more realistic (MacCallum, 2003).
+#' [efa_simulate()] draws `n_datasets` samples of size `n_obs` from the population. The true
+#' number of factors, `k_true`, is `ncol(lambda)`, or `n_factors` for a correlation matrix
+#' `cormat`. Without `target_rmsea` or `target_cfi`, a factor-model population fits the model
+#' exactly, which gives optimistic results. A misfit target makes the population more
+#' realistic (MacCallum, 2003).
 #'
 #' The hit-rate and the recovery rates are proportions of all `n_datasets` replicates:
 #' \describe{
@@ -65,38 +66,39 @@
 #' and your random-number stream does not change.
 #'
 #' @param mode character. `"rmsea"` (the default) or `"simulation"`. If `mode` is not given,
-#'   `Lambda` or `R` selects `"simulation"`. `type`, `eps0`, `eps1`, `df`, `alpha`, `power`, and
-#'   `group` apply only to RMSEA mode. The arguments marked *Simulation mode* apply only to
-#'   simulation mode. An argument of the other mode is an error.
+#'   `lambda` or `cormat` selects `"simulation"`. `type`, `eps0`, `eps1`, `df`, `alpha`,
+#'   `power`, and `group` apply only to RMSEA mode. The arguments marked *Simulation mode*
+#'   apply only to simulation mode. An argument of the other mode is an error.
 #' @param type character. The RMSEA test: `"close"` or `"notclose"`. See *Details*.
 #' @param eps0 numeric. The null-hypothesis RMSEA. Default is `0.05`.
 #' @param eps1 numeric. The alternative-hypothesis RMSEA, at which power is calculated. Default
 #'   is `0.08` for `type = "close"` and `0.01` for `type = "notclose"`.
-#' @param N numeric. The sample size. In RMSEA mode, the total of all groups: give `N` to get the
-#'   power, or leave it `NULL` to get the required `N`. In simulation mode (required), the size
-#'   of each sample.
+#' @param n_obs numeric. The sample size. In RMSEA mode, the total of all groups: give
+#'   `n_obs` to get the power, or leave it `NULL` to get the required sample size. In simulation
+#'   mode (required), the size of each sample.
 #' @param n_vars numeric. The number of variables. In RMSEA mode, it gives `df` together with
 #'   `n_factors`. In simulation mode, it comes from the population; if given, it must agree.
 #' @param n_factors numeric. The number of factors. In RMSEA mode, it gives `df` together with
-#'   `n_vars`. In simulation mode, the true number of factors: necessary with `R`; with
-#'   `Lambda`, if given, it must agree with `ncol(Lambda)`.
+#'   `n_vars`. In simulation mode, the true number of factors: necessary with `cormat`; with
+#'   `lambda`, if given, it must agree with `ncol(lambda)`.
 #' @param df numeric. The model degrees of freedom. Give `df`, or `n_vars` and `n_factors`,
 #'   which give `df = group * ((n_vars - n_factors)^2 - (n_vars + n_factors)) / 2` (a separate
 #'   EFA in each group).
 #' @param alpha numeric. The significance level. Default is `0.05`.
-#' @param power numeric. The target power for the required `N`. Default is `NULL`, which uses
-#'   `0.80` if `N` is also `NULL`. Give only one of `N` and `power`.
+#' @param power numeric. The target power for the required sample size. Default is `NULL`, which
+#'   uses `0.80` if `n_obs` is also `NULL`. Give only one of `n_obs` and `power`.
 #' @param group numeric. The number of groups of equal size. Default is `1`. See *Details*.
-#' @param Lambda matrix or [efa_fit()] solution. Simulation mode. The population loadings (variables by factors) of a
-#'   factor-model population. Structure recovery is available only with `Lambda`. An
-#'   [efa_fit()] solution gives its loadings and factor correlations (see [efa_simulate()]).
-#' @param Phi matrix. Simulation mode. The population factor correlations. Only used with
-#'   `Lambda`. Default is orthogonal factors, or the factor correlations of an [efa_fit()]
-#'   solution in `Lambda`.
-#' @param Psi numeric or matrix. Simulation mode. The population unique variances. Only used with
-#'   `Lambda`. See [efa_simulate()].
-#' @param R matrix. Simulation mode. A population correlation matrix, instead of `Lambda`. It
-#'   needs `n_factors`.
+#' @param lambda matrix or [efa_fit()] solution. Simulation mode. The population loadings
+#'   (variables by factors) of a factor-model population. Structure recovery is available
+#'   only with `lambda`. An [efa_fit()] solution gives its loadings and factor correlations
+#'   (see [efa_simulate()]).
+#' @param phi matrix. Simulation mode. The population factor correlations. Only used with
+#'   `lambda`. Default is orthogonal factors, or the factor correlations of an [efa_fit()]
+#'   solution in `lambda`.
+#' @param psi numeric or matrix. Simulation mode. The population unique variances. Only used
+#'   with `lambda`. See [efa_simulate()].
+#' @param cormat matrix. Simulation mode. A population correlation matrix, instead of
+#'   `lambda`. It needs `n_factors`.
 #' @param n_datasets numeric. Simulation mode. The number of samples. Default is `500`.
 #' @param criteria character. Simulation mode. The retention criteria for the hit-rate: any of
 #'   `"CD"`, `"EKC"`, `"HULL"`, `"KGC"`, `"MAP"`, `"NEST"`, `"PARALLEL"`, and `"SMT"` (see
@@ -112,7 +114,7 @@
 #'   consider two factors equal.
 #' @param model_error character. Simulation mode. The [efa_simulate()] method for model error:
 #'   `"TKL"` (the default; it adds minor common factors), `"CB"`, `"WB"`, or `"none"`. It applies
-#'   only with `target_rmsea` or `target_cfi`, which need `Lambda`. Note that [efa_simulate()]
+#'   only with `target_rmsea` or `target_cfi`, which need `lambda`. Note that [efa_simulate()]
 #'   has the default `"CB"`.
 #' @param target_rmsea numeric. Simulation mode. The population RMSEA. Default is `NULL` (no
 #'   model error). See [efa_simulate()].
@@ -120,11 +122,14 @@
 #'   is `NULL`. See [efa_simulate()].
 #' @param seed numeric. Simulation mode. An optional seed for a reproducible result. Default is
 #'   `NULL`.
-#' @param p,k `r lifecycle::badge("deprecated")` Use `n_vars` and `n_factors`.
+#' @param ... Only for the former argument names `N`, `Lambda`, `Phi`, `Psi`, and `R`, which
+#'   still work. Any other argument is an error.
+#' @param p,k The former names of `n_vars` and `n_factors`, which still work.
 #'
 #' @returns An object of class `efa_power`. For `mode = "rmsea"`, a list with:
-#' \item{power}{The power at `N` (for a required `N`, at least the target power).}
-#' \item{N}{The total sample size: the given `N`, or the required `N` (a multiple of `group`).}
+#' \item{power}{The power at `N` (for a required sample size, at least the target power).}
+#' \item{N}{The total sample size, given or required. A required sample size is a multiple of
+#'   `group`.}
 #' \item{N_per_group}{The group size `N / group`.}
 #' \item{crit}{The critical chi-square value.}
 #' \item{ncp}{The noncentrality parameters under the null (`H0`) and the alternative (`H1`).}
@@ -138,9 +143,9 @@
 #'   replicates
 #'   with a suggestion (`n_valid`), the number of hits (`hits`), `hit_rate`
 #'   (`hits / n_datasets`), and its Monte Carlo standard error (`mcse`).}
-#' \item{recovery}{For `Lambda`, a list with the recovery rates (`min_rate`, `mean_rate`), the
-#'   `threshold`, and the number of replicates with a congruence (`n_valid`); `NULL` for `R`.
-#'   Non-converged and Heywood solutions are included.}
+#' \item{recovery}{For `lambda`, a list with the recovery rates (`min_rate`, `mean_rate`),
+#'   the `threshold`, and the number of replicates with a congruence (`n_valid`); `NULL` for
+#'   `cormat`. Non-converged and Heywood solutions are included.}
 #' \item{convergence}{A list with `n_datasets`, the number of completed fits (`n_fit_ok`), the
 #'   number of those that converged (`n_converged`) or have a Heywood case (`n_heywood`), and
 #'   the rates `fit_rate` (of all datasets), `convergence_rate`, and `heywood_rate` (of the
@@ -179,53 +184,49 @@
 #'
 #' @examples
 #' # Power of the test of close fit at N = 200 for a 100-df model
-#' efa_power(df = 100, N = 200)
+#' efa_power(df = 100, n_obs = 200)
 #'
 #' # df from the number of variables and factors
-#' efa_power(n_vars = 20, n_factors = 3, N = 200)
+#' efa_power(n_vars = 20, n_factors = 3, n_obs = 200)
 #'
 #' # Required sample size for 80% power
 #' efa_power(df = 100, power = 0.80)
 #'
 #' # Test of not-close fit
-#' efa_power(df = 100, N = 200, type = "notclose")
+#' efa_power(df = 100, n_obs = 200, type = "notclose")
 #'
 #' \donttest{
 #' # Simulation mode: hit-rate and structure recovery for a known three-factor
 #' # population at N = 300
-#' efa_power("simulation", Lambda = population_models$loadings$baseline,
-#'           Phi = population_models$phis_3$moderate, N = 300,
+#' efa_power("simulation", lambda = population_models$loadings$baseline,
+#'           phi = population_models$phis_3$moderate, n_obs = 300,
 #'           n_datasets = 50, criteria = c("EKC", "MAP"), seed = 42)
 #' }
 #'
 efa_power <- function(mode = c("rmsea", "simulation"),
                       type = c("close", "notclose"),
-                      eps0 = NULL, eps1 = NULL, N = NULL, n_vars = NULL, n_factors = NULL,
+                      eps0 = NULL, eps1 = NULL, n_obs = NULL, n_vars = NULL, n_factors = NULL,
                       df = NULL, alpha = 0.05, power = NULL, group = 1,
-                      Lambda = NULL, Phi = NULL, Psi = NULL, R = NULL,
+                      lambda = NULL, phi = NULL, psi = NULL, cormat = NULL,
                       n_datasets = 500, criteria = c("EKC", "MAP"),
                       estimator = "PAF", rotation = "oblimin", recovery_threshold = 0.95,
                       model_error = c("TKL", "CB", "WB", "none"),
                       target_rmsea = NULL, target_cfi = NULL, seed = NULL,
-                      p = lifecycle::deprecated(), k = lifecycle::deprecated()) {
+                      # exact names: without them, `p = 12` would be completed to `power`
+                      ..., p, k) {
   .local_fixed_notation()
-
-  if (lifecycle::is_present(p)) {
-    lifecycle::deprecate_warn("1.2.0", "efa_power(p)", "efa_power(n_vars)")
-    n_vars <- p
+  if (.has_former_arg(...names(), "efa_power") || !missing(p) || !missing(k)) {
+    return(.recall_renamed("efa_power"))
   }
-  if (lifecycle::is_present(k)) {
-    lifecycle::deprecate_warn("1.2.0", "efa_power(k)", "efa_power(n_factors)")
-    n_factors <- k
-  }
+  .reject_dots(...names(), ...length(), fn = "efa_power")
 
   # A population selects simulation mode; an argument of the other mode is an error, so that it
   # is never silently ignored.
-  if (missing(mode) && (!is.null(Lambda) || !is.null(R))) mode <- "simulation"
+  if (missing(mode) && (!is.null(lambda) || !is.null(cormat))) mode <- "simulation"
   mode <- .match_arg_ci(mode)
   rmsea_args <- c("type", "eps0", "eps1", "df", "alpha", "power", "group")
-  sim_args <- c("Lambda", "Phi", "Psi", "R", "n_datasets", "criteria", "estimator", "rotation",
-                "recovery_threshold", "model_error", "target_rmsea", "target_cfi", "seed")
+  sim_args <- c("lambda", "phi", "psi", "cormat", "n_datasets", "criteria", "estimator",
+                "rotation", "recovery_threshold", "model_error", "target_rmsea", "target_cfi", "seed")
   other <- if (mode == "rmsea") "simulation" else "rmsea"
   wrong <- intersect(names(match.call())[-1L], if (mode == "rmsea") sim_args else rmsea_args)
   # An explicit NULL is the same as an argument that is not given.
@@ -239,7 +240,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
 
   if (mode == "simulation") {
     return(.efa_power_simulation(
-      N = N, Lambda = Lambda, Phi = Phi, Psi = Psi, R = R, n_vars = n_vars,
+      N = n_obs, Lambda = lambda, Phi = phi, Psi = psi, R = cormat, n_vars = n_vars,
       n_factors = n_factors, n_datasets = n_datasets, criteria = criteria,
       estimator = estimator, rotation = rotation, recovery_threshold = recovery_threshold,
       model_error = model_error, target_rmsea = target_rmsea, target_cfi = target_cfi,
@@ -299,14 +300,14 @@ efa_power <- function(mode = c("rmsea", "simulation"),
       class = "efa_power_wrong_side")
   }
 
-  if (!is.null(N) && !is.null(power)) {
+  if (!is.null(n_obs) && !is.null(power)) {
     cli::cli_abort(
-      c("Both {.arg N} and {.arg power} were given, so there is nothing to calculate.",
-        "i" = "Leave {.arg N} as {.code NULL} to get the required sample size, or {.arg power} as {.code NULL} to get the power at {.arg N}."),
+      c("Both {.arg n_obs} and {.arg power} were given, so there is nothing to calculate.",
+        "i" = "Leave {.arg n_obs} as {.code NULL} to get the required sample size, or {.arg power} as {.code NULL} to get the power at {.arg n_obs}."),
       class = "efa_power_overdetermined")
   }
 
-  if (is.null(N)) {
+  if (is.null(n_obs)) {
     solve_for <- "N"
     if (is.null(power)) power <- 0.80
     if (!checkmate::test_number(power) || power <= 0 || power >= 1) {
@@ -316,12 +317,12 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     N <- .efa_power_solve_N(df, eps0, eps1, alpha, group, type, power)
   } else {
     solve_for <- "power"
-    .assert_args(checkmate::assert_count(N, positive = TRUE))
-    if (N < group) {
-      cli::cli_abort("{.arg N} ({N}) must be at least the number of groups ({group}).",
+    .assert_args(checkmate::assert_count(n_obs, positive = TRUE))
+    if (n_obs < group) {
+      cli::cli_abort("{.arg n_obs} ({n_obs}) must be at least the number of groups ({group}).",
                      class = "efa_power_bad_n")
     }
-    N <- as.integer(N)
+    N <- as.integer(n_obs)
   }
 
   # The power theory needs more cases than variables in each group (MacCallum et al., 1996,
@@ -439,14 +440,14 @@ efa_power <- function(mode = c("rmsea", "simulation"),
 
   if (is.null(N)) {
     cli::cli_abort(
-      c("{.arg N} is necessary in simulation mode.",
+      c("{.arg n_obs} is necessary in simulation mode.",
         "x" = "It is the size of each sample; no sample size is calculated here.",
-        "i" = "Set {.arg N}, e.g. {.code N = 300}, or use {.code mode = \"rmsea\"} to get the required sample size."),
+        "i" = "Set {.arg n_obs}, e.g. {.code n_obs = 300}, or use {.code mode = \"rmsea\"} to get the required sample size."),
       class = "efa_power_input")
   }
   if (!checkmate::test_count(N, positive = TRUE)) {
     cli::cli_abort(
-      c("{.arg N} must be a single positive whole number.",
+      c("{.arg n_obs} must be a single positive whole number.",
         "x" = "It is the number of cases in each sample."),
       class = "efa_power_input")
   }
@@ -467,7 +468,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   if (have_lambda == !is.null(R)) {
     cli::cli_abort(
       c("Specify the simulation population in exactly one way.",
-        "x" = "Give either {.arg R}, or {.arg Lambda} (with optional {.arg Phi}/{.arg Psi})."),
+        "x" = "Give either {.arg cormat}, or {.arg lambda} (with optional {.arg phi}/{.arg psi})."),
       class = "efa_power_input")
   }
   .assert_args(checkmate::assert_count(n_vars, positive = TRUE, null.ok = TRUE),
@@ -482,22 +483,22 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     k_true <- ncol(Lambda)
     if (!is.null(n_factors) && n_factors != k_true) {
       cli::cli_abort(
-        c("{.arg n_factors} ({n_factors}) does not agree with the number of columns of {.arg Lambda} ({k_true}).",
-          "i" = "With {.arg Lambda}, the true number of factors is {.code ncol(Lambda)}; leave {.arg n_factors} unset."),
+        c("{.arg n_factors} ({n_factors}) does not agree with the number of columns of {.arg lambda} ({k_true}).",
+          "i" = "With {.arg lambda}, the true number of factors is {.code ncol(lambda)}; leave {.arg n_factors} unset."),
         class = "efa_power_bad_k")
     }
-    pop_arg <- "Lambda"
+    pop_arg <- "lambda"
     p_true <- nrow(Lambda)
   } else {
     if (is.null(n_factors)) {
       cli::cli_abort(
-        c("{.arg n_factors} (the true number of factors) is necessary with {.arg R}.",
+        c("{.arg n_factors} (the true number of factors) is necessary with {.arg cormat}.",
           "i" = "A correlation matrix does not give the number of factors."),
         class = "efa_power_missing_k")
     }
     .assert_args(checkmate::assert_count(n_factors, positive = TRUE), call = rlang::caller_env())
     k_true <- as.integer(n_factors)
-    pop_arg <- "R"
+    pop_arg <- "cormat"
     p_true <- nrow(as.matrix(R))
   }
   if (!is.null(n_vars) && n_vars != p_true) {
@@ -508,7 +509,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
   }
   if (N <= p_true) {
     cli::cli_abort(
-      c("{.arg N} ({N}) must be larger than the number of variables ({p_true}).",
+      c("{.arg n_obs} ({N}) must be larger than the number of variables ({p_true}).",
         "x" = "With fewer cases, the correlation matrix of a sample is singular, and no criterion or fit can run."),
       class = "efa_power_input")
   }
@@ -521,13 +522,13 @@ efa_power <- function(mode = c("rmsea", "simulation"),
 
   # seed = NULL continues the stream set above; efa_simulate() binds each sample to its own
   # stream, so the samples do not depend on the number of workers.
-  sim <- efa_simulate(N = N, Lambda = Lambda, Phi = Phi, Psi = Psi, R = R,
+  sim <- efa_simulate(n_obs = N, lambda = Lambda, phi = Phi, psi = Psi, cormat = R,
                       model_error = model_error, target_rmsea = target_rmsea,
                       target_cfi = target_cfi, n_datasets = n_datasets, seed = NULL)
   datasets <- sim$data
   if (!is.list(datasets)) datasets <- list(datasets)
 
-  ctl <- .n_factors_ctl(N = N, estimator = estimator)
+  ctl <- .n_factors_ctl(n_obs = N, estimator = estimator)
 
   # future.seed = TRUE gives each replicate its own reproducible stream, which the criteria
   # that simulate (PARALLEL, NEST, CD, HULL) and the random starts of the rotation use.
@@ -546,7 +547,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     cli::cli_warn(
       c("{cli::qty(failed)}Criteri{?on/a} {.val {failed}} gave no suggestion on any of the {n_datasets} replicate{?s}.",
         "x" = "{cli::qty(failed)}{?Its/Their} hit-rate is 0.",
-        "i" = "A larger {.arg N} or a less demanding population can help."),
+        "i" = "A larger {.arg n_obs} or a less demanding population can help."),
       class = "efa_power_criterion_failed")
   }
   keys <- c(observed, failed)
@@ -701,7 +702,7 @@ efa_power <- function(mode = c("rmsea", "simulation"),
 #' @method print efa_power
 #'
 #' @examples
-#' pw <- efa_power(df = 100, N = 200)
+#' pw <- efa_power(df = 100, n_obs = 200)
 #' pw
 #'
 #' # format() returns the same lines as a character vector:

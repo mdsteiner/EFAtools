@@ -5,11 +5,11 @@
 \title{Rotate a loading matrix to a target using Procrustes alignment}
 \usage{
 efa_procrustes(
-  A,
-  Target,
+  a,
+  target,
   rotation = c("orthogonal", "oblique"),
-  S = NULL,
-  T_init = NULL,
+  s = NULL,
+  t_init = NULL,
   oblique_eps = 1e-05,
   oblique_maxit = 1000,
   oblique_max_line_search = 10,
@@ -18,24 +18,25 @@ efa_procrustes(
   oblique_random_starts = 0,
   oblique_screen_keep = 2,
   oblique_triage_maxit = 25,
-  oblique_triage_improve_tol = 0
+  oblique_triage_improve_tol = 0,
+  ...
 )
 }
 \arguments{
-\item{A}{Numeric loading matrix to be aligned. Its factors must be uncorrelated:
+\item{a}{Numeric loading matrix to be aligned. Its factors must be uncorrelated:
 give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.}
 
-\item{Target}{Numeric target matrix with the same dimensions as \code{A}.}
+\item{target}{Numeric target matrix with the same dimensions as \code{a}.}
 
 \item{rotation}{Character string, either \code{"orthogonal"} or \code{"oblique"}.}
 
-\item{S}{Optional \verb{k x k} cross-product matrix \code{crossprod(A)}. Omitting it gives
+\item{s}{Optional \verb{k x k} cross-product matrix \code{crossprod(a)}. Omitting it gives
 the same result. It enters both the oblique criterion and its gradient, so it
-must agree with \code{crossprod(A)} up to a relative tolerance of \code{1e-8}. \code{S} is used,
+must agree with \code{crossprod(a)} up to a relative tolerance of \code{1e-8}. \code{s} is used,
 and checked, only on the oblique path with more than one factor and
 \code{oblique_normalize = FALSE}; under Kaiser normalization it is ignored.}
 
-\item{T_init}{Optional \verb{k x k} starting transformation matrix for the oblique
+\item{t_init}{Optional \verb{k x k} starting transformation matrix for the oblique
 solver. Its columns are normalized internally, and the normalized matrix must
 be well enough conditioned to define a proper factor correlation matrix: its
 smallest singular value must be at least \code{1e-4}, the same floor the solver
@@ -55,7 +56,7 @@ step-halving attempts after the initial line-search step.}
 
 \item{oblique_normalize}{Logical; if \code{TRUE}, apply Kaiser row normalization to
 the loadings (only) in the oblique solver and back-transform the aligned
-loadings afterwards, leaving \code{Target} unnormalized (as in
+loadings afterwards, leaving the target matrix unnormalized (as in
 \code{GPArotation::targetQ(normalize = TRUE)}).}
 
 \item{oblique_random_starts}{Non-negative integer. Number of additional random
@@ -69,6 +70,9 @@ iterations used in the triage stage.}
 
 \item{oblique_triage_improve_tol}{Non-negative scalar. Relative improvement
 required for a triaged start to be promoted to full optimization.}
+
+\item{...}{Only for the former argument names \code{A}, \code{Target}, \code{S}, and \code{T_init},
+which still work. Any other argument is an error.}
 }
 \value{
 A list of class \code{efa_procrustes} (see \code{\link[=print.efa_procrustes]{print.efa_procrustes()}}). Every
@@ -103,7 +107,7 @@ orthogonal solution.
 Row and column names are preserved where possible. When
 \code{oblique_normalize = TRUE} the returned \code{loadings} are back-transformed to the
 original scale, but \code{value} is the criterion on the Kaiser-normalized loadings,
-so it is not \code{0.5 * sum((loadings - Target)^2)}.
+so it is not \code{0.5 * sum((loadings - target)^2)}.
 }
 \description{
 \code{efa_procrustes()} aligns one loading matrix to a target loading matrix with the
@@ -112,7 +116,7 @@ directly when factor columns must be brought into a common orientation before
 averaging or comparing solutions.
 }
 \details{
-\code{A} must have uncorrelated factors: give unrotated loadings (for example the
+\code{a} must have uncorrelated factors: give unrotated loadings (for example the
 \code{unrot_loadings} of an \code{\link[=efa_fit]{efa_fit()}} solution) or loadings after an orthogonal
 rotation. Do not give the pattern matrix of an oblique rotation (for example the
 \code{rot_loadings} after the default oblimin rotation). The function cannot detect
@@ -123,7 +127,7 @@ Procrustes problem
 
 \deqn{\min_T \frac{1}{2}\|A T - B\|_F^2 \quad \textrm{subject to}\quad T'T = I,}
 
-where \code{A} is the loading matrix and \code{B} is \code{Target}.
+where \eqn{A} is the loading matrix \code{a} and \eqn{B} is \code{target}.
 
 For \code{rotation = "oblique"}, the function calls the compiled
 \code{.oblique_procrustes()} optimizer. The oblique convention is the same as in
@@ -134,7 +138,7 @@ For \code{rotation = "oblique"}, the function calls the compiled
 By default the oblique solver is warm-started from the closed-form orthogonal
 Procrustes solution, which resolves the factor permutation and sign
 indeterminacy and avoids the poor local minima an identity start can fall
-into. Supply \code{T_init} to override this start. Random starts are only used for
+into. Supply \code{t_init} to override this start. Random starts are only used for
 oblique alignment. For one-factor models, oblique and orthogonal alignment are
 equivalent, so the function uses the stable one-factor orthogonal solution
 instead of calling the oblique optimizer.
@@ -143,7 +147,7 @@ instead of calling the oblique optimizer.
 ## Align an estimated loading matrix to a known target pattern: fit an
 ## unrotated three-factor model, then rotate its loadings toward the true
 ## population pattern.
-efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
                    estimator = "PAF", rotation = "none")
 target <- population_models$loadings$baseline
 

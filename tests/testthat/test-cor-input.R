@@ -46,16 +46,16 @@ test_that("a correlation matrix supplied as a data frame is detected and coerced
 
   # every entry point that accepts a correlation matrix returns what the matrix route returns
   expect_equal(efa_kmo(cormat_df), efa_kmo(cormat))
-  expect_equal(efa_bartlett(cormat_df, N = 500), efa_bartlett(cormat, N = 500))
+  expect_equal(efa_bartlett(cormat_df, n_obs = 500), efa_bartlett(cormat, n_obs = 500))
   expect_equal(efa_map(cormat_df), efa_map(cormat))
   expect_equal(efa_kgc(cormat_df), efa_kgc(cormat))
   expect_equal(efa_scree(cormat_df), efa_scree(cormat))
-  expect_equal(efa_ekc(cormat_df, N = 500), efa_ekc(cormat, N = 500))
-  expect_equal(efa_fit(cormat_df, n_factors = 3, N = 500, seed = 1),
-               efa_fit(cormat, n_factors = 3, N = 500, seed = 1))
-  expect_equal(efa_screen(cormat_df, N = 500), efa_screen(cormat, N = 500))
-  expect_equal(efa_retain(cormat_df, N = 500, criteria = c("KGC", "MAP")),
-               efa_retain(cormat, N = 500, criteria = c("KGC", "MAP")))
+  expect_equal(efa_ekc(cormat_df, n_obs = 500), efa_ekc(cormat, n_obs = 500))
+  expect_equal(efa_fit(cormat_df, n_factors = 3, n_obs = 500, seed = 1),
+               efa_fit(cormat, n_factors = 3, n_obs = 500, seed = 1))
+  expect_equal(efa_screen(cormat_df, n_obs = 500), efa_screen(cormat, n_obs = 500))
+  expect_equal(efa_retain(cormat_df, n_obs = 500, criteria = c("KGC", "MAP")),
+               efa_retain(cormat, n_obs = 500, criteria = c("KGC", "MAP")))
   # including the superseded wrappers, which forward to the same preparer
   expect_equal(EFA(cormat_df, n_factors = 3, N = 500), EFA(cormat, n_factors = 3, N = 500))
   expect_equal(KMO(cormat_df), KMO(cormat))
@@ -99,7 +99,7 @@ test_that("a non-symmetric correlation matrix is named rather than reported as s
   # the rejection reaches every entry point, including the raw-data-only route, which points
   # at the observations instead of at mirroring
   expect_error(suppressMessages(efa_kmo(Rl)), class = "efa_input_not_symmetric")
-  expect_error(suppressMessages(efa_fit(Rl, n_factors = 3, N = 500)),
+  expect_error(suppressMessages(efa_fit(Rl, n_factors = 3, n_obs = 500)),
                class = "efa_input_not_symmetric")
   expect_error(suppressMessages(efa_screen(Rl)), class = "efa_input_not_symmetric")
   expect_error(suppressMessages(efa_map(Rl)), class = "efa_input_not_symmetric")
@@ -139,7 +139,7 @@ test_that("a correlation matrix with an entry outside [-1, 1] is named, not read
   expect_error(.assert_cor_input(as.data.frame(Rb)), class = "efa_cormat_out_of_range")
   expect_error(.assert_cor_input(Rb, raw_only = TRUE), class = "efa_cormat_out_of_range")
   # the entry points stop before the raw-data route (no efa_n_from_data, no singular abort)
-  expect_error(efa_fit(Rb, n_factors = 2, N = 200), class = "efa_cormat_out_of_range")
+  expect_error(efa_fit(Rb, n_factors = 2, n_obs = 200), class = "efa_cormat_out_of_range")
   expect_error(efa_kmo(Rb), class = "efa_cormat_out_of_range")
   expect_error(efa_cd(Rb), class = "efa_cormat_out_of_range")
 
@@ -469,7 +469,7 @@ test_that("a singular matrix aborts unless the check is disabled", {
   expect_error(.prepare_cor_input(sing_cor, N = sing_N), class = "efa_cor_singular")
   expect_error(suppressMessages(.prepare_cor_input(sing_raw)),
                class = "efa_cor_singular")
-  expect_error(suppressMessages(efa_fit(sing_cor, n_factors = 2, N = sing_N)),
+  expect_error(suppressMessages(efa_fit(sing_cor, n_factors = 2, n_obs = sing_N)),
                class = "efa_cor_singular")
 
   # check_singular = FALSE skips the abort. Whether the smoothing branch is entered at all is a
@@ -560,13 +560,13 @@ test_that("a covariance matrix is rejected with a pointer to cov2cor()", {
   expect_false(.is_covmat(as.matrix(stats::dist(t(cormat[1:4, 1:4])))))
 
   # the rejection reaches every entry point that accepts a correlation matrix or raw data
-  expect_error(suppressMessages(efa_fit(S, n_factors = 2, N = 200)),
+  expect_error(suppressMessages(efa_fit(S, n_factors = 2, n_obs = 200)),
                class = "efa_input_is_covmat")
   expect_error(suppressMessages(efa_kmo(S)), class = "efa_input_is_covmat")
   expect_error(suppressMessages(efa_screen(S)), class = "efa_input_is_covmat")
-  expect_error(suppressMessages(efa_bartlett(S, N = 200)), class = "efa_input_is_covmat")
+  expect_error(suppressMessages(efa_bartlett(S, n_obs = 200)), class = "efa_input_is_covmat")
   # including the retention criteria, which reach the shared preparer by their own routes
-  expect_error(suppressMessages(efa_parallel(S, N = 200)), class = "efa_input_is_covmat")
+  expect_error(suppressMessages(efa_parallel(S, n_obs = 200)), class = "efa_input_is_covmat")
   expect_error(suppressMessages(efa_map(S)), class = "efa_input_is_covmat")
 
   # a raw-data-only function points at the observations, not at cov2cor() (which would only
@@ -580,9 +580,9 @@ test_that("a covariance matrix is rejected with a pointer to cov2cor()", {
 })
 
 test_that("an efa_simulate() result as input points to its data", {
-  one <- efa_simulate(N = 20, R = diag(2), seed = 1)
-  several <- efa_simulate(N = 20, R = diag(2), n_datasets = 2, seed = 1)
-  pop <- efa_simulate(R = diag(2), return_pop = TRUE)
+  one <- efa_simulate(n_obs = 20, cormat = diag(2), seed = 1)
+  several <- efa_simulate(n_obs = 20, cormat = diag(2), n_datasets = 2, seed = 1)
+  pop <- efa_simulate(cormat = diag(2), return_pop = TRUE)
   # One hint per object form and per call site; a raw-data-only caller is not sent to the
   # population matrix.
   expect_error(efa_fit(one, n_factors = 1), class = "efa_input_not_matrix")

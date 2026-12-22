@@ -21,7 +21,7 @@
 #' @method print efa_reliability
 #'
 #' @examples
-#' efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+#' efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
 #'                    estimator = "PAF", rotation = "promax")
 #' rel <- efa_reliability(efa_mod)
 #' rel

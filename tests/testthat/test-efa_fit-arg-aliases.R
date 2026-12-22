@@ -1,9 +1,8 @@
 # The tuning arguments `P_type` and `randomStarts` were renamed to the snake_case
 # `p_type` and `random_starts`, and the estimator argument `method` was renamed to
-# `estimator`. The old tuning spellings must keep working (silently in EFA() and
-# EFA_AVERAGE(); efa_average() warns that `P_type` is deprecated), and the returned
-# object must keep its old settings field names (for the estimator, as a `method` entry
-# duplicating `estimator`).
+# `estimator`. The old tuning spellings must keep working silently in EFA() and
+# EFA_AVERAGE(), and the returned object must keep its old settings field names (for the
+# estimator, as a `method` entry duplicating `estimator`).
 
 cormat <- test_models$baseline$cormat
 
@@ -66,30 +65,20 @@ test_that("EFA() keeps the old settings field names in its output", {
   expect_true("randomStarts" %in% names(m_oblq$settings))
 })
 
-test_that("efa_average() and EFA_AVERAGE() accept p_type / P_type identically", {
+test_that("efa_average(p_type) and EFA_AVERAGE(P_type) give the same result", {
   # A single-combination grid returns a plain EFA output, keeping the test fast. The
-  # frozen wrapper still selects the estimator with `method`; the successor takes
+  # frozen wrapper still takes `N` and `method`; the successor takes `n_obs` and
   # `estimator`.
-  args <- list(cormat, n_factors = 3, N = 500, rotation = "promax",
+  args <- list(cormat, n_factors = 3, rotation = "promax",
                type = "none", init_comm = "smc", criterion = 1e-3,
                criterion_type = "sum", abs_eigen = TRUE, varimax_type = "kaiser",
                normalize = TRUE, k_promax = 4, start_method = "psych")
-  args_new <- c(args, list(estimator = "PAF"))
-  args_old <- c(args, list(method = "PAF"))
+  args_new <- c(args, list(n_obs = 500, estimator = "PAF"))
+  args_old <- c(args, list(N = 500, method = "PAF"))
 
   avg_new <- suppressWarnings(do.call(efa_average, c(args_new, list(p_type = "norm"))))
-  # efa_average(P_type) is deprecated
-  warned <- character()
-  avg_old <- withCallingHandlers(
-    do.call(efa_average, c(args_new, list(P_type = "norm"))),
-    warning = function(w) {
-      warned <<- c(warned, class(w))
-      invokeRestart("muffleWarning")
-    })
-  expect_true("lifecycle_warning_deprecated" %in% warned)
   ea_old  <- suppressWarnings(do.call(EFA_AVERAGE, c(args_old, list(P_type = "norm"))))
 
-  expect_equal(avg_new$rot_loadings, avg_old$rot_loadings)
   expect_equal(avg_new$rot_loadings, ea_old$rot_loadings)
   # the output settings keep the old P_type field name.
   expect_true("P_type" %in% names(avg_new$settings))

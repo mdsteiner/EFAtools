@@ -10,11 +10,11 @@
 if (is_slow_test()) {
 set.seed(42)
 
-efa_def <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+efa_def <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                        show_progress = FALSE)
-efa_ml <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+efa_ml <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                       estimator = "ML", show_progress = FALSE)
-efa_uls <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+efa_uls <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                       estimator = "ULS", show_progress = FALSE)
 
 # Scalar overrides on the six default-vector tuning axes (init_comm,
@@ -33,34 +33,34 @@ efa_uls <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
   start_method  = "psych"
 )
 efa_all <- do.call(efa_average, c(
-  list(test_models$baseline$cormat, n_factors = 3, N = 500,
+  list(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
        estimator = c("PAF", "ML", "ULS"),
        type = c("none", "EFAtools", "psych", "SPSS"),
        salience_threshold = .2, show_progress = FALSE),
   .scalar_axes))
 efa_all_oblq <- do.call(efa_average, c(
-  list(test_models$baseline$cormat, n_factors = 3, N = 500,
+  list(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
        estimator = c("PAF", "ML", "ULS"),
        type = c("none", "EFAtools", "psych", "SPSS"),
        rotation = "oblique", show_progress = FALSE),
   .scalar_axes))
 efa_all_orth <- do.call(efa_average, c(
-  list(test_models$baseline$cormat, n_factors = 3, N = 500,
+  list(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
        estimator = c("PAF", "ML", "ULS"),
        type = c("none", "EFAtools", "psych", "SPSS"),
        rotation = "orthogonal", show_progress = FALSE),
   .scalar_axes))
-efa_all_none <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+efa_all_none <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                             estimator = c("PAF", "ML", "ULS"),
                             type = c("none", "EFAtools", "psych", "SPSS"),
                             rotation = "none", show_progress = FALSE)
 
-efa_all_md <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+efa_all_md <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                             estimator = c("PAF", "ML", "ULS"),
                             type = c("none", "EFAtools", "psych", "SPSS"),
                             rotation = "oblique", averaging = "median", show_progress = FALSE)
 efa_all_tm <- do.call(efa_average, c(
-  list(test_models$baseline$cormat, n_factors = 3, N = 500,
+  list(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
        estimator = c("PAF", "ML", "ULS"),
        type = c("none", "EFAtools", "psych", "SPSS"),
        rotation = "oblique", averaging = "mean",
@@ -80,7 +80,7 @@ test_that("efa_average runs end to end on a cheap grid (smoke test)", {
   # always-on test CRAN would never run efa_average() end to end. A two-row grid
   # (PAF and ML at the EFAtools preset, promax) fits in well under a second.
   set.seed(42)
-  res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+  res <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                      estimator = c("PAF", "ML"), type = "EFAtools",
                      rotation = "promax", start_method = "psych",
                      show_progress = FALSE)
@@ -124,7 +124,7 @@ test_that("warnings raised while averaging reach the caller", {
   )
 
   expect_warning(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
                 start_method = "psych", show_progress = FALSE),
     class = "efa_test_average_warning"
@@ -135,7 +135,7 @@ test_that("an impossible N is rejected at the argument, not inside the grid", {
   # efa_average() runs every grid cell inside try(), so an N that efa_fit() refuses is
   # rejected before the fits, with the same condition class efa_fit() uses. NA still means
   # "sample size unknown".
-  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, N = 0,
+  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 0,
                            show_progress = FALSE),
                class = "efa_invalid_argument")
 })
@@ -146,7 +146,7 @@ test_that("the averaged variance table drops 'Prop Comm Var' for a single factor
   # name depends on it, so the documented return says so and this pins it.
   # Two grid rows, so the averaged (list) form is returned rather than the
   # single-combination shortcut's plain efa_fit() object.
-  res_1 <- efa_average(test_models$baseline$cormat, n_factors = 1, N = 500,
+  res_1 <- efa_average(test_models$baseline$cormat, n_factors = 1, n_obs = 500,
                        estimator = c("PAF", "ML"), type = "EFAtools",
                        rotation = "none", start_method = "psych",
                        show_progress = FALSE)
@@ -197,7 +197,7 @@ test_that("settings are returned correctly", {
   # the seed is part of the record, so a saved object says how its grid was seeded
   expect_null(efa_def$settings$seed)
   expect_equal(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ML"), rotation = "none", init_comm = "smc",
                 criterion_type = "sum", start_method = "psych", show_progress = FALSE,
                 seed = 11)$settings$seed,
@@ -265,12 +265,12 @@ test_that("errors are thrown correctly", {
   # condition (as the n_factors = 1 cases below already do).
   expect_warning(suppressWarnings(
     efa_average(GRiPS_raw, n_factors = 2, estimator = "PAF", type = c("EFAtools", "psych"),
-                N = 20, show_progress = FALSE),
+                n_obs = 20, show_progress = FALSE),
     classes = "efa_avg_excluded_solutions"),
                  class = "efa_n_from_data")
   expect_error(efa_average(sing_raw, n_factors = 1, show_progress = FALSE),
                class = "efa_cor_singular")
-  expect_error(efa_average(sing_cor, N = sing_N, n_factors = 1, show_progress = FALSE),
+  expect_error(efa_average(sing_cor, n_obs = sing_N, n_factors = 1, show_progress = FALSE),
                class = "efa_cor_singular")
   expect_error(efa_average(matrix(rnorm(30), ncol = 3), n_factors = 2, show_progress = FALSE),
                class = "efa_underidentified")
@@ -278,7 +278,7 @@ test_that("errors are thrown correctly", {
                              estimator = "PAF", type = c("EFAtools", "psych"), show_progress = FALSE),
                              class = c("efa_avg_excluded_solutions")),
                  class = "efa_just_identified")
-  expect_warning(suppressWarnings(efa_average(cor_nposdef, n_factors = 1, N = 10, estimator = "PAF",
+  expect_warning(suppressWarnings(efa_average(cor_nposdef, n_factors = 1, n_obs = 10, estimator = "PAF",
                      type = c("EFAtools", "psych"), show_progress = FALSE), classes = c("efa_just_identified", "efa_avg_excluded_solutions")), class = "efa_cor_smoothed")
   expect_message(efa_average(GRiPS_raw, n_factors = 1, estimator = "PAF", type = c("EFAtools", "psych"),
                              rotation = "promax", show_progress = FALSE),
@@ -293,7 +293,7 @@ test_that("a named type brings its tuning into the grid, but not its factor orde
   # order would not survive into the averaged result; every row is therefore fitted
   # eigenvalue-ordered even under a named `type`. That is user-visible, because the
   # individual fits are returned, so it is documented and pinned here.
-  avg <- suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+  avg <- suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                                       estimator = c("PAF", "ML"), rotation = "promax",
                                       type = "SPSS", show_progress = FALSE))
   order_types <- vapply(avg$efa_list, function(f) f$settings$order_type, character(1))
@@ -302,7 +302,7 @@ test_that("a named type brings its tuning into the grid, but not its factor orde
   # ... and on the single-row path, where that fit *is* the return value, the recorded
   # settings are the concrete arguments it ran under rather than the type that supplied
   # them: the SPSS iteration cap, but type "none" and the grid's eigenvalue ordering.
-  single <- suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+  single <- suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                                          estimator = "PAF", rotation = "promax",
                                          type = "SPSS", show_progress = FALSE))
   expect_s3_class(single, "efa")
@@ -332,7 +332,7 @@ test_that("the grid progress bar declares exactly the steps it signals", {
   # goes to stderr, so it is captured to keep the test log clean.
   withr::local_options(progressr.enable = TRUE)
   expect_no_warning(utils::capture.output(
-    invisible(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    invisible(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                           estimator = c("PAF", "ULS", "ML"), type = "EFAtools",
                           start_method = "psych")),
     type = "message"))
@@ -340,7 +340,7 @@ test_that("the grid progress bar declares exactly the steps it signals", {
 
 test_that("the Model Fit block reports a smaller n for the chi-square-based indices", {
   set.seed(42)
-  res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+  res <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                      estimator = c("PAF", "ML"), type = "EFAtools",
                      rotation = "promax", start_method = "psych",
                      show_progress = FALSE)
@@ -360,7 +360,7 @@ test_that("the Model Fit block reports a smaller n for the chi-square-based indi
 test_that("the Model Fit block names the aggregation it reports", {
   # The sentence introducing the block must agree with the M / Md header below it.
   set.seed(42)
-  args <- list(test_models$baseline$cormat, n_factors = 3, N = 500,
+  args <- list(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
                start_method = "psych", show_progress = FALSE)
 
@@ -382,7 +382,7 @@ test_that("a trim that the median cannot use is flagged", {
   # nothing; it must not be accepted silently. The message is raised during argument
   # checking, before any EFA is fitted, so this needs no grid.
   expect_message(
-    suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                                  estimator = "PAF", type = "EFAtools", rotation = "none",
                                  averaging = "median", trim = 0.2,
                                  show_progress = FALSE)),
@@ -390,7 +390,7 @@ test_that("a trim that the median cannot use is flagged", {
   )
   # ... and not raised when the trim is actually used.
   expect_no_message(
-    suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                                  estimator = "PAF", type = "EFAtools", rotation = "none",
                                  averaging = "mean", trim = 0.2,
                                  show_progress = FALSE)),
@@ -403,7 +403,7 @@ test_that("an averaging grid without converged solutions returns an empty (NA) r
   # When every solution fails (here all runs hit max_iter and do not converge),
   # the averaged result is NA rather than an error or an average over an empty set.
   res <- suppressWarnings(efa_average(test_models$baseline$cormat, n_factors = 3,
-                                      N = 500, max_iter = 1, estimator = "PAF",
+                                      n_obs = 500, max_iter = 1, estimator = "PAF",
                                       type = "none", rotation = "none",
                                       show_progress = FALSE))
   expect_s3_class(res, "efa_average")
@@ -418,7 +418,7 @@ test_that("an all-Heywood averaging grid returns an empty (NA) result", {
   # every fitted solution is a Heywood case and is excluded; with nothing left to
   # average, the communalities and loadings come back as NA rather than an error.
   m <- matrix(c(1, .8, .8,  .8, 1, .5,  .8, .5, 1), 3, 3)
-  res <- suppressWarnings(efa_average(m, n_factors = 1, N = 200, estimator = "PAF",
+  res <- suppressWarnings(efa_average(m, n_factors = 1, n_obs = 200, estimator = "PAF",
                                       type = "none", rotation = "none",
                                       show_progress = FALSE))
   expect_s3_class(res, "efa_average")
@@ -490,7 +490,7 @@ test_that("a solution whose rotation did not converge is excluded", {
     }
   )
   expect_warning(
-    res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    res <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
                 start_method = "psych", show_progress = FALSE),
     class = "efa_avg_excluded_solutions")
@@ -512,19 +512,19 @@ test_that("the shorthand rotations exclude the bifactor rotations, and a mix war
   expect_false("bifactorT" %in% grid$rotation)
 
   expect_warning(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                 rotation = c("oblimin", "bifactorQ"), type = "EFAtools",
                 show_progress = FALSE, seed = 1),
     class = "efa_avg_bifactor_mixed")
   # No warning when the call aborts for mixed rotation kinds, or when one factor is not rotated.
   expect_no_warning(
     expect_error(
-      efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+      efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                   rotation = c("promax", "bifactorT"), show_progress = FALSE),
       class = "efa_rotation_mismatch"),
     class = "efa_avg_bifactor_mixed")
   expect_no_warning(suppressMessages(
-    efa_average(test_models$baseline$cormat, n_factors = 1, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 1, n_obs = 500,
                 estimator = c("PAF", "ML"), type = "EFAtools", start_method = "psych",
                 rotation = c("oblimin", "bifactorQ"), show_progress = FALSE)),
     class = "efa_avg_bifactor_mixed")
@@ -533,19 +533,19 @@ test_that("the shorthand rotations exclude the bifactor rotations, and a mix war
 test_that("argument errors are not hidden in the grid", {
   # An invalid k_simplimax or k_promax is rejected before the fits.
   expect_error(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                 rotation = "simplimax", type = "EFAtools", k_simplimax = 0.5,
                 show_progress = FALSE),
     class = "efa_invalid_argument")
   expect_error(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                 rotation = "promax", k_promax = c(4, 0), show_progress = FALSE),
     class = "efa_invalid_argument")
   # `se` is not taken as `seed`, and a bad seed is rejected up front
-  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                            se = "np-boot"),
                class = "efa_se_unsupported")
-  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+  expect_error(efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                            seed = "a"),
                class = "efa_invalid_argument")
 
@@ -555,10 +555,15 @@ test_that("argument errors are not hidden in the grid", {
     .avg_fit_row = function(...) stop("Bad {setting}.\nSecond line.")
   )
   expect_error(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("ML", "ULS"), type = "EFAtools", start_method = "psych",
                 show_progress = FALSE),
     class = "efa_avg_all_failed")
+})
+
+test_that("the control objects come after the arguments that can be given by position", {
+  args <- names(formals(efa_average))
+  expect_identical(args[match("cor_method", args) + 1:2], c("show_progress", "seed"))
 })
 
 test_that("the control objects reach every fit", {
@@ -570,7 +575,7 @@ test_that("the control objects reach every fit", {
     rlang::abort("Recorded.", class = "test_recorded")
   })
   avg <- function(rotation) {
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500, estimator = "ML",
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
                 rotation = rotation, start_method = "psych",
                 rotate_control = rotate_control(random_starts = 5, gam = 0.2,
                                                 delta = 0.05),
@@ -601,7 +606,7 @@ test_that("the FIML settings reach the correlation step", {
 
 test_that("a control object that changes a grid setting is an error", {
   avg <- function(...) {
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 show_progress = FALSE, ...)
   }
   expect_error(avg(estimate_control = estimate_control(init_comm = "smc")),
@@ -636,7 +641,7 @@ test_that("a fit that gave an error has no rotation convergence flag", {
     }
   )
   expect_warning(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
                 start_method = "psych", show_progress = FALSE),
     class = "efa_avg_excluded_solutions")
@@ -647,7 +652,7 @@ test_that("a fit that gave an error has no rotation convergence flag", {
     }
   )
   expect_warning(
-    res <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    res <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                        estimator = c("PAF", "ML"), type = "EFAtools", rotation = "promax",
                        start_method = "psych", show_progress = FALSE),
     class = "efa_avg_excluded_solutions")
@@ -659,7 +664,7 @@ test_that("a fit that gave an error has no rotation convergence flag", {
 
 test_that("one factor with the default rotation gives no message", {
   expect_no_message(
-    efa_average(test_models$baseline$cormat, n_factors = 1, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 1, n_obs = 500,
                 estimator = c("PAF", "ML"), type = "EFAtools", start_method = "psych",
                 show_progress = FALSE))
 })
@@ -670,7 +675,7 @@ test_that("a vector-valued precision is recycled across the grid", {
   # scalar value rather than the whole vector (which would fail every fit and
   # return an all-NA result).
   res <- suppressWarnings(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 estimator = "ML", rotation = "promax", type = "none",
                 precision = c(1e-5, 1e-3), show_progress = FALSE))
   expect_s3_class(res, "efa_average")
@@ -685,7 +690,7 @@ test_that("problematic solutions are summarised in a single warning", {
   # All runs hit max_iter and are excluded, so one summary warning is raised
   # rather than one per model.
   expect_warning(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 max_iter = 1, estimator = "PAF", type = "none", rotation = "none",
                 show_progress = FALSE),
     class = "efa_avg_excluded_solutions"
@@ -736,7 +741,7 @@ test_that("printing a run in which no EFA converged reports no NaN rate", {
   # Every run hits max_iter, so the Heywood and admissibility rates have an empty
   # denominator on the way through the public API.
   res <- suppressWarnings(
-    efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                 max_iter = 1, estimator = "PAF", type = "none", rotation = "none",
                 show_progress = FALSE))
 

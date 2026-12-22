@@ -26,7 +26,7 @@ expect_field_contract <- function(fit, expected_SE, expected_CI,
 
 
 test_that(".new_efa() checks the required slots and sets the class", {
-  fit <- unclass(efa_fit(R, n_factors = 2, N = N, estimator = "ML"))
+  fit <- unclass(efa_fit(R, n_factors = 2, n_obs = N, estimator = "ML"))
   expect_identical(class(.new_efa(fit)), c("efa", "EFA"))
   expect_identical(class(.new_efa(fit, subclass = c("efa_mi", "EFA_POOLED"))),
                    c("efa_mi", "EFA_POOLED", "efa", "EFA"))

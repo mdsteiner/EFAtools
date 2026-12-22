@@ -29,6 +29,10 @@
 #
 #   * EFA() maps `P_type` / `randomStarts` to `p_type` / `random_starts` with silent
 #     lifecycle::deprecated() catchers.
+#   * The old names keep their argument names (`N`, `Phi`, `N_pop`, ...) and forward them under
+#     the current ones, so they give no message about a renamed argument. A frozen `...` can
+#     carry `N` (see .repack_flat_dots()). A current name in the dots next to its former name
+#     as a formal aborts (.reject_current_dot()).
 #   * An abbreviated knob name in forwarded dots (e.g. `max_it`, `typ`) aborts with
 #     `efa_unused_dots`; see .drop_unknown_frozen_dots().
 #   * Refused: `se` / `b_boot` / `ci` / `seed` in the dots of the retention wrappers abort
@@ -64,6 +68,17 @@
   )
 }
 
+# Reject the current name `new` in the dots of a wrapper that has the former name `old` as a
+# formal. It would collide with the forwarded argument or be dropped without a message.
+.reject_current_dot <- function(nms, fn, successor, new = "n_obs", old = "N") {
+  if (!new %in% nms) return(invisible(NULL))
+  cli::cli_abort(
+    c("{.arg {new}} is not an argument of {.fn {fn}}.",
+      "i" = "Use {.arg {old}}; {.arg {new}} is the {.fn {successor}} argument."),
+    class = "efa_renamed_arg"
+  )
+}
+
 #' Bartlett's test of sphericity
 #'
 #' @description
@@ -74,6 +89,7 @@
 #' keeps working.
 #'
 #' @inheritParams efa_bartlett
+#' @param N numeric. The number of observations; passed to [efa_bartlett()] as `n_obs`.
 #'
 #' @returns A list of class `c("efa_bartlett", "BARTLETT")`, identical to the value
 #'   of [efa_bartlett()]; see there for the components.
@@ -85,7 +101,7 @@ BARTLETT <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
                                         "complete.obs", "everything",
                                         "na.or.complete"),
                      cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")) {
-  efa_bartlett(x, N = N, use = use, cor_method = cor_method)
+  efa_bartlett(x, n_obs = N, use = use, cor_method = cor_method)
 }
 
 #' Kaiser-Meyer-Olkin criterion
@@ -120,6 +136,7 @@ KMO <- function(x, use = c("pairwise.complete.obs", "all.obs", "complete.obs",
 #' keeps working.
 #'
 #' @inheritParams efa_parallel
+#' @param N numeric. The number of observations; passed to [efa_parallel()] as `n_obs`.
 #' @param eigen_type character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
 #'  [efa_parallel()]). Default is all three.
 #' @param ... Further arguments passed on to the [efa_fit()] fits. For example,
@@ -147,8 +164,10 @@ PARALLEL <- function(x = NULL,
                      decision_rule = c("means", "percentile", "crawford"),
                      n_factors = 1,
                      ...) {
+  .local_fixed_notation()
+  .reject_current_dot(...names(), "PARALLEL", "efa_parallel")
   do.call(efa_parallel,
-          c(list(x, N = N, n_vars = n_vars, n_datasets = n_datasets,
+          c(list(x, n_obs = N, n_vars = n_vars, n_datasets = n_datasets,
                  percent = percent, eigen_type = eigen_type, use = use,
                  cor_method = cor_method, decision_rule = decision_rule,
                  n_factors = n_factors),
@@ -164,6 +183,7 @@ PARALLEL <- function(x = NULL,
 #' going forward. It remains available and unchanged so existing code keeps working.
 #'
 #' @inheritParams efa_ekc
+#' @param N numeric. The number of observations; passed to [efa_ekc()] as `n_obs`.
 #'
 #' @returns An object of class `efa_retention`, identical to the value of
 #'   [efa_ekc()]; see there for the components.
@@ -177,7 +197,7 @@ EKC <- function(x, N = NA,
                            "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                 type = lifecycle::deprecated()) {
-  efa_ekc(x, N = N, use = use, cor_method = cor_method, type = type)
+  efa_ekc(x, n_obs = N, use = use, cor_method = cor_method, type = type)
 }
 
 #' Kaiser-Guttman criterion
@@ -224,6 +244,7 @@ KGC <- function(x, eigen_type = c("PCA", "SMC", "EFA"),
 #' keeps working.
 #'
 #' @inheritParams efa_hull
+#' @param N numeric. The number of observations; passed to [efa_hull()] as `n_obs`.
 #' @param method character. The estimator to use; passed to [efa_hull()] as its
 #'   `estimator` argument. One of `"PAF"` (default), `"ULS"`, or `"ML"`.
 #' @param gof character. Passed to [efa_hull()]. The goodness of fit index to use:
@@ -259,13 +280,14 @@ HULL <- function(x, N = NA, n_fac_theor = NA,
                  n_factors = 1, ...) {
   .local_fixed_notation()
   .reject_estimator_dot(...names(), "HULL", "efa_hull")
+  .reject_current_dot(...names(), "HULL", "efa_hull")
   # resolved here: efa_hull() lists these choices in another order, with "ML", "PCA", and
   # "percentile" first
   method <- .match_arg_ci(method)
   eigen_type <- .match_arg_ci(eigen_type)
   decision_rule <- .match_arg_ci(decision_rule)
   do.call(efa_hull,
-          c(list(x, N = N, n_fac_theor = n_fac_theor, estimator = method, gof = gof,
+          c(list(x, n_obs = N, n_fac_theor = n_fac_theor, estimator = method, gof = gof,
                  eigen_type = eigen_type, use = use, cor_method = cor_method,
                  n_datasets = n_datasets, percent = percent,
                  decision_rule = decision_rule, n_factors = n_factors),
@@ -341,6 +363,7 @@ MAP <- function(x,
 #' keeps working.
 #'
 #' @inheritParams efa_nest
+#' @param N numeric. The number of observations; passed to [efa_nest()] as `n_obs`.
 #' @param ... Further arguments passed on to the [efa_fit()] fits. For example,
 #'  `estimator`, to change the estimator (PAF is default), or one of the estimation
 #'  tuning knobs (`type`, `init_comm`, `criterion`, `criterion_type`, `max_iter`,
@@ -361,8 +384,10 @@ NEST <- function(x, N = NA,
                  cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                  n_datasets = 1000,
                  ...) {
+  .local_fixed_notation()
+  .reject_current_dot(...names(), "NEST", "efa_nest")
   do.call(efa_nest,
-          c(list(x, N = N, alpha = alpha, use = use, cor_method = cor_method,
+          c(list(x, n_obs = N, alpha = alpha, use = use, cor_method = cor_method,
                  n_datasets = n_datasets),
             .repack_flat_dots(.drop_unknown_frozen_dots(list(...)))))
 }
@@ -376,6 +401,7 @@ NEST <- function(x, N = NA,
 #' going forward. It remains available and unchanged so existing code keeps working.
 #'
 #' @inheritParams efa_smt
+#' @param N numeric. The number of observations; passed to [efa_smt()] as `n_obs`.
 #'
 #' @returns An object of class `efa_retention`, identical to the value of
 #'   [efa_smt()]; see there for the components.
@@ -387,7 +413,7 @@ SMT <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
                                    "complete.obs", "everything",
                                    "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra")) {
-  efa_smt(x, N = N, use = use, cor_method = cor_method)
+  efa_smt(x, n_obs = N, use = use, cor_method = cor_method)
 }
 
 #' Comparison data
@@ -399,6 +425,10 @@ SMT <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
 #' going forward. It remains available and unchanged so existing code keeps working.
 #'
 #' @inheritParams efa_cd
+#' @param N_pop numeric. Size of finite populations of comparison data; passed to [efa_cd()]
+#'   as `n_pop`. Default is 10000.
+#' @param N_samples numeric. Number of samples drawn from each population; passed to
+#'   [efa_cd()] as `n_samples`. Default is 500.
 #'
 #' @returns An object of class `efa_retention`, identical to the value of
 #'   [efa_cd()]; see there for the components.
@@ -409,7 +439,7 @@ SMT <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
 CD <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .30,
                cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
                max_iter = 50) {
-  efa_cd(x, n_factors_max = n_factors_max, N_pop = N_pop, N_samples = N_samples,
+  efa_cd(x, n_factors_max = n_factors_max, n_pop = N_pop, n_samples = N_samples,
          alpha = alpha, cor_method = cor_method, max_iter = max_iter)
 }
 
@@ -423,6 +453,10 @@ CD <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .3
 #' keeps working.
 #'
 #' @inheritParams efa_retain
+#' @param N numeric. The number of observations; passed to [efa_retain()] as `n_obs`.
+#' @param N_pop,N_samples,max_iter_CD numeric. Settings of [efa_cd()]: the size of the finite
+#'   populations of comparison data, the number of samples drawn from each population, and
+#'   the maximum number of PAF iterations.
 #' @param show_progress logical. Whether the name of each criterion is shown in the
 #'   console while it runs. Default is FALSE.
 #' @param criteria character. A vector with the factor retention methods to
@@ -430,7 +464,7 @@ CD <- function(x, n_factors_max = NA, N_pop = 10000, N_samples = 500, alpha = .3
 #'   `"NEST"`, `"PARALLEL"`, `"SCREE"`, and `"SMT"` (see the details in
 #'   [efa_retain()]). By default, a subset of often used, well-performing
 #'   methods are performed.
-#' @param alpha numeric. Passed to [efa_retain()] as `alpha_CD`. The alpha level used to
+#' @param alpha numeric. Passed to [efa_retain()] as `alpha_cd`. The alpha level used to
 #'   test the significance of the improvement added by an additional factor. Default is
 #'   .30.
 #' @param method character. The estimator to use in the criteria that fit EFA models;
@@ -486,21 +520,22 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
                       ...) {
   .local_fixed_notation()
   .reject_estimator_dot(...names(), "N_FACTORS", "efa_retain")
+  .reject_current_dot(...names(), "N_FACTORS", "efa_retain")
   # resolved here: efa_retain() lists these choices in another order, with "PCA" first,
   # and the Hull method keeps the rule of `decision_rule`
   eigen_type_HULL <- .match_arg_ci(eigen_type_HULL)
   decision_rule <- .match_arg_ci(decision_rule)
   do.call(efa_retain,
-          c(list(x, criteria = criteria, suitability = suitability, N = N,
+          c(list(x, criteria = criteria, suitability = suitability, n_obs = N,
                  use = use, cor_method = cor_method, n_factors_max = n_factors_max,
-                 N_pop = N_pop, N_samples = N_samples, alpha_CD = alpha,
-                 max_iter_CD = max_iter_CD, n_fac_theor = n_fac_theor,
-                 estimator = method, gof = gof, eigen_type_HULL = eigen_type_HULL,
-                 decision_rule_HULL = decision_rule,
+                 n_pop = N_pop, n_samples = N_samples, alpha_cd = alpha,
+                 max_iter_cd = max_iter_CD, n_fac_theor = n_fac_theor,
+                 estimator = method, gof = gof, eigen_type_hull = eigen_type_HULL,
+                 decision_rule_hull = decision_rule,
                  eigen_type_other = eigen_type_other, n_factors = n_factors,
                  n_datasets = n_datasets, percent = percent,
                  decision_rule = decision_rule, ekc_type = ekc_type,
-                 n_datasets_NEST = n_datasets_nest, alpha_NEST = alpha_nest,
+                 n_datasets_nest = n_datasets_nest, alpha_nest = alpha_nest,
                  show_progress = show_progress),
             .repack_flat_dots(.drop_unknown_frozen_dots(list(...)))))
 }
@@ -514,6 +549,8 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
 #' interface going forward. It remains available so existing code keeps working.
 #'
 #' @inheritParams efa_schmid_leiman
+#' @param Phi matrix. The factor intercorrelations of the pattern matrix in `x`; passed to
+#'   [efa_schmid_leiman()] as `phi`.
 #' @param type character. One of "EFAtools" (default), "psych", "SPSS", or "none". This is
 #'  used to control the procedure of the second-order factor analysis. In
 #'  [efa_schmid_leiman()] it is set through the `type` of the [estimate_control()] object.
@@ -538,6 +575,7 @@ SL <- function(x, Phi = NULL, type = c("EFAtools", "psych", "SPSS", "none"),
                method = c("PAF", "ML", "ULS", "MINRES"), g_name = "g", ...) {
   .local_fixed_notation()
   .reject_estimator_dot(...names(), "SL", "efa_schmid_leiman")
+  .reject_current_dot(...names(), "SL", "efa_schmid_leiman", new = "phi", old = "Phi")
   # Reject the successor-only control objects in the frozen dots: with a control present,
   # .repack_flat_dots() translates nothing, so the wrapper's own `type` argument and any flat
   # knob would be discarded and the second-order fit would run the control's preset. EFA()
@@ -560,7 +598,7 @@ SL <- function(x, Phi = NULL, type = c("EFAtools", "psych", "SPSS", "none"),
   # abbreviation that R would have partial-matched to an efa_fit() argument, is refused, and
   # any other efa_fit() argument had no effect on the internal fit.
   .reject_unknown_fit_dots(names(args), fn = "SL", unrotated = TRUE)
-  efa_schmid_leiman(x, Phi = Phi, estimator = method, g_name = g_name,
+  efa_schmid_leiman(x, phi = Phi, estimator = method, g_name = g_name,
                     estimate_control = args[["estimate_control"]])
 }
 
@@ -611,6 +649,9 @@ COMPARE <- function(x,
 #' keeps working.
 #'
 #' @inheritParams efa_procrustes
+#' @param A,Target,S,T_init The loading matrix, the target matrix, the optional cross-product
+#'   matrix `crossprod(A)`, and the optional starting transformation matrix; passed to
+#'   [efa_procrustes()] as `a`, `target`, `s`, and `t_init`.
 #'
 #' @returns A list identical to the value of [efa_procrustes()]; see there for the
 #'   components.
@@ -632,8 +673,8 @@ PROCRUSTES <- function(A,
                        oblique_screen_keep = 2,
                        oblique_triage_maxit = 25,
                        oblique_triage_improve_tol = 0) {
-  efa_procrustes(A, Target = Target, rotation = rotation, S = S,
-                 T_init = T_init, oblique_eps = oblique_eps,
+  efa_procrustes(A, target = Target, rotation = rotation, s = S,
+                 t_init = T_init, oblique_eps = oblique_eps,
                  oblique_maxit = oblique_maxit,
                  oblique_max_line_search = oblique_max_line_search,
                  oblique_step0 = oblique_step0,
@@ -658,6 +699,7 @@ PROCRUSTES <- function(A,
 #' keeps working.
 #'
 #' @inheritParams efa_average
+#' @param N numeric. The number of observations; passed to [efa_average()] as `n_obs`.
 #'
 #' @param method character vector. Any combination of `"PAF"`, `"ML"`, and `"ULS"`,
 #'   the estimators to average across; passed to [efa_average()] as its `estimator`
@@ -695,7 +737,7 @@ EFA_AVERAGE <- function(x, n_factors, N = NA, method = "PAF", rotation = "promax
                         cor_method = c("pearson", "spearman", "kendall", "poly",
                                        "tetra", "fiml"),
                         show_progress = TRUE) {
-  efa_average(x, n_factors = n_factors, N = N, estimator = method,
+  efa_average(x, n_factors = n_factors, n_obs = N, estimator = method,
               rotation = rotation, type = type, averaging = averaging,
               trim = trim, salience_threshold = salience_threshold,
               max_iter = max_iter, init_comm = init_comm, criterion = criterion,
@@ -725,6 +767,7 @@ EFA_AVERAGE <- function(x, n_factors, N = NA, method = "PAF", rotation = "promax
 #' before -- so existing code keeps running.
 #'
 #' @inheritParams efa_fit
+#' @param N numeric. The number of observations; passed to [efa_fit()] as `n_obs`.
 #' @param method character. The estimator used to fit the EFA; passed to [efa_fit()]
 #'  as its `estimator` argument. One of "PAF", "ML", "ULS", "MINRES" (an accepted
 #'  alias of "ULS"), or "DWLS"; see the [efa_fit()] documentation for their
@@ -853,6 +896,7 @@ EFA <- function(x, n_factors, N = NA, method = c("PAF", "ML", "ULS", "MINRES", "
   # so the ignore-unknown-dots contract would drop them silently and the fit would run the
   # flat defaults (`estimator` loses to the wrapper's `estimator = method`, the control
   # objects to the ones the wrapper builds below).
+  .reject_current_dot(names(dots), "EFA", "efa_fit")
   new_only <- intersect(names(dots), c("estimator", "estimate_control", "rotate_control"))
   if (length(new_only) > 0L) {
     cli::cli_abort(
@@ -865,7 +909,7 @@ EFA <- function(x, n_factors, N = NA, method = c("PAF", "ML", "ULS", "MINRES", "
   }
   dots <- dots[names(dots) %in% .rotation_dot_extras(rotation)]
 
-  args <- list(x = x, N = N, estimator = method, rotation = rotation,
+  args <- list(x = x, n_obs = N, estimator = method, rotation = rotation,
                se = se, cor_method = cor_method, use = use, b_boot = b_boot, ci = ci,
                seed = seed,
                estimate_control = estimate_control(type = type, init_comm = init_comm,
@@ -934,6 +978,9 @@ EFA_POOLED <- function(data_list,
   # The frozen interface fitted unrotated solutions unless a rotation was given; efa_mi()
   # defaults to oblimin, so pass "none" on explicitly (an abbreviated name counts as given).
   nms <- as.character(names(dots))
+  # `n` and `n_` are abbreviations of `n_factors` here; in efa_mi() they also match `n_obs`.
+  short <- nms %in% c("n", "n_")
+  if (sum(short) == 1L && !"n_factors" %in% nms) names(dots)[short] <- "n_factors"
   if (!any(nzchar(nms) & startsWith("rotation", nms))) dots$rotation <- "none"
   # The arguments that are deprecated on efa_mi() stay formals (the frozen signature) but
   # are not forwarded, so legacy calls give no deprecation warning; efa_mi() ignores them.

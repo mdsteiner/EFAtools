@@ -44,7 +44,7 @@ vector, or supplying an \code{n} that does not span \code{x$N} moves that point 
 curve, so the marks are then omitted.
 }
 \examples{
-pw <- efa_power(df = 100, N = 200)
+pw <- efa_power(df = 100, n_obs = 200)
 
 # Power curve for the test of close fit, marking the object's own N
 plot(pw)

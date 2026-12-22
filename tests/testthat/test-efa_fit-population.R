@@ -29,7 +29,7 @@ for (m in names(pop_models)) {
     for (rot in pop_rotations) {
       pop_fits[[paste(m, est, rot)]] <- list(
         model = m, rotation = rot,
-        fit = efa_fit(R, n_factors = ncol(L), N = 500, estimator = est, rotation = rot,
+        fit = efa_fit(R, n_factors = ncol(L), n_obs = 500, estimator = est, rotation = rot,
                       estimate_control = ec,
                       rotate_control = rotate_control(precision = pop_precision), seed = 1)
       )

@@ -8,8 +8,8 @@
 #'
 #' @param x data.frame or matrix. Raw data or a correlation matrix.
 #' @param n_factors numeric. The number of factors to extract.
-#' @param N numeric. The number of observations. Needed only for a correlation
-#'   matrix. Without `N`, the chi-square-based fit indices are `NA`.
+#' @param n_obs numeric. The number of observations. Needed only for a correlation
+#'   matrix. Without `n_obs`, the chi-square-based fit indices are `NA`.
 #' @param estimator character vector. Any combination of "PAF", "ML", and "ULS"
 #'   ("MINRES" is a synonym for "ULS"). Default is "PAF". "DWLS" is not available,
 #'   because it needs the asymptotic covariance of polychoric correlations; use
@@ -68,6 +68,11 @@
 #'   "pairwise.complete.obs". Not used for `cor_method = "fiml"`.
 #' @param cor_method character. The correlation for raw data: "pearson" (default),
 #'   "spearman", "kendall", "poly", "tetra", or "fiml" (see [efa_fit()] and Details).
+#' @param show_progress logical. If TRUE (default), a progress bar is shown.
+#' @param seed numeric or `NULL`. A seed that makes the result reproducible, also with
+#'   parallel workers (set a plan with [future::plan()]). Necessary only for
+#'   criterion-based rotations, which use random starts. The random-number state of
+#'   the session is restored afterwards. Default is `NULL`.
 #' @param estimate_control An [estimate_control()] object or `NULL` (default). Only
 #'   `fiml_max_iter` and `fiml_tol` are used, for `cor_method = "fiml"`. Keep the other
 #'   fields at their defaults. Its `type` and `start_method` have no effect: use the
@@ -77,14 +82,10 @@
 #'   same for all fits. An extra applies only to the rotations that use it. Default
 #'   `maxit` is 50,000. Keep the other fields at their defaults. Its `type` has no
 #'   effect: use the argument `type`.
-#' @param show_progress logical. If TRUE (default), a progress bar is shown.
-#' @param seed numeric or `NULL`. A seed that makes the result reproducible, also with
-#'   parallel workers (set a plan with [future::plan()]). Necessary only for
-#'   criterion-based rotations, which use random starts. The random-number state of
-#'   the session is restored afterwards. Default is `NULL`.
-#' @param P_type `r lifecycle::badge("deprecated")` Use `p_type` instead.
 #' @param se Not used. `efa_average()` gives no standard errors, so a value other than
 #'   `NULL` (default) is an error.
+#' @param ... Only for the former argument names `N` and `P_type`,
+#'   which still work. Any other argument is an error.
 #'
 #' @details
 #' `efa_average()` makes a grid of all setting combinations that give different
@@ -114,7 +115,7 @@
 #' matrices are not fitted solutions: they do not reproduce the correlation matrix.
 #' Likewise, the fit indices are averages of the fit indices of the solutions, not
 #' the fit of the averaged loadings. The averaged `p_chi` is descriptive only. Without
-#' `N`, only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
+#' `n_obs`, only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
 #' available.
 #'
 #' With `cor_method = "fiml"`, the EM algorithm estimates the saturated moments one
@@ -176,24 +177,24 @@
 #'
 #' \donttest{
 #' # Different implementations of PAF and promax (72 EFAs)
-#' Aver_PAF <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
+#' Aver_PAF <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
 #'
 #' # The median instead of the mean (72 EFAs)
-#' Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                            averaging = "median")
 #'
 #' # Different implementations of PAF and promax, and ULS and different
 #' # versions of ML (108 EFAs)
-#' Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                              estimator = c("PAF", "ULS", "ML"))
 #'
 #' # Different oblique rotations with one implementation of ML (6 EFAs)
-#' Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                          estimator = "ML", rotation = "oblique", type = "EFAtools",
 #'                          start_method = "psych")
 #'
 #' # The same, with more random starts and a larger geomin delta
-#' Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' Aver_rot_rc <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                            estimator = "ML", rotation = "oblique", type = "EFAtools",
 #'                            start_method = "psych",
 #'                            rotate_control = rotate_control(random_starts = 200,
@@ -208,7 +209,7 @@
 #'                          cor_method = "fiml")
 #' }
 #'
-efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "promax",
+efa_average <- function(x, n_factors, n_obs = NA, estimator = "PAF", rotation = "promax",
                         type = "none", averaging = c("mean", "median"), trim = 0,
                         salience_threshold = .3,
                         max_iter = 1e4,
@@ -225,18 +226,16 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
                                 "complete.obs", "everything", "na.or.complete"),
                         cor_method = c("pearson", "spearman", "kendall", "poly",
                                        "tetra", "fiml"),
-                        estimate_control = NULL, rotate_control = NULL,
                         show_progress = TRUE, seed = NULL,
-                        P_type = lifecycle::deprecated(), se = NULL) {
+                        estimate_control = NULL, rotate_control = NULL,
+                        se = NULL, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_average")) return(.recall_renamed("efa_average"))
+  .reject_dots(...names(), ...length(), fn = "efa_average")
 
   rotation_missing <- missing(rotation)
   .assert_cor_input(x)
 
-  if (lifecycle::is_present(P_type)) {
-    lifecycle::deprecate_warn("1.2.0", "efa_average(P_type)", "efa_average(p_type)")
-    p_type <- P_type
-  }
   # `se` is a formal only so that R does not partially match it to `seed`.
   if (!is.null(se)) {
     cli::cli_abort(
@@ -250,7 +249,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
     checkmate::assert_count(n_factors)
     # N and seed are checked here too, because the grid runs each fit inside try(), which
     # would hide the error.
-    checkmate::assert_count(N, positive = TRUE, na.ok = TRUE)
+    checkmate::assert_count(n_obs, positive = TRUE, na.ok = TRUE)
     checkmate::assert_int(seed, null.ok = TRUE)
     # The choice arguments are case-insensitive: map them to the canonical spellings first.
     estimator <- .map_subset_ci(estimator, c("PAF", "ML", "ULS", "MINRES"))
@@ -315,7 +314,7 @@ efa_average <- function(x, n_factors, N = NA, estimator = "PAF", rotation = "pro
   })
   fixed <- .avg_controls(estimate_control, rotate_control)
 
-  prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+  prep <- .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                              N_policy = "optional", fiml_max_iter = fixed$fiml_max_iter,
                              fiml_tol = fixed$fiml_tol)
   R <- prep$R

@@ -45,7 +45,7 @@ test_that("EFA() and efa_fit() return the same fit", {
     old <- suppressWarnings(EFA(cormat, n_factors = 3, N = 500, method = m,
                                 rotation = r, type = ty))
     set.seed(42L)
-    new <- suppressWarnings(efa_fit(cormat, n_factors = 3, N = 500, estimator = m,
+    new <- suppressWarnings(efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = m,
                                     rotation = r,
                                     estimate_control = estimate_control(type = ty),
                                     rotate_control = rotate_control(type = ty)))
@@ -55,7 +55,7 @@ test_that("EFA() and efa_fit() return the same fit", {
 })
 
 test_that("efa_fit() carries the new classes and its methods dispatch", {
-  mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+  mod <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                  rotation = "promax")
 
   expect_identical(class(mod), c("efa", "EFA"))
@@ -104,7 +104,7 @@ test_that("EFA() keeps silently ignoring a rotation extra its engine cannot cons
   set.seed(1)
   old <- EFA(cm, n_factors = 3, N = 500, rotation = "oblimin", maxit = 750)
   set.seed(1)
-  new <- efa_fit(cm, n_factors = 3, N = 500, rotation = "oblimin",
+  new <- efa_fit(cm, n_factors = 3, n_obs = 500, rotation = "oblimin",
                  rotate_control = rotate_control(maxit = 750))
   expect_equal(old$rot_loadings, new$rot_loadings, tolerance = fp_tol)
 
@@ -211,7 +211,7 @@ test_that("HULL(), NEST(), and EFA_POOLED() keep silently ignoring an unknown do
 test_that("SL() keeps silently ignoring an unknown dot and rejects the control objects", {
   cm <- test_models$baseline$cormat
   efa_prom <- suppressWarnings(suppressMessages(
-    efa_fit(cm, n_factors = 3, N = 500, rotation = "promax")))
+    efa_fit(cm, n_factors = 3, n_obs = 500, rotation = "promax")))
 
   # the flat interface's second-order EFA silently ignored an unconsumable dot
   sl_bogus <- suppressWarnings(suppressMessages(SL(efa_prom, bogus = 1)))
@@ -240,7 +240,7 @@ test_that("EFA() stays transparent to efa_fit()'s conditions", {
 
 test_that("BARTLETT() forwards to efa_bartlett() identically", {
   old <- BARTLETT(test_models$baseline$cormat, N = 500)
-  new <- efa_bartlett(test_models$baseline$cormat, N = 500)
+  new <- efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), c("efa_bartlett", "BARTLETT"))
@@ -277,7 +277,7 @@ test_that("KMO() adds no condition and stays transparent", {
 
 test_that("EKC() forwards to efa_ekc() identically", {
   old <- EKC(test_models$baseline$cormat, N = 500)
-  new <- efa_ekc(test_models$baseline$cormat, N = 500)
+  new <- efa_ekc(test_models$baseline$cormat, n_obs = 500)
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), "efa_retention")
@@ -311,10 +311,10 @@ test_that("N_FACTORS() forwards to efa_retain() identically", {
   old <- N_FACTORS(test_models$baseline$cormat, N = 500, suitability = FALSE,
                    criteria = c("EKC", "MAP"))
   # the wrapper keeps its own frozen defaults for these, which efa_retain() does not use
-  new <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+  new <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                     criteria = c("EKC", "MAP"), gof = c("CAF", "CFI", "RMSEA"),
-                    eigen_type_HULL = "SMC", eigen_type_other = "SMC",
-                    decision_rule_HULL = "means")
+                    eigen_type_hull = "SMC", eigen_type_other = "SMC",
+                    decision_rule_hull = "means")
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), c("efa_retain", "N_FACTORS"))
@@ -324,7 +324,7 @@ test_that("N_FACTORS() forwards to efa_retain() identically", {
   nf <- N_FACTORS(test_models$baseline$cormat, N = 500, suitability = FALSE,
                   criteria = "EKC", decision_rule = "percentile")
   expect_identical(nf$settings$decision_rule, "percentile")
-  expect_identical(nf$settings$decision_rule_HULL, "percentile")
+  expect_identical(nf$settings$decision_rule_hull, "percentile")
 })
 
 test_that("HULL() keeps its own defaults: PAF, all three indices, SMC, and the mean rule", {
@@ -334,7 +334,7 @@ test_that("HULL() keeps its own defaults: PAF, all three indices, SMC, and the m
   set.seed(1)
   expect_message(old <- HULL(cm, N = 500, n_datasets = 20), class = "efa_hull_gof_caf")
   set.seed(1)
-  new <- suppressMessages(efa_hull(cm, N = 500, n_datasets = 20, estimator = "PAF",
+  new <- suppressMessages(efa_hull(cm, n_obs = 500, n_datasets = 20, estimator = "PAF",
                                    gof = c("CAF", "CFI", "RMSEA"), eigen_type = "SMC",
                                    decision_rule = "means"))
 
@@ -444,7 +444,7 @@ procrustes_target <- procrustes_A %*% matrix(c(0, 1, -1, 0), ncol = 2)
 
 test_that("PROCRUSTES() forwards to efa_procrustes() identically", {
   old <- PROCRUSTES(procrustes_A, Target = procrustes_target)
-  new <- efa_procrustes(procrustes_A, Target = procrustes_target)
+  new <- efa_procrustes(procrustes_A, target = procrustes_target)
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), "efa_procrustes")
@@ -463,11 +463,13 @@ test_that("PROCRUSTES() adds no condition and stays transparent", {
 # resolve. Two grid cells (PAF and ML, both the EFAtools implementation) are enough to
 # average over.
 
-# The frozen wrapper still selects the estimators with `method`; the successor takes
-# `estimator`, so the helper places the shared grid under the caller's argument name.
-average_grid <- function(f, estimator_arg = "estimator") {
-  args <- list(test_models$baseline$cormat, n_factors = 3, N = 500,
+# The frozen wrapper still takes `N` and selects the estimators with `method`; the successor
+# takes `n_obs` and `estimator`, so the helper places the values under the caller's argument
+# names.
+average_grid <- function(f, estimator_arg = "estimator", n_arg = "n_obs") {
+  args <- list(test_models$baseline$cormat, n_factors = 3,
                type = "EFAtools", start_method = "psych", show_progress = FALSE)
+  args[[n_arg]] <- 500
   args[[estimator_arg]] <- c("PAF", "ML")
   do.call(f, args)
 }
@@ -477,7 +479,7 @@ average_grid <- function(f, estimator_arg = "estimator") {
 test_that("EFA_AVERAGE() forwards identically without user-facing conditions", {
   expect_no_warning(
     expect_no_message(
-      old <- average_grid(EFA_AVERAGE, estimator_arg = "method")
+      old <- average_grid(EFA_AVERAGE, estimator_arg = "method", n_arg = "N")
     )
   )
   new <- average_grid(efa_average)
@@ -506,11 +508,16 @@ test_that("EFA_POOLED() forwards to efa_mi() identically and adds no condition",
   expect_no_condition(
     old <- EFA_POOLED(imps, n_factors = 3, N = 500, method = "PAF", rotation = "promax")
   )
-  new <- efa_mi(imps, n_factors = 3, N = 500, estimator = "PAF", rotation = "promax")
+  new <- efa_mi(imps, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "promax")
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), c("efa_mi", "EFA_POOLED", "efa", "EFA"))
   expect_true(inherits(old, "EFA_POOLED"))
+})
+
+test_that("EFA_POOLED() keeps `n` as an abbreviation of `n_factors`", {
+  imps <- list(GRiPS_raw[1:400, ], GRiPS_raw[401:800, ])
+  expect_equal(EFA_POOLED(imps, n = 1), EFA_POOLED(imps, n_factors = 1))
 })
 
 # Each old name is frozen: its argument list may never change. That half is checked
@@ -523,12 +530,13 @@ test_that("EFA_POOLED() forwards to efa_mi() identically and adds no condition",
 # the control objects the fit now takes (`.repack_flat_dots()`), so it is not a one-line
 # forwarder and only its signature is pinned here; that its knobs still reach the fit is
 # pinned behaviourally further down. Every other name forwards each of its arguments,
-# unchanged, to the identically named parameter of its efa_* successor -- checked statically on
-# the wrapper's own body, so a dropped, renamed, or mis-mapped argument is caught even for the
+# unchanged, to the parameter of its efa_* successor with the same name, or with the name that
+# `renamed` gives (frozen name = current name) -- checked statically on the wrapper's own body, so a dropped, renamed, or mis-mapped argument is caught even for the
 # simulation-heavy criteria that are too expensive to run twice in an identity test.
 superseded_contract <- list(
   BARTLETT = list(
     callee = "efa_bartlett",
+    renamed = c(N = "n_obs"),
     formals = c("x", "N", "use", "cor_method")),
   KMO = list(
     callee = "efa_kmo",
@@ -540,6 +548,7 @@ superseded_contract <- list(
                 "cor_method", "decision_rule", "n_factors", "...")),
   EKC = list(
     callee = "efa_ekc",
+    renamed = c(N = "n_obs"),
     formals = c("x", "N", "use", "cor_method", "type")),
   KGC = list(
     callee = "efa_kgc",
@@ -564,9 +573,11 @@ superseded_contract <- list(
     formals = c("x", "N", "alpha", "use", "cor_method", "n_datasets", "...")),
   SMT = list(
     callee = "efa_smt",
+    renamed = c(N = "n_obs"),
     formals = c("x", "N", "use", "cor_method")),
   CD = list(
     callee = "efa_cd",
+    renamed = c(N_pop = "n_pop", N_samples = "n_samples"),
     formals = c("x", "n_factors_max", "N_pop", "N_samples", "alpha", "cor_method",
                 "max_iter")),
   N_FACTORS = list(
@@ -591,9 +602,7 @@ superseded_contract <- list(
                 "plot", "plot_red")),
   EFA_AVERAGE = list(
     callee = "efa_average",
-    # the frozen `method` and `P_type` formals forward to the successor's renamed
-    # `estimator` and `p_type`.
-    renamed = c(method = "estimator", P_type = "p_type"),
+    renamed = c(N = "n_obs", method = "estimator", P_type = "p_type"),
     formals = c("x", "n_factors", "N", "method", "rotation", "type", "averaging",
                 "trim", "salience_threshold", "max_iter", "init_comm", "criterion",
                 "criterion_type", "abs_eigen", "varimax_type", "normalize",
@@ -601,6 +610,7 @@ superseded_contract <- list(
                 "use", "cor_method", "show_progress")),
   PROCRUSTES = list(
     callee = "efa_procrustes",
+    renamed = c(Target = "target", S = "s", T_init = "t_init"),
     formals = c("A", "Target", "rotation", "S", "T_init", "oblique_eps",
                 "oblique_maxit", "oblique_max_line_search", "oblique_step0",
                 "oblique_normalize", "oblique_random_starts",
@@ -708,7 +718,15 @@ test_that(".repack_flat_dots() splits the flat knobs into the two controls", {
   expect_equal(.repack_flat_dots(list(maxit = 5))$rotate_control$extra_args$maxit, 5)
 
   # nothing to translate: the dots are handed on exactly as they came in
-  expect_identical(.repack_flat_dots(list(N = 5)), list(N = 5))
+  expect_identical(.repack_flat_dots(list(n_factors = 5)), list(n_factors = 5))
+
+  # dots without any name stay without a name
+  expect_identical(.repack_flat_dots(list(42)), list(42))
+
+  # `N` lands on `n_obs`, also alongside a control object
+  expect_identical(.repack_flat_dots(list(N = 5)), list(n_obs = 5))
+  expect_identical(
+    .repack_flat_dots(list(N = 5, estimate_control = estimate_control()))$n_obs, 5)
 
   # an explicit control object is the current interface and is never second-guessed
   ctl <- list(estimate_control = estimate_control(type = "psych"), type = "SPSS")
@@ -717,10 +735,10 @@ test_that(".repack_flat_dots() splits the flat knobs into the two controls", {
 
 test_that("EFA_POOLED() still tunes the fit through its dots", {
   imps <- list(test_models$baseline$cormat, test_models$baseline$cormat)
-  # the frozen interface still selects the estimator with `method`; the successor takes
+  # the frozen interface still takes `N` and `method`; the successor takes `n_obs` and
   # `estimator`
   args_old <- list(n_factors = 3, N = 500, method = "PAF", rotation = "promax")
-  args_new <- list(n_factors = 3, N = 500, estimator = "PAF", rotation = "promax")
+  args_new <- list(n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "promax")
 
   old <- do.call(EFA_POOLED, c(list(imps), args_old, list(type = "psych")))
   new <- do.call(efa_mi, c(list(imps), args_new,
@@ -735,13 +753,14 @@ test_that("EFA_POOLED() still tunes the fit through its dots", {
 
 test_that("PARALLEL() still tunes the EFA eigenvalues through its dots", {
   cormat <- test_models$baseline$cormat
-  args <- list(N = 500, eigen_type = "EFA", n_datasets = 2)
+  args <- list(eigen_type = "EFA", n_datasets = 2)
 
   set.seed(42L)
-  old <- suppressWarnings(do.call(PARALLEL, c(list(cormat), args, list(type = "psych"))))
+  old <- suppressWarnings(do.call(PARALLEL, c(list(cormat, N = 500), args,
+                                                 list(type = "psych"))))
   set.seed(42L)
   new <- suppressWarnings(do.call(
-    efa_parallel, c(list(cormat), args,
+    efa_parallel, c(list(cormat, n_obs = 500), args,
                     list(estimate_control = estimate_control(type = "psych"),
                          rotate_control = rotate_control(type = "psych")))))
   expect_equal(old$eigenvalues, new$eigenvalues)
@@ -783,11 +802,11 @@ test_that("SL() can still supply the PAF knobs that type = 'none' requires", {
 test_that("HULL() still tunes the fit through its dots", {
   skip_on_cran()
   cormat <- test_models$baseline$cormat
-  # the frozen wrapper still selects the estimator with `method`; the successor takes
+  # the frozen wrapper still takes `N` and `method`; the successor takes `n_obs` and
   # `estimator`. HULL() keeps the SMC eigenvalues and the mean rule, so the successor call
   # names them.
   args_old <- list(N = 500, method = "PAF", gof = "CAF")
-  args_new <- list(N = 500, estimator = "PAF", gof = "CAF", eigen_type = "SMC",
+  args_new <- list(n_obs = 500, estimator = "PAF", gof = "CAF", eigen_type = "SMC",
                    decision_rule = "means")
 
   # HULL() fits every 1..J model through the estimation engine, so a flat knob passed
@@ -834,7 +853,7 @@ test_that("CD() adds no condition and stays transparent", {
   set.seed(42L)
   expect_no_condition(old <- CD(GRiPS_raw, N_pop = 500, N_samples = 50))
   set.seed(42L)
-  new <- efa_cd(GRiPS_raw, N_pop = 500, N_samples = 50)
+  new <- efa_cd(GRiPS_raw, n_pop = 500, n_samples = 50)
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), "efa_retention")
@@ -849,9 +868,9 @@ test_that("the functions that forward their dots reject a flat tuning knob", {
   cormat <- test_models$baseline$cormat
 
   # a classed error, rather than an opaque "criterion could not be run"
-  expect_error(efa_retain(cormat, N = 500, criteria = "HULL", type = "psych"),
+  expect_error(efa_retain(cormat, n_obs = 500, criteria = "HULL", type = "psych"),
                class = "efa_flat_knob_in_dots")
-  expect_error(efa_hull(cormat, N = 500, estimator = "PAF", gof = "CAF", max_iter = 500),
+  expect_error(efa_hull(cormat, n_obs = 500, estimator = "PAF", gof = "CAF", max_iter = 500),
                class = "efa_flat_knob_in_dots")
   expect_error(efa_kgc(cormat, eigen_type = "EFA", init_comm = "mac"),
                class = "efa_flat_knob_in_dots")
@@ -860,11 +879,11 @@ test_that("the functions that forward their dots reject a flat tuning knob", {
 
   # arguments that really are efa_fit() formals still pass through the same dots
   expect_no_error(suppressWarnings(
-    efa_retain(cormat, N = 500, criteria = "HULL", estimator = "PAF")))
+    efa_retain(cormat, n_obs = 500, criteria = "HULL", estimator = "PAF")))
 
   # and the control objects remain the supported route
   expect_no_error(
-    efa_fit(cormat, n_factors = 3, N = 500, estimator = "PAF", rotation = "promax",
+    efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "promax",
             estimate_control = estimate_control(type = "SPSS", max_iter = 500)))
 })
 
@@ -873,14 +892,14 @@ test_that("the former `method` argument is rejected with a pointer to `estimator
 
   # Forwarded bare, `method` would travel into the per-criterion fits and surface as an
   # opaque failure (efa_retain); the error names the rename instead.
-  expect_error(efa_retain(cormat, N = 500, criteria = "EKC", method = "ML"),
+  expect_error(efa_retain(cormat, n_obs = 500, criteria = "EKC", method = "ML"),
                class = "efa_renamed_arg")
   # the functions that fit through their dots reject it at their own boundary, so the
   # message names the function the user called (not efa_fit, and in efa_group's case not
   # a spurious per-group fit failure)
   expect_error(efa_mi(list(cormat, cormat), n_factors = 2, method = "ML"),
                class = "efa_renamed_arg")
-  expect_error(efa_group(list(a = cormat, b = cormat), n_factors = 2, N = 500,
+  expect_error(efa_group(list(a = cormat, b = cormat), n_factors = 2, n_obs = 500,
                          method = "ML"),
                class = "efa_renamed_arg")
 
@@ -907,6 +926,16 @@ test_that("the successor-only names are rejected in the superseded wrappers' dot
                class = "efa_renamed_arg")
   expect_error(SL(oblique_efa, estimator = "PAF"), class = "efa_renamed_arg")
 
+  # the same for `n_obs` in the wrappers with a frozen `N`
+  expect_error(EFA(cormat, n_factors = 3, n_obs = 500), class = "efa_renamed_arg")
+  expect_error(PARALLEL(cormat, n_obs = 500), class = "efa_renamed_arg")
+  expect_error(HULL(cormat, n_obs = 500), class = "efa_renamed_arg")
+  expect_error(NEST(cormat, n_obs = 500), class = "efa_renamed_arg")
+  expect_error(N_FACTORS(cormat, n_obs = 500, criteria = "EKC"), class = "efa_renamed_arg")
+  # and for `phi` in SL(), which would be dropped without a message
+  expect_error(SL(unclass(oblique_efa$rot_loadings), phi = oblique_efa$Phi),
+               class = "efa_renamed_arg")
+
   # both spellings at once through a repacking wrapper is a half-migrated call; neither
   # may silently win
   expect_error(.repack_flat_dots(list(method = "ML", estimator = "ULS")),
@@ -921,7 +950,7 @@ test_that("the superseded names still tune the fit despite the flat-knob guard",
     EFA(cormat, n_factors = 3, N = 500, method = "PAF", rotation = "promax",
         type = "SPSS", max_iter = 500)))
   new <- suppressWarnings(
-    efa_fit(cormat, n_factors = 3, N = 500, estimator = "PAF", rotation = "promax",
+    efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "promax",
             estimate_control = estimate_control(type = "SPSS", max_iter = 500),
             rotate_control = rotate_control(type = "SPSS")))
   expect_equal(old$rot_loadings, new$rot_loadings, tolerance = fp_tol)
@@ -942,7 +971,7 @@ test_that("N_FACTORS() keeps partial-matching `max_iter` to its frozen `max_iter
     N_FACTORS(cormat, N = 500, suitability = FALSE, criteria = "EKC", max_iter = 5)))
   expect_identical(nf$settings$max_iter_CD, 5)
 
-  expect_error(efa_retain(cormat, N = 500, criteria = "EKC", max_iter = 5),
+  expect_error(efa_retain(cormat, n_obs = 500, criteria = "EKC", max_iter = 5),
                class = "efa_flat_knob_in_dots")
 })
 

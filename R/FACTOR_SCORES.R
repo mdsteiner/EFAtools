@@ -70,7 +70,7 @@
 #'
 #' # Same as above, but with raw data AND a correlation matrix
 #' cor_pearson <- cor(DOSPERT_raw)
-#' EFA_cor_pearson <- efa_fit(cor_pearson, n_factors = 10, N = nrow(DOSPERT_raw),
+#' EFA_cor_pearson <- efa_fit(cor_pearson, n_factors = 10, n_obs = nrow(DOSPERT_raw),
 #'                            estimator = "PAF", rotation = "oblimin",
 #'                            rotate_control = rotate_control(random_starts = 1))
 #' fac_scores_cor_pearson <- FACTOR_SCORES(DOSPERT_raw, f = EFA_cor_pearson,
@@ -82,7 +82,7 @@
 #'                  check.attributes = FALSE))
 #'
 #' # Example with a correlation matrix only (does not return factor scores)
-#' EFA_cor <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' EFA_cor <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                    estimator = "PAF", rotation = "oblimin")
 #' fac_scores_cor <- FACTOR_SCORES(test_models$baseline$cormat, f = EFA_cor)
 #'
@@ -95,7 +95,7 @@ FACTOR_SCORES <- function(x, f, Phi = NULL, rho = NULL,
 
   # "Thurstone" is the regression method under efa_scores' naming; every other
   # label is shared. Delegate the whole computation (and the classed conditions).
-  es <- efa_scores(x, f = f, Phi = Phi, rho = rho,
+  es <- efa_scores(x, f = f, phi = Phi, rho = rho,
                    method = if (method == "Thurstone") "regression" else method)
 
   # Reassemble the legacy FACTOR_SCORES output shape.

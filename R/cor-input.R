@@ -495,8 +495,8 @@
                                posdef_abort = FALSE,
                                singular_tail = "no further analyses are performed",
                                N_required_msg = c(
-                                 "{.arg N} is {.val NA} but a correlation matrix was entered.",
-                                 "i" = "Provide {.arg N} or raw data."),
+                                 "The sample size is {.val NA}, but a correlation matrix was entered.",
+                                 "i" = "Provide the sample size ({.arg n_obs}) or raw data."),
                                non_numeric_hint = "Ordinal items stored as factors or character strings are correlated with {.code cor_method = \"poly\"} ({.val tetra} for binary items); anything else has to be converted or dropped.",
                                error_call = rlang::caller_env()) {
 
@@ -556,8 +556,8 @@
 
     if (N_policy != "none" && !is.na(N)) {
       cli::cli_warn(
-        c("Both {.arg N} and raw data were supplied.",
-          "i" = "Taking {.arg N} from the data."),
+        c("Both the sample size ({.arg n_obs}) and raw data were supplied.",
+          "i" = "Taking the sample size from the data."),
         class = "efa_n_from_data"
       )
     }

@@ -100,8 +100,8 @@
 #'   two or more factors are refused.
 #' - **An [efa_schmid_leiman()] or [psych::schmid()] solution**, or the loading table of an
 #'   [efa_schmid_leiman()] solution: a bifactor solution.
-#' - **A loading matrix.** Without `Phi`, the first column is the general factor and the other
-#'   columns are the group factors. With `Phi`, the matrix is the pattern matrix of a
+#' - **A loading matrix.** Without `phi`, the first column is the general factor and the other
+#'   columns are the group factors. With `phi`, the matrix is the pattern matrix of a
 #'   correlated-factors solution (not the structure matrix). Give the variable names as row
 #'   names. A pattern matrix needs `cormat` for `variance = "correlation"`.
 #' - **A `lavaan` fit**: single-factor, correlated-factors (cross-loadings are permitted),
@@ -144,7 +144,7 @@
 #' @param cormat matrix or data.frame. The correlation matrix of the variables, on the metric
 #'   of the loadings, for `variance = "correlation"`. Named variables are matched by name, else
 #'   by position. If `NULL`, it is taken from the solution where available.
-#' @param Phi matrix. The factor intercorrelations of a pattern matrix in `model`. Not used for
+#' @param phi matrix. The factor intercorrelations of a pattern matrix in `model`. Not used for
 #'   a fitted solution, and refused for the loading table of an [efa_schmid_leiman()] solution.
 #' @param var_names,g_load,s_load,pattern `r lifecycle::badge("deprecated")` Give the loadings
 #'   as one matrix in `model` instead.
@@ -157,6 +157,8 @@
 #' @param missing character. For raw data only: `"fiml"` (default) for full-information
 #'   maximum likelihood, or `"listwise"` to use only the complete cases. See
 #'   [efa_item_analysis()].
+#' @param ... Only for the former argument name `Phi`,
+#'   which still works. Any other argument is an error.
 #'
 #' @returns An object of class `efa_reliability`: a data frame with one row per coefficient
 #'   and the columns
@@ -239,7 +241,7 @@
 #'
 #' ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 #' ## factor with its largest loading.
-#' efa_mod <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3,
+#' efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
 #'                    estimator = "PAF", rotation = "promax")
 #' efa_reliability(efa_mod)
 #'
@@ -254,7 +256,7 @@
 #'
 #' ## From an oblique pattern matrix and its factor intercorrelations. This is
 #' ## the same correlated-factors solution, and gives the same coefficients.
-#' efa_reliability(efa_mod$rot_loadings, Phi = efa_mod$Phi,
+#' efa_reliability(efa_mod$rot_loadings, phi = efa_mod$Phi,
 #'                 cormat = test_models$baseline$cormat)
 #'
 #' ## From lavaan fits: a bifactor solution, and a correlated-factors one.
@@ -290,11 +292,14 @@ efa_reliability <- function(model = NULL,
                             u2 = NULL,
                             cormat = NULL,
                             pattern = lifecycle::deprecated(),
-                            Phi = NULL,
+                            phi = NULL,
                             metric = c("raw", "standardized"),
                             scales = NULL,
-                            missing = c("fiml", "listwise")) {
+                            missing = c("fiml", "listwise"),
+                            ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_reliability")) return(.recall_renamed("efa_reliability"))
+  .reject_dots(...names(), ...length(), fn = "efa_reliability")
 
   # The argument `missing` does not hide base::missing(): R skips objects that are not
   # functions when it looks up a function.
@@ -344,10 +349,10 @@ efa_reliability <- function(model = NULL,
       what = I("Supplying the components in `g_load`, `s_load`, `var_names`, and `pattern`"),
       details = c(
         "i" = paste("Give the loadings as one matrix in `model` instead: `cbind(g_load, s_load)`",
-                    "for a bifactor solution, or the pattern matrix together with `Phi` for a",
+                    "for a bifactor solution, or the pattern matrix together with `phi` for a",
                     "correlated-factors solution. Give the variable names as its row names."),
         "i" = paste("Instead of `pattern`, supply `cormat = R`, with",
-                    "`R <- pattern %*% Phi %*% t(pattern); diag(R) <- 1`.")
+                    "`R <- pattern %*% phi %*% t(pattern); diag(R) <- 1`.")
       )
     )
   }
@@ -359,7 +364,7 @@ efa_reliability <- function(model = NULL,
   # Report arguments that the input does not read, so that they are not dropped silently.
   if (!is.null(model)) {
     unused <- c("g_load", "s_load", "var_names", "pattern")
-    if (!is.matrix(model)) unused <- c(unused, "Phi", "u2")
+    if (!is.matrix(model)) unused <- c(unused, "phi", "u2")
     if (lavaan_fit || raw_data) unused <- c(unused, "cormat", "factor_map", "fac_names")
     if (!raw_data) unused <- c(unused, "scales", if (missing_given) "missing")
     given <- unused[!vapply(mget(unused), is.null, logical(1))]
@@ -426,7 +431,7 @@ efa_reliability <- function(model = NULL,
     spec <- .rel_dispatch_spec(model, factor_map = factor_map,
                                var_names = var_names, fac_names = fac_names,
                                g_load = g_load, s_load = s_load, u2 = u2,
-                               cormat = cormat, pattern = pattern, Phi = Phi)
+                               cormat = cormat, pattern = pattern, Phi = phi)
 
     # A solution with one factor is scored as such, whichever slot the factor came in.
     single_spec <- .rel_single_factor_spec(spec)
@@ -621,7 +626,7 @@ efa_reliability <- function(model = NULL,
       if (ncol(model) > 1L) {
         cli::cli_abort(
           c("{.arg model} is a loading matrix of an ordinary factor solution, not a bifactor loading matrix.",
-            "i" = "Pass the {.fn efa_fit} object itself for a correlated-factors solution, or, if this is its pattern matrix, supply the matching factor intercorrelations in {.arg Phi} to score it as one.",
+            "i" = "Pass the {.fn efa_fit} object itself for a correlated-factors solution, or, if this is its pattern matrix, supply the matching factor intercorrelations in {.arg phi} to score it as one.",
             "i" = "To read it as a hierarchy instead, transform it with {.fn efa_schmid_leiman} first.",
             "i" = "If it really is a bifactor solution, pass {.code unclass(x)} to read its first column as the general factor."),
           class = "efa_reliability_pattern_matrix"
@@ -644,9 +649,9 @@ efa_reliability <- function(model = NULL,
     if (!is.null(Phi)) {
       if (ncol(model) > 1L && declared_hierarchy) {
         cli::cli_abort(
-          c("{.arg Phi} describes correlated group factors, which the loading table of a Schmid-Leiman solution does not have.",
-            "i" = "To score the pattern matrix of an oblique solution, pass the {.fn efa_fit} object, or the pattern matrix in {.arg model} with this {.arg Phi}.",
-            "i" = "Otherwise drop {.arg Phi}: the group factors of a hierarchy are uncorrelated."),
+          c("{.arg phi} describes correlated group factors, which the loading table of a Schmid-Leiman solution does not have.",
+            "i" = "To score the pattern matrix of an oblique solution, pass the {.fn efa_fit} object, or the pattern matrix in {.arg model} with this {.arg phi}.",
+            "i" = "Otherwise drop {.arg phi}: the group factors of a hierarchy are uncorrelated."),
           class = "efa_reliability_phi_with_general"
         )
       }
@@ -655,9 +660,9 @@ efa_reliability <- function(model = NULL,
         spec <- .rel_read_pattern(model, Phi = Phi, u2 = u2, factor_map = factor_map,
                                   cormat = cormat, fac_names = fac_names)
         cli::cli_warn(
-          c("{.arg model} is read as the pattern matrix of a correlated-factors solution, because {.arg Phi} gives its factor correlations.",
+          c("{.arg model} is read as the pattern matrix of a correlated-factors solution, because {.arg phi} gives its factor correlations.",
             "i" = "Every column is a group factor, so omega hierarchical, omega subscale, ECV, and PUC are not reported.",
-            "i" = "Drop {.arg Phi} to read the first column as a general factor and score the matrix as a bifactor one."),
+            "i" = "Drop {.arg phi} to read the first column as a general factor and score the matrix as a bifactor one."),
           class = "efa_reliability_phi_as_pattern"
         )
         return(spec)
@@ -732,7 +737,7 @@ efa_reliability <- function(model = NULL,
       c("Invalid {.arg model}.",
         "i" = "Enter an {.fn efa_fit}, {.fn efa_schmid_leiman}, {.fn psych::schmid}, or {.cls lavaan} solution, or a loading matrix.",
         "i" = "From an {.cls efa_average} object, use the averaged loading matrix in
-               {.code $loadings$average}, with {.code $Phi$average} as {.arg Phi} and
+               {.code $loadings$average}, with {.code $Phi$average} as {.arg phi} and
                {.code $orig_R} as {.arg cormat}."),
       class = "efa_reliability_invalid_model"
     )

@@ -22,11 +22,11 @@ Larger numbers will increase the duration the procedure takes, but test more
 possible solutions. If left NA (default) the maximum number of factors for
 which the model is still over-identified (df > 0) is used.}
 
-\item{N_pop}{numeric. Size of finite populations of comparison data. Default
-is 10000.}
+\item{N_pop}{numeric. Size of finite populations of comparison data; passed to \code{\link[=efa_cd]{efa_cd()}}
+as \code{n_pop}. Default is 10000.}
 
-\item{N_samples}{numeric. Number of samples drawn from each population.
-Default is 500.}
+\item{N_samples}{numeric. Number of samples drawn from each population; passed to
+\code{\link[=efa_cd]{efa_cd()}} as \code{n_samples}. Default is 500.}
 
 \item{alpha}{numeric. The alpha level used to test the significance of the
 improvement added by an additional factor. Default is .30.}

@@ -18,11 +18,12 @@ doi: 10.1037/a0025697
 efa_cd(
   x,
   n_factors_max = NA,
-  N_pop = 10000,
-  N_samples = 500,
+  n_pop = 10000,
+  n_samples = 500,
   alpha = 0.3,
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  max_iter = 50
+  max_iter = 50,
+  ...
 )
 }
 \arguments{
@@ -33,10 +34,10 @@ Larger numbers will increase the duration the procedure takes, but test more
 possible solutions. If left NA (default) the maximum number of factors for
 which the model is still over-identified (df > 0) is used.}
 
-\item{N_pop}{numeric. Size of finite populations of comparison data. Default
+\item{n_pop}{numeric. Size of finite populations of comparison data. Default
 is 10000.}
 
-\item{N_samples}{numeric. Number of samples drawn from each population.
+\item{n_samples}{numeric. Number of samples drawn from each population.
 Default is 500.}
 
 \item{alpha}{numeric. The alpha level used to test the significance of the
@@ -50,6 +51,9 @@ correlations, and the comparison data keep the observed values of each variable,
 \item{max_iter}{numeric. The maximum number of iterations after which the
 iterative PAF procedure inside the comparison-data generation is halted; it
 does not cap an EFA of \code{x}. Default is 50.}
+
+\item{...}{Only for the former argument names \code{N_pop} and \code{N_samples},
+which still work. Any other argument is an error.}
 }
 \value{
 An object of class \code{efa_retention} (see \code{\link[=print.efa_retention]{print.efa_retention()}} and
@@ -80,7 +84,7 @@ Because it reproduces the observed correlation structure instead of a null model
 CD was among the more accurate criteria across a broad range of conditions in
 Ruscio and Roche (2012). It is, however, the only criterion in this family that
 requires raw data, and by some margin the most computationally intensive one: a
-finite population of \code{N_pop} cases is generated and \code{N_samples} samples are drawn
+finite population of \code{n_pop} cases is generated and \code{n_samples} samples are drawn
 from it at every candidate factor count. It is therefore a good choice when the
 raw data are at hand and the runtime is acceptable, and a poor one for a quick
 look at a correlation matrix.
@@ -97,10 +101,10 @@ missing data should be treated differently, e.g., by imputation, do this outside
 \examples{
 \donttest{
 # determine n factors of the GRiPS
-efa_cd(GRiPS_raw, N_pop = 500, N_samples = 20)
+efa_cd(GRiPS_raw, n_pop = 500, n_samples = 20)
 
 # determine n factors of the DOSPERT risk subscale
-efa_cd(DOSPERT_raw, N_pop = 500, N_samples = 20)
+efa_cd(DOSPERT_raw, n_pop = 500, n_samples = 20)
 }
 }
 \seealso{

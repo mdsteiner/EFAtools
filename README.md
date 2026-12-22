@@ -155,10 +155,10 @@ raw data:
 
 ``` r
 
-efa_retain(DOSPERT$cormat, N = DOSPERT$N)
+efa_retain(DOSPERT$cormat, n_obs = DOSPERT$N)
 #> ── Sampling adequacy and sphericity ────────────────────────────────────────────
 #> 
-#> ✔ Overall KMO = 0.9: meritorious (Kaiser & Rice, 1974).
+#> ✔ Overall KMO = 0.900: meritorious (Kaiser & Rice, 1974).
 #> ✔ Bartlett's test of sphericity: χ²(780) = 16071.13, p < .001 (significant).
 #> 
 #> ── Suggested number of factors ─────────────────────────────────────────────────
@@ -513,7 +513,7 @@ assume multivariate normality.
 
 # ML estimation with oblimin rotation and information SEs, based on correlation
 # matrix and N
-mod <- efa_fit(test_models$baseline$cormat, N = 500,  n_factors = 3, estimator = "ml",
+mod <- efa_fit(test_models$baseline$cormat, n_obs = 500,  n_factors = 3, estimator = "ml",
            rotation = "oblimin", se = "information")
 mod
 #> 

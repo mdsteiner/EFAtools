@@ -43,7 +43,7 @@ test_that("an efa_fit() solution of raw data gives the raw-score coefficients", 
 
   # The standardized coefficients are those of the correlation matrix.
   std <- efa_reliability(fit, metric = "standardized")
-  ref <- efa_reliability(efa_fit(stats::cor(x), N = 400, n_factors = 1, estimator = "ML"))
+  ref <- efa_reliability(efa_fit(stats::cor(x), n_obs = 400, n_factors = 1, estimator = "ML"))
   expect_equal(std$value, ref$value, tolerance = 1e-6)
   expect_identical(attr(std, "settings")$metric, "standardized")
   # The H index does not depend on the metric.
@@ -97,12 +97,12 @@ test_that("efa_fit() keeps the standard deviations of the cases it correlates", 
   fit_fiml <- efa_fit(x, n_factors = 1, cor_method = "fiml")
   expect_equal(fit_fiml$item_sd,
                sqrt(diag(.fiml_em_moments(as.matrix(x))$sigma)), ignore_attr = TRUE)
-  expect_null(efa_fit(stats::cor(stats::na.omit(x)), N = 360, n_factors = 1)$item_sd)
+  expect_null(efa_fit(stats::cor(stats::na.omit(x)), n_obs = 360, n_factors = 1)$item_sd)
   expect_null(suppressWarnings(efa_fit(x, n_factors = 1, cor_method = "spearman"))$item_sd)
 })
 
 test_that("an input without standard deviations gives the standardized coefficients", {
-  fit <- efa_fit(test_models$baseline$cormat, N = 500, n_factors = 3)
+  fit <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3)
   expect_no_message(res <- efa_reliability(fit))
   expect_identical(attr(res, "settings")$metric, "standardized")
   expect_message(res2 <- efa_reliability(fit, metric = "raw"),

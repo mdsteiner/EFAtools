@@ -4,19 +4,19 @@
 # `Sys.setenv(EFATOOLS_TEST_SLOW = "true")` to run the full HULL coverage. See
 # helper-slow.R for the convention.
 if (is_slow_test()) {
-hull_cor_paf <- efa_hull(test_models$baseline$cormat, N = 500, estimator = "PAF",
+hull_cor_paf <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "PAF",
                          eigen_type = "SMC")
-hull_cor_ml <- efa_hull(test_models$baseline$cormat, N = 500, estimator = "ML")
-hull_cor_uls <- efa_hull(test_models$baseline$cormat, N = 500, estimator = "ULS",
+hull_cor_ml <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ML")
+hull_cor_uls <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ULS",
                          gof = c("CAF", "CFI", "RMSEA"))
-hull_cor_uls_CFI <- efa_hull(test_models$baseline$cormat, N = 500, estimator = "ULS",
+hull_cor_uls_CFI <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ULS",
                          gof = "CFI")
-hull_cor_ml_nf <- suppressWarnings(efa_hull(test_models$baseline$cormat, N = 500,
+hull_cor_ml_nf <- suppressWarnings(efa_hull(test_models$baseline$cormat, n_obs = 500,
                                         estimator = "ML", n_fac_theor = 12))
 
-hull_PCA <- efa_hull(test_models$baseline$cormat, N = 500, estimator = "ML",
+hull_PCA <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ML",
                  eigen_type = "PCA")
-hull_EFA <- efa_hull(test_models$baseline$cormat, N = 500, estimator = "ML",
+hull_EFA <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ML",
                  eigen_type = "EFA")
 
 hull_raw_paf <- suppressMessages(suppressWarnings(efa_hull(GRiPS_raw, estimator = "PAF",
@@ -27,7 +27,7 @@ hull_raw_uls <- suppressMessages(suppressWarnings(efa_hull(GRiPS_raw, estimator 
 hull_raw_uls_CFI <- suppressMessages(suppressWarnings(efa_hull(GRiPS_raw,
                                                            estimator = "ULS",
                                                            gof = "CFI")))
-hull_raw_ml_nf <- suppressMessages(suppressWarnings(efa_hull(GRiPS_raw, N = 500,
+hull_raw_ml_nf <- suppressMessages(suppressWarnings(efa_hull(GRiPS_raw, n_obs = 500,
                                                          estimator = "ML",
                                                          n_fac_theor = 7)))
 }  # is_slow_test()
@@ -74,7 +74,7 @@ test_that("the factor-search bound stays over-identified with the minimum number
   # solution is just-identified, df = 0). The search bound J must be capped at that
   # maximum and never forced up to 3, so the Hull method cannot select a df = 0 model.
   R6 <- test_models$baseline$cormat[1:6, 1:6]
-  out <- suppressWarnings(suppressMessages(efa_hull(R6, N = 500, estimator = "ULS")))
+  out <- suppressWarnings(suppressMessages(efa_hull(R6, n_obs = 500, estimator = "ULS")))
   expect_equal(out$settings$n_fac_max, .det_max_factors(6))
   expect_lte(max(out$n_factors, na.rm = TRUE), .det_max_factors(6))
 })
@@ -192,9 +192,9 @@ test_that("errors etc are thrown correctly", {
   # floor of three factors; that is a rule of the method and raises no warning
   expect_no_warning(hull_grips <- suppressMessages(efa_hull(GRiPS_raw)))
   expect_equal(hull_grips$settings$n_fac_max, 3)
-  expect_warning(efa_hull(IDS2_R, N = 20, estimator = "PAF"),
+  expect_warning(efa_hull(IDS2_R, n_obs = 20, estimator = "PAF"),
                  class = "efa_hull_few_solutions")
-  expect_warning(suppressMessages(efa_hull(GRiPS_raw, N = 20)),
+  expect_warning(suppressMessages(efa_hull(GRiPS_raw, n_obs = 20)),
                  class = "efa_n_from_data")
   expect_error(efa_hull(test_models$baseline$cormat), class = "efa_n_required")
   expect_error(efa_hull(test_models$baseline$cormat, estimator = "PAF"), class = "efa_n_required")
@@ -202,7 +202,7 @@ test_that("errors etc are thrown correctly", {
 
   expect_error(efa_hull(sing_raw, estimator = "ML"),
                class = "efa_cor_singular")
-  expect_error(efa_hull(sing_cor, N = sing_N, estimator = "ML"),
+  expect_error(efa_hull(sing_cor, n_obs = sing_N, estimator = "ML"),
                class = "efa_cor_singular")
 
   expect_error(efa_hull(matrix(rnorm(50), ncol = 5)), class = "efa_hull_min_indicators")
@@ -211,13 +211,13 @@ test_that("errors etc are thrown correctly", {
                                            gof = c("CAF", "CFI", "RMSEA"))),
                  class = "efa_hull_gof_caf")
 
-  expect_warning(efa_hull(test_models$baseline$cormat, n_fac_theor = 13, N = 500), class = "efa_hull_max_factors")
+  expect_warning(efa_hull(test_models$baseline$cormat, n_fac_theor = 13, n_obs = 500), class = "efa_hull_max_factors")
 })
 
 test_that("the Hull method needs at least one simulated dataset", {
   # refused at the argument boundary before anything is fitted, so this stays
   # outside the slow gate above
-  expect_error(efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 0),
+  expect_error(efa_hull(test_models$baseline$cormat, n_obs = 500, n_datasets = 0),
                class = "efa_invalid_argument")
 })
 
@@ -226,9 +226,9 @@ test_that("errors raised by the internal runner name the efa_hull() call", {
   cmat <- test_models$baseline$cormat
   calls <- list(
     efa_input_not_matrix = quote(efa_hull(1:5)),
-    efa_cor_method_unsupported = quote(efa_hull(cmat, N = 500, cor_method = "poly")),
-    efa_invalid_argument = quote(efa_hull(cmat, N = 500, n_datasets = 0)),
-    efa_hull_min_indicators = quote(efa_hull(cmat[1:5, 1:5], N = 500)),
+    efa_cor_method_unsupported = quote(efa_hull(cmat, n_obs = 500, cor_method = "poly")),
+    efa_invalid_argument = quote(efa_hull(cmat, n_obs = 500, n_datasets = 0)),
+    efa_hull_min_indicators = quote(efa_hull(cmat[1:5, 1:5], n_obs = 500)),
     efa_n_required = quote(efa_hull(cmat))
   )
   for (cls in names(calls)) {
@@ -239,8 +239,8 @@ test_that("errors raised by the internal runner name the efa_hull() call", {
 
 test_that("the arguments of the internal runner are unknown arguments of efa_hull()", {
   cmat <- test_models$baseline$cormat
-  expect_error(efa_hull(cmat, N = 500, n_fac_PA = 8), class = "efa_unused_dots")
-  expect_error(efa_hull(cmat, N = 500, error_call = NULL), class = "efa_unused_dots")
+  expect_error(efa_hull(cmat, n_obs = 500, n_fac_PA = 8), class = "efa_unused_dots")
+  expect_error(efa_hull(cmat, n_obs = 500, error_call = NULL), class = "efa_unused_dots")
 })
 
 test_that("a given parallel-analysis suggestion replaces the internal parallel analysis", {
@@ -251,13 +251,13 @@ test_that("a given parallel-analysis suggestion replaces the internal parallel a
   # efa_parallel() does not run.
   cmat <- test_models$baseline$cormat
   set.seed(7)
-  ref <- efa_hull(cmat, N = 500, gof = "CAF", n_datasets = 20)
+  ref <- efa_hull(cmat, n_obs = 500, gof = "CAF", n_datasets = 20)
   set.seed(7)
-  n_fac_PA <- efa_parallel(cmat, N = 500, eigen_type = "PCA", estimator = "ML",
+  n_fac_PA <- efa_parallel(cmat, n_obs = 500, eigen_type = "PCA", estimator = "ML",
                            n_datasets = 20, decision_rule = "percentile")$n_factors[["PCA"]]
 
   local_mocked_bindings(efa_parallel = function(...) stop("efa_parallel() ran"))
-  expect_equal(.efa_hull_run(cmat, N = 500, gof = "CAF", n_datasets = 20,
+  expect_equal(.efa_hull_run(cmat, n_obs = 500, gof = "CAF", n_datasets = 20,
                              n_fac_PA = n_fac_PA), ref)
 
   # the runner takes efa_hull()'s arguments with the same defaults
@@ -267,15 +267,15 @@ test_that("a given parallel-analysis suggestion replaces the internal parallel a
 
 test_that("efa_hull() has the defaults of efa_retain(): ML, the CAF, PCA, and the percentile", {
   set.seed(1)
-  out <- efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 20)
+  out <- efa_hull(test_models$baseline$cormat, n_obs = 500, n_datasets = 20)
   expect_identical(out$settings$estimator, "ML")
   expect_identical(out$settings$gof, "CAF")
   expect_identical(out$settings$eigen_type, "PCA")
 
   expect_identical(formals(efa_hull)$estimator, formals(efa_retain)$estimator)
   expect_identical(formals(efa_hull)$gof, formals(efa_retain)$gof)
-  expect_identical(formals(efa_hull)$eigen_type, formals(efa_retain)$eigen_type_HULL)
-  expect_identical(formals(efa_hull)$decision_rule, formals(efa_retain)$decision_rule_HULL)
+  expect_identical(formals(efa_hull)$eigen_type, formals(efa_retain)$eigen_type_hull)
+  expect_identical(formals(efa_hull)$decision_rule, formals(efa_retain)$decision_rule_hull)
   expect_identical(eval(formals(efa_hull)$decision_rule)[1], "percentile")
   expect_identical(formals(efa_hull)$percent, 95)
 })
@@ -303,7 +303,7 @@ test_that("a non-positive-definite input is smoothed and its hull flagged", {
   inadmissible <- NA_character_
   # all three indices: the CFI selects the inadmissible one-factor solution, the CAF zero factors
   classes <- .warn_classes(withCallingHandlers(
-    efa_hull(burt, N = 20, estimator = "ML", gof = c("CAF", "CFI", "RMSEA")),
+    efa_hull(burt, n_obs = 20, estimator = "ML", gof = c("CAF", "CFI", "RMSEA")),
     efa_hull_inadmissible = function(w) inadmissible <<- conditionMessage(w)))
 
   expect_true("efa_cor_smoothed" %in% classes)

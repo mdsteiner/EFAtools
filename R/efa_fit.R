@@ -12,10 +12,10 @@
 #' @param n_factors numeric. Number of factors to extract. Must be at least 1 and
 #' smaller than the number of variables (the common factor model is not identified
 #' otherwise). Use [efa_retain()] to decide on a value.
-#' @param N numeric. The number of observations. Give `N` only if `x` is a
-#' correlation matrix. Without `N`, the chi-square-based fit indices are not
-#' available, with a warning; the same applies to a positive `N` that is very small
-#' relative to the number of variables. With raw data, `N` is found from the data:
+#' @param n_obs numeric. The number of observations. Give `n_obs` only if `x` is a
+#' correlation matrix. Without `n_obs`, the chi-square-based fit indices are not
+#' available, with a warning; the same applies to a positive `n_obs` that is very small
+#' relative to the number of variables. With raw data, `n_obs` is found from the data:
 #'  - the number of rows under the default pairwise deletion (`use`), with a warning
 #'    if values are missing, because each correlation then rests on fewer cases, so the
 #'    chi-square is too large and the standard errors are too small (Marsh, 1998);
@@ -80,6 +80,7 @@
 #'  selected rotation reads (`gam` for oblimin, `delta` for geomin, `maxit` for the
 #'  criterion rotations). Give them to [rotate_control()] instead. Any other argument is an
 #'  error.
+#'   The former name `N` of `n_obs` still works.
 #'
 #' @details
 #'
@@ -164,7 +165,7 @@
 #' - **"none"** (default): no standard errors.
 #' - **"information"**: analytic standard errors from the expected (Fisher) information of
 #'   the ML solution. It needs `cor_method = "pearson"` with `estimator = "ML"`, where a
-#'   correlation matrix with `N` is sufficient, or `cor_method = "fiml"` (see below). The
+#'   correlation matrix with `n_obs` is sufficient, or `cor_method = "fiml"` (see below). The
 #'   rotated standard errors propagate the
 #'   unrotated covariance through the rotation (Jennrich, 1973). They assume multivariate
 #'   normality and a correct model; under heavy tails or misfit they can be too small.
@@ -269,8 +270,8 @@
 #' covariance of the correlations), the chi-square and the indices built on it are `NA` with a
 #' warning, except under `cor_method = "fiml"` (see above). The normal-theory statistic is not a
 #' substitute: it is valid only for multivariate normal data. The chi-square and the fit
-#' indices are `NA`, each with a warning, when `N` is not
-#' given, when df < 0, or when `N` is too small for the small-sample correction. RMSR, SRMR,
+#' indices are `NA`, each with a warning, when `n_obs` is not
+#' given, when df < 0, or when `n_obs` is too small for the small-sample correction. RMSR, SRMR,
 #' CAF, and df are still returned, but below zero df a near-zero residual comes from
 #' over-parameterization, not close fit. A model with df = 0 has no test of fit, so the print
 #' method shows only SRMR and df; with `se = "sandwich"` (except under `"fiml"`) its
@@ -522,14 +523,14 @@
 #' mod_paf
 #' summary(mod_paf)
 #'
-#' # From a correlation matrix (give N): ML estimation with promax rotation
-#' mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' # From a correlation matrix (give `n_obs`): ML estimation with promax rotation
+#' mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                   estimator = "ML", rotation = "promax")
 #' mod_ml
 #'
 #' # Tuning knobs are supplied through the control objects. Here the SPSS preset is
 #' # used for the estimation and rotation, with the maximum PAF iterations raised.
-#' mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, N = 500,
+#' mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                     rotation = "promax",
 #'                     estimate_control = estimate_control(type = "SPSS", max_iter = 500),
 #'                     rotate_control = rotate_control(type = "SPSS"))
@@ -578,7 +579,7 @@
 #' })
 #' }
 #'
-efa_fit <- function(x, n_factors, N = NA,
+efa_fit <- function(x, n_factors, n_obs = NA,
                     estimator = c("PAF", "ML", "ULS", "MINRES", "DWLS"),
                     rotation = c("oblimin", "none", "varimax", "equamax", "quartimax",
                                  "geominT", "bentlerT", "bifactorT", "promax", "quartimin",
@@ -592,6 +593,7 @@ efa_fit <- function(x, n_factors, N = NA,
                     rotate_control = NULL,
                     b_boot = 1000, ci = .95, seed = NULL, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_fit")) return(.recall_renamed("efa_fit"))
   # The internal arguments of .efa_fit() are not arguments of efa_fit().
   internal <- intersect(...names(), c("keep_gamma", "unrot_boot_only", "error_call"))
   if (length(internal) > 0L) {
@@ -616,7 +618,7 @@ efa_fit <- function(x, n_factors, N = NA,
 # `unrot_boot_only` skips the bootstrap of the fit indices and of the rotated replicates;
 # efa_group() reads only the unrotated replicates. `error_call` is the call that the errors
 # show (no call when NULL).
-.efa_fit <- function(x, n_factors, N = NA,
+.efa_fit <- function(x, n_factors, n_obs = NA,
                      estimator = c("PAF", "ML", "ULS", "MINRES", "DWLS"),
                      rotation = c("oblimin", "none", "varimax", "equamax", "quartimax",
                                   "geominT", "bentlerT", "bifactorT", "promax", "quartimin",
@@ -726,8 +728,8 @@ efa_fit <- function(x, n_factors, N = NA,
 
   .assert_args({
     checkmate::assert_count(n_factors)
-    # N = 0 is an impossible sample size, not an unknown one; NA means "unknown".
-    checkmate::assert_count(N, positive = TRUE, na.ok = TRUE)
+    # 0 is an impossible sample size, not an unknown one; NA means "unknown".
+    checkmate::assert_count(n_obs, positive = TRUE, na.ok = TRUE)
     checkmate::assert_integerish(b_boot, len = 1, any.missing = FALSE)
     checkmate::assert_number(ci)
     checkmate::assert_int(seed, null.ok = TRUE)
@@ -780,10 +782,10 @@ efa_fit <- function(x, n_factors, N = NA,
   .check_fit_support(estimator, rotation, se, cor_method, is_cormat,
                      requested = estimator_requested)
   # Analytic standard errors scale with N, which a correlation matrix does not carry.
-  if (se == "information" && is_cormat && is.na(N)) {
+  if (se == "information" && is_cormat && is.na(n_obs)) {
     cli::cli_abort(
-      c("{.code se = \"information\"} requires the sample size {.arg N}.",
-        "i" = "Supply {.arg N} when {.arg x} is a correlation matrix."),
+      c("{.code se = \"information\"} requires the sample size.",
+        "i" = "Supply {.arg n_obs} when {.arg x} is a correlation matrix."),
       class = "efa_se_no_n"
     )
   }
@@ -804,7 +806,7 @@ efa_fit <- function(x, n_factors, N = NA,
   # preset with PAF skips the check. The bootstrap replicates use the same two checks.
   check_singular <- !(ec$type == "psych" && estimator == "PAF")
   posdef_abort <- ec$type == "SPSS"
-  prep <- .prepare_cor_input(x, N = N, use = use, cor_method = cor_method,
+  prep <- .prepare_cor_input(x, N = n_obs, use = use, cor_method = cor_method,
                              N_policy = "optional",
                              # The sandwich and the DWLS scaled chi-square need the full
                              # asymptotic covariance of the correlations; its diagonal gives
@@ -825,7 +827,7 @@ efa_fit <- function(x, n_factors, N = NA,
     n_pair <- unique(range(n_pair[upper.tri(n_pair)]))
     n_text <- paste(n_pair, collapse = " to ")
     cli::cli_warn(
-      c("{.arg N} is the number of rows ({N}), but with pairwise deletion each correlation
+      c("The sample size is the number of rows ({N}), but with pairwise deletion each correlation
          uses only {n_text} cases.",
         "!" = "The chi-square test therefore rejects the model too often, and the standard
                errors are too small.",
@@ -1023,7 +1025,7 @@ efa_fit <- function(x, n_factors, N = NA,
   if (se == "sandwich" && cor_method != "fiml" && is_cormat) {
     stop_fit(c("{.code se = \"sandwich\"} needs raw data, not a correlation matrix.",
                "i" = "The sandwich estimates the covariance of the correlations from the cases.
-                      Supply raw data, or use {.code se = \"information\"} with {.arg N}."))
+                      Supply raw data, or use {.code se = \"information\"} with {.arg n_obs}."))
   }
   if (se == "np-boot" && is_cormat) {
     stop_fit(c("{.code se = \"np-boot\"} needs raw data, not a correlation matrix.",
@@ -1118,8 +1120,8 @@ efa_fit <- function(x, n_factors, N = NA,
 
   if (is.na(N)) {
     cli::cli_warn(
-      c("{.arg N} is {.val NA}; not all fit indices could be computed.",
-        "i" = "Provide {.arg N} or raw data to compute all fit indices."),
+      c("The sample size is {.val NA}; not all fit indices could be computed.",
+        "i" = "Provide the sample size ({.arg n_obs}) or raw data to compute all fit indices."),
       class = "efa_fit_na_n"
     )
   } else if (estimator != "DWLS" && is.null(fiml) && se != "sandwich" &&
@@ -1132,7 +1134,7 @@ efa_fit <- function(x, n_factors, N = NA,
     mult_note <- .fit_unavailable_text("bartlett_mult", N = N, p = m, q = n_factors)
     residuals_kept <- .fit_unavailable_text("residuals_kept")
     cli::cli_warn(
-      c("{.arg N} is too small for the small-sample correction; {chisq_block}.",
+      c("The sample size is too small for the small-sample correction; {chisq_block}.",
         "i" = "{mult_note}",
         "i" = "{residuals_kept}"),
       class = "efa_fit_indices_undefined"

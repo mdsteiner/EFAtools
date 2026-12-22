@@ -29,11 +29,11 @@
 #' # From raw data
 #' efa_screen(iris[, 1:4])
 #'
-#' # From a correlation matrix (supply N for Bartlett's test of sphericity)
-#' efa_screen(test_models$baseline$cormat, N = 500)
+#' # From a correlation matrix (supply `n_obs` for Bartlett's test of sphericity)
+#' efa_screen(test_models$baseline$cormat, n_obs = 500)
 #'
 #' # format() returns the same lines as a character vector:
-#' writeLines(format(efa_screen(test_models$baseline$cormat, N = 500)))
+#' writeLines(format(efa_screen(test_models$baseline$cormat, n_obs = 500)))
 #'
 print.efa_screen <- function(x, digits = 3, ...) {
   cat(format(x, digits = digits, ...), sep = "\n")
@@ -183,7 +183,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
 .print_bartlett_line <- function(bart) {
   if (is.null(bart)) {
     cli::cli_alert_warning(
-      "Bartlett's test of sphericity was not computed; no sample size (N) was supplied.",
+      "Bartlett's test of sphericity was not computed; no sample size (n_obs) was supplied.",
       wrap = TRUE)
   } else if (!is.na(bart$p_value)) {
     sig <- bart$p_value < .05

@@ -24,8 +24,7 @@ HULL(
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_hull]{efa_hull()}} as \code{n_obs}.}
 
 \item{n_fac_theor}{numeric. Theoretical number of factors to retain. One plus
 the larger of this number and the number of factors suggested by \link{efa_parallel}

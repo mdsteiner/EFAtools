@@ -18,7 +18,7 @@ Behavioral Research, 51(5), 698–717. doi:10.1080/00273171.2016.1215898
 \usage{
 efa_schmid_leiman(
   x,
-  Phi = NULL,
+  phi = NULL,
   estimator = NULL,
   g_name = NULL,
   estimate_control = NULL,
@@ -26,11 +26,11 @@ efa_schmid_leiman(
 )
 }
 \arguments{
-\item{x}{An oblique \code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution, a pattern matrix (give its
-factor intercorrelations in \code{Phi}), or a second-order CFA solution from \code{lavaan}.}
+\item{x}{An oblique \code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution, a pattern matrix (also give
+its factor intercorrelations), or a second-order CFA solution from \code{lavaan}.}
 
-\item{Phi}{matrix. The factor intercorrelations of the pattern matrix in \code{x}. With an
-\code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution in \code{x}, \code{Phi} replaces the fitted factor
+\item{phi}{matrix. The factor intercorrelations of the pattern matrix in \code{x}. With an
+\code{\link[=efa_fit]{efa_fit()}} or \code{\link[psych:fa]{psych::fa()}} solution in \code{x}, \code{phi} replaces the fitted factor
 intercorrelations. Not used for a \code{lavaan} solution.}
 
 \item{estimator}{character. The estimator of the second-order \code{\link[=efa_fit]{efa_fit()}}: \code{"PAF"},
@@ -50,7 +50,8 @@ EFA is done.}
 second-order \code{\link[=efa_fit]{efa_fit()}}. \code{NULL} (default) uses the \code{\link[=efa_fit]{efa_fit()}} defaults. Not used for
 a \code{lavaan} solution and for two first-order factors.}
 
-\item{...}{Not used. Any argument given here is an error.}
+\item{...}{Only for the former argument name \code{Phi},
+which still works. Any other argument is an error.}
 }
 \value{
 A list of class \code{c("efa_schmid_leiman", "SL")}:
@@ -116,7 +117,7 @@ efa_schmid_leiman(efa_mod)
 
 # A pattern matrix with its factor intercorrelations, for example from another
 # program, gives the same solution
-efa_schmid_leiman(efa_mod$rot_loadings, Phi = efa_mod$Phi)
+efa_schmid_leiman(efa_mod$rot_loadings, phi = efa_mod$Phi)
 
 \donttest{
 # A psych::fa() solution, with the psych settings for the second-order EFA

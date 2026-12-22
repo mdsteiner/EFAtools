@@ -86,7 +86,7 @@ test_that("print.efa_retention output is stable for MAP", {
 test_that("print.efa_retain output is stable", {
   # deterministic criteria only (no simulations); suitability = FALSE keeps
   # BLAS-sensitive decimals (chi-square, KMO) out of the snapshot
-  nf <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                    criteria = c("EKC", "KGC", "MAP", "SMT"),
                    eigen_type_other = c("PCA", "SMC"))
   expect_snapshot(print(nf))
@@ -95,7 +95,7 @@ test_that("print.efa_retain output is stable", {
 test_that("print.efa_retain reports sampling adequacy and sphericity", {
   # the same lines as efa_screen(); scrub_num masks the KMO and chi-square decimals,
   # which can drift across BLAS implementations
-  nf <- efa_retain(test_models$baseline$cormat, N = 500, criteria = c("EKC", "MAP"))
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, criteria = c("EKC", "MAP"))
   expect_snapshot(print(nf), transform = scrub_num)
 
   # without N, Bartlett's test is not computed
@@ -111,8 +111,8 @@ test_that("every print method is exactly cat(format(x), sep = \"\\n\")", {
   skip_on_cran()
 
   cm <- test_models$baseline$cormat
-  fit <- efa_fit(cm, n_factors = 3, N = 500, estimator = "PAF", rotation = "promax")
-  fit_ml <- efa_fit(cm, n_factors = 3, N = 500, estimator = "ML", rotation = "promax")
+  fit <- efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "promax")
+  fit_ml <- efa_fit(cm, n_factors = 3, n_obs = 500, estimator = "ML", rotation = "promax")
   sl <- efa_schmid_leiman(fit, estimator = "PAF")
   # correlation-matrix input, so efa_scores() notes that it returns weights only
   scores <- suppressMessages(efa_scores(cm, f = fit))
@@ -133,14 +133,14 @@ test_that("every print method is exactly cat(format(x), sep = \"\\n\")", {
     efa_scores           = scores,
     summary.efa_scores   = summary(scores),
     efa_compare          = efa_compare(fit$unrot_loadings, fit_ml$unrot_loadings),
-    efa_retention        = efa_ekc(cm, N = 500),
-    efa_retain           = efa_retain(cm, N = 500, suitability = FALSE,
+    efa_retention        = efa_ekc(cm, n_obs = 500),
+    efa_retain           = efa_retain(cm, n_obs = 500, suitability = FALSE,
                                       criteria = c("EKC", "KGC")),
-    efa_screen           = efa_screen(cm, N = 500),
+    efa_screen           = efa_screen(cm, n_obs = 500),
     efa_kmo              = efa_kmo(cm),
-    efa_bartlett         = efa_bartlett(cm, N = 500),
-    efa_power            = efa_power(df = 100, N = 200),
-    efa_simulated        = efa_simulate(N = 100, Lambda = population_models$loadings$baseline,
+    efa_bartlett         = efa_bartlett(cm, n_obs = 500),
+    efa_power            = efa_power(df = 100, n_obs = 200),
+    efa_simulated        = efa_simulate(n_obs = 100, lambda = population_models$loadings$baseline,
                                         seed = 42),
     efa_estimate_control = estimate_control(type = "SPSS"),
     efa_rotate_control   = rotate_control(type = "SPSS")
@@ -162,7 +162,7 @@ test_that("print.efa_retain summarises the criteria's suggestions", {
   # Kaiser criterion and the Kaiser-Guttman criterion both suggest 3, while the
   # internally tied minimum average partial (1 and 3) is undecided and casts no vote
   # rather than casting two.
-  nf <- efa_retain(test_models$baseline$cormat, N = 500, suitability = FALSE,
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                    criteria = c("EKC", "KGC", "MAP"), eigen_type_other = "PCA")
   expect_snapshot(print(nf))
 })

@@ -190,7 +190,7 @@
       # so the analytic-SE pool can propagate the per-imputation full unrotated
       # covariance via the Kronecker identity Var(vec(L_d Q_d)) = (Q_d' (x) I_p)
       # V_d (Q_d (x) I_p).
-      pr <- efa_procrustes(A = Ld, Target = target, rotation = "orthogonal")
+      pr <- efa_procrustes(a = Ld, target = target, rotation = "orthogonal")
       out[[d]]  <- .change_class(pr$loadings, "matrix")
       meta[[d]] <- list(type = "procrustes", Q = pr$T)
     }

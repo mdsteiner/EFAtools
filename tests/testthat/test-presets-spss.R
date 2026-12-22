@@ -80,7 +80,7 @@ test_that("the SPSS presets reproduce SPSS FACTOR from the correlation matrix", 
     tm <- test_models[[cs]]
     fit <- function(rotation, max_iter) {
       suppressWarnings(efa_fit(
-        tm$cormat, n_factors = tm$n_factors, N = tm$N, estimator = "PAF",
+        tm$cormat, n_factors = tm$n_factors, n_obs = tm$N, estimator = "PAF",
         rotation = rotation,
         estimate_control = estimate_control(type = "SPSS", max_iter = max_iter),
         rotate_control = rotate_control(type = "SPSS")))

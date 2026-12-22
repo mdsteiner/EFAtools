@@ -15,8 +15,7 @@ BARTLETT(
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Give \code{N} only if \code{x} is a
-correlation matrix.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_bartlett]{efa_bartlett()}} as \code{n_obs}.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
 \code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /

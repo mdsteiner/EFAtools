@@ -37,6 +37,8 @@
 #'  are defined for it), so of the estimation knobs only `start_method` takes effect; the ones
 #'  governing principal axis factoring do not apply. The models are unrotated, so no rotation
 #'  settings apply either.
+#' @param ... Only for the former argument name `N`,
+#'   which still works. Any other argument is an error.
 #'
 #' @details
 #' As a first step in the procedure, a maximum number of factors to extract is
@@ -108,21 +110,23 @@
 #' # with raw data
 #' efa_smt(GRiPS_raw)
 #'
-#' # with a correlation matrix (give N)
-#' SMT_base <- efa_smt(test_models$baseline$cormat, N = 500)
+#' # with a correlation matrix (give `n_obs`)
+#' SMT_base <- efa_smt(test_models$baseline$cormat, n_obs = 500)
 #' SMT_base
 #'
-efa_smt <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
+efa_smt <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.obs",
                                      "complete.obs", "everything",
                                      "na.or.complete"),
                 cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-                estimate_control = NULL){
+                estimate_control = NULL, ...){
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_smt")) return(.recall_renamed("efa_smt"))
+  .reject_dots(...names(), ...length(), fn = "efa_smt")
 
   # Perform argument checks
   .assert_cor_input(x)
 
-  .assert_args(checkmate::assert_count(N, na.ok = TRUE))
+  .assert_args(checkmate::assert_count(n_obs, na.ok = TRUE))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
   .reject_poly_reference(
@@ -132,9 +136,9 @@ efa_smt <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(
-    x, N = N, use = use, cor_method = cor_method, N_policy = "required",
-    N_required_msg = c("{.arg N} is {.val NA}.",
-                       "i" = "Provide {.arg N} or raw data."))
+    x, N = n_obs, use = use, cor_method = cor_method, N_policy = "required",
+    N_required_msg = c("The sample size is {.val NA}.",
+                       "i" = "Provide the sample size ({.arg n_obs}) or raw data."))
   R <- prep$R
   N <- prep$N
   .assert_n_gt_vars(N, ncol(R))
@@ -161,7 +165,7 @@ efa_smt <- function(x, N = NA, use = c("pairwise.complete.obs", "all.obs",
     for (i in seq_len(max_fac)) {
 
       temp <- suppressWarnings(suppressMessages(
-        efa_fit(R, n_factors = i, estimator = "ML", rotation = "none", N = N,
+        efa_fit(R, n_factors = i, estimator = "ML", rotation = "none", n_obs = N,
                 estimate_control = estimate_control)))
       ps[i] <- temp$fit_indices$p_chi
       RMSEA_LB[i] <- temp$fit_indices$RMSEA_LB

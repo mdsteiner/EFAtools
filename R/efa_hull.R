@@ -5,7 +5,7 @@
 #' parallelization.
 #'
 #' @param x data.frame or matrix. Raw data or a correlation matrix.
-#' @param N numeric. The number of observations. Only needed if `x` is a correlation
+#' @param n_obs numeric. The number of observations. Only needed if `x` is a correlation
 #'  matrix. Must be larger than the number of variables.
 #' @param n_fac_theor numeric. Theoretical number of factors to retain. One plus
 #'   the larger of this number and the number of factors suggested by [efa_parallel]
@@ -55,6 +55,7 @@
 #' `estimate_control`, a rotation setting is not accepted because the fits are unrotated, and
 #' neither are the standard-error arguments (`se`, `b_boot`, `ci`, `seed`), because the fits
 #' are internal steps whose standard errors are not reported.
+#'   The former name `N` of `n_obs` still works.
 #'
 #' @details The Hull method aims to find a model with an optimal balance between
 #'  model fit and number of parameters, retaining only major factors
@@ -156,16 +157,16 @@
 #' # the parallel analysis
 #' efa_hull(DOSPERT_raw, n_datasets = 100)
 #'
-#' # with a correlation matrix (give N), using ML with all available fit indices
+#' # with a correlation matrix (give `n_obs`), using ML with all available fit indices
 #' # (CAF, CFI, and RMSEA)
-#' efa_hull(test_models$baseline$cormat, N = 500, gof = c("CAF", "CFI", "RMSEA"),
+#' efa_hull(test_models$baseline$cormat, n_obs = 500, gof = c("CAF", "CFI", "RMSEA"),
 #'          n_datasets = 100)
 #'
 #' # using PAF, with which the Hull method uses only the CAF
-#' efa_hull(test_models$baseline$cormat, N = 500, estimator = "PAF", n_datasets = 100)
+#' efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "PAF", n_datasets = 100)
 #'
 #' # using ULS with only RMSEA
-#' efa_hull(test_models$baseline$cormat, N = 500, estimator = "ULS", gof = "RMSEA",
+#' efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ULS", gof = "RMSEA",
 #'          n_datasets = 100)
 #'}
 #'
@@ -176,10 +177,10 @@
 #' local({
 #'   old_plan <- future::plan(future::multisession, workers = 2)
 #'   on.exit(future::plan(old_plan), add = TRUE)
-#'   efa_hull(test_models$baseline$cormat, N = 500, n_datasets = 100)
+#'   efa_hull(test_models$baseline$cormat, n_obs = 500, n_datasets = 100)
 #' })
 #' }
-efa_hull <- function(x, N = NA, n_fac_theor = NA,
+efa_hull <- function(x, n_obs = NA, n_fac_theor = NA,
                  estimator = c("ML", "PAF", "ULS"), gof = "CAF",
                  eigen_type = c("PCA", "SMC", "EFA"),
                  use = c("pairwise.complete.obs", "all.obs", "complete.obs",
@@ -189,11 +190,12 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
                  decision_rule = c("percentile", "means", "crawford"),
                  n_factors = 1, estimate_control = NULL, ...) {
   .local_fixed_notation()
+  if (.has_former_arg(...names(), "efa_hull")) return(.recall_renamed("efa_hull"))
   # check the dots here, so that the internal arguments of .efa_hull_run() are unknown dots
   .reject_flat_knobs(...names(), fn = "efa_hull")
   .reject_unknown_fit_dots(...names(), fn = "efa_hull", unrotated = TRUE)
   .reject_rotation_dots(list(...), fn = "efa_hull")
-  .efa_hull_run(x, N = N, n_fac_theor = n_fac_theor, estimator = estimator, gof = gof,
+  .efa_hull_run(x, n_obs = n_obs, n_fac_theor = n_fac_theor, estimator = estimator, gof = gof,
                 eigen_type = eigen_type, use = use, cor_method = cor_method,
                 n_datasets = n_datasets, percent = percent,
                 decision_rule = decision_rule, n_factors = n_factors,
@@ -203,7 +205,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
 # The body of efa_hull(). `n_fac_PA` is a given parallel-analysis suggestion (a count, or NA for
 # none); NULL runs efa_parallel(). Errors name `error_call`, i.e. efa_hull() when called from it.
 # The caller checks the dots (efa_hull() or efa_retain()).
-.efa_hull_run <- function(x, N = NA, n_fac_theor = NA,
+.efa_hull_run <- function(x, n_obs = NA, n_fac_theor = NA,
                           estimator = c("ML", "PAF", "ULS"), gof = "CAF",
                           eigen_type = c("PCA", "SMC", "EFA"),
                           use = c("pairwise.complete.obs", "all.obs", "complete.obs",
@@ -228,7 +230,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
   eigen_type <- .match_arg_ci(eigen_type)
   .assert_args({
     checkmate::assert_count(n_fac_theor, na.ok = TRUE)
-    checkmate::assert_count(N, na.ok = TRUE)
+    checkmate::assert_count(n_obs, na.ok = TRUE)
     decision_rule <- .match_arg_ci(decision_rule)
     .assert_estimate_control(estimate_control)
     checkmate::assert_count(n_factors)
@@ -256,9 +258,9 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
 
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(
-    x, N = N, use = use, cor_method = cor_method, N_policy = "required",
+    x, N = n_obs, use = use, cor_method = cor_method, N_policy = "required",
     singular_tail = "the Hull method cannot be executed",
-    N_required_msg = "{.arg N} is not specified but is needed to compute some fit indices.",
+    N_required_msg = "The sample size ({.arg n_obs}) is not specified but is needed to compute some fit indices.",
     error_call = error_call)
   R <- prep$R
   N <- prep$N
@@ -267,7 +269,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
 
   # 1) perform parallel analysis (unless its suggestion is given) to find J as n_fac_theor + 1
   if (is.null(n_fac_PA)) {
-    par_res <- efa_parallel(R, N = N, eigen_type = eigen_type, estimator = estimator,
+    par_res <- efa_parallel(R, n_obs = N, eigen_type = eigen_type, estimator = estimator,
                             n_datasets = n_datasets, percent = percent,
                             decision_rule = decision_rule, n_factors = n_factors,
                             estimate_control = estimate_control, ...)
@@ -348,7 +350,7 @@ efa_hull <- function(x, N = NA, n_fac_theor = NA,
                                                            x = R,
                                                            estimator = estimator,
                                                            rotation = "none",
-                                                           N = N,
+                                                           n_obs = N,
                                                            estimate_control = estimate_control,
                                                            ...,
                                                            future.seed = TRUE))

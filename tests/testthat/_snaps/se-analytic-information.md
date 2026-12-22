@@ -12,8 +12,8 @@
 ---
 
     Code
-      efa_fit(stats::cor(x, method = "kendall"), 2, N = 300, estimator = "ML", se = "information",
-      cor_method = "kendall")
+      efa_fit(stats::cor(x, method = "kendall"), 2, n_obs = 300, estimator = "ML",
+      se = "information", cor_method = "kendall")
     Condition
       Error in `efa_fit()`:
       ! `se = "information"` requires `cor_method = "pearson"` or "fiml".

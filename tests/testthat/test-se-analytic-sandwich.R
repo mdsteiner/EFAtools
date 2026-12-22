@@ -830,7 +830,7 @@ test_that("the observed-bread sandwich is the delta method of the estimator itse
   N <- 500
   Gamma <- EFAtools:::.normal_theory_gamma(R0, pr) / N
   fit_l <- function(R, m) {
-    as.numeric(efa_fit(R, N = N, n_factors = 1, estimator = m, rotation = "none")$unrot_loadings)
+    as.numeric(efa_fit(R, n_obs = N, n_factors = 1, estimator = m, rotation = "none")$unrot_loadings)
   }
 
   h <- 1e-3

@@ -35,7 +35,7 @@ active console theme, so they are plain when colours are disabled.
 }
 \examples{
 \donttest{
-EFA_aver <- efa_average(test_models$baseline$cormat, n_factors = 3, N = 500)
+EFA_aver <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
 EFA_aver
 
 # format() returns the same lines as a character vector:

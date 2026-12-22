@@ -47,8 +47,7 @@ methods are performed.}
 for factor analysis using Bartlett's test of sphericity and the
 Kaiser-Meyer-Olkin criterion (see details). Default is \code{TRUE}.}
 
-\item{N}{numeric. The number of observations. Only needed if x is a
-correlation matrix.}
+\item{N}{numeric. The number of observations; passed to \code{\link[=efa_retain]{efa_retain()}} as \code{n_obs}.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data is given as input. Default
 is \code{"pairwise.complete.obs"}. \code{"CD"} always uses only the complete cases: it removes
@@ -67,19 +66,13 @@ Larger numbers will increase the duration the procedure takes, but test more
 possible solutions. If left NA (default), the maximum number of factors for
 which the model is still over-identified (df > 0) is used.}
 
-\item{N_pop}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. Size of finite populations
-of comparison data. Default is 10000.}
+\item{N_pop, N_samples, max_iter_CD}{numeric. Settings of \code{\link[=efa_cd]{efa_cd()}}: the size of the finite
+populations of comparison data, the number of samples drawn from each population, and
+the maximum number of PAF iterations.}
 
-\item{N_samples}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. Number of samples drawn
-from each population. Default is 500.}
-
-\item{alpha}{numeric. Passed to \code{\link[=efa_retain]{efa_retain()}} as \code{alpha_CD}. The alpha level used to
+\item{alpha}{numeric. Passed to \code{\link[=efa_retain]{efa_retain()}} as \code{alpha_cd}. The alpha level used to
 test the significance of the improvement added by an additional factor. Default is
 .30.}
-
-\item{max_iter_CD}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. The maximum number of
-iterations to perform after which the iterative PAF procedure is halted.
-Default is 50.}
 
 \item{n_fac_theor}{numeric. Passed to \code{\link[=efa_hull]{efa_hull()}}. Theoretical number
 of factors to retain. The Hull method uses one plus the larger of this
@@ -102,8 +95,7 @@ With the \code{"PAF"} method, the Hull method uses only the CAF (see \code{\link
 
 \item{n_factors}{numeric. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
 \code{\link[=efa_hull]{efa_hull()}}), \code{\link[=efa_kgc]{efa_kgc()}}, and \code{\link[=efa_scree]{efa_scree()}}. Number of
-factors to extract if \code{"EFA"} is included in \code{eigen_type_HULL} or
-\code{eigen_type_other}. Default is 1.}
+factors to extract if \code{"EFA"} is one of the eigenvalue types. Default is 1.}
 
 \item{n_datasets}{numeric. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
 \code{\link[=efa_hull]{efa_hull()}}). The number of reference correlation matrices to simulate. Default is

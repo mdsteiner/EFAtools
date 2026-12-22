@@ -16,7 +16,7 @@ Educational and Psychological Measurement, Online-first publication. https://doi
 \usage{
 efa_nest(
   x,
-  N = NA,
+  n_obs = NA,
   alpha = 0.05,
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
@@ -29,7 +29,7 @@ efa_nest(
 \arguments{
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
-\item{N}{numeric. The number of observations. Only needed if \code{x} is a correlation
+\item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
 matrix. Must be larger than the number of variables.}
 
 \item{alpha}{numeric. The alpha level to use (i.e., 1-alpha percentile of eigenvalues is used for reference values).}
@@ -54,7 +54,8 @@ reference models are unrotated, so no rotation settings apply.}
 robust, but it will take longer compared to the other estimators
 available ("ML" and "ULS"). The estimation tuning knobs are not passed here; they
 live in \code{estimate_control}, and the standard-error arguments (\code{se}, \code{b_boot}, \code{ci},
-\code{seed}) are not accepted because the reference-model fits are internal steps.}
+\code{seed}) are not accepted because the reference-model fits are internal steps.
+The former name \code{N} of \code{n_obs} still works.}
 }
 \value{
 An object of class \code{efa_retention} (see \code{\link[=print.efa_retention]{print.efa_retention()}} and
@@ -104,7 +105,7 @@ the simulation studies of Brandenburg and Papenberg (2024) and Caron (2025).
 
 At each candidate factor count, NEST draws \code{n_datasets} new reference correlation
 matrices. Each matrix comes directly from the exact sampling distribution of the
-Pearson correlation matrix of \code{N} normal cases from the reference model. It is a
+Pearson correlation matrix of \code{n_obs} normal cases from the reference model. It is a
 Wishart matrix scaled to correlations (Anderson, 2003, Sec. 7.2). No raw data are
 simulated.
 
@@ -132,7 +133,7 @@ retention criteria in the \code{\link[=efa_retain]{efa_retain()}} function.
 efa_nest(GRiPS_raw)
 
 # with correlation matrix
-efa_nest(test_models$baseline$cormat, N = 500)
+efa_nest(test_models$baseline$cormat, n_obs = 500)
 }
 }
 \seealso{

@@ -25,7 +25,7 @@ factor analysis. Psychometrika, 30(2), 179--185. https://doi.org/10.1007/BF02289
 \usage{
 efa_parallel(
   x = NULL,
-  N = NA,
+  n_obs = NA,
   n_vars = NA,
   n_datasets = 1000,
   percent = 95,
@@ -44,9 +44,9 @@ efa_parallel(
 against. Must not contain variables of classes other than numeric. Can be a
 correlation matrix or raw data.}
 
-\item{N}{numeric. The number of cases / observations to simulate. Only has to
+\item{n_obs}{numeric. The number of cases / observations to simulate. Only has to
 be specified if \code{x} is either a correlation matrix or \code{NULL}. If
-x contains raw data, \code{N} is found from the dimensions of \code{x}. Must be larger
+x contains raw data, \code{n_obs} is found from the dimensions of \code{x}. Must be larger
 than the number of variables.}
 
 \item{n_vars}{numeric. The number of variables / indicators to simulate.
@@ -99,14 +99,15 @@ rotation settings apply.}
 robust, but it will take longer compared to the other estimators
 available ("ML" and "ULS"). The estimation tuning knobs are not passed here; they live in
 \code{estimate_control}, and the standard-error arguments (\code{se}, \code{b_boot}, \code{ci}, \code{seed}) are
-not accepted because the fits are internal steps that keep only their eigenvalues.}
+not accepted because the fits are internal steps that keep only their eigenvalues.
+The former name \code{N} of \code{n_obs} still works.}
 }
 \value{
 An object of class \code{efa_retention} (see \code{\link[=print.efa_retention]{print.efa_retention()}} and
 \code{\link[=plot.efa_retention]{plot.efa_retention()}} for the print and plot methods). Its main fields are:
 \item{n_factors}{A named numeric vector with the suggested number of factors for
 each requested eigenvalue type (\code{"PCA"}, \code{"SMC"}, and/or \code{"EFA"}). These are
-\code{NA} when no real data are supplied (i.e. only \code{N} and \code{n_vars} are given). When
+\code{NA} when no real data are supplied (i.e. only \code{n_obs} and \code{n_vars} are given). When
 every observed eigenvalue exceeds its reference value (no crossing is found), all
 \code{n_vars} components are retained and a warning is issued.}
 \item{results}{A list with one record per eigenvalue type, each holding the
@@ -140,7 +141,7 @@ the shared variance is already accounted in the first eigenvalue (e.g.,
 Braeken & van Assen, 2017).
 
 For Pearson correlations, each simulated correlation matrix comes directly from the
-exact sampling distribution of the correlation matrix of \code{N} cases of uncorrelated
+exact sampling distribution of the correlation matrix of \code{n_obs} cases of uncorrelated
 normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
 Sec. 7.2).
 No raw data are simulated.
@@ -176,11 +177,11 @@ pa_paf <- efa_parallel(DOSPERT_raw[, 1:12], n_datasets = 100,
                        eigen_type = c("PCA", "SMC", "EFA"))
 
 # example with correlation matrix with all eigen_types and ML estimation
-pa_ml <- efa_parallel(test_models$case_11b$cormat, N = 500, estimator = "ML",
+pa_ml <- efa_parallel(test_models$case_11b$cormat, n_obs = 500, estimator = "ML",
                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
 
 # example without real data
-pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
+pa_unreal <- efa_parallel(n_obs = 500, n_vars = 10, n_datasets = 100)
 }
 
 \donttest{
@@ -189,7 +190,7 @@ pa_unreal <- efa_parallel(N = 500, n_vars = 10, n_datasets = 100)
 pa_faster <- local({
   old_plan <- future::plan(future::multisession, workers = 2)
   on.exit(future::plan(old_plan), add = TRUE)
-  efa_parallel(test_models$case_11b$cormat, N = 500, n_datasets = 100)
+  efa_parallel(test_models$case_11b$cormat, n_obs = 500, n_datasets = 100)
 })
 }
 }
