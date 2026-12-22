@@ -8,15 +8,15 @@
 # seed, and only the fits are deferred. That keeps every fixture byte-identical to the
 # eager version: an ML extraction with promax draws no random numbers, so interleaving the
 # draws with the fits never mattered (verified against the eager construction).
-set.seed(42)
+withr::local_seed(42)
 boot_rows <- lapply(1:10, function(x) sample(1:nrow(DOSPERT_raw), replace = TRUE))
 
 efa_at <- local({
   cache <- vector("list", 10)
   function(d) {
     if (is.null(cache[[d]])) {
-      cache[[d]] <<- EFA(DOSPERT_raw[boot_rows[[d]], ], n_factors = 6, method = "ML",
-                         rotation = "promax")
+      cache[[d]] <<- efa_fit(DOSPERT_raw[boot_rows[[d]], ], n_factors = 6, estimator = "ML",
+                             rotation = "promax")
     }
     cache[[d]]
   }

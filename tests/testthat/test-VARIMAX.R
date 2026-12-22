@@ -1,9 +1,9 @@
-unrot <- EFA(test_models$baseline$cormat, 3, N = 500)
+unrot <- efa_fit(test_models$baseline$cormat, 3, n_obs = 500, rotation = "none")
 vari <- .rotate_model(unrot, rotation = "varimax", type = "EFAtools")
 vari_psych <- .rotate_model(unrot, rotation = "varimax", type = "psych")
 vari_spss <- .rotate_model(unrot, rotation = "varimax", type = "SPSS")
 
-unrot_1 <- EFA(test_models$baseline$cormat, 1, N = 500)
+unrot_1 <- efa_fit(test_models$baseline$cormat, 1, n_obs = 500, rotation = "none")
 vari_1 <- suppressWarnings(.rotate_model(unrot_1, rotation = "varimax", type = "EFAtools"))
 
 test_that("output class and dimensions are correct", {

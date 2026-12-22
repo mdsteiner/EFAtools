@@ -1,13 +1,14 @@
 # Fixtures: oblique and orthogonal EFA fits on a correlation matrix, plus a
 # raw-data single-factor fit for the scores path.
+withr::local_seed(1)
 efa_ob <- suppressMessages(suppressWarnings(
-  EFA(test_models$baseline$cormat, n_factors = 3, N = 500, type = "EFAtools",
-      method = "PAF", rotation = "oblimin")))
+  efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
+          rotation = "oblimin")))
 efa_or <- suppressMessages(suppressWarnings(
-  EFA(test_models$baseline$cormat, n_factors = 3, N = 500, type = "EFAtools",
-      method = "PAF", rotation = "none")))
-efa_grips <- suppressMessages(EFA(GRiPS_raw, n_factors = 1, type = "EFAtools",
-                                  method = "PAF"))
+  efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
+          rotation = "none")))
+efa_grips <- suppressMessages(efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
+                                      rotation = "none"))
 
 fs_ob_cor  <- suppressMessages(efa_scores(test_models$baseline$cormat, f = efa_ob))
 fs_grips   <- suppressMessages(efa_scores(GRiPS_raw, f = efa_grips, method = "Bartlett"))
@@ -217,10 +218,6 @@ test_that("a correlation matrix in `x` is checked against the model it is scored
   unnamed <- cm
   dimnames(unnamed) <- NULL
   expect_s3_class(suppressMessages(efa_scores(unnamed, f = efa_ob)), "efa_scores")
-
-  # The wrapper forwards to the same check, so it is refused there too.
-  expect_error(suppressMessages(FACTOR_SCORES(five, f = efa_ob)),
-               class = "efa_scores_matrix_dim")
 })
 
 test_that("loadings with missing or duplicate factor names are relabelled F1..Fm", {
@@ -236,8 +233,8 @@ test_that("loadings with missing or duplicate factor names are relabelled F1..Fm
 test_that("a non-Pearson EFA with rho = NULL on raw data warns, rho silences it", {
   skip_on_cran()
 
-  efa_sp <- suppressMessages(EFA(GRiPS_raw, n_factors = 1, type = "EFAtools",
-                                 method = "PAF", cor_method = "spearman"))
+  efa_sp <- suppressMessages(efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
+                                     rotation = "none", cor_method = "spearman"))
   expect_warning(efa_scores(GRiPS_raw, f = efa_sp, method = "regression"),
                  class = "efa_scores_cor_method")
 
@@ -289,14 +286,14 @@ test_that("column name alignment handles missing, extra, and unnamed columns", {
 })
 
 test_that("alignment holds for the loadings-matrix path and multiple factors", {
+  withr::local_seed(1)
   # A bare loading matrix with more than one factor exercises the path where the
   # scoring correlation is cor(x), recomputed from x: the reorder must precede it
   # so the weights stay consistent. Two factors also check that the score columns
   # stay matched under a column reorder. Both the standardized (Bartlett) and the
   # uncentered (components) score multiplications are covered.
   efa2 <- suppressMessages(suppressWarnings(
-    EFA(GRiPS_raw, n_factors = 2, type = "EFAtools", method = "PAF",
-        rotation = "oblimin")))
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "oblimin")))
   L   <- unclass(efa2$rot_loadings)
   Phi <- efa2$Phi
   rev_idx <- rev(seq_len(ncol(GRiPS_raw)))
@@ -573,82 +570,8 @@ test_that("print and summary output are stable", {
 })
 
 
-# --- FACTOR_SCORES delegation: byte-identical regression against psych --------
-#
-# FACTOR_SCORES() delegates to efa_scores(). Its weights/scores/r.scores must
-# reproduce psych::factor.scores() bit-for-bit on the non-Heywood fixtures; only the
-# R2 slot differs: it is the determinacy^2 diag(S' R^-1 S), which for oblique fits
-# diverges from psych's rowSums(pattern^2) approximation.
-test_that("FACTOR_SCORES reproduces the psych engine bit-for-bit", {
-  skip_on_cran()
-  skip_if_not_installed("psych")
-
-  efa_raw <- suppressMessages(suppressWarnings(
-    EFA(DOSPERT_raw, n_factors = 10, type = "EFAtools", method = "PAF",
-        rotation = "oblimin")))
-
-  fixtures <- list(
-    list(x = DOSPERT_raw, f = efa_raw, method = "Bartlett"),
-    list(x = test_models$baseline$cormat, f = efa_ob, method = "Thurstone"),
-    list(x = test_models$baseline$cormat, f = efa_or, method = "Thurstone")
-  )
-
-  for (fx in fixtures) {
-    lbl <- paste0(fx$method, "/", if (.is_cormat(fx$x)) "cor" else "raw")
-    new <- suppressMessages(suppressWarnings(
-      FACTOR_SCORES(fx$x, f = fx$f, method = fx$method)))
-
-    rot <- fx$f$settings$rotation
-    L <- unclass(if (!identical(rot, "none")) fx$f$rot_loadings else fx$f$unrot_loadings)
-    ps <- psych::factor.scores(x = as.matrix(fx$x), f = L, Phi = fx$f$Phi,
-                               method = fx$method)
-
-    expect_equal(new$weights, ps$weights, tolerance = 1e-12,
-                 ignore_attr = TRUE, info = lbl)
-    expect_equal(new$r.scores, ps$r.scores, tolerance = 1e-12,
-                 ignore_attr = TRUE, info = lbl)
-    if (is.null(ps$scores)) {
-      expect_null(new$scores, info = lbl)
-    } else {
-      expect_equal(new$scores, ps$scores, tolerance = 1e-12,
-                   ignore_attr = TRUE, info = lbl)
-    }
-
-    # R2 is the corrected native determinacy^2; for regression it is diag(S' R^-1 S).
-    es <- suppressMessages(suppressWarnings(
-      efa_scores(fx$x, f = fx$f,
-                 method = if (fx$method == "Thurstone") "regression" else fx$method)))
-    expect_equal(unname(new$R2), unname(es$determinacy$rho2),
-                 tolerance = 1e-12, info = lbl)
-    if (fx$method == "Thurstone") {
-      Phi <- if (is.null(fx$f$Phi)) diag(ncol(L)) else unclass(fx$f$Phi)
-      S <- L %*% Phi
-      Rr <- unclass(fx$f$orig_R)
-      expect_equal(unname(new$R2), unname(diag(t(S) %*% solve(Rr, S))),
-                   tolerance = 1e-10, info = lbl)
-    }
-  }
-})
-
-test_that("FACTOR_SCORES keeps its legacy output shape and Thurstone alias", {
-  # Legacy names: raw carries `missing`, correlation input does not.
-  fs_raw <- suppressMessages(suppressWarnings(
-    FACTOR_SCORES(GRiPS_raw, f = efa_grips, method = "Bartlett")))
-  fs_cor <- suppressMessages(FACTOR_SCORES(test_models$baseline$cormat, f = efa_ob))
-
-  expect_named(fs_raw, c("scores", "weights", "r.scores", "missing", "R2", "settings"))
-  expect_named(fs_cor, c("scores", "weights", "r.scores", "R2", "settings"))
-  expect_s3_class(fs_raw, "FACTOR_SCORES")
-
-  # "Thurstone" maps to efa_scores' "regression": identical weights.
-  fs_thu <- suppressMessages(FACTOR_SCORES(test_models$baseline$cormat, f = efa_ob,
-                                           method = "Thurstone"))
-  es_reg <- suppressMessages(efa_scores(test_models$baseline$cormat, f = efa_ob,
-                                        method = "regression"))
-  expect_equal(fs_thu$weights, es_reg$weights, ignore_attr = TRUE)
-})
-
 test_that("the f error names the averaged matrix an efa_average object carries", {
+  withr::local_seed(1)
   # An efa_average object is rejected while "a matrix" is listed as acceptable, and its
   # averaged loadings are exactly that. The message says where they are.
   avg <- suppressWarnings(suppressMessages(

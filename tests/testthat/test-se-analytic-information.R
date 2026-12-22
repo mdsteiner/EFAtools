@@ -73,8 +73,8 @@
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
-                    rotation = "none", se = "information")
+      cache <<- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 20000,
+                        estimator = "ML", rotation = "none", se = "information")
     }
     cache
   }
@@ -84,8 +84,8 @@
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
-                    rotation = "oblimin", se = "information")
+      cache <<- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 20000,
+                        estimator = "ML", rotation = "oblimin", se = "information")
     }
     cache
   }
@@ -146,8 +146,8 @@ test_that("information uniqueness and loading SEs agree with the robust sandwich
   X <- matrix(stats::rnorm(3000 * ncol(R0)), 3000) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
-  fi <- EFA(X, n_factors = 3, method = "ML", rotation = "none", se = "information")
-  fs <- EFA(X, n_factors = 3, method = "ML", rotation = "none", se = "sandwich")
+  fi <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "none", se = "information")
+  fs <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "none", se = "sandwich")
 
   expect_lt(abs(stats::median(fi$SE$uniquenesses / fs$SE$uniquenesses) - 1), 0.1)
   expect_lt(abs(stats::median(fi$SE$unrot_loadings / fs$SE$unrot_loadings) - 1), 0.1)
@@ -194,9 +194,9 @@ test_that("information loading SEs track the bootstrap on an identifiable soluti
   X <- matrix(rnorm(2500 * ncol(R0)), 2500) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
-  fa <- EFA(X, n_factors = 3, method = "ML", rotation = "none", se = "information")
-  fb <- EFA(X, n_factors = 3, method = "ML", rotation = "none",
-            se = "np-boot", b_boot = 250, seed = 1)
+  fa <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "none", se = "information")
+  fb <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "none", se = "np-boot",
+                b_boot = 250, seed = 1)
 
   expect_gt(cor(c(fa$SE$unrot_loadings), c(fb$SE$unrot_loadings)), 0.9)
   expect_lt(abs(median(fa$SE$unrot_loadings / fb$SE$unrot_loadings) - 1), 0.35)
@@ -229,6 +229,7 @@ test_that("information SEs populate the bootstrap SE/CI schema", {
 
 
 test_that("information SEs populate the rotated SE/CI schema under an oblique rotation", {
+  withr::local_seed(1)
   R <- test_models$baseline$cormat
   fit <- .info_fit_oblq()
 
@@ -268,13 +269,15 @@ test_that("information SEs populate the rotated SE/CI schema under an oblique ro
 
 
 test_that("an unusable covariance NAs the communality SEs along with the uniqueness SEs", {
+  withr::local_seed(1)
   # The post-solve PSD gate leaves a FINITE covariance next to NA marginal SEs (only the marginals
   # are NA-filled). The communalities are a delta method on that covariance, so they must fail
   # closed with it -- otherwise the object ships a finite `SE$communalities` beside an all-NA
   # `SE$uniquenesses` and an all-NA `vcov_unrot_loadings`, contradicting both the one-estimand
   # contract and the "no finite SE next to an NA covariance" invariant.
   R <- test_models$baseline$cormat
-  fit <- EFA(R, n_factors = 3, N = 500, method = "ML", rotation = "oblimin", se = "none")
+  fit <- efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ML", rotation = "oblimin",
+                 se = "none")
   fit_out <- list(unrot_loadings = fit$unrot_loadings)
   rot_info <- list(rotation = "oblimin", rotmat = fit$rotmat, rot_loadings = fit$rot_loadings,
                    Phi = fit$Phi, normalize = fit$settings$normalize,
@@ -296,7 +299,8 @@ test_that("an unusable covariance NAs the communality SEs along with the uniquen
 
 test_that("information SEs under an orthogonal rotation omit Phi and the structure matrix", {
   R <- test_models$baseline$cormat
-  fit <- EFA(R, n_factors = 3, N = 20000, method = "ML", rotation = "varimax", se = "information")
+  fit <- efa_fit(R, n_factors = 3, n_obs = 20000, estimator = "ML", rotation = "varimax",
+                 se = "information")
 
   expect_setequal(names(fit$SE),
                   c("unrot_loadings", "uniquenesses", "rot_loadings", "communalities"))
@@ -338,7 +342,8 @@ test_that("information SEs are produced for every supported native rotation", {
     # the loop which local optimum is tested depends on the RNG state left by the preceding
     # iteration (and by preceding test blocks).
     set.seed(51)
-    fit <- EFA(R, n_factors = 3, N = 20000, method = "ML", rotation = rot, se = "information")
+    fit <- efa_fit(R, n_factors = 3, n_obs = 20000, estimator = "ML", rotation = rot,
+                   se = "information")
     expect_false(anyNA(fit$SE$rot_loadings), info = rot)
     expect_equal(dim(fit$SE$rot_loadings), dim(fit$rot_loadings), info = rot)
     expect_false(anyNA(fit$SE$communalities), info = rot)
@@ -375,7 +380,7 @@ test_that("bifactor rotated SEs survive a general-factor reorder", {
     # by class because it sits on a numeric threshold and need not fire identically on every
     # BLAS; the substantive assertion below is what this test pins.
     fit <- suppressWarnings(
-      EFA(X, n_factors = 3, method = "ML", rotation = rot, se = "information"))
+      efa_fit(X, n_factors = 3, estimator = "ML", rotation = rot, se = "information"))
     # the general factor (the column loading on every variable) is not in column 1 here
     expect_gt(which.max(apply(abs(unclass(fit$rot_loadings)), 2, min)), 1L)
     expect_false(anyNA(fit$SE$rot_loadings), info = rot)
@@ -396,8 +401,8 @@ test_that("rotated information SEs match lavaan and a numerical delta method", {
   # normalize = FALSE matches lavaan's row.weights = "none"; oblimin (gam = 0) is quartimin, the
   # criterion lavaan rotates to under rotation = "oblimin".
   fit <- suppressWarnings(
-    EFA(X, n_factors = 3, method = "ML", rotation = "oblimin", normalize = FALSE,
-        se = "information"))
+    efa_fit(X, n_factors = 3, estimator = "ML", rotation = "oblimin", se = "information",
+            rotate_control = rotate_control(normalize = FALSE)))
   if (utils::packageVersion("lavaan") >= "0.7.0") {
     ef <- lavaan::efa(sample.cov = stats::cor(X), sample.nobs = N, nfactors = 3,
                       rotation = list("oblimin", row_weights = "none"),
@@ -475,9 +480,9 @@ test_that("rotated information SEs track the bootstrap", {
   X <- matrix(stats::rnorm(2000 * ncol(R0)), 2000) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
-  fa <- EFA(X, n_factors = 3, method = "ML", rotation = "oblimin", se = "information")
-  fb <- EFA(X, n_factors = 3, method = "ML", rotation = "oblimin",
-            se = "np-boot", b_boot = 300, seed = 1)
+  fa <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "oblimin", se = "information")
+  fb <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "oblimin", se = "np-boot",
+                b_boot = 300, seed = 1)
 
   al <- .align_factor_cols(unclass(fa$rot_loadings), unclass(fb$rot_loadings))
   SEb <- fb$SE$rot_loadings[, al$perm, drop = FALSE]
@@ -531,9 +536,9 @@ test_that("information SEs are available from a correlation matrix and match the
   X <- matrix(rnorm(2000 * ncol(R0)), 2000) %*% chol(R0)
   colnames(X) <- colnames(R0)
 
-  raw <- EFA(X, n_factors = 3, method = "ML", rotation = "none", se = "information")
-  cmat <- EFA(stats::cor(X), n_factors = 3, N = 2000, method = "ML",
-              rotation = "none", se = "information")
+  raw <- efa_fit(X, n_factors = 3, estimator = "ML", rotation = "none", se = "information")
+  cmat <- efa_fit(stats::cor(X), n_factors = 3, n_obs = 2000, estimator = "ML",
+                  rotation = "none", se = "information")
 
   expect_equal(raw$SE$unrot_loadings, cmat$SE$unrot_loadings, tolerance = 1e-5)
   expect_equal(raw$SE$uniquenesses, cmat$SE$uniquenesses, tolerance = 1e-5)
@@ -634,6 +639,7 @@ test_that("a weakly determined rotational gauge withholds only the unrotated loa
 
 
 test_that("a weakly determined gauge leaves the rotated SEs intact", {
+  withr::local_seed(1)
   # The rotation Jacobian annihilates the gauge directions, so the rotated loadings, Phi and the
   # structure coefficients are gauge-invariant and must NOT be withheld along with the unrotated
   # ones -- otherwise the gate would destroy the very quantities that remain trustworthy.
@@ -795,34 +801,40 @@ test_that("unsupported se combinations abort early with a clear class", {
   R <- test_models$baseline$cormat
 
   expect_error(
-    EFA(R, n_factors = 3, N = 500, method = "PAF", rotation = "none", se = "information"),
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "none",
+            se = "information"),
     class = "efa_se_unsupported"
   )
   expect_error(
-    EFA(R, n_factors = 3, N = 500, method = "ML", rotation = "promax", se = "information"),
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ML", rotation = "promax",
+            se = "information"),
     class = "efa_se_unsupported"
   )
   # simplimax has a non-smooth (piecewise) criterion, so it has no usable analytic rotation Jacobian.
   expect_error(
-    EFA(R, n_factors = 3, N = 500, method = "ML", rotation = "simplimax", se = "information"),
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ML", rotation = "simplimax",
+            se = "information"),
     class = "efa_se_unsupported"
   )
   expect_error(
-    EFA(R, n_factors = 3, N = 500, method = "PAF", rotation = "none", se = "sandwich"),
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # Sandwich SEs require an ordinal correlation method; a continuous (Pearson) matrix is rejected.
   expect_error(
-    EFA(R, n_factors = 3, N = 500, method = "ML", rotation = "none", se = "sandwich"),
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ML", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   expect_error(
-    EFA(R, n_factors = 3, N = 500, method = "ULS", rotation = "none", se = "sandwich"),
+    efa_fit(R, n_factors = 3, n_obs = 500, estimator = "ULS", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # A correlation matrix carries no sample size, which the analytic methods require.
   expect_error(
-    EFA(R, n_factors = 3, method = "ML", rotation = "none", se = "information"),
+    efa_fit(R, n_factors = 3, estimator = "ML", rotation = "none", se = "information"),
     class = "efa_se_no_n"
   )
 })
@@ -837,8 +849,8 @@ test_that("information SEs are rejected for non-Pearson correlation methods", {
 
   for (cm in c("poly", "tetra", "spearman", "kendall")) {
     expect_error(
-      EFA(x, n_factors = 2, method = "ML", rotation = "none", se = "information",
-          cor_method = cm),
+      efa_fit(x, n_factors = 2, estimator = "ML", rotation = "none", se = "information",
+              cor_method = cm),
       class = "efa_se_unsupported",
       info = cm
     )
@@ -846,8 +858,8 @@ test_that("information SEs are rejected for non-Pearson correlation methods", {
 
   # Pearson and fiml stay available.
   expect_s3_class(
-    EFA(x, n_factors = 2, method = "ML", rotation = "none", se = "information",
-        cor_method = "pearson"),
+    efa_fit(x, n_factors = 2, estimator = "ML", rotation = "none", se = "information",
+            cor_method = "pearson"),
     "EFA"
   )
 })

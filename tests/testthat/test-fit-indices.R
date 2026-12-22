@@ -5,9 +5,9 @@
 # fixtures are fitted once at the top from a seeded random matrix so every .gof
 # branch is exercised on the same solutions.
 
-efa_temp <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500)
-efa_pro <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                rotation = "promax")
+efa_temp <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "none")
+efa_pro <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                   rotation = "promax")
 test_that(".compute_vars works", {
   checkmate::expect_matrix(
     .compute_vars(efa_temp$unrot_loadings, efa_temp$unrot_loadings)
@@ -32,14 +32,16 @@ test_that(".compute_vars drops the cumulative rows for a single factor", {
   expect_identical(rownames(one), c("SS loadings", "Prop Tot Var"))
 })
 
-set.seed(42)
-efa_ml <- suppressWarnings(EFA(cbind(rnorm(100), rnorm(100), rnorm(100), rnorm(100),
-                                     rnorm(100), rnorm(100)), 3, N = 500,
-                               method = "ML"))
-efa_uls <- suppressWarnings(EFA(cbind(rnorm(100), rnorm(100), rnorm(100), rnorm(100),
-                    rnorm(100), rnorm(100)), 3, method = "ULS"))
-efa_paf <- suppressWarnings(EFA(cbind(rnorm(100), rnorm(100), rnorm(100), rnorm(100),
-                    rnorm(100), rnorm(100)), 3, method = "PAF"))
+withr::local_seed(42)
+efa_ml <- suppressWarnings(efa_fit(cbind(rnorm(100), rnorm(100), rnorm(100), rnorm(100),
+                                     rnorm(100), rnorm(100)), 3, n_obs = 500, estimator = "ML",
+                                   rotation = "none"))
+efa_uls <- suppressWarnings(efa_fit(cbind(rnorm(100), rnorm(100), rnorm(100), rnorm(100),
+                                      rnorm(100), rnorm(100)), 3, estimator = "ULS",
+                                    rotation = "none"))
+efa_paf <- suppressWarnings(efa_fit(cbind(rnorm(100), rnorm(100), rnorm(100), rnorm(100),
+                                      rnorm(100), rnorm(100)), 3, estimator = "PAF",
+                                    rotation = "none"))
 
 gof_ml <- .gof(efa_ml$unrot_loadings, efa_ml$orig_R, efa_ml$settings$N,
                "ML", efa_ml$fit_indices$Fm)
@@ -75,7 +77,7 @@ test_that("the documented fit-index definitions are the ones computed", {
   p <- ncol(R)
   N <- 500
   fit <- suppressWarnings(suppressMessages(
-    EFA(R, n_factors = 3, N = N, method = "ML")))
+    efa_fit(R, n_factors = 3, n_obs = N, estimator = "ML", rotation = "none")))
   fi <- fit$fit_indices
 
   # df = ((p - k)^2 - (p + k))/2, and the independence baseline df_null = p(p - 1)/2
@@ -112,7 +114,7 @@ test_that(".gof CFI uses the Bentler noncentrality truncation (matches lavaan)",
   colnames(R) <- rownames(R) <- paste0("V", seq_len(7))
 
   cfi_efa <- suppressWarnings(
-    EFA(R, n_factors = 1, N = 100, method = "ML")
+    efa_fit(R, n_factors = 1, n_obs = 100, estimator = "ML", rotation = "none")
   )$fit_indices$CFI
 
   mod <- paste0("f =~ ", paste(colnames(R), collapse = " + "))

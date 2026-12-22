@@ -33,8 +33,8 @@ reg_fit <- local({
     key <- paste(i, method)
     if (!key %in% names(cache)) {
       fx <- reg_fixtures[[i]]
-      cache[[key]] <<- suppressWarnings(EFA(fx$R, n_factors = fx$k, N = fx$N,
-                                            method = method))
+      cache[[key]] <<- suppressWarnings(efa_fit(fx$R, n_factors = fx$k, n_obs = fx$N,
+                                                estimator = method, rotation = "none"))
     }
     cache[[key]]
   }
@@ -64,8 +64,9 @@ test_that("PAF reproduces psych::fa(fm = 'pa')", {
   skip_if_not_installed("psych")
 
   for (fx in reg_fixtures) {
-    efa <- suppressWarnings(EFA(fx$R, n_factors = fx$k, N = fx$N,
-                                type = "psych", method = "PAF"))
+    efa <- suppressWarnings(efa_fit(fx$R, n_factors = fx$k, n_obs = fx$N, estimator = "PAF",
+                                    rotation = "none",
+                                    estimate_control = estimate_control(type = "psych")))
     ref <- suppressMessages(suppressWarnings(
       psych::fa(fx$R, nfactors = fx$k, n.obs = fx$N, fm = "pa",
                 rotate = "none", SMC = TRUE, max.iter = 50)))
@@ -304,8 +305,8 @@ test_that("DWLS reproduces lavaan::efa(estimator = 'DWLS') on DOSPERT_raw", {
 
   x <- DOSPERT_raw[stats::complete.cases(DOSPERT_raw), , drop = FALSE]
   k <- 3
-  efa <- suppressWarnings(EFA(x, n_factors = k, method = "DWLS",
-                              cor_method = "poly", rotation = "none"))
+  efa <- suppressWarnings(efa_fit(x, n_factors = k, estimator = "DWLS", cor_method = "poly",
+                                  rotation = "none"))
   fit <- suppressWarnings(lavaan::efa(data = as.data.frame(x), nfactors = k,
                                       ordered = colnames(x), estimator = "DWLS",
                                       rotation = "none")[[1]])
@@ -322,8 +323,8 @@ test_that("DWLS reproduces lavaan::efa(estimator = 'DWLS') on UPPS_raw", {
 
   x <- UPPS_raw[stats::complete.cases(UPPS_raw), , drop = FALSE]
   k <- 5
-  efa <- suppressWarnings(EFA(x, n_factors = k, method = "DWLS",
-                              cor_method = "poly", rotation = "none"))
+  efa <- suppressWarnings(efa_fit(x, n_factors = k, estimator = "DWLS", cor_method = "poly",
+                                  rotation = "none"))
   fit <- suppressWarnings(lavaan::efa(data = as.data.frame(x), nfactors = k,
                                       ordered = colnames(x), estimator = "DWLS",
                                       rotation = "none")[[1]])

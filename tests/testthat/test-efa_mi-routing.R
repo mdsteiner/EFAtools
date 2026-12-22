@@ -1,4 +1,4 @@
-# Automatic routing of EFA_POOLED()'s standard-error pooling by the SE method of
+# Automatic routing of efa_mi()'s standard-error pooling by the SE method of
 # its component fits, and the classed conditions raised where no pooled SE can be formed
 # (never a silent `settings$se <- "none"`).
 #
@@ -42,7 +42,7 @@ expect_no_se_unavailable <- function(expr) {
 # m ordinal imputations from a one-factor model, discretised at the quartiles.
 .route_ord_imps <- function(m, n = 300L, p = 6L, base_seed = 700L) {
   lapply(seq_len(m), function(d) {
-    set.seed(base_seed + d)
+    withr::local_seed(base_seed + d)
     f <- stats::rnorm(n)
     X <- outer(f, rep(0.6, p)) + matrix(stats::rnorm(n * p, sd = 0.85), n, p)
     out <- as.data.frame(apply(X, 2L, function(col) {
@@ -75,10 +75,9 @@ test_that(".efa_pooled_route maps identical component se and flags mixed se", {
 test_that("information route pools SEs without an se-unavailable warning", {
   imps <- replicate(5L, cormat, simplify = FALSE)
 
-  pooled <- expect_no_se_unavailable(suppressMessages(EFA_POOLED(
-    imps, n_factors = k, N = N_id, method = "ML", rotation = "none",
-    se = "information"
-  )))
+  pooled <- expect_no_se_unavailable(suppressMessages(
+    efa_mi(imps, n_factors = k, n_obs = N_id, estimator = "ML", rotation = "none",
+           se = "information")))
 
   expect_identical(pooled$settings$se, "information")
   expect_identical(pooled$settings$component_se, "information")
@@ -93,8 +92,8 @@ test_that("sandwich route fits a single MI2S model exposed as mi_fit", {
   imps <- .route_ord_imps(m = 5L)
 
   pooled <- expect_no_se_unavailable(suppressMessages(suppressWarnings(
-    EFA_POOLED(imps, n_factors = 1L, method = "DWLS", rotation = "none",
-               se = "sandwich", cor_method = "poly")
+    efa_mi(imps, n_factors = 1L, estimator = "DWLS", rotation = "none", se = "sandwich",
+           cor_method = "poly")
   )))
 
   expect_identical(pooled$settings$se, "sandwich")
@@ -118,8 +117,8 @@ test_that("np-boot route pools bootstrap replicates without downgrade", {
   })
 
   pooled <- expect_no_se_unavailable(suppressMessages(suppressWarnings(
-    EFA_POOLED(imps, n_factors = 1L, method = "ML", rotation = "none",
-               se = "np-boot", b_boot = 6L)
+    efa_mi(imps, n_factors = 1L, estimator = "ML", rotation = "none", se = "np-boot",
+           b_boot = 6L)
   )))
 
   expect_identical(pooled$settings$se, "np-boot")
@@ -137,7 +136,7 @@ test_that("none route pools point estimates with no SE machinery or warning", {
   imps <- replicate(3L, cormat, simplify = FALSE)
 
   pooled <- expect_no_se_unavailable(
-    EFA_POOLED(imps, n_factors = k, N = N_id, method = "PAF", rotation = "none")
+    efa_mi(imps, n_factors = k, n_obs = N_id, estimator = "PAF", rotation = "none")
   )
 
   expect_identical(pooled$settings$se, "none")
@@ -156,8 +155,8 @@ test_that("mixed component se aborts with efa_pooled_mixed_se", {
   testthat::local_mocked_bindings(.efa_fit = fake_efa)
 
   expect_error(
-    EFA_POOLED(list(cormat, cormat), n_factors = k, N = N_id, method = "ML",
-               rotation = "none"),
+    efa_mi(list(cormat, cormat), n_factors = k, n_obs = N_id, estimator = "ML",
+           rotation = "none"),
     class = "efa_pooled_mixed_se"
   )
 })
@@ -183,10 +182,8 @@ test_that("an analytic-pool abort falls back with efa_pooled_se_unavailable", {
   )
 
   expect_warning(
-    pooled <- suppressMessages(EFA_POOLED(
-      imps, n_factors = k, N = N_id, method = "ML", rotation = "none",
-      se = "information"
-    )),
+    pooled <- suppressMessages(efa_mi(imps, n_factors = k, n_obs = N_id, estimator = "ML",
+                                      rotation = "none", se = "information")),
     class = "efa_pooled_se_unavailable"
   )
 
@@ -200,8 +197,8 @@ test_that("an analytic-pool abort falls back with efa_pooled_se_unavailable", {
 })
 
 test_that("the reliability gate aborts on an NA-filled vcov under any alignment", {
-  base_fit <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                  rotation = "none", se = "information")
+  base_fit <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML", rotation = "none",
+                      se = "information")
   fits <- replicate(3L, base_fit, simplify = FALSE)
   fits[[2]]$vcov_unrot_loadings[] <- NA_real_
 
@@ -229,8 +226,8 @@ test_that("the reliability gate signals a classed abort (not a bare error) for >
   # imputations a {?...} pluralizer without an explicit cli::qty() count would
   # throw a bare formatting error that escapes the route's tryCatch. Assert the
   # abort is the documented classed condition for both one and several bad fits.
-  base_fit <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                  rotation = "none", se = "information")
+  base_fit <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML", rotation = "none",
+                      se = "information")
   unrot_list <- lapply(replicate(4L, base_fit, simplify = FALSE),
                        function(f) unclass(f$unrot_loadings))
   aligned <- EFAtools:::.efa_pooled_align_unrotated_list(
@@ -258,7 +255,7 @@ test_that("the reliability gate signals a classed abort (not a bare error) for >
 test_that("a NULL bootstrap pool falls back with efa_pooled_se_unavailable", {
   skip_on_cran()
   # Raw data (not a correlation matrix), so the component fits actually carry
-  # se = "np-boot" and the np-boot route is taken; EFA() downgrades np-boot to
+  # se = "np-boot" and the np-boot route is taken; efa_fit() downgrades np-boot to
   # "none" for correlation-matrix input, which would otherwise route to "none".
   set.seed(7)
   imps <- lapply(1:3, function(i) {
@@ -270,10 +267,8 @@ test_that("a NULL bootstrap pool falls back with efa_pooled_se_unavailable", {
   )
 
   expect_warning(
-    pooled <- suppressMessages(EFA_POOLED(
-      imps, n_factors = 1L, method = "ML", rotation = "none",
-      se = "np-boot", b_boot = 6L
-    )),
+    pooled <- suppressMessages(efa_mi(imps, n_factors = 1L, estimator = "ML",
+                                      rotation = "none", se = "np-boot", b_boot = 6L)),
     class = "efa_pooled_se_unavailable"
   )
 
@@ -297,10 +292,9 @@ test_that("a non-PD pooled ACOV aborts directly, with no se-unavailable fallback
 
   # Propagates as an error (not converted to a warning + fallback).
   expect_error(
-    suppressMessages(suppressWarnings(EFA_POOLED(
-      imps, n_factors = 1L, method = "DWLS", rotation = "none",
-      se = "sandwich", cor_method = "poly"
-    ))),
+    suppressMessages(suppressWarnings(efa_mi(imps, n_factors = 1L, estimator = "DWLS",
+                                             rotation = "none", se = "sandwich",
+                                             cor_method = "poly"))),
     class = "efa_pooled_mi2s_acov_not_psd"
   )
 })
@@ -308,16 +302,15 @@ test_that("a non-PD pooled ACOV aborts directly, with no se-unavailable fallback
 # ---- 10. Print labels the SE source per route -------------------------------
 
 test_that("print labels the SE source for the information and none routes", {
-  info <- suppressMessages(EFA_POOLED(
-    replicate(5L, cormat, simplify = FALSE), n_factors = k, N = N_id,
-    method = "ML", rotation = "none", se = "information"
-  ))
+  info <- suppressMessages(efa_mi(replicate(5L, cormat, simplify = FALSE), n_factors = k,
+                                  n_obs = N_id, estimator = "ML", rotation = "none",
+                                  se = "information"))
   note <- cli::ansi_strip(format(summary(info)))
   note <- note[grepl("Note:", note)]
   expect_true(any(grepl("expected information matrix", note)))
 
-  none <- EFA_POOLED(replicate(3L, cormat, simplify = FALSE), n_factors = k,
-                     N = N_id, method = "PAF", rotation = "none")
+  none <- efa_mi(replicate(3L, cormat, simplify = FALSE), n_factors = k, n_obs = N_id,
+                 estimator = "PAF", rotation = "none")
   body_none <- cli::ansi_strip(format(summary(none)))
   expect_false(any(grepl("information matrix|Bootstrap", body_none)))
 })

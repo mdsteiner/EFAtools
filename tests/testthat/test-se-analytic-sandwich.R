@@ -11,8 +11,8 @@
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- EFA(DOSPERT_raw[, 1:8], n_factors = 2, cor_method = "poly", method = "DWLS",
-                    rotation = "none", se = "sandwich")
+      cache <<- efa_fit(DOSPERT_raw[, 1:8], n_factors = 2, cor_method = "poly",
+                        estimator = "DWLS", rotation = "none", se = "sandwich")
     }
     cache
   }
@@ -85,10 +85,10 @@ test_that("the unscaled sandwich statistic equals the DWLS objective Fm", {
 
 test_that("requesting the sandwich does not change the DWLS point estimate", {
   dat <- DOSPERT_raw[, 1:6]
-  base <- EFA(dat, n_factors = 1, cor_method = "poly", method = "DWLS",
-              rotation = "none", se = "none")
-  rob <- EFA(dat, n_factors = 1, cor_method = "poly", method = "DWLS",
-             rotation = "none", se = "sandwich")
+  base <- efa_fit(dat, n_factors = 1, cor_method = "poly", estimator = "DWLS",
+                  rotation = "none", se = "none")
+  rob <- efa_fit(dat, n_factors = 1, cor_method = "poly", estimator = "DWLS",
+                 rotation = "none", se = "sandwich")
   # Both fit on the listwise-complete rows, and the full ACOV's diagonal reproduces the DWLS
   # "diag" weights, so the converged loadings are identical (up to the optimiser tolerance).
   expect_equal(unclass(rob$unrot_loadings), unclass(base$unrot_loadings), tolerance = 1e-6)
@@ -96,9 +96,10 @@ test_that("requesting the sandwich does not change the DWLS point estimate", {
 
 
 test_that("sandwich SEs propagate through an oblique rotation", {
+  withr::local_seed(1)
   dat <- DOSPERT_raw[, 1:8]
-  fit <- EFA(dat, n_factors = 2, cor_method = "poly", method = "DWLS",
-             rotation = "oblimin", se = "sandwich")
+  fit <- efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = "DWLS",
+                 rotation = "oblimin", se = "sandwich")
 
   expect_equal(dim(fit$SE$rot_loadings), c(8L, 2L))
   expect_true(all(is.finite(fit$SE$rot_loadings)))
@@ -126,8 +127,8 @@ test_that("sandwich SEs are available for ULS and ML on the ordinal path", {
   dat <- DOSPERT_raw[, 1:8]
   fits <- list()
   for (m in c("ULS", "ML")) {
-    fits[[m]] <- fit <- EFA(dat, n_factors = 2, cor_method = "poly", method = m,
-                            rotation = "none", se = "sandwich")
+    fits[[m]] <- fit <- efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = m,
+                                rotation = "none", se = "sandwich")
     expect_true(all(is.finite(fit$SE$unrot_loadings)),
                 info = paste("method", m))
     expect_true(is.finite(fit$fit_indices$chi), info = paste("method", m))
@@ -145,30 +146,33 @@ test_that("sandwich SEs reject the unsupported method/rotation/correlation combi
 
   # Continuous correlations have no polychoric ACOV for the robust meat.
   expect_error(
-    EFA(dat, n_factors = 2, cor_method = "pearson", method = "DWLS", se = "sandwich"),
+    efa_fit(dat, n_factors = 2, cor_method = "pearson", estimator = "DWLS", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # PAF has no discrepancy-based information for a sandwich.
   expect_error(
-    EFA(dat, n_factors = 2, cor_method = "poly", method = "PAF", se = "sandwich"),
+    efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = "PAF", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # promax and simplimax have no usable analytic rotation Jacobian.
   expect_error(
-    EFA(dat, n_factors = 2, cor_method = "poly", method = "DWLS",
-        rotation = "promax", se = "sandwich"),
+    efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = "DWLS", rotation = "promax",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   expect_error(
-    EFA(dat, n_factors = 2, cor_method = "poly", method = "DWLS",
-        rotation = "simplimax", se = "sandwich"),
+    efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = "DWLS",
+            rotation = "simplimax", se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # A correlation matrix carries no raw data to estimate the polychoric ACOV from. (DWLS rejects a
   # correlation matrix even earlier, via its own weight precondition, so use ML here to exercise
   # the sandwich-specific raw-data guard.)
   expect_error(
-    EFA(cormat, n_factors = 3, N = 500, cor_method = "poly", method = "ML", se = "sandwich"),
+    efa_fit(cormat, n_factors = 3, n_obs = 500, cor_method = "poly", estimator = "ML",
+            rotation = "none", se = "sandwich"),
     class = "efa_se_unsupported"
   )
 })
@@ -215,14 +219,15 @@ test_that("single-factor sandwich loading SEs match lavaan robust.sem (DWLS and 
 
 
 test_that("the scaled chi-square matches lavaan WLSMV", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("lavaan")
 
   dat <- as.data.frame(DOSPERT_raw[, 1:8])
   vn <- colnames(dat)
 
-  fit <- EFA(dat, n_factors = 2, cor_method = "poly", method = "DWLS",
-             rotation = "none", se = "sandwich")
+  fit <- efa_fit(dat, n_factors = 2, cor_method = "poly", estimator = "DWLS",
+                 rotation = "none", se = "sandwich")
 
   lf <- lavaan::efa(dat, nfactors = 2, ordered = vn, estimator = "DWLS",
                     rotation = "geomin", test = "scaled.shifted", se = "robust.sem")
@@ -267,32 +272,13 @@ test_that("the EFAtools polychoric Gamma matches lavaan's NACOV up to the N scal
 # correlations is the robust meat for method ML/ULS, giving MLM/MLR-style robust SEs and a scaled
 # (Satorra-Bentler) chi-square without an ordinal correlation method.
 
-# Deterministic non-normal continuous fixture: a k-factor model whose common factors and unique
-# errors are standardised chi-square(1) draws (mean 0, variance 1, skew ~ 2.8, excess kurtosis
-# ~ 12), so the columns are markedly non-normal and the ADF covariance departs clearly from
-# normal theory. Each column has approximately unit variance and the population correlations are
-# the simple-structure loading products.
-.adf_fixture <- function(N, loadings, seed) {
-  set.seed(seed)
-  p <- nrow(loadings)
-  k <- ncol(loadings)
-  skew <- function(n) (stats::rchisq(n, df = 1) - 1) / sqrt(2)
-  Fmat <- matrix(skew(N * k), N, k)
-  E <- matrix(skew(N * p), N, p)
-  uniq <- sqrt(pmax(1 - rowSums(loadings^2), 0))
-  X <- Fmat %*% t(loadings) + sweep(E, 2L, uniq, "*")
-  colnames(X) <- paste0("V", seq_len(p))
-  as.data.frame(X)
-}
-
-
 test_that("continuous Pearson sandwich SEs fill the SE/CI schema and a scaled chi-square", {
   dat <- .adf_fixture(N = 600, loadings = matrix(c(.7, .65, .6, .75, .55, .5, .45, .6), ncol = 1L),
                       seed = 1)
 
   for (m in c("ML", "ULS")) {
-    fit <- EFA(dat, n_factors = 1, cor_method = "pearson", method = m,
-               rotation = "none", se = "sandwich")
+    fit <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = m,
+                   rotation = "none", se = "sandwich")
 
     # Unrotated loading and uniqueness SEs are present, finite, and positive.
     expect_true(all(is.finite(fit$SE$unrot_loadings)), info = m)
@@ -317,13 +303,14 @@ test_that("continuous Pearson sandwich SEs fill the SE/CI schema and a scaled ch
 
 
 test_that("continuous Pearson sandwich SEs propagate through an oblique rotation", {
+  withr::local_seed(1)
   L <- matrix(0, 8L, 2L)
   L[1:4, 1] <- c(.7, .65, .6, .55)
   L[5:8, 2] <- c(.7, .6, .65, .5)
   dat <- .adf_fixture(N = 700, loadings = L, seed = 2)
 
-  fit <- EFA(dat, n_factors = 2, cor_method = "pearson", method = "ML",
-             rotation = "oblimin", se = "sandwich")
+  fit <- efa_fit(dat, n_factors = 2, cor_method = "pearson", estimator = "ML",
+                 rotation = "oblimin", se = "sandwich")
 
   expect_equal(dim(fit$SE$rot_loadings), c(8L, 2L))
   expect_true(all(is.finite(fit$SE$rot_loadings)))
@@ -345,28 +332,31 @@ test_that("continuous Pearson sandwich rejects the unsupported method/rotation/d
 
   # DWLS has no continuous asymptotic covariance (it is an ordinal estimator).
   expect_error(
-    EFA(dat, n_factors = 1, cor_method = "pearson", method = "DWLS", se = "sandwich"),
+    efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "DWLS", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # promax and simplimax have no usable analytic rotation Jacobian.
   expect_error(
-    EFA(dat, n_factors = 2, cor_method = "pearson", method = "ML",
-        rotation = "promax", se = "sandwich"),
+    efa_fit(dat, n_factors = 2, cor_method = "pearson", estimator = "ML", rotation = "promax",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   expect_error(
-    EFA(dat, n_factors = 2, cor_method = "pearson", method = "ML",
-        rotation = "simplimax", se = "sandwich"),
+    efa_fit(dat, n_factors = 2, cor_method = "pearson", estimator = "ML",
+            rotation = "simplimax", se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # Spearman/Kendall correlations have no fourth-moment covariance in this implementation.
   expect_error(
-    EFA(dat, n_factors = 1, cor_method = "spearman", method = "ML", se = "sandwich"),
+    efa_fit(dat, n_factors = 1, cor_method = "spearman", estimator = "ML", rotation = "none",
+            se = "sandwich"),
     class = "efa_se_unsupported"
   )
   # A correlation matrix carries no raw data to estimate the ADF covariance from.
   expect_error(
-    EFA(cormat, n_factors = 3, N = 500, cor_method = "pearson", method = "ML", se = "sandwich"),
+    efa_fit(cormat, n_factors = 3, n_obs = 500, cor_method = "pearson", estimator = "ML",
+            rotation = "none", se = "sandwich"),
     class = "efa_se_unsupported"
   )
 })
@@ -375,7 +365,8 @@ test_that("continuous Pearson sandwich rejects the unsupported method/rotation/d
 test_that(".prepare_cor_input rejects a full ADF covariance for non-Pearson correlations", {
   dat <- .adf_fixture(N = 200, loadings = matrix(c(.7, .6, .5, .55), ncol = 1L), seed = 7)
   # The fourth-moment ADF covariance is Pearson-specific; a rank correlation with acov = "full"
-  # would mismatch R and Gamma. EFA() gates this earlier, but the helper guards its own contract.
+  # would mismatch R and Gamma. efa_fit() gates this earlier, but the helper guards its own
+  # contract.
   expect_error(
     EFAtools:::.prepare_cor_input(as.matrix(dat), cor_method = "spearman", acov = "full"),
     class = "efa_acov_unsupported"
@@ -497,8 +488,8 @@ test_that("the ML scaled chi-square and baseline match lavaan (scaled: 0.7-2) un
   L <- cbind(c(.7, .65, .6, 0, 0, 0), c(0, 0, 0, .75, .55, .5))
   dat <- .adf_fixture(N = 700, loadings = L, seed = 5)
 
-  fit <- EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
-             rotation = "none", se = "sandwich")
+  fit <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                 rotation = "none", se = "sandwich")
   # This misspecified model has two local optima, so start lavaan at the EFAtools solution.
   st <- signif(as.numeric(fit$unrot_loadings), 4)
   mod <- paste0("f =~ ", paste0("start(", st, ")*", colnames(dat), collapse = " + "))
@@ -522,6 +513,7 @@ test_that("the ML scaled chi-square and baseline match lavaan (scaled: 0.7-2) un
 
 
 test_that("polychoric robust CFI, TLI, and RMSEA match lavaan's ML-based (catML) indices", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("lavaan", "0.6.13")
 
@@ -664,10 +656,10 @@ test_that("continuous sandwich SEs are in the same ballpark as the bootstrap (ML
   dat <- .adf_fixture(N = 500, loadings = L, seed = 6)
 
   for (m in c("ML", "ULS")) {
-    rob <- EFA(dat, n_factors = 1, cor_method = "pearson", method = m,
-               rotation = "none", se = "sandwich")
-    boot <- EFA(dat, n_factors = 1, cor_method = "pearson", method = m,
-                rotation = "none", se = "np-boot", b_boot = 50, seed = 123)
+    rob <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = m,
+                   rotation = "none", se = "sandwich")
+    boot <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = m,
+                    rotation = "none", se = "np-boot", b_boot = 50, seed = 123)
 
     se_rob <- as.numeric(rob$SE$unrot_loadings)
     se_boot <- as.numeric(boot$SE$unrot_loadings)

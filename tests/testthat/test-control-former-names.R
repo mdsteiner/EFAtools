@@ -116,6 +116,7 @@ test_that("a former name does not change the meaning of the other arguments", {
 })
 
 test_that("a former and a current name together are refused", {
+  withr::local_seed(1)
   expect_error(efa_fit(fmr_R, n_factors = 3, N = 500, n_obs = 500), class = "efa_renamed_arg")
   expect_error(efa_power(p = 20, n_vars = 20, n_factors = 3), class = "efa_renamed_arg")
   expect_error(efa_kgc(fmr_R, eigen_type = "EFA", N = 500, n_obs = 500),
@@ -144,27 +145,5 @@ test_that("all arguments of the efa_*() interface are in snake_case", {
     args <- setdiff(names(formals(get(fn, asNamespace("EFAtools")))),
                     c("...", "na.rm", former_formals[[fn]]))
     expect_identical(grep("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", args, value = TRUE), args, info = fn)
-  }
-})
-
-test_that("the superseded functions give no message for their own argument names", {
-  skip_on_cran()
-  calls <- list(
-    quote(EFA(fmr_R, n_factors = 3, N = 500)),
-    quote(BARTLETT(fmr_R, N = 500)),
-    quote(PARALLEL(fmr_R, N = 500, n_datasets = 5)),
-    quote(KGC(fmr_R, eigen_type = "EFA", N = 500)),
-    quote(HULL(fmr_R, N = 500, n_fac_theor = 3)),
-    quote(CD(GRiPS_raw, n_factors_max = 1, N_pop = 200, N_samples = 5)),
-    quote(N_FACTORS(GRiPS_raw, criteria = "CD", n_factors_max = 1, N_pop = 200, N_samples = 5,
-                    max_iter_CD = 40)),
-    quote(EFA_POOLED(list(fmr_R, fmr_R), n_factors = 3, N = 500)),
-    quote(SL(fmr_L, Phi = fmr_P)),
-    quote(PROCRUSTES(A = fmr_L_un, Target = fmr_L, S = NULL, T_init = NULL)),
-    quote(FACTOR_SCORES(fmr_R, f = fmr_L, Phi = fmr_P))
-  )
-  withr::local_options(rlib_message_verbosity = "verbose")
-  for (call in calls) {
-    expect_length(fmr_run(call)$notes, 0L)
   }
 })

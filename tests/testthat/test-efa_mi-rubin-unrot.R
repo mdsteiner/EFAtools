@@ -1,5 +1,5 @@
 # Rubin's-rules pooling of analytic unrotated-loading and uniqueness SEs in
-# EFA_POOLED(). Covers the se = "information" path, where component fits expose
+# efa_mi(). Covers the se = "information" path, where component fits expose
 # closed-form expected-information SE matrices and no bootstrap replicate cubes.
 #
 # Assertion groups:
@@ -27,12 +27,11 @@ identical_list <- replicate(m_id, cormat, simplify = FALSE)
 # copy-on-modify replicas), and the ML / rotation = "none" / analytic-SE path is
 # deterministic and consumes no RNG, so sharing them cannot move the stream that
 # the seeded groups draw from.
-pooled_info <- suppressMessages(EFA_POOLED(
-  identical_list, n_factors = k, N = N_id, method = "ML",
-  rotation = "none", se = "information"
-))
-single_fit <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                  rotation = "none", se = "information")
+pooled_info <- suppressMessages(efa_mi(identical_list, n_factors = k, n_obs = N_id,
+                                       estimator = "ML", rotation = "none",
+                                       se = "information"))
+single_fit <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML", rotation = "none",
+                      se = "information")
 
 # ---- Group 1 ---------------------------------------------------------------
 
@@ -183,7 +182,7 @@ test_that("Rubin pooling of marginal SEs matches lavaan.mi when fed identical pe
   # asymptotic = TRUE selects the textbook Rubin (1987) formula
   # T = W + (1 + 1/m) B with normal-z CIs. lavaan.mi's default
   # (asymptotic = FALSE) instead rescales W by (1 + 1/m), which is a
-  # lavaan-specific adjustment and not what EFA_POOLED implements.
+  # lavaan-specific adjustment and not what efa_mi() implements.
   pe_mi <- tryCatch(
     lavaan.mi::parameterEstimates.mi(fit_mi, ci = TRUE, level = 0.95,
                                      asymptotic = TRUE),
@@ -216,9 +215,8 @@ test_that("pooled Wald CIs are symmetric around the pooled estimate", {
   imps <- lapply(seq_len(5), function(i) {
     GRiPS_raw[sample.int(nrow(GRiPS_raw), replace = TRUE), , drop = FALSE]
   })
-  pooled <- suppressWarnings(suppressMessages(EFA_POOLED(
-    imps, n_factors = 1, method = "ML", rotation = "none", se = "information"
-  )))
+  pooled <- suppressWarnings(suppressMessages(efa_mi(imps, n_factors = 1, estimator = "ML",
+                                                     rotation = "none", se = "information")))
 
   est <- unclass(pooled$unrot_loadings)
   lo  <- pooled$CI$unrot_loadings$lower
@@ -239,9 +237,8 @@ test_that("FMI is in [0,1], RIV >= 0; per-element NA in any imputation propagate
   imps <- lapply(seq_len(5), function(i) {
     GRiPS_raw[sample.int(nrow(GRiPS_raw), replace = TRUE), , drop = FALSE]
   })
-  pooled <- suppressWarnings(suppressMessages(EFA_POOLED(
-    imps, n_factors = 1, method = "ML", rotation = "none", se = "information"
-  )))
+  pooled <- suppressWarnings(suppressMessages(efa_mi(imps, n_factors = 1, estimator = "ML",
+                                                     rotation = "none", se = "information")))
 
   fmi <- pooled$MI$unrot_loadings$FMI
   riv <- pooled$MI$unrot_loadings$RIV
@@ -283,11 +280,11 @@ test_that("FMI is in [0,1], RIV >= 0; per-element NA in any imputation propagate
 })
 
 test_that("an unreliable per-imputation unrotated SE warns and NA-blanks the pooled block", {
-  base_fit <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                  rotation = "none", se = "information")
+  base_fit <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML", rotation = "none",
+                      se = "information")
   fits <- replicate(3L, base_fit, simplify = FALSE)
 
-  # Mimic a gauge-degenerate fit: EFA() NA-fills the marginal unrotated SEs while the
+  # Mimic a gauge-degenerate fit: efa_fit() NA-fills the marginal unrotated SEs while the
   # full covariance stays finite, so the whole-fit reliability gate passes and the
   # fail-closed mask silently blanks the entire pooled unrotated SE block.
   fits[[2]]$SE$unrot_loadings[] <- NA_real_
@@ -336,7 +333,7 @@ test_that("analytic-pool output has correct slot shapes and preserves se = 'info
   expect_length(pooled_info$MI$uniquenesses$FMI,         p_vars)
   expect_length(pooled_info$MI$uniquenesses$df,          p_vars)
 
-  # Analytic path: replicates slot is present-but-NULL (matches the EFA() schema
+  # Analytic path: replicates slot is present-but-NULL (matches the efa_fit() schema
   # contract: `expect_true("replicates" %in% names(fit));
   # expect_null(fit$replicates)`), no rotation-failure counters.
   expect_true("replicates" %in% names(pooled_info))

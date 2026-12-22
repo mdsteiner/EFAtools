@@ -2,9 +2,10 @@
 ## to the spec consumed by .reliability_core(); the spec must drive the core to the
 ## same numbers the current OMEGA path produces for that input.
 
-efa_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-               type = "EFAtools", method = "PAF", rotation = "promax")
-sl_mod <- efa_schmid_leiman(efa_mod, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF")
+withr::local_seed(1)
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
+sl_mod <- efa_schmid_leiman(efa_mod, estimator = "PAF")
 if (requireNamespace("psych", quietly = TRUE)) {
   schmid_mod <- psych::schmid(test_models$baseline$cormat, nfactors = 3,
                               n.obs = 500, fm = "pa", rotate = "Promax")
@@ -140,8 +141,8 @@ test_that(".rel_adapt_efa gives model-appropriate correlated-factors coefficient
 
   # Works for a two-factor oblique EFA too (no Schmid-Leiman, so no identification
   # floor at three factors).
-  efa2 <- EFA(test_models$baseline$cormat, N = 500, n_factors = 2,
-              type = "EFAtools", method = "PAF", rotation = "promax")
+  efa2 <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 2, estimator = "PAF",
+                  rotation = "promax")
   expect_no_error(.reliability_core(.rel_adapt_efa(efa2), "correlation"))
 })
 
@@ -158,6 +159,7 @@ test_that(".rel_adapt_efa keeps the loading columns and Phi in the order of the 
 })
 
 test_that(".rel_adapt_efa handles rotations that leave the loading columns unlabelled", {
+  withr::local_seed(1)
   skip_if_not_installed("GPArotation")
 
   # efa_fit() labels the factor columns for every rotation, but the adapter also sees
@@ -226,6 +228,7 @@ test_that(".rel_adapt_bifactor reproduces the manual OMEGA path", {
 })
 
 test_that("adapters reject a non-correlation cormat via .is_cormat", {
+  withr::local_seed(1)
   bad <- matrix(rnorm(36), 6, 6)
   expect_error(.rel_adapt_SL(sl_mod, factor_corres = fc, cormat = bad),
                class = "efa_reliability_not_cormat")
@@ -285,8 +288,8 @@ test_that("a cormat supplied as a data frame is accepted and handed on as a matr
 })
 
 test_that(".rel_adapt_efa reads an orthogonal solution with uncorrelated factors", {
-  efa_orth <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-                  type = "EFAtools", method = "PAF", rotation = "varimax")
+  efa_orth <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
+                      estimator = "PAF", rotation = "varimax")
   spec <- .rel_adapt_efa(efa_orth)
   expect_equal(spec$Phi, diag(3), ignore_attr = TRUE)
   expect_true(all(spec$g_load == 0))
@@ -294,7 +297,7 @@ test_that(".rel_adapt_efa reads an orthogonal solution with uncorrelated factors
 
 test_that(".rel_adapt_efa reads a one-factor solution from its unrotated loadings", {
   cm <- test_models$baseline$cormat
-  efa_1 <- EFA(cm, N = 500, n_factors = 1, type = "EFAtools", method = "PAF")
+  efa_1 <- efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF", rotation = "none")
   spec <- .rel_adapt_efa(efa_1)
 
   # One factor is nothing to rotate, so the unrotated loadings are the solution and the
@@ -308,8 +311,7 @@ test_that(".rel_adapt_efa reads a one-factor solution from its unrotated loading
   # Asking for a rotation leaves rot_loadings a copy of the unrotated ones and no Phi, so
   # the same solution arrives at the same spec.
   efa_1_rot <- suppressWarnings(suppressMessages(
-    EFA(cm, N = 500, n_factors = 1, type = "EFAtools", method = "PAF",
-        rotation = "promax")))
+    efa_fit(cm, n_obs = 500, n_factors = 1, estimator = "PAF", rotation = "promax")))
   expect_equal(.rel_adapt_efa(efa_1_rot), spec)
 
   # variance = "correlation" scores it against the object's own correlation matrix ...

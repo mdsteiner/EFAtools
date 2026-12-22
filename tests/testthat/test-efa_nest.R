@@ -3,7 +3,7 @@
 # `Sys.setenv(EFATOOLS_TEST_SLOW = "true")`. See helper-slow.R.
 if (is_slow_test()) {
 # seed the reference-data simulation so the retained-factor counts are reproducible
-set.seed(42)
+withr::local_seed(42)
 nest_cor <- efa_nest(test_models$baseline$cormat, n_obs = 500)
 nest_raw <- efa_nest(GRiPS_raw)
 }  # is_slow_test()
@@ -56,6 +56,7 @@ test_that("identified number of factors is correct", {
 })
 
 test_that("errors are thrown correctly", {
+  withr::local_seed(1)
   skip_if_not_slow()
   expect_error(efa_nest(1:5), class = "efa_input_not_matrix")
   expect_error(efa_nest(test_models$baseline$cormat), class = "efa_n_required")

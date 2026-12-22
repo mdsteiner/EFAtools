@@ -11,7 +11,7 @@
 # for a positive definite matrix while eigenvector signs are settled by rounding, so the same
 # seed reproduces the same sample on every LAPACK build.
 .acov_mar_data <- function(n = 500, seed = 321) {
-  set.seed(seed)
+  withr::local_seed(seed)
   p <- 4
   Sig <- 0.5 ^ abs(outer(seq_len(p), seq_len(p), "-"))     # AR(1)-type positive-definite cov
   X <- matrix(stats::rnorm(n * p), n) %*% chol(Sig)

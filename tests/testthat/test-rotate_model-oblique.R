@@ -1,7 +1,8 @@
-unrot <- EFA(test_models$baseline$cormat, 3, N = 500)
+withr::local_seed(1)
+unrot <- efa_fit(test_models$baseline$cormat, 3, n_obs = 500, rotation = "none")
 obli <- .rotate_model(unrot, rotation = "oblimin", type = "EFAtools")
 
-unrot_1 <- EFA(test_models$baseline$cormat, 1, N = 500)
+unrot_1 <- efa_fit(test_models$baseline$cormat, 1, n_obs = 500, rotation = "none")
 obli_1 <- suppressWarnings(.rotate_model(unrot_1, rotation = "oblimin",
                                         type = "EFAtools"))
 
@@ -61,6 +62,7 @@ test_that("every oblique rotation labels its factor columns", {
 })
 
 test_that("maxit bounds every optimization the multistart solver runs", {
+  withr::local_seed(1)
   skip_on_cran()
 
   # Every start is optimized under the same `maxit`: with maxit = 1 no start can converge, so
@@ -79,6 +81,7 @@ test_that("maxit bounds every optimization the multistart solver runs", {
 })
 
 test_that("the non-convergence warning names the knobs that move the outcome", {
+  withr::local_seed(1)
   skip_on_cran()
 
   # Both knobs are reachable on this path: the iteration budget through `maxit` and the
@@ -114,6 +117,7 @@ test_that("settings are returned correctly", {
 })
 
 test_that("errors etc. are thrown correctly", {
+  withr::local_seed(1)
   expect_error(.rotate_model(unrot, rotation = "oblimin", type = "none"), class = "efa_type_none")
 
   expect_no_warning(.rotate_model(unrot, rotation = "oblimin", type = "EFAtools",
@@ -140,10 +144,11 @@ test_that("errors etc. are thrown correctly", {
 })
 
 test_that("a two-factor bifactorQ request warns that the criterion is degenerate", {
+  withr::local_seed(1)
   # The oblique counterpart of the bifactorT test in test-rotate_model-orthogonal.R, which
   # carries the reasoning: with a single group factor the Jennrich-Bentler criterion is identically
   # zero, so the identity start wins and no rotation is performed.
-  unrot_2 <- EFA(test_models$baseline$cormat, 2, N = 500)
+  unrot_2 <- efa_fit(test_models$baseline$cormat, 2, n_obs = 500, rotation = "none")
 
   expect_warning(.rotate_model(unrot_2, rotation = "bifactorQ", type = "EFAtools"),
                  class = "efa_bifactor_trivial")
@@ -361,6 +366,7 @@ test_that("order_type orders oblique factors by the requested key", {
 })
 
 test_that("oblique Phi, structure, and rotmat are reflected/reordered with the loadings", {
+  withr::local_seed(1)
   skip_on_cran()
 
   # Feed .reflect_and_order a raw oblique solution whose first factor has a negative column

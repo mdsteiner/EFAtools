@@ -1,9 +1,9 @@
-unrot <- EFA(test_models$baseline$cormat, 3, N = 500)
+unrot <- efa_fit(test_models$baseline$cormat, 3, n_obs = 500, rotation = "none")
 prom <- .rotate_model(unrot, rotation = "promax", type = "EFAtools")
 prom_psych <- .rotate_model(unrot, rotation = "promax", type = "psych")
 prom_spss <- .rotate_model(unrot, rotation = "promax", type = "SPSS")
 
-unrot_1 <- EFA(test_models$baseline$cormat, 1, N = 500)
+unrot_1 <- efa_fit(test_models$baseline$cormat, 1, n_obs = 500, rotation = "none")
 prom_1 <- suppressWarnings(.rotate_model(unrot_1, rotation = "promax", type = "EFAtools"))
 
 test_that("output class and dimensions are correct", {

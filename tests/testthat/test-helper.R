@@ -39,6 +39,7 @@ test_that(".congruence_matrix has (i, j) = cos(x_i, y_j) orientation", {
 })
 
 test_that(".is_cormat works", {
+  withr::local_seed(1)
   expect_equal(.is_cormat(cor(cbind(rnorm(100), rnorm(100)))), TRUE)
   expect_equal(.is_cormat(cbind(rnorm(100), rnorm(100))), FALSE)
   expect_equal(.is_cormat(cbind(rnorm(2), rnorm(2))), FALSE)
@@ -189,7 +190,8 @@ test_that(".three_eigen returns eigenvalues per requested diagonal convention", 
   # EFA: eigenvalues with the communalities of an n-factor EFA on the diagonal
   res_efa <- .three_eigen(R, "EFA", n_factors = 2)
   R_efa <- R
-  diag(R_efa) <- suppressMessages(suppressWarnings(EFA(R, n_factors = 2)$h2))
+  diag(R_efa) <- suppressMessages(suppressWarnings(efa_fit(R, n_factors = 2,
+                                                           rotation = "none")$h2))
   expect_equal(res_efa$EFA, eigen(R_efa, symmetric = TRUE, only.values = TRUE)$values)
   expect_true(is.na(res_efa$PCA))
 })
@@ -246,6 +248,7 @@ test_that("every entry point keeps numbers in fixed notation", {
 })
 
 test_that("numbers in messages and printed output ignore a negative options(scipen)", {
+  withr::local_seed(1)
   # Set the option before the fixtures are built: some strings are built with the object.
   withr::local_options(scipen = -5)
   R <- test_models$baseline$cormat

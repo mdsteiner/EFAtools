@@ -1,6 +1,6 @@
-## Use with an output from the EFAtools::EFA function, both with type EFAtools
-EFA_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-               type = "EFAtools", method = "PAF", rotation = "promax")
+## Use with an output from efa_fit()
+EFA_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
 SL_EFAtools <- efa_schmid_leiman(EFA_mod, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF")
 
 # with type SPSS and method ULS. The second-order fit notes that only PAF is validated
@@ -104,6 +104,7 @@ test_that("sl solution is correct", {
 })
 
 test_that("sl loadings reproduce psych::schmid", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -119,6 +120,7 @@ test_that("sl loadings reproduce psych::schmid", {
 })
 
 test_that("the group factors keep the order and the names of a psych::fa() solution", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -175,10 +177,10 @@ test_that("settings are returned correctly", {
 })
 
 
-EFA_mod_unrot <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-                     type = "EFAtools", method = "PAF", rotation = "none")
-EFA_mod_orth <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-                     type = "EFAtools", method = "PAF", rotation = "varimax")
+EFA_mod_unrot <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
+                         estimator = "PAF", rotation = "none")
+EFA_mod_orth <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
+                        estimator = "PAF", rotation = "varimax")
 if (requireNamespace("psych", quietly = TRUE)) {
 fa_mod_unrot <- psych::fa(test_models$baseline$cormat, nfactors = 3, n.obs = 500,
                           fm = "pa", rotate = "none")
@@ -533,25 +535,12 @@ test_that("too few first-order factors are reported on the user's solution", {
   expect_equal(unname(sl2_neg$L2[, 1]), c(sqrt(.5), -sqrt(.5)))
 })
 
-test_that("efa_fit()'s inference arguments are refused by SL()", {
+test_that("efa_fit()'s arguments are refused by efa_schmid_leiman()", {
   # The second-order EFA is internal: it runs against a placeholder N and keeps only its
   # loadings, so efa_schmid_leiman() takes no efa_fit() argument other than the estimator
   # and the estimation control. Its `...` only gives a classed error.
   expect_error(efa_schmid_leiman(EFA_mod, use = "complete.obs"), class = "efa_unused_dots")
   expect_error(efa_schmid_leiman(EFA_mod, type = "psych"), class = "efa_unused_dots")
-
-  # The frozen wrapper keeps its dots, and refuses the inference arguments there, also as an
-  # abbreviation that R would partial-match to them.
-  expect_error(SL(EFA_mod, type = "EFAtools", method = "ML", se = "information"),
-               class = "efa_unused_dots")
-  expect_error(SL(EFA_mod, type = "EFAtools", method = "ML", seed = 42),
-               class = "efa_unused_dots")
-  expect_error(SL(EFA_mod, type = "EFAtools", method = "ML", b_b = 10),
-               class = "efa_unused_dots")
-
-  # any other efa_fit() argument had no effect on the internal EFA and is not used
-  expect_equal(SL(EFA_mod, type = "EFAtools", method = "ML", use = "complete.obs"),
-               SL(EFA_mod, type = "EFAtools", method = "ML"))
 })
 
 test_that("a second-order Heywood case raises a classed error", {
@@ -575,6 +564,7 @@ test_that("a second-order Heywood case raises a classed error", {
 })
 
 test_that("oblique solutions with unlabelled factor columns keep all factors", {
+  withr::local_seed(1)
 
   # A loading matrix whose columns carry no labels leaves the first-order factors to be
   # taken in the order they come in. Reordering them by a factor number parsed from
@@ -724,6 +714,7 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
 
 
 test_that("the input error names the averaged matrix an efa_average object carries", {
+  withr::local_seed(1)
   # An efa_average object is rejected while "a matrix" is listed as acceptable, and its
   # averaged loadings are exactly that. The message says where they are, together with
   # the averaged factor correlations, which this transformation always needs.

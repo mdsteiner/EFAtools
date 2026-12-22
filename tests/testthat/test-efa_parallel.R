@@ -15,7 +15,7 @@ fp_tol <- 1e-8
 if (is_slow_test()) {
 # seed the parallel-analysis simulation so the retained-factor counts are
 # reproducible (future_lapply uses future.seed = TRUE under the sequential plan)
-set.seed(42)
+withr::local_seed(42)
 pa_cor <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = c("PCA", "SMC", "EFA"))
 pa_cor_pca <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA")
 pa_raw <- efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
@@ -139,6 +139,7 @@ burt <- .burt_cormat()
 #sim_NA <- data.frame(rnorm(30), rnorm(30), rnorm(30), rep("a", 30))
 
 test_that("errors are thrown correctly", {
+  withr::local_seed(1)
   skip_if_not_slow()
   expect_error(efa_parallel(1:5), class = "efa_input_not_matrix")
   expect_warning(suppressMessages(efa_parallel(GRiPS_raw, n_vars = 5)), class = "efa_nvars_from_data")
@@ -167,6 +168,7 @@ test_that("the n_vars override names the input instead of assuming raw data", {
 })
 
 test_that("the default eigenvalue type is PCA", {
+  withr::local_seed(1)
   pa <- efa_parallel(n_obs = 20, n_vars = 5, n_datasets = 5)
   expect_identical(pa$settings$eigen_type, "PCA")
 })
@@ -230,6 +232,7 @@ test_that(".parallel_chunks splits exactly into non-negative integer chunks", {
 
 
 test_that("efa_parallel does not size its chunks from the worker count", {
+  withr::local_seed(1)
   # The simulated datasets are split into chunks, one future per chunk, and
   # future.seed = TRUE assigns one random-number stream per chunk. If the chunk count
   # tracked the worker count, the streams -- and hence the reference eigenvalues -- would
@@ -265,6 +268,7 @@ test_that(".parallel_chunks is exact at the sizes efa_parallel asks for", {
 
 
 test_that("only the simulation chunk that failed is redrawn", {
+  withr::local_seed(1)
   # Deterministic chunk failure: the mocked simulation fails one chunk evaluation and only
   # that one, so the redraw meets a working simulation again. Counting the evaluations shows
   # what a failure costs -- redrawing the whole batch would repeat every chunk, which for a
@@ -303,6 +307,7 @@ test_that("only the simulation chunk that failed is redrawn", {
 
 
 test_that("a redrawn chunk leaves the other chunks' draws untouched", {
+  withr::local_seed(1)
   # The retry runs on the failing chunk alone, so the chunks that succeeded keep the exact
   # draws of the first attempt; only the redrawn one gets a fresh random-number stream.
   skip_if_not_installed("testthat", "3.2.0")
@@ -339,6 +344,7 @@ test_that("a redrawn chunk leaves the other chunks' draws untouched", {
 
 
 test_that("the parallel-analysis abort carries the failure that caused it", {
+  withr::local_seed(1)
   skip_if_not_installed("testthat", "3.2.0")
 
   old_plan <- future::plan(future::sequential)
@@ -537,6 +543,7 @@ test_that(".parallel_sim_eig draws its rank-method reference from the shared ker
 })
 
 test_that("the PCA and SMC series are taken from one set of simulated datasets", {
+  withr::local_seed(1)
   # PCA and SMC differ only in the diagonal put into the same simulated correlation matrix,
   # so asking for both must simulate n_datasets datasets, not 2 * n_datasets. Counted at the
   # kernel rather than by restating the branch, so a call site that reverted to two

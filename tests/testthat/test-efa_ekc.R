@@ -98,26 +98,6 @@ test_that("the deprecated type argument warns and is ignored", {
   # stay silent
   expect_no_condition(efa_ekc(cmat, n_obs = 500))
   expect_no_condition(efa_retain(cmat, n_obs = 500, criteria = "EKC", suitability = FALSE))
-
-  # the superseded wrappers keep both arguments, and a call that does not name one stays
-  # silent
-  expect_no_condition(EKC(cmat, N = 500))
-  expect_warning(EKC(cmat, N = 500, type = "AM2019"),
-                 class = "lifecycle_warning_deprecated")
-  expect_no_condition(N_FACTORS(cmat, N = 500, criteria = "EKC", suitability = FALSE))
-  expect_warning(N_FACTORS(cmat, N = 500, criteria = "EKC", suitability = FALSE,
-                           ekc_type = "AM2019"),
-                 class = "lifecycle_warning_deprecated")
-
-  # a wrapper that warns but still forwards a value would pass every assertion above, so
-  # pin what the wrappers return as well
-  expect_equal(suppressWarnings(EKC(cmat, N = 500, type = "AM2019")),
-               EKC(cmat, N = 500))
-  expect_equal(
-    suppressWarnings(N_FACTORS(cmat, N = 500, criteria = "EKC", suitability = FALSE,
-                               ekc_type = "AM2019"))$n_factors,
-    N_FACTORS(cmat, N = 500, criteria = "EKC", suitability = FALSE)$n_factors
-  )
 })
 
 test_that("the deprecation warning repeats and is not attributed to the package", {

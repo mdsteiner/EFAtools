@@ -565,6 +565,7 @@ test_that("print.efa_loadings argument validators raise classed conditions", {
 })
 
 test_that("the shared argument checks keep their caller's frame and reject huge values", {
+  withr::local_seed(1)
   L <- make_loadings()
 
   # The checks are shared helpers, so each abort has to report the validator that ran it

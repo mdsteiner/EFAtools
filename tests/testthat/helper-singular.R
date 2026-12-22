@@ -13,12 +13,7 @@
 # decides the other way and no error is raised. For this seeded p = 10 fixture the ratio
 # is 2.7e-16 against a threshold of 2.2e-15, a factor of 8, so the verdict is the same
 # whatever the build's noise floor. The seed keeps the realization fixed on top of that.
-#
-# set.seed() here is deliberate and its effect is global: helper files are sourced once,
-# before any test file, so the ambient stream every unseeded fixture in the suite draws
-# from starts from this point. Changing the draw below therefore re-rolls those fixtures.
-set.seed(1)
-sing_raw <- matrix(stats::rnorm(400 * 9), 400)
+sing_raw <- withr::with_seed(1, matrix(stats::rnorm(400 * 9), 400))
 sing_raw <- cbind(sing_raw, sing_raw[, 1] + sing_raw[, 2])
 sing_cor <- stats::cor(sing_raw)
 sing_N <- nrow(sing_raw)

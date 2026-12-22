@@ -260,6 +260,7 @@ test_that("the gauge is equivariant: it undoes an arbitrary reorientation of the
 
 
 test_that("a criterion parameter set on the fits also reaches the gauge", {
+  withr::local_seed(1)
   skip_on_cran()
   # `delta` changes what geomin optimizes, so gauging at the default while the groups were
   # rotated at another value would leave the shared frame in a different simple structure
@@ -321,6 +322,7 @@ test_that("a two-factor bifactor request falls back to the principal-axes gauge"
 
 
 test_that(".consensus_gauge falls back where no criterion identifies a frame", {
+  withr::local_seed(1)
   M <- matrix(c(0.8, 0.7, 0.6, 0.2, 0.1, -0.3, 0.5, 0.4), nrow = 4)
   pa <- eigen(crossprod(M), symmetric = TRUE)$vectors
 
@@ -684,6 +686,7 @@ test_that("a failing group names the group and hands the cause on unaltered", {
 })
 
 test_that("efa_group forwards genuine efa_fit arguments and the controls", {
+  withr::local_seed(1)
   # the guard above must not refuse what the per-group fits legitimately consume
   expect_s3_class(
     efa_group(list(a = cmat, b = cmat), n_factors = 3, n_obs = 500,
@@ -814,7 +817,7 @@ test_that("np-boot congruence CIs are reproducible at 1 vs 2 workers", {
   skip_on_cran()
   skip_if_not_slow()
   skip_if_not(testthat::is_checking(), "multisession workers load the installed build")
-  # The replicate fits are parallelised across workers inside each per-group EFA() with
+  # The replicate fits are parallelised across workers inside each per-group efa_fit() with
   # future.apply (future.seed = TRUE), while efa_group's re-alignment is deterministic,
   # so a fixed `seed` must return the same intervals regardless of the number of
   # workers.

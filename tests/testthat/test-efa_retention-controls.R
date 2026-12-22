@@ -280,15 +280,6 @@ test_that("the retention criteria refuse efa_fit()'s inference arguments", {
                           eigen_type_other = "EFA", ci = .90),
                class = "efa_unused_dots")
 
-  # the frozen wrappers forward their dots into these same functions, so the refusal reaches
-  # the old names too. The flat interface did take all four, but they were inert on this path
-  # (a correlation matrix never reached EFA()'s seeding branch, and a computed standard error
-  # was discarded by the criterion), so refusing them changes no legacy result.
-  expect_error(PARALLEL(cormat, N = 500, eigen_type = "PCA", n_datasets = 2, seed = 42),
-               class = "efa_unused_dots")
-  expect_error(N_FACTORS(cormat, N = 500, criteria = "PARALLEL", n_datasets = 2, seed = 42),
-               class = "efa_unused_dots")
-
   # what replaces it: set.seed() beforehand, which pins the simulation the criterion draws
   set.seed(42L)
   a <- efa_parallel(cormat, n_obs = 500, eigen_type = "PCA", n_datasets = 5)
@@ -325,29 +316,4 @@ test_that("an estimation control that is not a control object is rejected", {
   expect_error(efa_retain(cormat, n_obs = 500, criteria = "EKC",
                           estimate_control = rotate_control()),
                class = "efa_control_input")
-})
-
-test_that("N_FACTORS() tunes the criteria its dots claim to reach", {
-  # The repacked control must reach NEST and SMT too, or a call of the superseded name runs
-  # the default preset there without a message. A coarse `criterion` ends the PAF
-  # iterations almost at once; unlike `max_iter`, which R partial-matches to the frozen
-  # `max_iter_CD` formal, it really does travel through the wrapper's dots.
-  # the frozen wrapper still takes `N` and `method`; the successor takes `n_obs` and
-  # `estimator`
-  args <- list(cormat, suitability = FALSE, criteria = "NEST", n_datasets_nest = 2)
-  args_old <- c(args, list(N = 500, method = "PAF"))
-  args_new <- c(args, list(n_obs = 500, estimator = "PAF"))
-
-  set.seed(42L)
-  old <- suppressWarnings(suppressMessages(
-    do.call(N_FACTORS, c(args_old, list(criterion = 0.5)))))
-  set.seed(42L)
-  new <- suppressWarnings(suppressMessages(
-    do.call(efa_retain, c(args_new, list(estimate_control = estimate_control(criterion = 0.5))))))
-  set.seed(42L)
-  default <- suppressWarnings(suppressMessages(do.call(efa_retain, args_new)))
-
-  expect_equal(old$outputs$NEST$results, new$outputs$NEST$results)
-  expect_false(isTRUE(all.equal(old$outputs$NEST$results,
-                                default$outputs$NEST$results)))
 })

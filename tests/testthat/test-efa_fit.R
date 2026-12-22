@@ -1,31 +1,37 @@
-efa_cor <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500)
-efa_raw <- EFA(GRiPS_raw, n_factors = 1)
+withr::local_seed(1)
+efa_cor <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "none")
+efa_raw <- efa_fit(GRiPS_raw, n_factors = 1, rotation = "none")
 
 # different types
-efa_psych <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                 type = "psych", rotation = "promax")
-efa_spss <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                type = "SPSS", rotation = "promax")
+efa_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                     rotation = "promax", estimate_control = estimate_control(type = "psych"),
+                     rotate_control = rotate_control(type = "psych"))
+efa_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                    rotation = "promax", estimate_control = estimate_control(type = "SPSS"),
+                    rotate_control = rotate_control(type = "SPSS"))
 
 # different methods
-efa_ml <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-              method = "ML")
-efa_uls <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-               method = "ULS")
+efa_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
+                  rotation = "none")
+efa_uls <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ULS",
+                   rotation = "none")
 
 # different rotation methods from GPA rotation package (orthogonal and oblique)
-efa_equa <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                rotation = "equamax")
-efa_quart <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                 rotation = "quartimin")
+efa_equa <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                    rotation = "equamax")
+efa_quart <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                     rotation = "quartimin")
 
 # PAF with promax rotation without a specified type
-efa_none <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                type = "none", method = "PAF", rotation = "promax",
-                max_iter = 500, init_comm = "unity", criterion = 1e-4,
-                criterion_type = "sum", abs_eigen = FALSE, k = 3,
-                P_type = "unnorm", precision= 1e-5, order_type = "eigen",
-                varimax_type = "svd")
+efa_none <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
+                    rotation = "promax",
+                    estimate_control = estimate_control(type = "none", max_iter = 500,
+                                                        init_comm = "unity", criterion = 1e-4,
+                                                        criterion_type = "sum",
+                                                        abs_eigen = FALSE),
+                    rotate_control = rotate_control(type = "none", k = 3, p_type = "unnorm",
+                                                    precision = 1e-5, order_type = "eigen",
+                                                    varimax_type = "svd"))
 
 efa_fits <- list(cor = efa_cor, raw = efa_raw, psych = efa_psych, spss = efa_spss,
                  ml = efa_ml, uls = efa_uls, equa = efa_equa, quart = efa_quart,
@@ -35,8 +41,8 @@ efa_fits <- list(cor = efa_cor, raw = efa_raw, psych = efa_psych, spss = efa_sps
 cormat_moderate <- population_models$loadings$baseline %*% population_models$phis_3$moderate %*% t(population_models$loadings$baseline)
 diag(cormat_moderate) <- 1
 
-efa_ml_moderate <- EFA(cormat_moderate, 3, 500, method = "ML",
-                       rotation = "promax")
+efa_ml_moderate <- efa_fit(cormat_moderate, 3, n_obs = 500, estimator = "ML",
+                           rotation = "promax")
 
 
 test_that("output class and dimensions are correct", {
@@ -139,6 +145,7 @@ test_that("settings are returned correctly", {
 })
 
 test_that("settings record the seed and how the correlations were obtained", {
+  withr::local_seed(1)
   cormat <- test_models$baseline$cormat
 
   # a correlation matrix consumes no correlation method, so the resolved record is NA
@@ -164,15 +171,20 @@ test_that("settings record the seed and how the correlations were obtained", {
 })
 
 test_that("errors are thrown correctly", {
-  expect_error(EFA(1:5), class = "efa_input_not_matrix")
-  expect_error(EFA(cor_nposdef, n_factors = 1, N = 10, type = "SPSS"), class = "efa_cor_not_posdef")
-  expect_warning(EFA(GRiPS_raw, N = 20, n_factors = 1), class = "efa_n_from_data")
-  expect_error(EFA(sing_raw, n_factors = 1), class = "efa_cor_singular")
-  expect_error(EFA(sing_cor, N = sing_N, n_factors = 1), class = "efa_cor_singular")
-  # a criterion of 1 is not a convergence tolerance. EFA() repacks it into the estimation
-  # control, which rejects it up front -- as it already did for any larger value -- so the
-  # invalid call is caught at the argument rather than deep inside the fit.
-  expect_error(EFA(test_models$baseline$cormat, n_factors = 3, N = 500, method = "PAF", criterion = 1),
+  expect_error(efa_fit(1:5, rotation = "none"), class = "efa_input_not_matrix")
+  expect_error(efa_fit(cor_nposdef, n_factors = 1, n_obs = 10, rotation = "none",
+                       estimate_control = estimate_control(type = "SPSS")),
+               class = "efa_cor_not_posdef")
+  expect_warning(efa_fit(GRiPS_raw, n_obs = 20, n_factors = 1, rotation = "none"),
+                 class = "efa_n_from_data")
+  expect_error(efa_fit(sing_raw, n_factors = 1, rotation = "none"), class = "efa_cor_singular")
+  expect_error(efa_fit(sing_cor, n_obs = sing_N, n_factors = 1, rotation = "none"),
+               class = "efa_cor_singular")
+  # A criterion of 1 is not a convergence tolerance. estimate_control() rejects it up front, so
+  # the invalid call is caught at the argument rather than deep inside the fit.
+  expect_error(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                       estimator = "PAF", rotation = "none",
+                       estimate_control = estimate_control(criterion = 1)),
                class = "efa_control_input")
   # Identification is a property of the dimensions, not of the values, but fitting a
   # 10 x 3 sample does depend on the draw: whether the extraction Heywoods or runs out of
@@ -180,27 +192,44 @@ test_that("errors are thrown correctly", {
   # incidental conditions through, so the assertion stays about identification alone.
   set.seed(1)
   dat_ident <- matrix(rnorm(30), ncol = 3)
-  expect_warning(EFA(dat_ident, n_factors = 2), class = "efa_underidentified")
+  expect_warning(efa_fit(dat_ident, n_factors = 2, rotation = "none"),
+                 class = "efa_underidentified")
   expect_warning(
     suppressWarnings(
-      EFA(dat_ident, n_factors = 1),
+      efa_fit(dat_ident, n_factors = 1, rotation = "none"),
       classes = c("efa_heywood", "efa_paf_nonconvergence")
     ),
     class = "efa_just_identified"
   )
-  expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, method = "ML"), class = "efa_fit_na_n")
-  expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, method = "ULS"), class = "efa_fit_na_n")
+  expect_warning(efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "ML",
+                         rotation = "none"),
+                 class = "efa_fit_na_n")
+  expect_warning(efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "ULS",
+                         rotation = "none"),
+                 class = "efa_fit_na_n")
   expect_warning(
     suppressWarnings(
-      EFA(cor_nposdef, n_factors = 1, N = 10),
+      efa_fit(cor_nposdef, n_factors = 1, n_obs = 10, rotation = "none"),
       classes = c("efa_just_identified", "efa_heywood")
     ),
     class = "efa_cor_smoothed"
   )
-  expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, method = "ML", N = 500, type = "SPSS"), class = "efa_spss_method_untested")
-  expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, method = "ULS", N = 500, type = "SPSS"), class = "efa_spss_method_untested")
-  expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, rotation = "oblimin", N = 500, type = "SPSS"), class = "efa_spss_rotation_untested")
-  expect_warning(EFA(test_models$baseline$cormat, n_factors = 3, rotation = "quartimax", N = 500, type = "SPSS"), class = "efa_spss_rotation_untested")
+  expect_warning(efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "ML",
+                         n_obs = 500, rotation = "none",
+                         estimate_control = estimate_control(type = "SPSS")),
+                 class = "efa_spss_method_untested")
+  expect_warning(efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "ULS",
+                         n_obs = 500, rotation = "none",
+                         estimate_control = estimate_control(type = "SPSS")),
+                 class = "efa_spss_method_untested")
+  expect_warning(efa_fit(test_models$baseline$cormat, n_factors = 3, rotation = "oblimin",
+                         n_obs = 500, estimate_control = estimate_control(type = "SPSS"),
+                         rotate_control = rotate_control(type = "SPSS")),
+                 class = "efa_spss_rotation_untested")
+  expect_warning(efa_fit(test_models$baseline$cormat, n_factors = 3, rotation = "quartimax",
+                         n_obs = 500, estimate_control = estimate_control(type = "SPSS"),
+                         rotate_control = rotate_control(type = "SPSS")),
+                 class = "efa_spss_rotation_untested")
 })
 
 test_that("efa_fit() forwards to .efa_fit() with the same formals and its own error call", {
@@ -217,6 +246,7 @@ test_that("efa_fit() forwards to .efa_fit() with the same formals and its own er
 })
 
 test_that("an unusable N is rejected or reported, and never left silent", {
+  withr::local_seed(1)
   R <- test_models$baseline$cormat
 
   # N = 0 is an impossible sample size, not an unknown one: it goes through the classed
@@ -287,23 +317,29 @@ test_that("a singular correlation matrix is rejected for every type except psych
   expect_true(all(fit$h2_init[3:9] < 1))
 })
 
-test_that("EFA rejects n_factors >= number of variables", {
+test_that("efa_fit() rejects n_factors >= number of variables", {
+  withr::local_seed(1)
   dat <- matrix(rnorm(30), ncol = 3)  # 3 variables
 
   # n_factors == n_variables: out of bounds for ML, degenerate for ULS/PAF
-  expect_error(EFA(dat, n_factors = 3, method = "ML"),  class = "efa_too_many_factors")
-  expect_error(EFA(dat, n_factors = 3, method = "ULS"), class = "efa_too_many_factors")
-  expect_error(EFA(dat, n_factors = 3, method = "PAF"), class = "efa_too_many_factors")
+  expect_error(efa_fit(dat, n_factors = 3, estimator = "ML", rotation = "none"),
+               class = "efa_too_many_factors")
+  expect_error(efa_fit(dat, n_factors = 3, estimator = "ULS", rotation = "none"),
+               class = "efa_too_many_factors")
+  expect_error(efa_fit(dat, n_factors = 3, estimator = "PAF", rotation = "none"),
+               class = "efa_too_many_factors")
 
   # n_factors > n_variables
-  expect_error(EFA(dat, n_factors = 4, method = "ML"),  class = "efa_too_many_factors")
+  expect_error(efa_fit(dat, n_factors = 4, estimator = "ML", rotation = "none"),
+               class = "efa_too_many_factors")
 
   # the bootstrap path reuses n_factors and is guarded before any resampling runs
-  expect_error(EFA(dat, n_factors = 3, method = "ML", se = "np-boot"),
+  expect_error(efa_fit(dat, n_factors = 3, estimator = "ML", rotation = "none",
+                       se = "np-boot"),
                class = "efa_too_many_factors")
 })
 
-test_that("EFA rejects n_factors below 1 and a missing n_factors", {
+test_that("efa_fit() rejects n_factors below 1 and a missing n_factors", {
   cm <- test_models$baseline$cormat
 
   # Several factor retention criteria legitimately return 0 ("no factor worth
@@ -313,14 +349,13 @@ test_that("EFA rejects n_factors below 1 and a missing n_factors", {
     expect_error(efa_fit(cm, n_factors = 0, n_obs = 500, estimator = est),
                  class = "efa_too_few_factors")
   }
-  expect_error(EFA(cm, n_factors = 0, N = 500), class = "efa_too_few_factors")
 
   # Omitting n_factors points at the function whose job is to answer it.
   expect_error(efa_fit(cm, n_obs = 500), class = "efa_missing_n_factors")
-  expect_error(EFA(cm, N = 500), class = "efa_missing_n_factors")
 })
 
 test_that("a whole retention object as n_factors names the component that holds the counts", {
+  withr::local_seed(1)
   # The companion mistake to omitting n_factors. The shared argument assertion answered with
   # the class the value is not ("Must be of type 'count', not 'efa_retain/N_FACTORS'"), never
   # with the component to take the count from. Both retention classes reach the guard.
@@ -437,8 +472,8 @@ test_that("SRMR is the printed residual fit index while RMSR remains returned", 
 
 test_that("print/summary.efa omit the inapplicable tables for a rotated single factor", {
   efa_1fac <- suppressWarnings(
-    EFA(test_models$baseline$cormat, n_factors = 1, N = 500, method = "PAF",
-        rotation = "promax")
+    efa_fit(test_models$baseline$cormat, n_factors = 1, n_obs = 500, estimator = "PAF",
+            rotation = "promax")
   )
 
   # A single factor cannot be rotated, so the rotation-only outputs are absent and
@@ -455,10 +490,11 @@ test_that("print/summary.efa omit the inapplicable tables for a rotated single f
   expect_snapshot(print(summary(efa_1fac)), transform = scrub_num)
 })
 
-test_that("EFA records rotation diagnostics for multistart rotations", {
+test_that("efa_fit() records rotation diagnostics for multistart rotations", {
+  withr::local_seed(1)
   # A native gradient-projection rotation records the per-start diagnostics.
   efa_geo <- suppressWarnings(
-    EFA(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "geominQ")
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "geominQ")
   )
   rd <- efa_geo$settings$rotation_diagnostics
   expect_type(rd, "list")
@@ -482,8 +518,8 @@ test_that("EFA records rotation diagnostics for multistart rotations", {
 
   # simplimax also records diagnostics.
   efa_simp <- suppressWarnings(
-    EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-        rotation = "simplimax", randomStarts = 20)
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "simplimax",
+            rotate_control = rotate_control(random_starts = 20))
   )
   rd_simp <- efa_simp$settings$rotation_diagnostics
   expect_equal(rd_simp$n_starts_total, 21L)
@@ -505,6 +541,7 @@ test_that("EFA records rotation diagnostics for multistart rotations", {
 })
 
 test_that("the rotation diagnostics record the returned solution's own convergence", {
+  withr::local_seed(1)
   # The returned solution is the start with the lowest criterion value, which need not be a
   # converged one: a start that stopped short of the tolerance at a lower value beats a
   # converged start at a higher one. `converged` therefore has to be carried through from
@@ -520,8 +557,8 @@ test_that("the rotation diagnostics record the returned solution's own convergen
   # end to end: with a one-iteration budget no start can converge, and the object records
   # that instead of leaving it in the transient warning only
   capped <- suppressWarnings(
-    EFA(test_models$baseline$cormat, n_factors = 3, N = 500, rotation = "geominQ",
-        maxit = 1)
+    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "geominQ",
+            rotate_control = rotate_control(maxit = 1))
   )
   expect_false(capped$settings$rotation_diagnostics$converged)
 })
@@ -554,20 +591,21 @@ test_that("Heywood cases are detected, warned, and recorded", {
   # Over-extracting the baseline model with PAF yields a Heywood case (V14).
   expect_warning(
     suppressWarnings(
-      EFA(test_models$baseline$cormat, 6, N = 500, method = "PAF"),
+      efa_fit(test_models$baseline$cormat, 6, n_obs = 500, estimator = "PAF",
+              rotation = "none"),
       classes = "efa_paf_nonconvergence"
     ),
     class = "efa_heywood"
   )
 
-  efa_hey <- suppressWarnings(EFA(test_models$baseline$cormat, 6, N = 500,
-                                  method = "PAF"))
+  efa_hey <- suppressWarnings(efa_fit(test_models$baseline$cormat, 6, n_obs = 500,
+                                      estimator = "PAF", rotation = "none"))
   expect_gt(length(efa_hey$heywood), 0)
   expect_true(all(efa_hey$h2[efa_hey$heywood] >= 1))
 
   # A proper solution records no Heywood cases and emits no Heywood warning.
-  efa_clean <- suppressWarnings(EFA(test_models$baseline$cormat, 3, N = 500,
-                                    method = "ML"))
+  efa_clean <- suppressWarnings(efa_fit(test_models$baseline$cormat, 3, n_obs = 500,
+                                        estimator = "ML", rotation = "none"))
   expect_length(efa_clean$heywood, 0)
   # ... and it is still a named integer vector when empty, as documented
   expect_named(efa_clean$heywood)
@@ -579,8 +617,10 @@ test_that("Heywood cases are detected, warned, and recorded", {
   R_bnd <- boundary_heywood_cormat()
 
   for (m in c("ML", "ULS")) {
-    expect_warning(EFA(R_bnd, 1, N = 200, method = m), class = "efa_heywood")
-    efa_bnd <- suppressWarnings(EFA(R_bnd, 1, N = 200, method = m))
+    expect_warning(efa_fit(R_bnd, 1, n_obs = 200, estimator = m, rotation = "none"),
+                   class = "efa_heywood")
+    efa_bnd <- suppressWarnings(efa_fit(R_bnd, 1, n_obs = 200, estimator = m,
+                                        rotation = "none"))
     expect_gt(length(efa_bnd$heywood), 0)
     expect_true(all(efa_bnd$h2[efa_bnd$heywood] < 1))
     # heywood is documented as a *named* integer vector: the optimiser-based
@@ -594,7 +634,8 @@ test_that("Heywood cases are detected, warned, and recorded", {
   L_ok <- c(.9, .7, .6, .5)
   R_ok <- L_ok %*% t(L_ok)
   diag(R_ok) <- 1
-  expect_length(suppressWarnings(EFA(R_ok, 1, N = 200, method = "ML"))$heywood, 0)
+  expect_length(suppressWarnings(efa_fit(R_ok, 1, n_obs = 200, estimator = "ML",
+                                         rotation = "none"))$heywood, 0)
 })
 
 test_that("the Heywood warning names the affected variables", {
@@ -631,7 +672,7 @@ test_that("point-estimate non-convergence is surfaced for the iterative estimato
   R <- test_models$baseline$cormat
 
   # Force the convergence code via a mock so the assertions do not depend on the
-  # well-behaved baseline fits actually converging. EFA() must warn on a non-zero
+  # well-behaved baseline fits actually converging. efa_fit() must warn on a non-zero
   # code and stay silent on a zero code, for ML, ULS, and DWLS. heywood is cleared
   # so the only candidate warning is the convergence one. Each mock is scoped to its
   # own local() frame.
@@ -643,13 +684,14 @@ test_that("point-estimate non-convergence is surfaced for the iterative estimato
       testthat::local_mocked_bindings(.estimate_model = function(...) fit)
 
       fit$convergence <- 1L
-      expect_warning(EFA(R, 3, N = 500, method = m), class = "efa_nonconvergence")
+      expect_warning(efa_fit(R, 3, n_obs = 500, estimator = m, rotation = "none"),
+                     class = "efa_nonconvergence")
 
       # A zero code must not warn (the mock makes this deterministic).
       fit$convergence <- 0L
       conv_classes <- character(0)
       withCallingHandlers(
-        EFA(R, 3, N = 500, method = m),
+        efa_fit(R, 3, n_obs = 500, estimator = m, rotation = "none"),
         warning = function(w) {
           conv_classes <<- c(conv_classes, class(w))
           invokeRestart("muffleWarning")
@@ -660,8 +702,8 @@ test_that("point-estimate non-convergence is surfaced for the iterative estimato
   }
 
   # DWLS needs raw ordinal data with cor_method = "poly". The mocked fitter makes
-  # the real estimation irrelevant, so a minimal fit carrying only the fields EFA()
-  # reads after the fit suffices (the polychoric matrix is still built inside EFA()). The
+  # the real estimation irrelevant, so a minimal fit carrying only the fields efa_fit()
+  # reads after the fit suffices (the polychoric matrix is still built inside efa_fit()). The
   # minimal fit has no loadings for the scaled chi-square and not the slots of a result
   # object, so those two steps are mocked too.
   local({
@@ -671,7 +713,7 @@ test_that("point-estimate non-convergence is surfaced for the iterative estimato
       .scaled_test_only = function(...) NULL,
       .new_efa = function(x, ...) x
     )
-    expect_warning(EFA(xo, 2, method = "DWLS", cor_method = "poly"),
+    expect_warning(efa_fit(xo, 2, estimator = "DWLS", rotation = "none", cor_method = "poly"),
                    class = "efa_nonconvergence")
   })
 
@@ -679,8 +721,10 @@ test_that("point-estimate non-convergence is surfaced for the iterative estimato
   # optimiser-estimator one.
   paf_classes <- character(0)
   withCallingHandlers(
-    EFA(R, 3, N = 500, method = "PAF", type = "none", init_comm = "smc",
-        criterion = 1e-3, criterion_type = "sum", abs_eigen = TRUE, max_iter = 1),
+    efa_fit(R, 3, n_obs = 500, estimator = "PAF", rotation = "none",
+            estimate_control = estimate_control(type = "none", init_comm = "smc",
+                                                criterion = 1e-3, criterion_type = "sum",
+                                                abs_eigen = TRUE, max_iter = 1)),
     warning = function(w) {
       paf_classes <<- c(paf_classes, class(w))
       invokeRestart("muffleWarning")
@@ -721,7 +765,7 @@ test_that("the non-convergence explanation is branched on the convergence code",
   fit$convergence <- 52L
   testthat::local_mocked_bindings(.estimate_model = function(...) fit)
 
-  w <- expect_warning(EFA(R, 3, N = 500, method = "ULS"),
+  w <- expect_warning(efa_fit(R, 3, n_obs = 500, estimator = "ULS", rotation = "none"),
                       class = "efa_nonconvergence")
   msg <- squash(conditionMessage(w))
   expect_true(grepl(squash(line_search), msg, fixed = TRUE))
@@ -730,7 +774,7 @@ test_that("the non-convergence explanation is branched on the convergence code",
 
 test_that("the print banner reports optimiser non-convergence", {
   R <- test_models$baseline$cormat
-  efa <- suppressWarnings(EFA(R, 3, N = 500, method = "ML"))
+  efa <- suppressWarnings(efa_fit(R, 3, n_obs = 500, estimator = "ML", rotation = "none"))
 
   # Set the code explicitly so the assertions do not depend on the fixture's actual
   # convergence. A zero code shows no banner; a non-zero code shows the generic
@@ -742,8 +786,10 @@ test_that("the print banner reports optimiser non-convergence", {
 
   # PAF keeps its iteration-specific banner.
   paf <- suppressWarnings(
-    EFA(R, 3, N = 500, method = "PAF", type = "none", init_comm = "smc",
-        criterion = 1e-3, criterion_type = "sum", abs_eigen = TRUE, max_iter = 1)
+    efa_fit(R, 3, n_obs = 500, estimator = "PAF", rotation = "none",
+            estimate_control = estimate_control(type = "none", init_comm = "smc",
+                                                criterion = 1e-3, criterion_type = "sum",
+                                                abs_eigen = TRUE, max_iter = 1))
   )
   expect_true(any(grepl("Maximum number of iterations reached without convergence",
                         format(paf), fixed = TRUE)))
@@ -767,7 +813,7 @@ rm(efa_cor, efa_raw, efa_psych, efa_spss, efa_ml, efa_uls, efa_equa, efa_quart,
    efa_none, efa_fits, cormat_moderate, efa_ml_moderate)
 
 test_that("print.efa argument validators raise classed conditions", {
-  efa <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500)
+  efa <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "none")
 
   expect_error(print(efa, cutoff = -1), class = "efa_print_invalid_cutoff")
   expect_error(print(efa, digits = 1.5), class = "efa_print_invalid_digits")

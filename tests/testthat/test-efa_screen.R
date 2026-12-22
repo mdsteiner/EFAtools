@@ -40,19 +40,19 @@ test_that("output class and structure are correct", {
 test_that("KMO, Bartlett, determinant, condition, and SMC match the standalone tools", {
   R <- test_models$baseline$cormat
 
-  # KMO consistent with the standalone KMO()
-  k <- KMO(R)
+  # KMO consistent with the standalone efa_kmo()
+  k <- efa_kmo(R)
   expect_equal(scr_cor$kmo$KMO, k$KMO, tolerance = 1e-10)
   expect_equal(unname(scr_cor$kmo$KMO_i), unname(k$KMO_i), tolerance = 1e-10)
 
-  # Bartlett consistent with the standalone BARTLETT()
-  b <- BARTLETT(R, N = 500)
+  # Bartlett consistent with the standalone efa_bartlett()
+  b <- efa_bartlett(R, n_obs = 500)
   expect_equal(scr_cor$bartlett$chisq, b$chisq, tolerance = 1e-8)
   expect_equal(scr_cor$bartlett$df, b$df)
   expect_equal(scr_cor$bartlett$p_value, b$p_value, tolerance = 1e-8)
 
   # raw-data branch: N recovered from the data
-  expect_equal(scr_raw$bartlett$chisq, BARTLETT(GRiPS_raw)$chisq,
+  expect_equal(scr_raw$bartlett$chisq, efa_bartlett(GRiPS_raw)$chisq,
                tolerance = 1e-8)
   expect_equal(scr_raw$settings$N, nrow(GRiPS_raw))
 
@@ -87,8 +87,8 @@ test_that("the raw-data path is silent and matches the standalone tools", {
   expect_silent(efa_screen(GRiPS_raw))
 
   # the correlation-side diagnostics on the raw path go through the same pipeline
-  # as the standalone KMO(), including the per-variable naming
-  km <- KMO(GRiPS_raw)
+  # as the standalone efa_kmo(), including the per-variable naming
+  km <- efa_kmo(GRiPS_raw)
   expect_equal(scr_raw$kmo$KMO, km$KMO, tolerance = 1e-10)
   expect_equal(unname(scr_raw$kmo$KMO_i), unname(km$KMO_i), tolerance = 1e-10)
   expect_equal(names(scr_raw$kmo$KMO_i), colnames(GRiPS_raw))
@@ -563,7 +563,7 @@ test_that("efa_screen skips the normality tests when the covariance is singular"
 # injected-outlier fixture: a clean multivariate-normal core with a block of far
 # outliers; a robust covariance should recover the clean centre/scatter and flag the
 # injected rows, where the classical covariance (inflated by the outliers) would not
-set.seed(2024)
+withr::local_seed(2024)
 n_out <- 200L
 p_out <- 4L
 Sig_out <- matrix(0.4, p_out, p_out)
@@ -895,6 +895,7 @@ test_that("outlier_cutoff is bounded to the range in which it defines a cutoff",
 })
 
 test_that("fewer than three variables is refused rather than reported on", {
+  withr::local_seed(1)
   # At p = 1 the KMO is 0/0 and Bartlett's test has no degrees of freedom; at p = 2 the
   # KMO is algebraically .5 for every correlation. Both produced a confident report.
   expect_error(efa_screen(data.frame(a = rnorm(50))),

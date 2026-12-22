@@ -1,6 +1,6 @@
 # A single-factor solution cannot be rotated and has no factor correlations, so
 # an oblique rotation request on one factor must degenerate to the no-Phi case on
-# every standard-error route (matching a single-fit EFA(), which returns
+# every standard-error route (matching a single efa_fit(), which returns
 # Phi = NULL for one factor) rather than crashing on L %*% Phi with Phi = NULL.
 
 cormat <- test_models$baseline$cormat
@@ -8,15 +8,15 @@ N_id   <- 500L
 m_id   <- 3L
 identical_list <- replicate(m_id, cormat, simplify = FALSE)
 
-# A single-fit EFA() with one factor and an oblique rotation: the reference
+# A single efa_fit() with one factor and an oblique rotation: the reference
 # behaviour the pooled object must reproduce (no $Phi / $Structure).
 single_k1 <- suppressWarnings(suppressMessages(
-  EFA(cormat, n_factors = 1L, N = N_id, method = "ML", rotation = "oblimin",
-      se = "none")
+  efa_fit(cormat, n_factors = 1L, n_obs = N_id, estimator = "ML", rotation = "oblimin",
+          se = "none")
 ))
 
 
-test_that("a single-fit EFA() with one factor and an oblique rotation carries no Phi/Structure", {
+test_that("a single one-factor fit with an oblique rotation carries no Phi/Structure", {
   expect_null(single_k1$Phi)
   expect_null(single_k1$Structure)
   expect_false(is.null(single_k1$rot_loadings))
@@ -26,8 +26,8 @@ test_that("a single-fit EFA() with one factor and an oblique rotation carries no
 test_that("k = 1 oblique pooling does not crash and returns no Phi/Structure (se = none, information)", {
   for (se in c("none", "information")) {
     pooled <- suppressWarnings(suppressMessages(
-      EFA_POOLED(identical_list, n_factors = 1L, N = N_id, method = "ML",
-                 rotation = "oblimin", se = se)
+      efa_mi(identical_list, n_factors = 1L, n_obs = N_id, estimator = "ML",
+             rotation = "oblimin", se = se)
     ))
     expect_s3_class(pooled, "EFA_POOLED")
     expect_null(pooled$Phi)
@@ -42,8 +42,8 @@ test_that("k = 1 oblique pooling does not crash and returns no Phi/Structure (se
 
 test_that("k = 1 oblique pooling fills rotated SE without Phi/Structure SE (se = information)", {
   pooled <- suppressWarnings(suppressMessages(
-    EFA_POOLED(identical_list, n_factors = 1L, N = N_id, method = "ML",
-               rotation = "oblimin", se = "information")
+    efa_mi(identical_list, n_factors = 1L, n_obs = N_id, estimator = "ML",
+           rotation = "oblimin", se = "information")
   ))
   # The rotated-loading SE family is populated (one column), but the factor
   # correlation / structure SE families do not exist for a single factor.
@@ -62,8 +62,8 @@ test_that("k = 1 oblique pooling does not crash on the bootstrap route (se = np-
     GRiPS_raw[sample(seq_len(nrow(GRiPS_raw)), 200L, replace = TRUE), ]
   })
   pooled <- suppressWarnings(suppressMessages(
-    EFA_POOLED(raw, n_factors = 1L, method = "ML", rotation = "oblimin",
-               se = "np-boot", b_boot = 20L)
+    efa_mi(raw, n_factors = 1L, estimator = "ML", rotation = "oblimin", se = "np-boot",
+           b_boot = 20L)
   ))
   expect_s3_class(pooled, "EFA_POOLED")
   expect_null(pooled$Phi)
@@ -77,6 +77,7 @@ test_that("k = 1 oblique pooling does not crash on the bootstrap route (se = np-
 
 
 test_that("k = 1 oblique pooling does not crash on the sandwich route (MI2S)", {
+  withr::local_seed(1)
   skip_on_cran()
   # A few ordinal imputations from a one-factor model.
   mk <- function(seed) {
@@ -92,8 +93,8 @@ test_that("k = 1 oblique pooling does not crash on the sandwich route (MI2S)", {
   imps <- lapply(1:4, function(i) mk(500L + i))
 
   pooled <- suppressWarnings(suppressMessages(
-    EFA_POOLED(imps, n_factors = 1L, method = "ULS", rotation = "oblimin",
-               se = "sandwich", cor_method = "poly")
+    efa_mi(imps, n_factors = 1L, estimator = "ULS", rotation = "oblimin", se = "sandwich",
+           cor_method = "poly")
   ))
   expect_s3_class(pooled, "EFA_POOLED")
   expect_s3_class(pooled$mi_fit, "EFA")

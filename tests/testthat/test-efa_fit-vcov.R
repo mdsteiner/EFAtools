@@ -1,4 +1,4 @@
-# Tests for the persisted unrotated loading vcov and correlation ACOV slots on EFA() results.
+# Tests for the persisted unrotated loading vcov and correlation ACOV slots on efa_fit() results.
 # Contracts pinned here:
 #   * `vcov_unrot_loadings`: pk x pk numeric matrix; the FULL unrotated loading covariance the
 #     marginal `SE$unrot_loadings` were derived from. Populated for se = "information" and
@@ -9,21 +9,6 @@
 #     (`.efa_fit(keep_gamma = TRUE)`, as efa_mi() fits its imputations); then populated for
 #     se = "sandwich" and NULL otherwise.
 # Downstream MI pooling depends on these slots; the assertions below are the storage contract.
-
-# Self-contained continuous fixture (skewed simple-structure factor model, ~unit variance per
-# column). Independent of test-se-analytic-sandwich.R so the file can run in isolation.
-make_adf_fixture <- function(N, loadings, seed) {
-  set.seed(seed)
-  p <- nrow(loadings)
-  k <- ncol(loadings)
-  skew <- function(n) (stats::rchisq(n, df = 1) - 1) / sqrt(2)
-  Fmat <- matrix(skew(N * k), N, k)
-  E <- matrix(skew(N * p), N, p)
-  uniq <- sqrt(pmax(1 - rowSums(loadings^2), 0))
-  X <- Fmat %*% t(loadings) + sweep(E, 2L, uniq, "*")
-  colnames(X) <- paste0("V", seq_len(p))
-  as.data.frame(X)
-}
 
 # The single-factor polychoric ULS sandwich fit on the first eight DOSPERT items backs both the
 # vcov and the Gamma storage contract, and the polychoric correlations plus their full ACOV over
@@ -68,8 +53,8 @@ test_that("se = 'information' persists the full unrotated loading vcov (unrotate
 
   # N large enough that no unrotated SE is withheld (angle SD of factors 2 and 3 about .09; .55 at
   # N = 500), so every marginal SE can be compared with the persisted covariance.
-  fit <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "none",
-             se = "information")
+  fit <- efa_fit(cormat, n_factors = k, n_obs = 20000, estimator = "ML", rotation = "none",
+                 se = "information")
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
   V <- fit$vcov_unrot_loadings
@@ -85,11 +70,12 @@ test_that("se = 'information' persists the full unrotated loading vcov (unrotate
 
 
 test_that("se = 'information' persists the unrotated loading vcov under rotation", {
+  withr::local_seed(1)
   cormat <- test_models$baseline$cormat
   p <- nrow(cormat); k <- 3L; pk <- p * k
 
-  fit <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "oblimin",
-             se = "information")
+  fit <- efa_fit(cormat, n_factors = k, n_obs = 20000, estimator = "ML", rotation = "oblimin",
+                 se = "information")
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
   V <- fit$vcov_unrot_loadings
@@ -122,13 +108,13 @@ test_that("se = 'sandwich' persists the unrotated robust loading vcov on the pol
 
 
 test_that("se = 'sandwich' persists the unrotated robust loading vcov on the continuous path", {
-  dat <- make_adf_fixture(N = 500,
-                          loadings = matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L),
-                          seed = 11)
+  dat <- .adf_fixture(N = 500,
+                      loadings = matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L),
+                      seed = 11)
   p <- ncol(dat); k <- 1L; pk <- p * k
 
-  fit <- EFA(dat, n_factors = k, cor_method = "pearson", method = "ML", rotation = "none",
-             se = "sandwich")
+  fit <- efa_fit(dat, n_factors = k, cor_method = "pearson", estimator = "ML",
+                 rotation = "none", se = "sandwich")
 
   V <- fit$vcov_unrot_loadings
   expect_equal(dim(V), c(pk, pk))
@@ -140,16 +126,17 @@ test_that("se = 'sandwich' persists the unrotated robust loading vcov on the con
 
 
 test_that("se = 'sandwich' under rotation also persists the unrotated block", {
+  withr::local_seed(1)
   L <- matrix(0, 8, 2)
   L[1:4, 1] <- c(.7, .65, .6, .55)
   # The second factor is weaker, so the unrotated orientation is determined (angle SD about .07)
   # and no unrotated SE is withheld.
   L[5:8, 2] <- c(.45, .4, .4, .35)
-  dat <- make_adf_fixture(N = 700, loadings = L, seed = 12)
+  dat <- .adf_fixture(N = 700, loadings = L, seed = 12)
   p <- ncol(dat); k <- 2L; pk <- p * k
 
-  fit <- EFA(dat, n_factors = k, cor_method = "pearson", method = "ML",
-             rotation = "oblimin", se = "sandwich")
+  fit <- efa_fit(dat, n_factors = k, cor_method = "pearson", estimator = "ML",
+                 rotation = "oblimin", se = "sandwich")
 
   V <- fit$vcov_unrot_loadings
   expect_equal(dim(V), c(pk, pk))
@@ -162,8 +149,8 @@ test_that("se = 'sandwich' under rotation also persists the unrotated block", {
 test_that("an unreliable information fit yields an NA-filled vcov of the correct shape, not NULL", {
   # Drive `.se_information()` straight into its Heywood branch with a synthetic loading whose
   # first communality exceeds one (psi[1] < 0), where the solution sits on the parameter-space
-  # boundary and the Wald intervals this path reports are not valid. Going through EFA() is not a
-  # reliable route here because the optimiser pulls the boundary off zero (e.g. psi[1] ~ 0.005
+  # boundary and the Wald intervals this path reports are not valid. Going through efa_fit() is not
+  # a reliable route here because the optimiser pulls the boundary off zero (e.g. psi[1] ~ 0.005
   # at the .999-loading fixture), so the SE path completes with finite numbers; the storage
   # contract under genuine unreliability is the one we need to pin.
   L <- matrix(c(sqrt(1.11), 0.6, 0.5, 0.4), 4, 1)   # h2[1] = 1.11 > 1, so psi[1] < 0
@@ -261,8 +248,8 @@ test_that("the top-level name vector under analytic SE is pinned", {
   # analytic-SE branch is skipped, so the order `..., settings, SE, CI, replicates,
   # vcov_unrot_loadings` is never asserted there. Pin it here so a future refactor that
   # reorders the slot assignments around `.compute_se_ci()` cannot silently drift.
-  fit <- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
-             rotation = "none", se = "information")
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 20000, estimator = "ML",
+                 rotation = "none", se = "information")
   expect_named(fit, c("orig_R", "h2", "orig_eigen", "final_eigen", "iter",
                       "convergence", "heywood", "unrot_loadings", "vars_accounted",
                       "fit_indices", "model_implied_R", "residuals", "settings",
@@ -271,14 +258,15 @@ test_that("the top-level name vector under analytic SE is pinned", {
 
 
 test_that("vcov_unrot_loadings labels its column-major vec(Lambda) ordering", {
+  withr::local_seed(1)
   # The documented ordering is otherwise only stated in prose, leaving the user of a 54 x 54 matrix
   # to take it on trust. The labels make it readable off the object -- and pin that the block really
   # is column-major (all variables for factor 1, then factor 2, ...).
   cormat <- test_models$baseline$cormat
   p <- nrow(cormat); k <- 3L
 
-  fit <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "oblimin",
-             se = "information")
+  fit <- efa_fit(cormat, n_factors = k, n_obs = 20000, estimator = "ML", rotation = "oblimin",
+                 se = "information")
   vars <- rownames(unclass(fit$unrot_loadings))
   facs <- colnames(unclass(fit$unrot_loadings))
   expected <- as.vector(outer(vars, facs, paste, sep = "_"))
@@ -289,16 +277,16 @@ test_that("vcov_unrot_loadings labels its column-major vec(Lambda) ordering", {
   expect_identical(expected[p + 1L], paste0(vars[1], "_", facs[2]))
 
   # The unrotated path assembles the block in a different function; it must label it identically.
-  unrot <- EFA(cormat, n_factors = k, N = 20000, method = "ML", rotation = "none",
-               se = "information")
+  unrot <- efa_fit(cormat, n_factors = k, n_obs = 20000, estimator = "ML", rotation = "none",
+                   se = "information")
   expect_identical(rownames(unrot$vcov_unrot_loadings), expected)
   expect_identical(colnames(unrot$vcov_unrot_loadings), expected)
 })
 
 
 test_that("se = 'none' leaves vcov_unrot_loadings present but NULL", {
-  fit <- EFA(test_models$baseline$cormat, n_factors = 3, N = 20000, method = "ML",
-             rotation = "none", se = "none")
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 20000, estimator = "ML",
+                 rotation = "none", se = "none")
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
   expect_null(fit$vcov_unrot_loadings)
@@ -307,11 +295,11 @@ test_that("se = 'none' leaves vcov_unrot_loadings present but NULL", {
 
 test_that("se = 'np-boot' leaves vcov_unrot_loadings present but NULL", {
   # Tiny bootstrap; this test only asserts the storage convention.
-  dat <- make_adf_fixture(N = 200,
-                          loadings = matrix(c(.7, .6, .55, .65, .5, .5), ncol = 1L),
-                          seed = 13)
-  fit <- suppressWarnings(EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
-                              rotation = "none", se = "np-boot", b_boot = 20, seed = 1))
+  dat <- .adf_fixture(N = 200,
+                      loadings = matrix(c(.7, .6, .55, .65, .5, .5), ncol = 1L),
+                      seed = 13)
+  fit <- suppressWarnings(efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                                  rotation = "none", se = "np-boot", b_boot = 20, seed = 1))
 
   expect_true("vcov_unrot_loadings" %in% names(fit))
   expect_null(fit$vcov_unrot_loadings)
@@ -343,9 +331,9 @@ test_that("se = 'sandwich' persists Gamma on the polychoric path with the right 
 
 
 test_that("se = 'sandwich' persists Gamma on the continuous Pearson path with the right schema", {
-  dat <- make_adf_fixture(N = 500,
-                          loadings = matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L),
-                          seed = 14)
+  dat <- .adf_fixture(N = 500,
+                      loadings = matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L),
+                      seed = 14)
   p <- ncol(dat); n_pairs <- p * (p - 1L) / 2L
 
   fit <- .efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
@@ -366,12 +354,12 @@ test_that("se = 'sandwich' persists Gamma on the continuous Pearson path with th
 
 test_that("Gamma is returned only while efa_mi() asks for it, and NULL outside the sandwich", {
   cormat <- test_models$baseline$cormat
-  dat <- make_adf_fixture(N = 300,
-                          loadings = matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L),
-                          seed = 16)
+  dat <- .adf_fixture(N = 300,
+                      loadings = matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L),
+                      seed = 16)
 
-  fit_sand <- EFA(dat, n_factors = 1, cor_method = "pearson", method = "ML",
-                  rotation = "none", se = "sandwich")
+  fit_sand <- efa_fit(dat, n_factors = 1, cor_method = "pearson", estimator = "ML",
+                      rotation = "none", se = "sandwich")
   expect_false("Gamma" %in% names(fit_sand))
 
   fit_none <- .efa_fit(cormat, n_factors = 3, n_obs = 20000, estimator = "ML",
@@ -391,7 +379,7 @@ test_that("Gamma matches lavaan's correlation NACOV up to the N scale (continuou
   skip_if(utils::packageVersion("lavaan") < "0.6.9")
 
   L <- matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L)
-  dat <- make_adf_fixture(N = 600, loadings = L, seed = 15)
+  dat <- .adf_fixture(N = 600, loadings = L, seed = 15)
   vn <- colnames(dat)
   N <- nrow(dat)
 

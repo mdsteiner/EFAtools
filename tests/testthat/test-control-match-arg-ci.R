@@ -71,6 +71,7 @@ test_that(".map_subset_ci maps onto the canonical spellings and leaves non-match
 })
 
 test_that("efa_fit stores the canonical estimator and rotation from lowercase input", {
+  withr::local_seed(1)
   fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                  estimator = "ml", rotation = "geomint")
   expect_identical(fit$settings$estimator, "ML")
@@ -126,6 +127,7 @@ test_that("efa_simulate matches marginals case-insensitively", {
 })
 
 test_that("efa_simulate matches the model-error method case-insensitively", {
+  withr::local_seed(1)
   sim <- efa_simulate(lambda = sim_Lambda, phi = sim_Phi,
                       model_error = "tkl", target_rmsea = 0.05, return_pop = TRUE)
   expect_identical(sim$model_error$method, "TKL")
@@ -174,6 +176,7 @@ test_that("efa_power matches the model-error method case-insensitively", {
 })
 
 test_that("efa_scores matches the factor-score method case-insensitively", {
+  withr::local_seed(1)
   fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
   expect_message(
     fs <- efa_scores(test_models$baseline$cormat, f = fit, method = "bartlett"),
@@ -259,6 +262,7 @@ test_that("every choice-valued argument rejects an unmatched value with a classe
 })
 
 test_that("efa_average's grid arguments are case-insensitive but keep the subset check", {
+  withr::local_seed(1)
   # These take a whole vector of values to build the averaging grid from, so they are
   # validated by checkmate::assert_subset() rather than by .match_arg_ci(): the value is
   # mapped onto the canonical spellings first, and an element matching none of them falls
@@ -291,6 +295,7 @@ test_that("plot.efa_group rejects an unmatched type with a classed error", {
 })
 
 test_that("the correlation and inference arguments canonicalize a flipped spelling", {
+  withr::local_seed(1)
   skip_on_cran()
   cmat <- test_models$baseline$cormat
 
@@ -323,26 +328,6 @@ test_that("the correlation and inference arguments canonicalize a flipped spelli
   expect_identical(residuals(fit, type = "Raw"), residuals(fit, type = "raw"))
 })
 
-test_that("the superseded uppercase functions keep matching their choices exactly", {
-  # These four are frozen on the pre-rename behaviour (see R/EFAtools-superseded.R), so a
-  # flipped spelling must still be refused there even though the successors accept it.
-  cmat <- test_models$baseline$cormat
-  efa <- EFA(cmat, n_factors = 3, N = 500, rotation = "promax")
-
-  # A bare expect_error() would also be satisfied by the successors' own condition, which is
-  # exactly what must not appear here, so assert the class the frozen path may never raise.
-  refuses_exactly <- function(expr) {
-    cnd <- tryCatch({expr; NULL}, error = function(e) e)
-    !is.null(cnd) && !inherits(cnd, "efa_bad_choice")
-  }
-
-  expect_true(refuses_exactly(EFA(cmat, n_factors = 3, N = 500, type = "efatools")))
-  expect_true(refuses_exactly(EFA(cmat, n_factors = 3, N = 500, rotation = "Promax")))
-  expect_true(refuses_exactly(SL(efa, n_factors = 3, type = "efatools")))
-  expect_true(refuses_exactly(OMEGA(efa, type = "efatools")))
-  expect_true(refuses_exactly(FACTOR_SCORES(cmat, f = efa, method = "Regression")))
-})
-
 # --------------------------------------------------------------------------------------
 # NULL selects the documented default
 # --------------------------------------------------------------------------------------
@@ -373,6 +358,7 @@ test_that(".match_arg_ci resolves NULL to the caller's formal default", {
 })
 
 test_that("NULL selects the documented default at every affected call site", {
+  withr::local_seed(1)
   skip_on_cran()
   cmat <- test_models$baseline$cormat
 

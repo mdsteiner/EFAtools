@@ -283,6 +283,7 @@ test_that("a factor solution gives the scales by the largest loadings", {
 })
 
 test_that("a factor solution needs the data and a usable structure", {
+  withr::local_seed(1)
   dospert <- DOSPERT_raw[1:600, 1:12]
   fit <- efa_fit(dospert, n_factors = 2)
   expect_error(efa_item_analysis(fit), class = "efa_reliability_missing_data")

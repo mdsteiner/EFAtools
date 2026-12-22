@@ -4,6 +4,7 @@
 # `Sys.setenv(EFATOOLS_TEST_SLOW = "true")` to run the full HULL coverage. See
 # helper-slow.R for the convention.
 if (is_slow_test()) {
+withr::local_seed(1)
 hull_cor_paf <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "PAF",
                          eigen_type = "SMC")
 hull_cor_ml <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ML")
@@ -69,6 +70,7 @@ test_that("n_fac_max is correctly specified", {
 })
 
 test_that("the factor-search bound stays over-identified with the minimum number of indicators", {
+  withr::local_seed(1)
   skip_if_not_slow()
   # With 6 indicators the largest over-identified model has 2 factors (a 3-factor
   # solution is just-identified, df = 0). The search bound J must be capped at that
@@ -186,6 +188,7 @@ test_that("a non-finite goodness-of-fit value is dropped with a classed warning"
 burt <- .burt_cormat()
 
 test_that("errors etc are thrown correctly", {
+  withr::local_seed(1)
   skip_if_not_slow()
   expect_error(efa_hull(1:5), class = "efa_input_not_matrix")
   # parallel analysis suggests one factor for GRiPS, so the search range widens to the

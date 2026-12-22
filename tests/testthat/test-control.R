@@ -89,6 +89,7 @@ test_that("bad estimate_control inputs abort with a classed condition", {
 })
 
 test_that("rotation extras reach the engine through rotate_control()", {
+  withr::local_seed(1)
   cm <- test_models$baseline$cormat
 
   # oblimin's gam changes the criterion. gam = 0.5 rewards correlated factors strongly
@@ -219,9 +220,9 @@ test_that("NA-defaulted knobs are accepted (they resolve from the preset later)"
 })
 
 # The core requirement: a control object built from a given type resolves (through
-# the same resolver the fitting cores use) to the same settings EFA() would use.
+# the same resolver the fitting cores use) to the same settings efa_fit() would use.
 
-test_that("estimate_control(type) resolves to the settings EFA() uses for PAF", {
+test_that("estimate_control(type) resolves to the settings efa_fit() uses for PAF", {
   fields <- c("init_comm", "criterion", "criterion_type", "max_iter", "abs_eigen")
   for (ty in c("EFAtools", "psych", "SPSS")) {
     ec <- estimate_control(type = ty)
@@ -233,13 +234,14 @@ test_that("estimate_control(type) resolves to the settings EFA() uses for PAF", 
       preset = .efa_presets$PAF
     )
     efa <- suppressWarnings(
-      EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-          method = "PAF", type = ty))
+      efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
+              rotation = "none", estimate_control = estimate_control(type = ty)))
     for (nm in fields) expect_equal(resolved[[nm]], efa$settings[[nm]])
   }
 })
 
-test_that("rotate_control(type) resolves to the settings EFA() uses per rotation", {
+test_that("rotate_control(type) resolves to the settings efa_fit() uses per rotation", {
+  withr::local_seed(1)
   cormat <- test_models$baseline$cormat
 
   for (ty in c("EFAtools", "psych", "SPSS")) {
@@ -254,7 +256,9 @@ test_that("rotate_control(type) resolves to the settings EFA() uses per rotation
       preset = .efa_presets$PROMAX
     )
     efa_p <- suppressWarnings(
-      EFA(cormat, n_factors = 3, N = 500, rotation = "promax", type = ty))
+      efa_fit(cormat, n_factors = 3, n_obs = 500, rotation = "promax",
+              estimate_control = estimate_control(type = ty),
+              rotate_control = rotate_control(type = ty)))
     for (nm in c("normalize", "P_type", "order_type", "varimax_type", "k")) {
       expect_equal(resolved_p[[nm]], efa_p$settings[[nm]])
     }
@@ -267,7 +271,9 @@ test_that("rotate_control(type) resolves to the settings EFA() uses per rotation
       preset = .efa_presets$VARIMAX
     )
     efa_v <- suppressWarnings(
-      EFA(cormat, n_factors = 3, N = 500, rotation = "varimax", type = ty))
+      efa_fit(cormat, n_factors = 3, n_obs = 500, rotation = "varimax",
+              estimate_control = estimate_control(type = ty),
+              rotate_control = rotate_control(type = ty)))
     for (nm in c("normalize", "order_type", "varimax_type")) {
       expect_equal(resolved_v[[nm]], efa_v$settings[[nm]])
     }
@@ -279,7 +285,9 @@ test_that("rotate_control(type) resolves to the settings EFA() uses per rotation
       preset = .efa_presets$ROTATE_OBLQ
     )
     efa_o <- suppressWarnings(
-      EFA(cormat, n_factors = 3, N = 500, rotation = "oblimin", type = ty))
+      efa_fit(cormat, n_factors = 3, n_obs = 500, rotation = "oblimin",
+              estimate_control = estimate_control(type = ty),
+              rotate_control = rotate_control(type = ty)))
     for (nm in c("normalize", "order_type")) {
       expect_equal(resolved_o[[nm]], efa_o$settings[[nm]])
     }

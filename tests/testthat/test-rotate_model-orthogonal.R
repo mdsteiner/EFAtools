@@ -1,7 +1,8 @@
-unrot <- EFA(test_models$baseline$cormat, 3, N = 500)
+withr::local_seed(1)
+unrot <- efa_fit(test_models$baseline$cormat, 3, n_obs = 500, rotation = "none")
 equa <- .rotate_model(unrot, rotation = "equamax", type = "EFAtools")
 
-unrot_1 <- EFA(test_models$baseline$cormat, 1, N = 500)
+unrot_1 <- efa_fit(test_models$baseline$cormat, 1, n_obs = 500, rotation = "none")
 equa_1 <- suppressWarnings(.rotate_model(unrot_1, rotation = "equamax",
                                         type = "EFAtools"))
 
@@ -68,6 +69,7 @@ test_that("settings are returned correctly", {
 })
 
 test_that("errors etc. are thrown correctly", {
+  withr::local_seed(1)
   expect_error(.rotate_model(unrot, rotation = "equamax", type = "none"), class = "efa_type_none")
 
   expect_no_warning(.rotate_model(unrot, rotation = "equamax", type = "EFAtools",
@@ -89,6 +91,7 @@ test_that("errors etc. are thrown correctly", {
 })
 
 test_that("a two-factor bifactorT request warns that the criterion is degenerate", {
+  withr::local_seed(1)
   # The Jennrich-Bentler criterion sums the products of squared loadings over pairs of
   # distinct group factors, so with a general factor and a single group factor there is no
   # such pair: the criterion is identically zero, every rotation attains it, and the
@@ -96,7 +99,7 @@ test_that("a two-factor bifactorT request warns that the criterion is degenerate
   # multistart diagnostics (one distinct optimum, zero spread) read like a perfectly
   # identified rotation -- so the degeneracy has to be signalled. The oblique counterpart of
   # this test lives in test-rotate_model-oblique.R.
-  unrot_2 <- EFA(test_models$baseline$cormat, 2, N = 500)
+  unrot_2 <- efa_fit(test_models$baseline$cormat, 2, n_obs = 500, rotation = "none")
 
   expect_warning(.rotate_model(unrot_2, rotation = "bifactorT", type = "EFAtools"),
                  class = "efa_bifactor_trivial")
@@ -204,6 +207,7 @@ test_that("orthogonal loadings and rotmat are reflected/reordered consistently",
 })
 
 test_that("every random start is optimized and the lowest criterion is returned", {
+  withr::local_seed(1)
   # Unrotated loadings of an approximate bifactor structure: general factor .40 on all 18
   # items, one strong (.75, items 1-6) and two weak (.30) group factors, with a small deviation
   # on item 3. A search that optimizes only the starts with the lowest criterion at the start

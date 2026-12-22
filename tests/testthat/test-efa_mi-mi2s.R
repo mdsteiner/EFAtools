@@ -1,5 +1,5 @@
 # MI2S (multiple imputation, two-stage) pooled-inputs route for se = "sandwich"
-# in EFA_POOLED(). Pools the correlation matrix and the asymptotic covariance of
+# in efa_mi(). Pools the correlation matrix and the asymptotic covariance of
 # its off-diagonal entries across imputations (Chung & Cai 2019; Sriutaisuk et
 # al. 2025), then fits one model on the pooled inputs.
 
@@ -9,7 +9,7 @@
 .mi2s_ord_imps <- function(m, n = 300L, p = 6L, base_seed = 100L,
                            identical = FALSE) {
   mk <- function(seed) {
-    set.seed(seed)
+    withr::local_seed(seed)
     f <- stats::rnorm(n)
     X <- outer(f, rep(0.6, p)) + matrix(stats::rnorm(n * p, sd = 0.85), n, p)
     d <- apply(X, 2L, function(col) {
@@ -29,7 +29,7 @@
 # m continuous imputations from a one-factor model.
 .mi2s_cont_imps <- function(m, n = 400L, p = 6L, base_seed = 200L) {
   lapply(seq_len(m), function(d) {
-    set.seed(base_seed + d)
+    withr::local_seed(base_seed + d)
     f <- stats::rnorm(n)
     X <- outer(f, rep(0.6, p)) + matrix(stats::rnorm(n * p, sd = 0.8), n, p)
     out <- as.data.frame(X)
@@ -41,7 +41,7 @@
 # Minimal fit-shaped mocks for the pure pooling helper: a valid correlation
 # matrix and a PSD asymptotic covariance over the off-diagonal pairs.
 .mi2s_mock_fit <- function(seed, p = 4L, se = "sandwich", cor_method = "poly") {
-  set.seed(seed)
+  withr::local_seed(seed)
   q <- p * (p - 1L) / 2L
   R <- stats::cor(matrix(stats::rnorm(200L * p), 200L, p))
   G <- crossprod(matrix(stats::rnorm(60L * q), 60L, q)) / 60L
@@ -55,7 +55,7 @@
 # messages are not under test here).
 .mi2s_fit <- function(imps, ...) {
   suppressMessages(suppressWarnings(
-    EFA_POOLED(imps, se = "sandwich", ...)
+    efa_mi(imps, se = "sandwich", ...)
   ))
 }
 
@@ -63,11 +63,11 @@
 test_that("identity imputations reproduce the single-fit sandwich solution", {
   imps <- .mi2s_ord_imps(m = 4L, identical = TRUE)
 
-  pooled <- .mi2s_fit(imps, n_factors = 1L, method = "ULS", rotation = "none",
+  pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = "ULS", rotation = "none",
                       cor_method = "poly")
   single <- suppressMessages(
-    EFA(imps[[1L]], n_factors = 1L, method = "ULS", rotation = "none",
-        se = "sandwich", cor_method = "poly")
+    efa_fit(imps[[1L]], n_factors = 1L, estimator = "ULS", rotation = "none", se = "sandwich",
+            cor_method = "poly")
   )
 
   # With identical imputations Gamma_B = 0 and r_bar = r_1, so the pooled fit is
@@ -134,6 +134,7 @@ test_that("a non-PSD pooled ACOV aborts instead of being projected", {
 
 
 test_that("MI2S matches the lavaan.mi poolSat input-pooling oracle", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("lavaan")
   skip_if_not_installed("lavaan.mi")
@@ -146,7 +147,7 @@ test_that("MI2S matches the lavaan.mi poolSat input-pooling oracle", {
     d
   })
 
-  pooled <- .mi2s_fit(imps_num, n_factors = 1L, method = "DWLS",
+  pooled <- .mi2s_fit(imps_num, n_factors = 1L, estimator = "DWLS",
                       rotation = "none", cor_method = "poly")
 
   # poolSat() pools the inputs the same way (scale.W = FALSE gives exactly the
@@ -183,7 +184,7 @@ test_that("MI2S matches the lavaan.mi poolSat input-pooling oracle", {
 
 test_that("the pooled fit carries a single native scaled-shifted chi-square", {
   imps <- .mi2s_ord_imps(m = 8L)
-  pooled <- .mi2s_fit(imps, n_factors = 1L, method = "DWLS", rotation = "none",
+  pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = "DWLS", rotation = "none",
                       cor_method = "poly")
   fi <- pooled$fit_indices
 
@@ -213,7 +214,7 @@ test_that("the MI2S path invokes no rotation-alignment machinery", {
     .efa_pooled_rubin_core = spy
   )
 
-  pooled <- .mi2s_fit(imps, n_factors = 1L, method = "ULS", rotation = "oblimin",
+  pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = "ULS", rotation = "oblimin",
                       cor_method = "poly")
 
   expect_false(called$any)
@@ -222,8 +223,9 @@ test_that("the MI2S path invokes no rotation-alignment machinery", {
 
 
 test_that("the pooled object exposes mi_fit alongside the component fits", {
+  withr::local_seed(1)
   imps <- .mi2s_ord_imps(m = 5L)
-  pooled <- .mi2s_fit(imps, n_factors = 2L, method = "DWLS", rotation = "oblimin",
+  pooled <- .mi2s_fit(imps, n_factors = 2L, estimator = "DWLS", rotation = "oblimin",
                       cor_method = "poly")
 
   expect_s3_class(pooled, "EFA_POOLED")
@@ -265,7 +267,7 @@ test_that("the two-stage pool reports its own fit's Heywood cases", {
   # boundary uniqueness an ML/ULS solution expresses an improper solution as.
 
   imps <- .mi2s_ord_imps(m = 5L)
-  pooled <- .mi2s_fit(imps, n_factors = 1L, method = "ULS", rotation = "none",
+  pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = "ULS", rotation = "none",
                       cor_method = "poly")
   pooled$mi_fit$heywood <- c(x3 = 3L)
 
@@ -302,7 +304,7 @@ test_that("the pooled fit indices share one schema and order across routes", {
   # the common indices are reported under the same names, in the same order, with the
   # two-stage extras after them rather than interleaved.
   imps <- .mi2s_ord_imps(m = 5L)
-  mi2s <- .mi2s_fit(imps, n_factors = 2L, method = "ULS", rotation = "none",
+  mi2s <- .mi2s_fit(imps, n_factors = 2L, estimator = "ULS", rotation = "none",
                     cor_method = "poly")
   # The Rubin route assembles the same fit-index list whatever the correlations are, so
   # the comparison pool uses the default Pearson correlations rather than paying for a
@@ -424,7 +426,7 @@ test_that("continuous Pearson imputations run through MI2S (ML and ULS)", {
   imps <- .mi2s_cont_imps(m = 6L)
 
   for (meth in c("ML", "ULS")) {
-    pooled <- .mi2s_fit(imps, n_factors = 1L, method = meth, rotation = "none",
+    pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = meth, rotation = "none",
                         cor_method = "pearson")
     expect_s3_class(pooled, "EFA_POOLED")
     expect_true(all(is.finite(pooled$SE$unrot_loadings)), info = meth)
@@ -498,9 +500,8 @@ test_that("MI2S warns on too few imputations and on ignored alignment settings",
 
   # Fewer than 20 imputations: the scaled-shifted statistic is under-calibrated.
   expect_warning(
-    suppressMessages(EFA_POOLED(imps, n_factors = 1L, method = "ULS",
-                                rotation = "none", se = "sandwich",
-                                cor_method = "poly")),
+    suppressMessages(efa_mi(imps, n_factors = 1L, estimator = "ULS", rotation = "none",
+                            se = "sandwich", cor_method = "poly")),
     class = "efa_pooled_mi2s_n_too_small"
   )
 
@@ -508,10 +509,9 @@ test_that("MI2S warns on too few imputations and on ignored alignment settings",
   # warning also fires here; muffle it so only the alignment note is asserted.
   expect_warning(
     withCallingHandlers(
-      suppressMessages(EFA_POOLED(imps, n_factors = 1L, method = "ULS",
-                                  rotation = "none", se = "sandwich",
-                                  cor_method = "poly",
-                                  align_unrotated = "procrustes")),
+      suppressMessages(efa_mi(imps, n_factors = 1L, estimator = "ULS", rotation = "none",
+                              se = "sandwich", cor_method = "poly",
+                              align_unrotated = "procrustes")),
       efa_pooled_mi2s_n_too_small = function(w) invokeRestart("muffleWarning")
     ),
     class = "efa_pooled_mi2s_alignment_ignored"
@@ -526,7 +526,7 @@ test_that("tetrachoric (binary) imputations run through MI2S end to end", {
     as.data.frame(lapply(d, function(col) as.integer(col > stats::median(col))))
   })
 
-  pooled <- .mi2s_fit(imps, n_factors = 1L, method = "DWLS", rotation = "none",
+  pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = "DWLS", rotation = "none",
                       cor_method = "tetra")
 
   expect_s3_class(pooled, "EFA_POOLED")
@@ -539,7 +539,7 @@ test_that("tetrachoric (binary) imputations run through MI2S end to end", {
 
 test_that("MI2S print omits inert pooling settings and labels the CI source", {
   imps <- .mi2s_ord_imps(m = 6L)
-  pooled <- .mi2s_fit(imps, n_factors = 1L, method = "DWLS", rotation = "none",
+  pooled <- .mi2s_fit(imps, n_factors = 1L, estimator = "DWLS", rotation = "none",
                       cor_method = "poly")
 
   header <- cli::ansi_strip(format(pooled))

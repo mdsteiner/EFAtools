@@ -1,7 +1,7 @@
 # cor_method = "poly" / "tetra": polychoric and tetrachoric correlations wired into
 # the public API. The matrix estimator itself is covered in test-polychoric.R; these
 # tests cover the routing through .prepare_cor_input() (EFA and the suitability /
-# retention functions), the `use` handling, the EFA() bootstrap recompute, the
+# retention functions), the `use` handling, the efa_fit() bootstrap recompute, the
 # tetrachoric binary assertion, and the clean rejection by the simulation-based
 # criteria (CD, PARALLEL, NEST, HULL).
 
@@ -38,14 +38,14 @@ fp_tol <- 1e-8
     b <- ((k - 1L) %/% nrow(tab)) + 1L
     cbind(rep(a, tab[a, b]), rep(b, tab[a, b]))
   }))
-  set.seed(11)
+  withr::local_seed(11)
   filler <- matrix(sample(1:4, nrow(pair) * 4L, TRUE), nrow(pair), 4L)
   out <- cbind(pair, filler)
   colnames(out) <- paste0("i", seq_len(ncol(out)))
   out
 }
 
-test_that("EFA() runs ordinal factor analysis and matches psych::fa on a polychoric matrix", {
+test_that("efa_fit() runs ordinal factor analysis and matches psych::fa on a polychoric matrix", {
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -53,8 +53,7 @@ test_that("EFA() runs ordinal factor analysis and matches psych::fa on a polycho
   N <- nrow(x)
   k <- 3L
 
-  efa <- EFA(x, n_factors = k, method = "ULS", cor_method = "poly",
-             rotation = "none")
+  efa <- efa_fit(x, n_factors = k, estimator = "ULS", cor_method = "poly", rotation = "none")
 
   # Reference: psych's unweighted least squares factor analysis of psych's own
   # polychoric matrix, with correct = FALSE so psych applies no empty-cell continuity
@@ -81,11 +80,11 @@ test_that("cor_method = 'tetra' equals 'poly' on binary data", {
   # A Heywood case (and any non-PD smoothing) on this small binary example is
   # incidental to the equivalence being checked; muffle only those specific
   # warnings rather than blanket-suppressing every condition.
-  e_poly  <- .muffle(EFA(gb, n_factors = 2, method = "ULS",
-                         cor_method = "poly", rotation = "none"),
+  e_poly  <- .muffle(efa_fit(gb, n_factors = 2, estimator = "ULS", cor_method = "poly",
+                             rotation = "none"),
                      "efa_heywood", "efa_cor_smoothed")
-  e_tetra <- .muffle(EFA(gb, n_factors = 2, method = "ULS",
-                         cor_method = "tetra", rotation = "none"),
+  e_tetra <- .muffle(efa_fit(gb, n_factors = 2, estimator = "ULS", cor_method = "tetra",
+                             rotation = "none"),
                      "efa_heywood", "efa_cor_smoothed")
 
   expect_equal(e_tetra$unrot_loadings, e_poly$unrot_loadings)
@@ -93,7 +92,7 @@ test_that("cor_method = 'tetra' equals 'poly' on binary data", {
 })
 
 test_that("cor_method = 'tetra' rejects variables with more than two categories", {
-  expect_error(EFA(DOSPERT_raw, n_factors = 3, cor_method = "tetra"),
+  expect_error(efa_fit(DOSPERT_raw, n_factors = 3, rotation = "none", cor_method = "tetra"),
                class = "efa_cor_not_binary")
 })
 
@@ -251,20 +250,22 @@ test_that("cor_method = 'poly' rejects unordered factor / character columns thro
     class = "efa_cor_unordered_factor")
 })
 
-test_that("method = 'DWLS' requires a polychoric asymptotic covariance", {
+test_that("estimator = 'DWLS' requires a polychoric asymptotic covariance", {
   # a correlation matrix carries no raw data to estimate an asymptotic covariance from
-  expect_error(EFA(test_models$baseline$cormat, n_factors = 3, method = "DWLS", N = 500),
+  expect_error(efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "DWLS",
+                       n_obs = 500, rotation = "none"),
                class = "efa_dwls_no_acov")
   # a continuous correlation method produces no polychoric asymptotic covariance
-  expect_error(EFA(DOSPERT_raw, n_factors = 3, method = "DWLS", cor_method = "pearson"),
+  expect_error(efa_fit(DOSPERT_raw, n_factors = 3, estimator = "DWLS", rotation = "none",
+                       cor_method = "pearson"),
                class = "efa_dwls_no_acov")
   # the abort fires before fitting, regardless of bootstrap settings
-  expect_error(EFA(test_models$baseline$cormat, n_factors = 3, method = "DWLS", N = 500,
-                   se = "np-boot"),
+  expect_error(efa_fit(test_models$baseline$cormat, n_factors = 3, estimator = "DWLS",
+                       n_obs = 500, rotation = "none", se = "np-boot"),
                class = "efa_dwls_no_acov")
 })
 
-test_that("KMO() and BARTLETT() honour cor_method = 'poly'", {
+test_that("efa_kmo() and efa_bartlett() honour cor_method = 'poly'", {
   # Six items rather than all thirty: what is asserted is the routing, an exact identity
   # that holds for any item set, and six items make each polychoric matrix 15 pairs instead
   # of 435. The rows are still the complete cases of the full data, so N is unchanged.
@@ -275,13 +276,13 @@ test_that("KMO() and BARTLETT() honour cor_method = 'poly'", {
   # cor_method = "poly" must produce exactly the result of passing that polychoric
   # matrix in directly: this pins the routing through .prepare_cor_input(). The raw
   # call infers N = nrow(x), the same N supplied with the matrix.
-  kmo <- KMO(x, cor_method = "poly")
-  expect_equal(kmo$KMO, KMO(Rp)$KMO)
-  bart <- BARTLETT(x, cor_method = "poly")
-  expect_equal(bart$chisq, BARTLETT(Rp, N = N)$chisq)
+  kmo <- efa_kmo(x, cor_method = "poly")
+  expect_equal(kmo$KMO, efa_kmo(Rp)$KMO)
+  bart <- efa_bartlett(x, cor_method = "poly")
+  expect_equal(bart$chisq, efa_bartlett(Rp, n_obs = N)$chisq)
 })
 
-test_that("KMO() and BARTLETT() with cor_method = 'poly' match an external polychoric reference", {
+test_that("efa_kmo() and efa_bartlett() match an external polychoric reference", {
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -291,23 +292,23 @@ test_that("KMO() and BARTLETT() with cor_method = 'poly' match an external polyc
 
   # The two polychoric matrices agree to 3e-5, so the suitability statistics agree to 1e-6
   # (KMO) and 1.4e-5 (Bartlett).
-  kmo <- KMO(x, cor_method = "poly")
+  kmo <- efa_kmo(x, cor_method = "poly")
   expect_equal(kmo$KMO, psych::KMO(Rp)$MSA, tolerance = 1e-4)
-  bart <- BARTLETT(x, cor_method = "poly")
+  bart <- efa_bartlett(x, cor_method = "poly")
   expect_equal(bart$chisq, psych::cortest.bartlett(Rp, n = N)$chisq,
                tolerance = 1e-4, ignore_attr = TRUE)
 })
 
 test_that("the simulation-based criteria reject poly / tetra with a classed condition", {
-  expect_error(CD(DOSPERT_raw, cor_method = "poly"),
+  expect_error(efa_cd(DOSPERT_raw, cor_method = "poly"),
                class = "efa_cor_method_unsupported")
-  expect_error(PARALLEL(DOSPERT_raw, cor_method = "tetra"),
+  expect_error(efa_parallel(DOSPERT_raw, cor_method = "tetra"),
                class = "efa_cor_method_unsupported")
-  expect_error(NEST(DOSPERT_raw, N = 200, cor_method = "poly"),
+  expect_error(efa_nest(DOSPERT_raw, n_obs = 200, cor_method = "poly"),
                class = "efa_cor_method_unsupported")
   # HULL derives its factor-search bound from an internal parallel analysis, so it
   # rejects poly/tetra for the same reason.
-  expect_error(HULL(DOSPERT_raw, N = 200, cor_method = "tetra"),
+  expect_error(efa_hull(DOSPERT_raw, n_obs = 200, cor_method = "tetra"),
                class = "efa_cor_method_unsupported")
 })
 
@@ -339,14 +340,14 @@ test_that("cor_method = 'poly' honours `use` for missing data", {
   # all.obs and everything do not delete missing data, so they error on it,
   # matching the outcome of stats::cor() for the Pearson path.
   for (u in c("all.obs", "everything")) {
-    expect_error(KMO(gm, cor_method = "poly", use = u), class = "efa_cor_na", info = u)
+    expect_error(efa_kmo(gm, cor_method = "poly", use = u), class = "efa_cor_na", info = u)
   }
 
   # complete.obs listwise-deletes first, so the matrix equals the polychoric of
   # the complete-case data.
   R_listwise <- .polychoric(gm[stats::complete.cases(gm), ])$R
-  kmo <- KMO(gm, cor_method = "poly", use = "complete.obs")
-  expect_equal(kmo$KMO, KMO(R_listwise)$KMO)
+  kmo <- efa_kmo(gm, cor_method = "poly", use = "complete.obs")
+  expect_equal(kmo$KMO, efa_kmo(R_listwise)$KMO)
 })
 
 test_that("cor_method = 'poly' uses pairwise-complete thresholds under missing data", {
@@ -417,11 +418,11 @@ test_that("an unsupported acov/cor_method is rejected before any listwise notice
   )
 })
 
-test_that("N_FACTORS skips reference-based criteria under poly with an informative note", {
+test_that("efa_retain() skips reference-based criteria under poly with an informative note", {
   classes <- character()
   withCallingHandlers(
-    N_FACTORS(GRiPS_raw, criteria = c("EKC", "HULL"), cor_method = "poly",
-              method = "ULS", suitability = FALSE),
+    efa_retain(GRiPS_raw, criteria = c("EKC", "HULL"), cor_method = "poly",
+               estimator = "ULS", suitability = FALSE),
     warning = function(w) {
       classes <<- c(classes, class(w))
       invokeRestart("muffleWarning")
@@ -433,11 +434,11 @@ test_that("N_FACTORS skips reference-based criteria under poly with an informati
   expect_false("efa_criterion_failed" %in% classes)
 })
 
-test_that("N_FACTORS skips SMT under poly because its normal-theory test is invalid", {
+test_that("efa_retain() skips SMT under poly because its normal-theory test is invalid", {
   classes <- character()
   out <- withCallingHandlers(
-    N_FACTORS(GRiPS_raw, criteria = c("EKC", "SMT"), cor_method = "poly",
-              method = "ULS", suitability = FALSE),
+    efa_retain(GRiPS_raw, criteria = c("EKC", "SMT"), cor_method = "poly",
+               estimator = "ULS", suitability = FALSE),
     warning = function(w) {
       classes <<- c(classes, class(w))
       invokeRestart("muffleWarning")
@@ -456,10 +457,10 @@ test_that("the polychoric bootstrap is reproducible and positive definite under 
   skip_on_cran()
   g <- GRiPS_raw[stats::complete.cases(GRiPS_raw), ]
 
-  b1 <- EFA(g, n_factors = 1, method = "ULS", cor_method = "poly",
-            se = "np-boot", b_boot = 6, seed = 42)
-  b2 <- EFA(g, n_factors = 1, method = "ULS", cor_method = "poly",
-            se = "np-boot", b_boot = 6, seed = 42)
+  b1 <- efa_fit(g, n_factors = 1, estimator = "ULS", rotation = "none", cor_method = "poly",
+                se = "np-boot", b_boot = 6, seed = 42)
+  b2 <- efa_fit(g, n_factors = 1, estimator = "ULS", rotation = "none", cor_method = "poly",
+                se = "np-boot", b_boot = 6, seed = 42)
 
   # Same seed -> the same bootstrap SEs, independent of how many replicates were fit.
   expect_equal(b1$SE$unrot_loadings, b2$SE$unrot_loadings, tolerance = fp_tol)
@@ -472,10 +473,10 @@ test_that("the DWLS polychoric bootstrap is reproducible and positive definite u
   skip_on_cran()
   g <- GRiPS_raw[stats::complete.cases(GRiPS_raw), ]
 
-  b1 <- suppressWarnings(EFA(g, n_factors = 1, method = "DWLS", cor_method = "poly",
-                             se = "np-boot", b_boot = 6, seed = 42))
-  b2 <- suppressWarnings(EFA(g, n_factors = 1, method = "DWLS", cor_method = "poly",
-                             se = "np-boot", b_boot = 6, seed = 42))
+  b1 <- suppressWarnings(efa_fit(g, n_factors = 1, estimator = "DWLS", rotation = "none",
+                                 cor_method = "poly", se = "np-boot", b_boot = 6, seed = 42))
+  b2 <- suppressWarnings(efa_fit(g, n_factors = 1, estimator = "DWLS", rotation = "none",
+                                 cor_method = "poly", se = "np-boot", b_boot = 6, seed = 42))
 
   # Same seed -> the same bootstrap SEs; each replicate recomputes its own polychoric
   # matrix and diagonal-ACOV weights, and the surviving replicates yield finite SEs.

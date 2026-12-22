@@ -1,7 +1,7 @@
-# EFA_POOLED() reports the incremental fit indices CFI (Bentler, 1990) and TLI
+# efa_mi() reports the incremental fit indices CFI (Bentler, 1990) and TLI
 # (Tucker & Lewis, 1973) as the average of the per-imputation indices. Each
 # per-imputation index is computed in range by the per-model path, so the average
-# stays in range and consistent with the component fits, and reduces to EFA()'s
+# stays in range and consistent with the component fits, and reduces to efa_fit()'s
 # value in the single-imputation limit. Pooling the model and baseline chi-squares
 # separately (the lavaan.mi/semTools convention) shrinks the two noncentralities by
 # their own between-imputation ARIV and can drive these non-linear indices outside
@@ -10,7 +10,7 @@
 # check the averaging convention.
 #
 # Assertion groups:
-#   1. Single-imputation (identical-imputation) limit reduces to EFA().
+#   1. Single-imputation (identical-imputation) limit reduces to efa_fit().
 #   2. Pooled CFI/TLI equal the mean of the per-imputation indices (not the
 #      separately pooled (N - 1)-scale formula).
 #   3. Pooled CFI/TLI stay in range and within the per-imputation range under
@@ -18,19 +18,17 @@
 
 # ---- Group 1 ---------------------------------------------------------------
 
-test_that("identical imputations reproduce EFA()'s CFI/TLI exactly", {
+test_that("identical imputations reproduce efa_fit()'s CFI/TLI exactly", {
   cormat <- test_models$baseline$cormat
   N <- 500L
   k <- 3L
-  single <- EFA(cormat, n_factors = k, N = N, method = "ML", rotation = "none")
-  pooled <- suppressMessages(EFA_POOLED(
-    replicate(4, cormat, simplify = FALSE),
-    n_factors = k, N = N, method = "ML", rotation = "none"
-  ))
+  single <- efa_fit(cormat, n_factors = k, n_obs = N, estimator = "ML", rotation = "none")
+  pooled <- suppressMessages(efa_mi(replicate(4, cormat, simplify = FALSE), n_factors = k,
+                                    n_obs = N, estimator = "ML", rotation = "none"))
 
   # Identical imputations have zero between-imputation spread, so every per-
   # imputation CFI/TLI equals the single-fit value and their average must match
-  # EFA() to machine precision.
+  # efa_fit() to machine precision.
   expect_equal(pooled$fit_indices$CFI, single$fit_indices$CFI, tolerance = 1e-8)
   expect_equal(pooled$fit_indices$TLI, single$fit_indices$TLI, tolerance = 1e-8)
 })
@@ -43,7 +41,7 @@ test_that("pooled CFI/TLI equal the mean of the per-imputation indices", {
     GRiPS_raw[sample(seq_len(nrow(GRiPS_raw)), replace = TRUE), ]
   })
   pooled <- suppressWarnings(suppressMessages(
-    EFA_POOLED(grips_list, n_factors = 1, method = "ML")
+    efa_mi(grips_list, n_factors = 1, estimator = "ML", rotation = "none")
   ))
   fi <- pooled$fit_indices
 
@@ -89,7 +87,7 @@ test_that("pooled CFI/TLI stay in range and consistent under multi-imputation fi
 
   check_in_range <- function(data_list, k) {
     pooled <- suppressWarnings(suppressMessages(
-      EFA_POOLED(data_list, n_factors = k, method = "ML", rotation = "none")
+      efa_mi(data_list, n_factors = k, estimator = "ML", rotation = "none")
     ))
     fi <- pooled$fit_indices
     cfis <- vapply(pooled$fits, function(f) f$fit_indices$CFI, numeric(1))

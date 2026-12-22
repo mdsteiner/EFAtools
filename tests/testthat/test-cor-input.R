@@ -2,7 +2,7 @@
 # detection, the N-handling policy, and the singular / non-positive-definite
 # branches.
 
-set.seed(7)                                            # keep the drawn columns deterministic
+withr::local_seed(7)                                   # keep the drawn columns deterministic
 x <- rnorm(10)                                         # two varying columns for the
 y <- rnorm(10)                                         # constant-column fixture below
 cormat <- test_models$baseline$cormat                  # well-behaved correlation matrix
@@ -56,9 +56,6 @@ test_that("a correlation matrix supplied as a data frame is detected and coerced
   expect_equal(efa_screen(cormat_df, n_obs = 500), efa_screen(cormat, n_obs = 500))
   expect_equal(efa_retain(cormat_df, n_obs = 500, criteria = c("KGC", "MAP")),
                efa_retain(cormat, n_obs = 500, criteria = c("KGC", "MAP")))
-  # including the superseded wrappers, which forward to the same preparer
-  expect_equal(EFA(cormat_df, n_factors = 3, N = 500), EFA(cormat, n_factors = 3, N = 500))
-  expect_equal(KMO(cormat_df), KMO(cormat))
 
   # a non-numeric square data frame is still not a correlation matrix, and a covariance data
   # frame is still rejected as one

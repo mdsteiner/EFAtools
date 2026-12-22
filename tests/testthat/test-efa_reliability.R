@@ -1,8 +1,8 @@
 ## Tests for the exported efa_reliability() front-end: adapter dispatch ->
 ## .reliability_core -> tidy long result, the coefficient selector, and errors.
 
-efa_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-               type = "EFAtools", method = "PAF", rotation = "promax")
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
 sl_mod <- efa_schmid_leiman(efa_mod, estimate_control = estimate_control(type = "EFAtools"), estimator = "PAF")
 fc <- sl_mod$sl[, c("F1", "F2", "F3")] >= .2
 
@@ -103,17 +103,6 @@ test_that("efa_reliability surfaces the full coefficient menu; CR/AVE never appe
                   c("omega_total", "omega_hierarchical", "omega_subscale",
                     "alpha", "H", "ECV", "PUC"))
   expect_false(any(c("CR", "AVE", "GLB", "beta") %in% res$coefficient))
-})
-
-test_that("the numbers tie to the validated OMEGA path", {
-  res <- efa_reliability(sl_mod, factor_map = fc)
-  om <- OMEGA(sl_mod, type = "EFAtools", factor_corres = fc)
-
-  get <- function(coef, fac) res$value[res$coefficient == coef & res$factor == fac]
-  expect_equal(get("omega_total", "g"), unname(om["g", "tot"]))
-  expect_equal(get("omega_hierarchical", "F2"), unname(om["F2", "hier"]))
-  expect_equal(get("H", "F3"), unname(om["F3", "H"]))
-  expect_equal(get("ECV", "g"), unname(om["g", "ECV"]))
 })
 
 test_that("the coefficients selector returns only the requested coefficients", {
@@ -528,12 +517,6 @@ test_that("a factor_map whose columns are in the wrong order is flagged", {
   expect_no_warning(efa_reliability(sl_mod, factor_map = fc))
   expect_no_warning(efa_reliability(sl_mod, factor_map = auto))
   expect_no_warning(efa_reliability(sl_mod))
-
-  # The check belongs to the efa_reliability front-end; OMEGA()'s behaviour is
-  # unchanged (it derives and validates its map in its own worker).
-  expect_no_warning(OMEGA(sl_mod, type = "EFAtools",
-                          factor_corres = auto[, c(2, 3, 1)]),
-                    class = "efa_reliability_implausible_map")
 })
 
 test_that("a bifactor loading matrix validates and checks a supplied factor_map", {
@@ -586,6 +569,7 @@ test_that("an oblique EFA is scored as a correlated-factors model (no general fa
 })
 
 test_that("omega hierarchical and subscale match psych::omega for the same Schmid-Leiman solution", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("psych")
   skip_if_not_installed("GPArotation")
@@ -622,6 +606,7 @@ test_that("omega hierarchical and subscale match psych::omega for the same Schmi
 })
 
 test_that("the correlated-factors group omega totals match psych::omega", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("psych")
   skip_if_not_installed("GPArotation")
@@ -798,11 +783,6 @@ test_that("a factor_map holding values other than 0 and 1 is refused", {
   # Several distinct offending values, so the message lists more than one of them.
   map_mixed <- matrix(c(1, 2, 3, 0, 0, 0, 1, 1), nrow = 4)
   expect_error(efa_reliability(L, factor_map = map_mixed, variance = "sums_load"),
-               class = "efa_reliability_map_values")
-
-  # The check sits where every route meets, so OMEGA()'s factor_corres gets it too --
-  # that front end validates only the dimensions of its own argument.
-  expect_error(OMEGA(sl_mod, factor_corres = matrix(2, nrow(sl_mod$sl), 3)),
                class = "efa_reliability_map_values")
 
   # 0/1 and the logical map that stands for it are both accepted, and agree.
@@ -1315,6 +1295,7 @@ test_that("a bifactor fit needs its general factor named and uncorrelated factor
 })
 
 test_that("an ESEM fit is mapped by the largest loading of each variable", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("lavaan", "0.6-13")
   # All loadings are free, so the non-zero pattern would put every variable in every
@@ -1652,6 +1633,7 @@ test_that("a one-factor efa_fit() is scored, whether or not a rotation was asked
 })
 
 test_that("an efa_fit() solution is scored per its rotation", {
+  withr::local_seed(1)
   cm <- test_models$baseline$cormat
   fit <- function(rotation, k = 3) {
     efa_fit(cm, n_obs = 500, n_factors = k, estimator = "PAF", rotation = rotation)
@@ -1922,6 +1904,7 @@ test_that("a bifactor with variables outside the general factor is scored withou
 })
 
 test_that("efa_reliability is invariant across the oblique rotations", {
+  withr::local_seed(1)
   skip_if_not_installed("GPArotation")
 
   # The factor columns are reordered by the number in their labels. A rotation whose
@@ -1969,9 +1952,8 @@ flip <- rep(1, 18)
 flip[7:12] <- -1
 cormat_flipped <- diag(flip) %*% test_models$baseline$cormat %*% diag(flip)
 dimnames(cormat_flipped) <- dimnames(test_models$baseline$cormat)
-efa_flipped <- suppressWarnings(EFA(cormat_flipped, N = 500, n_factors = 3,
-                                    type = "EFAtools", method = "PAF",
-                                    rotation = "promax"))
+efa_flipped <- suppressWarnings(efa_fit(cormat_flipped, n_obs = 500, n_factors = 3,
+                                        estimator = "PAF", rotation = "promax"))
 sl_flipped <- suppressWarnings(efa_schmid_leiman(
   efa_flipped, estimate_control = estimate_control(type = "EFAtools"),
   estimator = "PAF"))
@@ -1984,6 +1966,7 @@ test_that("the fixture really is mis-keyed in both of the shapes the check must 
 })
 
 test_that("variables keyed against each other warn on every non-lavaan input route", {
+  withr::local_seed(1)
   cls <- "efa_reliability_mixed_keying"
   sl <- unclass(sl_flipped$sl)
   g <- sl[, 1]
@@ -2118,6 +2101,7 @@ test_that("print output is stable", {
 })
 
 test_that("the model error names the averaged matrix an efa_average object carries", {
+  withr::local_seed(1)
   # An efa_average object is rejected while "a bifactor loading matrix" is listed as
   # acceptable, and its averaged loadings are a matrix. The message says where they are.
   avg <- suppressWarnings(suppressMessages(

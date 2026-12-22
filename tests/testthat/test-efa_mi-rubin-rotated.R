@@ -1,4 +1,4 @@
-# Rubin's-rules pooling of analytic ROTATED-quantity SEs in EFA_POOLED() on the
+# Rubin's-rules pooling of analytic ROTATED-quantity SEs in efa_mi() on the
 # se = "information" path: rotated loadings, communalities (h2), and (oblique)
 # factor correlations (Phi) and structure coefficients.
 #
@@ -6,7 +6,7 @@
 # Jennrich 1973; Jennrich 1973, 1974; Zhang, Preacher, & Jennrich 2012; Zhang &
 # Preacher 2015), so for ORTHOGONAL and OBLIQUE
 # rotations alike the within-imputation variance is each fit's own criterion-aware
-# delta-method rotated SE (the quantity EFA() returns), reused after a
+# delta-method rotated SE (the quantity efa_fit() returns), reused after a
 # signed-permutation alignment to the MI target; the between-imputation variance
 # is the sample variance of the aligned per-imputation rotated loadings. Both
 # rotation families are flagged MI$<param>$method = "signed_permutation_approx".
@@ -41,12 +41,11 @@ identical_list <- replicate(m_id, cormat, simplify = FALSE)
 # the stream the oblique groups below draw from. The oblique fixtures are
 # deliberately NOT shared: an oblique engine draws random starts, so each of
 # those groups seeds and fits its own solution.
-pooled_varimax <- suppressMessages(EFA_POOLED(
-  identical_list, n_factors = k, N = N_id, method = "ML",
-  rotation = "varimax", se = "information"
-))
-oracle_varimax <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                      rotation = "varimax", se = "information")
+pooled_varimax <- suppressMessages(efa_mi(identical_list, n_factors = k, n_obs = N_id,
+                                          estimator = "ML", rotation = "varimax",
+                                          se = "information"))
+oracle_varimax <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML",
+                          rotation = "varimax", se = "information")
 
 # ---- Group 1 ---------------------------------------------------------------
 
@@ -58,7 +57,7 @@ test_that("identity imputations (orthogonal): pooled rotated SE equals the per-f
                unclass(oracle_varimax$rot_loadings), tolerance = 1e-8)
 
   # The within-imputation variance is each fit's criterion-aware delta-method
-  # rotated SE (the quantity EFA() returns); with identical imputations the
+  # rotated SE (the quantity efa_fit() returns); with identical imputations the
   # signed-permutation alignment is the identity and B = 0, so the pooled rotated
   # SE equals the single-fit rotated SE exactly.
   expect_equal(unname(pooled_varimax$SE$rot_loadings),
@@ -129,7 +128,7 @@ test_that("communalities pool is gauge-invariant: Rubin's rules on per-fit commu
 })
 
 test_that("`h2` stays available as an alias of the canonical communality SE/CI", {
-  # `communalities` is what EFA() and the two-stage route call it, so it is the
+  # `communalities` is what efa_fit() and the two-stage route call it, so it is the
   # canonical name on every route; `h2` is what this route has always returned.
   expect_identical(pooled_varimax$SE$h2, pooled_varimax$SE$communalities)
   expect_identical(pooled_varimax$CI$h2, pooled_varimax$CI$communalities)
@@ -166,10 +165,9 @@ test_that("distinct imputations (B > 0): pooled rotated-loading and h2 SEs match
 
   # One imputation warns that its *unrotated* SEs are not identified (two canonical
   # variances nearly coincide); the rotated loadings and h2 tested here are unaffected.
-  pooled_b <- suppressWarnings(suppressMessages(EFA_POOLED(
-    imps_b, n_factors = k_b, method = "ML", rotation = "varimax",
-    se = "information"
-  )))
+  pooled_b <- suppressWarnings(suppressMessages(efa_mi(imps_b, n_factors = k_b,
+                                                       estimator = "ML", rotation = "varimax",
+                                                       se = "information")))
 
   m <- length(pooled_b$fits)
 
@@ -248,14 +246,15 @@ test_that("np-boot cross-check: analytic and bootstrap pooled orthogonal rotated
     as.data.frame(X)
   })
 
-  pooled_info <- suppressWarnings(suppressMessages(EFA_POOLED(
-    imps, n_factors = 2, method = "ML", rotation = "varimax", se = "information"
-  )))
+  pooled_info <- suppressWarnings(suppressMessages(efa_mi(imps, n_factors = 2,
+                                                          estimator = "ML",
+                                                          rotation = "varimax",
+                                                          se = "information")))
 
-  pooled_boot <- suppressWarnings(suppressMessages(EFA_POOLED(
-    imps, n_factors = 2, method = "ML", rotation = "varimax",
-    se = "np-boot", b_boot = 200
-  )))
+  pooled_boot <- suppressWarnings(suppressMessages(efa_mi(imps, n_factors = 2,
+                                                          estimator = "ML",
+                                                          rotation = "varimax", se = "np-boot",
+                                                          b_boot = 200)))
 
   se_info <- pooled_info$SE$rot_loadings
   se_boot <- pooled_boot$SE$rot_loadings
@@ -278,12 +277,11 @@ test_that("np-boot cross-check: analytic and bootstrap pooled orthogonal rotated
 
 test_that("oblique rotated SE pooling uses the signed-permutation fallback, is flagged, and does not abort", {
   set.seed(42)
-  pooled <- suppressMessages(EFA_POOLED(
-    identical_list, n_factors = k, N = N_id, method = "ML",
-    rotation = "oblimin", se = "information"
-  ))
-  oracle <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                rotation = "oblimin", se = "information")
+  pooled <- suppressMessages(efa_mi(identical_list, n_factors = k, n_obs = N_id,
+                                    estimator = "ML", rotation = "oblimin",
+                                    se = "information"))
+  oracle <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML",
+                    rotation = "oblimin", se = "information")
 
   # Results are produced (no abort) and carry the documentation flag.
   expect_false(is.null(pooled$SE$rot_loadings))
@@ -306,12 +304,11 @@ test_that("oblique rotated SE pooling uses the signed-permutation fallback, is f
 
 test_that("oblique Phi and Structure SE pooling: shapes, diag(Phi SE) = 0, symmetry, invariance, flags", {
   set.seed(42)
-  pooled <- suppressMessages(EFA_POOLED(
-    identical_list, n_factors = k, N = N_id, method = "ML",
-    rotation = "oblimin", se = "information"
-  ))
-  oracle <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                rotation = "oblimin", se = "information")
+  pooled <- suppressMessages(efa_mi(identical_list, n_factors = k, n_obs = N_id,
+                                    estimator = "ML", rotation = "oblimin",
+                                    se = "information"))
+  oracle <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML",
+                    rotation = "oblimin", se = "information")
 
   # Phi SE: k x k, fixed unit diagonal -> zero SE, symmetric. (1e-3 headroom for
   # the iterative-oblique-Procrustes B injection, as in the previous group.)
@@ -335,6 +332,7 @@ test_that("oblique Phi and Structure SE pooling: shapes, diag(Phi SE) = 0, symme
 # ---- Group 8 ---------------------------------------------------------------
 
 test_that("se = 'information' + rotation fills the rotated SE/CI/MI slots with correct shapes", {
+  withr::local_seed(1)
   # Orthogonal: rot_loadings + communalities; no Phi/Structure.
   rot_dn <- dimnames(unclass(pooled_varimax$rot_loadings))
 
@@ -356,10 +354,9 @@ test_that("se = 'information' + rotation fills the rotated SE/CI/MI slots with c
   expect_null(pooled_varimax$replicates)
 
   # Oblique: adds Phi and Structure.
-  pooled_oblq <- suppressMessages(EFA_POOLED(
-    identical_list, n_factors = k, N = N_id, method = "ML",
-    rotation = "oblimin", se = "information"
-  ))
+  pooled_oblq <- suppressMessages(efa_mi(identical_list, n_factors = k, n_obs = N_id,
+                                         estimator = "ML", rotation = "oblimin",
+                                         se = "information"))
   expect_identical(dim(pooled_oblq$SE$Phi), c(k, k))
   expect_identical(dim(pooled_oblq$CI$Phi$lower), c(k, k))
   expect_identical(dim(pooled_oblq$SE$Structure), c(p_vars, k))
@@ -374,11 +371,12 @@ test_that("se = 'information' + rotation fills the rotated SE/CI/MI slots with c
 # ---- Group 9 ---------------------------------------------------------------
 
 test_that("an unreliable per-imputation rotated SE warns and NA-blanks the pooled rotated SE family", {
-  base_fit <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                  rotation = "oblimin", se = "information")
+  withr::local_seed(1)
+  base_fit <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML",
+                      rotation = "oblimin", se = "information")
   fits <- replicate(3L, base_fit, simplify = FALSE)
 
-  # Mimic a fit whose rotated-SE Jacobian could not be reproduced: EFA() leaves the
+  # Mimic a fit whose rotated-SE Jacobian could not be reproduced: efa_fit() leaves the
   # rotated SE matrices NA-filled while the unrotated covariance stays reliable, so
   # the whole-fit vcov reliability gate does not catch it.
   fits[[2]]$SE$rot_loadings[] <- NA_real_

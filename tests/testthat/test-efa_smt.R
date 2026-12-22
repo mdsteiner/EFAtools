@@ -206,6 +206,7 @@ test_that("settings are returned correctly", {
 })
 
 test_that("errors are thrown correctly", {
+  withr::local_seed(1)
   expect_error(efa_smt(1:5), class = "efa_input_not_matrix")
   expect_error(efa_smt(test_models$baseline$cormat), class = "efa_n_required")
   expect_warning(efa_smt(GRiPS_raw, n_obs = 20), class = "efa_n_from_data")

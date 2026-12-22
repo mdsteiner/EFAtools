@@ -102,6 +102,7 @@ test_that("efa_fit() keeps the standard deviations of the cases it correlates", 
 })
 
 test_that("an input without standard deviations gives the standardized coefficients", {
+  withr::local_seed(1)
   fit <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3)
   expect_no_message(res <- efa_reliability(fit))
   expect_identical(attr(res, "settings")$metric, "standardized")

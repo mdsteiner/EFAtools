@@ -182,10 +182,12 @@ test_that("a bifactor model fitted with correlated factors is rejected", {
 
 ## Tests for .OMEGA_FLEX -------
 
+withr::local_seed(1)
+
 ## Use with an output from the SL function, with type EFAtools
-efa_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-               type = "EFAtools", method = "PAF", rotation = "promax")
-sl_mod <- SL(efa_mod, type = "EFAtools", method = "PAF")
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
+sl_mod <- efa_schmid_leiman(efa_mod, estimator = "PAF")
 om_sl_add <- .OMEGA_FLEX(sl_mod, type = "EFAtools",
                      factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2,
                      variance = "correlation")
@@ -331,6 +333,7 @@ test_that("variance = 'sums_load' whole-scale omega total uses the full loading 
 })
 
 test_that("type = 'psych' reproduces psych::omega (g omegas and ECV)", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -351,6 +354,7 @@ test_that("type = 'psych' reproduces psych::omega (g omegas and ECV)", {
 })
 
 test_that("errors are thrown correctly", {
+  withr::local_seed(1)
   expect_error(.OMEGA_FLEX(model = NULL, type = "EFAtools",
                            var_names = rownames(sl_mod$sl),
                            g_load = sl_mod$sl[, "g"],
@@ -461,10 +465,10 @@ test_that("an inconsistent cormat triggers an out-of-range warning", {
   # solution legitimately raises the empty-factor one.
   tol_range <- sqrt(.Machine$double.eps)
   for (k in 2:5) {
-    mod_k <- suppressWarnings(EFA(test_models$baseline$cormat, N = 500, n_factors = k,
-                                  type = "EFAtools", method = "PAF",
-                                  rotation = "promax"))
-    sl_k <- suppressWarnings(SL(mod_k, type = "psych", method = "PAF"))
+    mod_k <- suppressWarnings(efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = k,
+                                      estimator = "PAF", rotation = "promax"))
+    sl_k <- suppressWarnings(efa_schmid_leiman(mod_k, estimator = "PAF",
+                                               estimate_control = estimate_control(type = "psych")))
     om_k <- suppressWarnings(
       .OMEGA_FLEX(sl_k, type = "psych", cormat = test_models$baseline$cormat,
                   variance = "correlation"))

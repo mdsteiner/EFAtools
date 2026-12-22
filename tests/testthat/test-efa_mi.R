@@ -13,9 +13,10 @@ pooled_orth <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF"
 # The single-solution counterpart of `pooled_obl`: pooling identical imputations must
 # reproduce it, so several blocks below compare against the same fit. PAF extraction and
 # promax rotation are deterministic, so one fit serves all of them.
-single_obl <- EFA(cormat, n_factors = 3, N = 500, method = "PAF", rotation = "promax")
+single_obl <- efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
+                      rotation = "promax")
 
-set.seed(42)
+withr::local_seed(42)
 grips_list <- lapply(1:3, function(i) {
   GRiPS_raw[sample(seq_len(nrow(GRiPS_raw)), replace = TRUE), ]
 })
@@ -59,7 +60,7 @@ test_that("efa_mi returns a well-formed pooled object", {
 test_that("pooled CAF reproduces the single-solution CAF on identical imputations", {
   # Pooling identical correlation matrices reproduces the single EFA solution, so
   # the pooled CAF (computed on the residual matrix with a unit diagonal) must
-  # equal the CAF that EFA() reports for that solution.
+  # equal the CAF that efa_fit() reports for that solution.
   expect_equal(pooled_obl$fit_indices$CAF, single_obl$fit_indices$CAF, tolerance = 1e-6)
   expect_gt(pooled_obl$fit_indices$CAF, 0)
   expect_lt(pooled_obl$fit_indices$CAF, 1)
@@ -182,8 +183,7 @@ test_that("alignment variants produce well-formed pooled objects", {
   nn <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "PAF",
                    rotation = "none", align_unrotated = "none")
   expect_identical(nn$settings$align_unrotated, "none")
-  single <- EFA(cormat, n_factors = 3, N = 500, method = "PAF",
-                rotation = "none")
+  single <- efa_fit(cormat, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "none")
   expect_equal(unclass(nn$unrot_loadings), unclass(single$unrot_loadings),
                tolerance = 1e-10, ignore_attr = TRUE)
 })
@@ -320,16 +320,8 @@ test_that("the deprecated rmsr_upper is accepted, warned about, and ignored", {
     class = "lifecycle_warning_deprecated"
   )
   expect_equal(flipped$fit_indices$RMSR, pooled_obl$fit_indices$RMSR)
-
-  # The deprecated argument records no setting, and the frozen wrapper accepts it without
-  # passing it on, so calls of the superseded name stay silent.
+  # The deprecated argument records no setting.
   expect_null(pooled_obl$settings$rmsr_upper)
-  expect_no_warning(
-    legacy <- EFA_POOLED(cormat_list, n_factors = 3, N = 500, method = "PAF",
-                         rotation = "promax", rmsr_upper = TRUE),
-    class = "lifecycle_warning_deprecated"
-  )
-  expect_equal(legacy$fit_indices$RMSR, pooled_obl$fit_indices$RMSR)
 })
 
 test_that("pooled fit indices pool the imputation chi-squares", {
@@ -493,12 +485,6 @@ test_that("p, fit_pool_method, and rmsea_ci_level are deprecated", {
            rotation = "promax", rmsea_ci_level = .95),
     class = "lifecycle_warning_deprecated"
   )
-  # The superseded wrapper keeps its frozen arguments without a warning.
-  expect_no_warning(
-    EFA_POOLED(cormat_list, n_factors = 3, N = 500, method = "PAF",
-               rotation = "promax", p = .1, fit_pool_method = "D2",
-               rmsea_ci_level = .9)
-  )
 })
 
 test_that("ci sets the level of the pooled intervals", {
@@ -514,6 +500,7 @@ test_that("ci sets the level of the pooled intervals", {
 })
 
 test_that("a weak orientation under a rotation gives no condition", {
+  withr::local_seed(1)
   # The baseline model at N = 500 has a weakly determined orientation of factors 2 and 3.
   expect_no_warning(expect_no_message(
     pooled <- efa_mi(cormat_list, n_factors = 3, n_obs = 500, estimator = "ML", se = "information")
@@ -663,6 +650,7 @@ test_that("a number of factors given by position is not taken as the deprecated 
 })
 
 test_that("a failing component fit names its imputation and keeps the original condition", {
+  withr::local_seed(1)
   mk <- function(seed) {
     set.seed(seed)
     f <- stats::rnorm(60)
@@ -1037,7 +1025,7 @@ test_that("the averaged-index flag names only the indices that were reported", {
 # anchor choice nor the re-gauging can be detected.
 
 make_resamples <- function(dat, n = 5, seed = 42) {
-  set.seed(seed)
+  withr::local_seed(seed)
   lapply(seq_len(n), function(i) {
     dat[sample.int(nrow(dat), replace = TRUE), , drop = FALSE]
   })
@@ -1086,6 +1074,7 @@ test_that("pooled unrotated loadings are returned in the extraction's gauge", {
 })
 
 test_that("the canonical re-gauging leaves gauge-invariant quantities alone", {
+  withr::local_seed(1)
   imps <- make_resamples(DOSPERT_raw)
   fits <- lapply(imps, function(d) suppressWarnings(suppressMessages(
     efa_fit(d, n_factors = 3, estimator = "ML", rotation = NULL))))
@@ -1203,6 +1192,7 @@ test_that("the medoid anchor is order-invariant with only two imputations", {
 })
 
 test_that("re-gauging stands down when the gauge is not identified", {
+  withr::local_seed(1)
   Ls <- lapply(1:3, function(i) unclass(
     efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
             estimator = "ML", rotation = NULL)$unrot_loadings))
@@ -1262,6 +1252,7 @@ test_that("re-gauging still fires when a uniqueness sits on the estimation floor
 })
 
 test_that("pooled AIC/BIC/ECVI are withheld when the component fits are scaled", {
+  withr::local_seed(1)
   # A missing-at-random fixture: column 1 is fully observed and drives the
   # missingness in the others, so cor_method = "fiml" fits a genuine two-stage
   # model and each component carries the corrected (scaled-shifted) statistic.
@@ -1329,6 +1320,7 @@ test_that("pooled AIC/BIC/ECVI are withheld when the component fits are scaled",
 })
 
 test_that("pooled AIC/BIC/ECVI are withheld when the components fell back to the plain LRT", {
+  withr::local_seed(1)
   # Same fixture as above, but with the Stage-1 saturated covariance forced to fail, so no
   # component can form its correction and each reports the tagged plain two-stage
   # likelihood-ratio statistic instead. The pooler takes the components' withholding

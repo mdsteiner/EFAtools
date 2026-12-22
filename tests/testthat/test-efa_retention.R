@@ -104,6 +104,8 @@ test_that("counts are rendered the same way whatever options(scipen) is", {
   # printed (efa_parallel() does this for its subtitle). Fixtures built first would only
   # exercise the format()-time paths.
   skip_if_not_installed("withr")
+  # ggplot2 loads the scales package, and that load fails under a negative scipen.
+  loadNamespace("ggplot2")
   withr::local_options(scipen = -5)
   cmat <- test_models$baseline$cormat
   set.seed(42)

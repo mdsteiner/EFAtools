@@ -1,7 +1,7 @@
 bart_cor <- efa_bartlett(test_models$baseline$cormat, n_obs = 500)
 bart_raw <- efa_bartlett(GRiPS_raw)
 
-set.seed(500)
+withr::local_seed(500)
 bart_rand <- efa_bartlett(matrix(rnorm(100), ncol = 4))
 
 test_that("output class and dimensions are correct", {
@@ -99,7 +99,8 @@ test_that("a near-singular but positive-definite matrix still yields a statistic
 
   # the same matrix must not crash the model fit indices (CFI/TLI use the null)
   expect_no_error(
-    suppressWarnings(suppressMessages(EFA(R, n_factors = 1, N = 500, method = "ML"))))
+    suppressWarnings(suppressMessages(efa_fit(R, n_factors = 1, n_obs = 500, estimator = "ML",
+                                              rotation = "none"))))
 })
 
 test_that("print output is stable", {

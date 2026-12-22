@@ -14,20 +14,23 @@ int <- efa_compare(1:10, 1:10, reorder = "none")
 dec <- efa_compare(c(.1, .2), c(.1, .1), reorder = "none")
 matr <- efa_compare(matrix(c(1,1,1,2), ncol = 2), matrix(c(1,1,1,1), ncol = 2))
 
-SPSS_PAF <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                type = "SPSS", method = "PAF", rotation = "none")
-psych_PAF <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                 type = "psych", method = "PAF", rotation = "none")
+SPSS_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "PAF",
+                    rotation = "none", estimate_control = estimate_control(type = "SPSS"))
+psych_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                     estimator = "PAF", rotation = "none",
+                     estimate_control = estimate_control(type = "psych"))
 load <- efa_compare(SPSS_PAF$unrot_loadings, SPSS_PAF$unrot_loadings)
 load_ro1 <- efa_compare(SPSS_PAF$unrot_loadings, SPSS_PAF$unrot_loadings,
                     reorder = "names")
 load_ro2 <- efa_compare(SPSS_PAF$unrot_loadings, SPSS_PAF$unrot_loadings,
                     reorder = "none")
 
-SPSS_PAF_1 <- EFA(test_models$baseline$cormat, n_factors = 1, N = 500,
-                type = "SPSS", method = "PAF", rotation = "none")
-psych_PAF_1 <- EFA(test_models$baseline$cormat, n_factors = 1, N = 500,
-                 type = "psych", method = "PAF", rotation = "none")
+SPSS_PAF_1 <- efa_fit(test_models$baseline$cormat, n_factors = 1, n_obs = 500,
+                      estimator = "PAF", rotation = "none",
+                      estimate_control = estimate_control(type = "SPSS"))
+psych_PAF_1 <- efa_fit(test_models$baseline$cormat, n_factors = 1, n_obs = 500,
+                       estimator = "PAF", rotation = "none",
+                       estimate_control = estimate_control(type = "psych"))
 load_F1 <- efa_compare(SPSS_PAF_1$unrot_loadings, psych_PAF_1$unrot_loadings)
 
 cmps <- list(int = int, dec = dec, matr = matr, load = load, load_ro1 = load_ro1,

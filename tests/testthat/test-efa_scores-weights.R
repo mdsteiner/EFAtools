@@ -12,16 +12,15 @@ R_mat <- test_models$baseline$cormat
 # tolerance does relax integer against double, which these weights never are.)
 fp_tol <- 1e-8
 
+withr::local_seed(1)
 efa_ob <- suppressMessages(suppressWarnings(
-  EFA(R_mat, n_factors = 3, N = 500, type = "EFAtools", method = "PAF",
-      rotation = "oblimin")))
+  efa_fit(R_mat, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "oblimin")))
 Lambda_ob <- unclass(efa_ob$rot_loadings)
 Phi_ob <- unclass(efa_ob$Phi)
 h2_ob <- diag(Lambda_ob %*% Phi_ob %*% t(Lambda_ob))
 
 efa_or <- suppressMessages(suppressWarnings(
-  EFA(R_mat, n_factors = 3, N = 500, type = "EFAtools", method = "PAF",
-      rotation = "varimax")))
+  efa_fit(R_mat, n_factors = 3, n_obs = 500, estimator = "PAF", rotation = "varimax")))
 Lambda_or <- unclass(efa_or$rot_loadings)
 Phi_or <- diag(ncol(Lambda_or))
 h2_or <- diag(Lambda_or %*% Phi_or %*% t(Lambda_or))

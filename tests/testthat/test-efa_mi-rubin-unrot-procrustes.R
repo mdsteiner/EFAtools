@@ -1,4 +1,4 @@
-# Procrustes-aligned analytic-SE pooling in EFA_POOLED().
+# Procrustes-aligned analytic-SE pooling in efa_mi().
 #
 # Companion to test-efa_mi-rubin-unrot.R, focused on
 # align_unrotated = "procrustes". The Procrustes orthogonal transform Q_d
@@ -107,14 +107,12 @@ identical_list <- replicate(m_id, cormat, simplify = FALSE)
 # once here. `.gauge_fit()` copies before it writes, so no group can mutate the
 # shared object, and the ML / rotation = "none" path is deterministic and draws
 # no random numbers, so sharing it cannot move the stream the seeded groups use.
-base_fit <- EFA(cormat, n_factors = k, N = N_id, method = "ML",
-                rotation = "none", se = "information")
+base_fit <- efa_fit(cormat, n_factors = k, n_obs = N_id, estimator = "ML", rotation = "none",
+                    se = "information")
 
-pooled_pr <- suppressMessages(EFA_POOLED(
-  identical_list, n_factors = k, N = N_id, method = "ML",
-  rotation = "none", se = "information",
-  align_unrotated = "procrustes"
-))
+pooled_pr <- suppressMessages(efa_mi(identical_list, n_factors = k, n_obs = N_id,
+                                     estimator = "ML", rotation = "none", se = "information",
+                                     align_unrotated = "procrustes"))
 
 # ---- Group 1 ---------------------------------------------------------------
 
@@ -292,7 +290,7 @@ test_that("NA-filled vcov_unrot_loadings on any imputation aborts with classed c
                  .signed_perm(c(1L, 3L, 2L), c( 1, 1,-1)))
   gauge_fits <- lapply(gauges, .gauge_fit, base_fit = base_fit)
 
-  # `EFA()` NA-fills the whole `vcov_unrot_loadings` matrix when the analytic
+  # `efa_fit()` NA-fills the whole `vcov_unrot_loadings` matrix when the analytic
   # covariance is unreliable (Heywood / singular bordered information); mimic
   # that here. The dispatcher must abort rather than silently produce all-NA
   # pooled SEs (the propagation helper would otherwise NA-skip every row and

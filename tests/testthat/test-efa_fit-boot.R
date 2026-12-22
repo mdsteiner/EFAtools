@@ -1,4 +1,4 @@
-# Tests for the non-parametric bootstrap standard error path of EFA()
+# Tests for the non-parametric bootstrap standard error path of efa_fit()
 # (se = "np-boot"): end-to-end coverage, output structure and validity,
 # reproducibility, and graceful handling of degenerate bootstrap replicates.
 
@@ -15,10 +15,10 @@ fp_tol <- 1e-8
 
 # A clean oblique (promax) bootstrap fit reused by several structure/validity
 # tests. GRiPS_raw is well conditioned, so all replicates should succeed.
-set.seed(42)
+withr::local_seed(42)
 boot_promax <- suppressWarnings(suppressMessages(
-  EFA(GRiPS_raw, n_factors = 2, method = "PAF", rotation = "promax",
-      se = "np-boot", b_boot = 12)
+  efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax", se = "np-boot",
+          b_boot = 12)
 ))
 
 test_that("np-boot runs end to end for all methods and rotation families", {
@@ -42,8 +42,8 @@ test_that("np-boot runs end to end for all methods and rotation families", {
 
     set.seed(100 + i)
     res <- suppressWarnings(suppressMessages(
-      EFA(GRiPS_raw, n_factors = 2, method = method, rotation = rotation,
-          se = "np-boot", b_boot = 8)
+      efa_fit(GRiPS_raw, n_factors = 2, estimator = method, rotation = rotation,
+              se = "np-boot", b_boot = 8)
     ))
 
     expect_s3_class(res, "EFA")
@@ -77,8 +77,8 @@ test_that("np-boot resamples only the complete cases under listwise deletion", {
 
   set.seed(123)
   res <- suppressWarnings(suppressMessages(
-    EFA(dat, n_factors = 1, method = "PAF", se = "np-boot", b_boot = 30,
-        use = "complete.obs")
+    efa_fit(dat, n_factors = 1, estimator = "PAF", rotation = "none", se = "np-boot",
+            b_boot = 30, use = "complete.obs")
   ))
 
   expect_s3_class(res, "EFA")
@@ -147,8 +147,8 @@ test_that("np-boot is reproducible with a fixed seed", {
   skip_on_cran()
 
   run <- function() suppressWarnings(suppressMessages(
-    EFA(GRiPS_raw, n_factors = 2, method = "PAF", rotation = "promax",
-        se = "np-boot", b_boot = 8)
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax", se = "np-boot",
+            b_boot = 8)
   ))
 
   set.seed(7); a <- run()
@@ -174,8 +174,8 @@ test_that("np-boot with a fixed seed is reproducible at 1 vs 2 workers", {
   on.exit(future::plan(old_plan), add = TRUE)
 
   run <- function() suppressWarnings(suppressMessages(
-    EFA(GRiPS_raw, n_factors = 2, method = "PAF", rotation = "promax",
-        se = "np-boot", b_boot = 12, seed = 2024)
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax", se = "np-boot",
+            b_boot = 12, seed = 2024)
   ))
 
   future::plan(future::sequential)
@@ -200,8 +200,8 @@ test_that("a supplied seed leaves the caller's RNG stream unchanged", {
   # the case resampling, the point-estimate rotation random starts, and the oblique
   # Procrustes random starts that run after the replicate fits.
   invisible(suppressWarnings(suppressMessages(
-    EFA(GRiPS_raw, n_factors = 2, method = "PAF", rotation = "promax",
-        se = "np-boot", b_boot = 6, seed = 99)
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax", se = "np-boot",
+            b_boot = 6, seed = 99)
   )))
 
   expect_identical(get(".Random.seed", envir = globalenv(), inherits = FALSE),
@@ -263,7 +263,7 @@ test_that("np-boot on a correlation matrix is an error", {
 # different ways, so it is built by one helper rather than retyped. The seed lives inside the
 # helper so every call draws the same resamples from the same stream whatever ran before it.
 make_boot_pair <- function(b, n_factors) {
-  set.seed(11)
+  withr::local_seed(11)
   x <- GRiPS_raw
   R <- stats::cor(x)
   N <- nrow(x)
@@ -306,6 +306,7 @@ test_that("a failed bootstrap replicate is skipped with a warning", {
 })
 
 test_that(".boot_fun gives the singular-matrix SMC message once for all replicates", {
+  withr::local_seed(1)
   n_msg <- 0L
   # PAF does not converge on the singular matrix, so .boot_fun() also warns about the replicates
   expect_warning(
@@ -409,7 +410,7 @@ test_that("a replicate that cannot be target-rotated warns with its own class", 
 # Binary items whose tetrachoric matrix is indefinite in the sample (smallest eigenvalue about
 # -0.19) and in almost every resample.
 boot_tetra_data <- function() {
-  set.seed(1)
+  withr::local_seed(1)
   n <- 80
   p <- 12
   z <- outer(stats::rnorm(n), rep(.6, p)) + matrix(stats::rnorm(n * p, sd = .8), n)
@@ -585,9 +586,11 @@ test_that("bootstrap non-convergence is summarized in a single classed warning",
   # classed summary rather than one warning per replicate.
   set.seed(1)
   n_summary <- count_warning_class(
-    EFA(GRiPS_raw, n_factors = 2, method = "PAF", type = "none",
-        init_comm = "smc", criterion = 1e-3, criterion_type = "sum",
-        abs_eigen = TRUE, max_iter = 1, se = "np-boot", b_boot = 5),
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "none", se = "np-boot",
+            b_boot = 5,
+            estimate_control = estimate_control(type = "none", init_comm = "smc",
+                                                criterion = 1e-3, criterion_type = "sum",
+                                                abs_eigen = TRUE, max_iter = 1)),
     "efa_boot_nonconvergence"
   )
   expect_equal(n_summary, 1L)
@@ -595,8 +598,8 @@ test_that("bootstrap non-convergence is summarized in a single classed warning",
   # a cleanly converging bootstrap emits no non-convergence summary
   set.seed(7)
   n_clean <- count_warning_class(
-    EFA(GRiPS_raw, n_factors = 2, method = "PAF", rotation = "promax",
-        se = "np-boot", b_boot = 8),
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax", se = "np-boot",
+            b_boot = 8),
     "efa_boot_nonconvergence"
   )
   expect_equal(n_clean, 0L)
@@ -817,7 +820,7 @@ yhy_pop <- local({
   R
 })
 yhy_sample <- function(N, seed) {
-  set.seed(seed)
+  withr::local_seed(seed)
   x <- matrix(stats::rnorm(N * ncol(yhy_pop)), N) %*% chol(yhy_pop)
   colnames(x) <- colnames(yhy_pop)
   x
@@ -867,6 +870,7 @@ test_that(".yhy_transform hits the target misfit and keeps the fitted solution",
 })
 
 test_that("the fit-index bootstrap changes no other result and no random-number stream", {
+  withr::local_seed(1)
   skip_on_cran()
   # Its fits draw no random numbers, so without `seed` the caller's stream after the fit, and
   # all other results, are the same as without it.
@@ -960,7 +964,7 @@ test_that(".oblique_procrustes_batch isolates an unalignable replicate", {
   # failure isolation of the per-replicate efa_procrustes() loop the batch replaces.
   set.seed(311)
   efa <- suppressWarnings(suppressMessages(
-    EFA(GRiPS_raw, n_factors = 2, method = "PAF", rotation = "promax")))
+    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax")))
   L_rot <- efa$rot_loadings
   p <- nrow(L_rot); m <- ncol(L_rot); N <- nrow(GRiPS_raw)
 
@@ -1006,7 +1010,7 @@ test_that(".oblique_procrustes_batch matches the per-replicate efa_procrustes al
   # it replaces (same warm start, same R::rnorm random-start stream) to tolerance.
   set.seed(321)
   efa <- suppressWarnings(suppressMessages(
-    EFA(GRiPS_raw, n_factors = 3, method = "PAF", rotation = "promax")))
+    efa_fit(GRiPS_raw, n_factors = 3, estimator = "PAF", rotation = "promax")))
   L_rot <- efa$rot_loadings
   p <- nrow(L_rot); m <- ncol(L_rot)
   N <- nrow(GRiPS_raw)
@@ -1038,8 +1042,8 @@ test_that("oblique np-boot runs end to end for a single-factor model", {
   # closed-form path; the bootstrap must run end to end and return finite SEs.
   set.seed(404)
   res <- suppressWarnings(suppressMessages(
-    EFA(GRiPS_raw, n_factors = 1, method = "PAF", rotation = "promax",
-        se = "np-boot", b_boot = 8)))
+    efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF", rotation = "promax", se = "np-boot",
+            b_boot = 8)))
 
   expect_s3_class(res, "EFA")
   expect_false(is.null(res$SE$rot_loadings))

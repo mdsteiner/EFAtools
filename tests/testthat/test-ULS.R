@@ -90,10 +90,10 @@ test_that("the ULS gradient matches finite differences", {
 })
 
 test_that("MINRES is accepted as a synonym for ULS", {
-  uls <- suppressWarnings(EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                              method = "ULS"))
-  minres <- suppressWarnings(EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                                 method = "MINRES"))
+  uls <- suppressWarnings(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                                  estimator = "ULS", rotation = "none"))
+  minres <- suppressWarnings(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                                     estimator = "MINRES", rotation = "none"))
 
   # minimum residual and unweighted least squares are the same estimator
   expect_equal(minres$unrot_loadings, uls$unrot_loadings)
@@ -103,13 +103,15 @@ test_that("MINRES is accepted as a synonym for ULS", {
   expect_identical(minres$settings$estimator, "ULS")
 })
 
-test_that("SL() and EFA_AVERAGE() accept method = 'MINRES'", {
-  EFA_mod <- suppressWarnings(EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-                                  method = "PAF", rotation = "promax"))
-  expect_no_error(suppressWarnings(SL(EFA_mod, method = "MINRES")))
+test_that("efa_schmid_leiman() and efa_average() accept estimator = 'MINRES'", {
+  withr::local_seed(1)
+  efa_mod <- suppressWarnings(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                                      rotation = "promax"))
+  expect_no_error(suppressWarnings(efa_schmid_leiman(efa_mod, estimator = "MINRES")))
   expect_no_error(suppressWarnings(
-    EFA_AVERAGE(test_models$baseline$cormat, n_factors = 3, N = 500,
-                method = "MINRES", show_progress = FALSE)))
+    efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                estimator = "MINRES", rotation = "promax", type = "none",
+                show_progress = FALSE)))
 })
 
 rm(ULS_test, ULS_test_1)

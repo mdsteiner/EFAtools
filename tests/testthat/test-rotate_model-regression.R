@@ -19,7 +19,7 @@ aligned_max_diff <- function(x, y) {
 # permutation/sign-invariant fingerprint of the factor intercorrelations
 phi_fingerprint <- function(Phi) sort(abs(Phi[upper.tri(Phi)]))
 
-unrot <- EFA(test_models$baseline$cormat, n_factors = 3, N = 500)
+unrot <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500, rotation = "none")
 L <- unclass(unrot$unrot_loadings)
 seed <- 42
 
@@ -43,7 +43,8 @@ unrot_fixture <- local({
   function(fx_name) {
     if (!fx_name %in% names(cache)) {
       fx <- fixtures[[fx_name]]
-      cache[[fx_name]] <<- suppressWarnings(EFA(fx$R, n_factors = fx$nf, N = fx$N))
+      cache[[fx_name]] <<- suppressWarnings(efa_fit(fx$R, n_factors = fx$nf, n_obs = fx$N,
+                                                    rotation = "none"))
     }
     cache[[fx_name]]
   }
@@ -581,6 +582,7 @@ test_that("promax with normalize = FALSE reproduces psych's Promax", {
 })
 
 test_that("type = 'psych' reproduces psych::fa() for the criterion rotations", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("psych")
   skip_if_not_installed("GPArotation")

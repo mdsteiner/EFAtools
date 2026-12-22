@@ -21,10 +21,12 @@ lav_fit_ho <- suppressWarnings(lavaan::cfa(lav_mod_ho,
 om_lav_ho <- suppressMessages(OMEGA(lav_fit_ho, g_name = "g"))
 }
 
+withr::local_seed(1)
+
 ## Use with an output from the SL function, with type EFAtools
-efa_mod <- EFA(test_models$baseline$cormat, N = 500, n_factors = 3,
-               type = "EFAtools", method = "PAF", rotation = "promax")
-sl_mod <- SL(efa_mod, type = "EFAtools", method = "PAF")
+efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3, estimator = "PAF",
+                   rotation = "promax")
+sl_mod <- efa_schmid_leiman(efa_mod, estimator = "PAF")
 om_sl <- OMEGA(sl_mod, type = "EFAtools",
                factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2)
 
@@ -176,8 +178,7 @@ test_that("errors are thrown correctly", {
 test_that("a user cormat is honoured for a flexible-input SL object", {
   # A flexible-input SL object stores orig_R = NA; OMEGA must use the supplied
   # cormat rather than overwriting it (and must not crash).
-  sl_flex <- SL(efa_mod$rot_loadings, Phi = efa_mod$Phi, type = "EFAtools",
-                method = "PAF")
+  sl_flex <- efa_schmid_leiman(efa_mod$rot_loadings, phi = efa_mod$Phi, estimator = "PAF")
   expect_true(identical(sl_flex$orig_R, NA))
 
   fc <- sl_flex$sl[, c("F1", "F2", "F3")] >= .2
@@ -206,10 +207,9 @@ test_that("a solution whose variables are keyed against each other is flagged", 
   flip[7:12] <- -1
   cormat_flipped <- diag(flip) %*% test_models$baseline$cormat %*% diag(flip)
   dimnames(cormat_flipped) <- dimnames(test_models$baseline$cormat)
-  efa_flipped <- suppressWarnings(EFA(cormat_flipped, N = 500, n_factors = 3,
-                                      type = "EFAtools", method = "PAF",
-                                      rotation = "promax"))
-  sl_flipped <- suppressWarnings(SL(efa_flipped, type = "EFAtools", method = "PAF"))
+  efa_flipped <- suppressWarnings(efa_fit(cormat_flipped, n_obs = 500, n_factors = 3,
+                                          estimator = "PAF", rotation = "promax"))
+  sl_flipped <- suppressWarnings(efa_schmid_leiman(efa_flipped, estimator = "PAF"))
   fc <- sl_flipped$sl[, c("F1", "F2", "F3")] >= .2
 
   expect_warning(OMEGA(sl_flipped, type = "EFAtools", factor_corres = fc),
@@ -217,6 +217,33 @@ test_that("a solution whose variables are keyed against each other is flagged", 
   expect_no_warning(OMEGA(sl_mod, type = "EFAtools",
                           factor_corres = sl_mod$sl[, c("F1", "F2", "F3")] >= .2),
                     class = "efa_reliability_mixed_keying")
+})
+
+test_that("OMEGA() and efa_reliability() give the same numbers", {
+  fc <- sl_mod$sl[, c("F1", "F2", "F3")] >= .2
+  res <- efa_reliability(sl_mod, factor_map = fc)
+  om <- OMEGA(sl_mod, type = "EFAtools", factor_corres = fc)
+
+  get <- function(coef, fac) res$value[res$coefficient == coef & res$factor == fac]
+  expect_equal(get("omega_total", "g"), unname(om["g", "tot"]))
+  expect_equal(get("omega_hierarchical", "F2"), unname(om["F2", "hier"]))
+  expect_equal(get("H", "F3"), unname(om["F3", "H"]))
+  expect_equal(get("ECV", "g"), unname(om["g", "ECV"]))
+})
+
+test_that("factor_corres gets the value check of efa_reliability(), not its column-order check", {
+  # A permuted map assigns each factor the items of another one. efa_reliability() warns about
+  # that; OMEGA() derives and validates its map in its own worker and does not.
+  permuted <- sl_mod$sl[, c("F2", "F3", "F1")] >= .2
+  expect_warning(efa_reliability(sl_mod, factor_map = permuted),
+                 class = "efa_reliability_implausible_map")
+  expect_no_warning(OMEGA(sl_mod, type = "EFAtools", factor_corres = permuted),
+                    class = "efa_reliability_implausible_map")
+
+  # The value check sits where every route meets, so factor_corres gets it too: OMEGA() itself
+  # validates only the dimensions.
+  expect_error(OMEGA(sl_mod, factor_corres = matrix(2, nrow(sl_mod$sl), 3)),
+               class = "efa_reliability_map_values")
 })
 
 test_that("print output is stable", {

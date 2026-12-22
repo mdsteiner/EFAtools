@@ -1508,7 +1508,7 @@ test_that("model error combines with non-normal marginals and missingness", {
   expect_lt(max(abs(colMeans(is.na(sim$data)) - 0.1)), 0.03)
 })
 
-test_that(".efa_population_fit reports the population-limit fit reused from EFA()", {
+test_that(".efa_population_fit reports the population-limit fit reused from efa_fit()", {
   # An exact population fits its own model perfectly (RMSEA 0, CFI 1).
   R <- efa_simulate(lambda = Lambda_me, phi = Phi_me, return_pop = TRUE)$population
   h2 <- diag(Lambda_me %*% Phi_me %*% t(Lambda_me))
@@ -1531,6 +1531,7 @@ test_that(".efa_population_fit reports the population-limit fit reused from EFA(
 })
 
 test_that("the efa_simulated object has the documented shape", {
+  withr::local_seed(1)
   sim <- efa_simulate(n_obs = 50, lambda = Lambda_me, phi = Phi_me, target_rmsea = 0.05, seed = 1)
   expect_s3_class(sim, "efa_simulated")
   expect_named(sim, c("data", "population", "model_error", "settings"))

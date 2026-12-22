@@ -3,34 +3,39 @@
 # consumes. Covered across three fixtures: a clean run, one carrying a non-converged
 # fit, and a rotated run.
 
-efa_list <- list(EFA(test_models$baseline$cormat, n_factors = 3, N = 500),
-                 EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     method = "ML"),
-                 EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     method = "ULS"),
-                 suppressWarnings(EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     max_iter = 2)))
+efa_list <- list(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                         rotation = "none"),
+                 efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                         estimator = "ML", rotation = "none"),
+                 efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                         estimator = "ULS", rotation = "none"),
+                 suppressWarnings(efa_fit(test_models$baseline$cormat, n_factors = 3,
+                                          n_obs = 500, rotation = "none",
+                                          estimate_control = estimate_control(max_iter = 2))))
 
 
 ext_a <- .extract_data(efa_list, test_models$baseline$cormat, 3, 4, "none", .3)
 
-efa_list_er <- list(EFA(test_models$baseline$cormat, n_factors = 3, N = 500),
-                 EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     method = "ML"),
-                 EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     method = "ULS"),
-                 try(suppressWarnings(EFA(test_models$baseline$cormat, n_factors = 15, N = 500,
-                         type = "psych")),
-                     silent = TRUE))
+efa_list_er <- list(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                            rotation = "none"),
+                    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                            estimator = "ML", rotation = "none"),
+                    efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                            estimator = "ULS", rotation = "none"),
+                    try(suppressWarnings(
+                      efa_fit(test_models$baseline$cormat, n_factors = 15, n_obs = 500,
+                              rotation = "none",
+                              estimate_control = estimate_control(type = "psych"))),
+                      silent = TRUE))
 
 ext_er <- .extract_data(efa_list_er, test_models$baseline$cormat, 3, 4, "none", .3)
 
-efa_list_rot <- list(EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                         rotation = "promax"),
-                 EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     method = "ML", rotation = "promax"),
-                 EFA(test_models$baseline$cormat, n_factors = 3, N = 500,
-                     method = "ULS", rotation = "promax"))
+efa_list_rot <- list(efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                             rotation = "promax"),
+                     efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                             estimator = "ML", rotation = "promax"),
+                     efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
+                             estimator = "ULS", rotation = "promax"))
 
 ext_rot <- .extract_data(efa_list_rot, test_models$baseline$cormat, 3, 3, "promax",
                          .3)

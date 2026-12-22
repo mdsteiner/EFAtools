@@ -8,7 +8,7 @@ gpa_consensus_target <- EFAtools:::.gpa_consensus_target
 # orthogonal unrotations + small noise. Inputs are kept small to minimise
 # test runtime.
 .make_imp_list <- function(m, p, k, sigma = 0, seed = 1L) {
-  set.seed(seed)
+  withr::local_seed(seed)
   L_true <- matrix(0, p, k)
   per <- p %/% k
   for (j in seq_len(k)) {

@@ -3,7 +3,7 @@
 # `nf_grips` fixture dominates this file (~28s). Skipped by default; opt in with
 # `Sys.setenv(EFATOOLS_TEST_SLOW = "true")`. See helper-slow.R.
 if (is_slow_test()) {
-set.seed(42)
+withr::local_seed(42)
 nf_grips <- suppressMessages(suppressWarnings(efa_retain(GRiPS_raw)))
 }  # is_slow_test()
 
@@ -110,6 +110,7 @@ test_that("the summary line renders its counts whatever options(scipen) is", {
 })
 
 test_that("settings record the Hull goodness-of-fit indices that actually ran", {
+  withr::local_seed(1)
   skip_if_not_slow()
   cormat <- test_models$baseline$cormat
 

@@ -8,7 +8,7 @@
 # positive definite matrix (the positive-diagonal convention pins it) whereas eigenvector signs
 # are not, so the same seed reproduces the same sample on every LAPACK build.
 make_mar_data <- function(n = 600, seed = 456) {
-  set.seed(seed)
+  withr::local_seed(seed)
   p <- 5
   Sig <- 0.5 ^ abs(outer(seq_len(p), seq_len(p), "-"))     # AR(1)-type positive-definite cov
   X <- matrix(stats::rnorm(n * p), n) %*% chol(Sig)

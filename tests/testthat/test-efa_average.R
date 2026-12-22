@@ -8,7 +8,7 @@
 # fixtures dominate the file (~25s combined). Skipped by default; opt in with
 # `Sys.setenv(EFATOOLS_TEST_SLOW = "true")`. See helper-slow.R.
 if (is_slow_test()) {
-set.seed(42)
+withr::local_seed(42)
 
 efa_def <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                        show_progress = FALSE)
@@ -110,6 +110,7 @@ test_that("efa_average runs end to end on a cheap grid (smoke test)", {
 })
 
 test_that("warnings raised while averaging reach the caller", {
+  withr::local_seed(1)
   # The averaging step must not be run under a blanket suppression: an entirely missing
   # fit index is dealt with where the range is formed, so anything else the averaging
   # raises is a real signal and has to surface. Captured before mocking so the stand-in
@@ -141,6 +142,7 @@ test_that("an impossible N is rejected at the argument, not inside the grid", {
 })
 
 test_that("the averaged variance table drops 'Prop Comm Var' for a single factor", {
+  withr::local_seed(1)
   # With one factor the proportion of common variance is identically 1, so the row is
   # omitted and these matrices have two rows rather than three. User code indexing a row by
   # name depends on it, so the documented return says so and this pins it.
@@ -257,6 +259,7 @@ test_that("settings are returned correctly", {
 
 
 test_that("errors are thrown correctly", {
+  withr::local_seed(1)
   skip_if_not_slow()
   expect_error(efa_average(1:5, show_progress = FALSE), class = "efa_input_not_matrix")
   # Extracting two factors from the unidimensional GRiPS overshoots, and psych's
@@ -289,6 +292,7 @@ test_that("errors are thrown correctly", {
 })
 
 test_that("a named type brings its tuning into the grid, but not its factor ordering", {
+  withr::local_seed(1)
   # The solutions are realigned to a common target before averaging, so a per-fit factor
   # order would not survive into the averaged result; every row is therefore fitted
   # eigenvalue-ordered even under a named `type`. That is user-visible, because the
@@ -326,6 +330,7 @@ test_that("the single-combination shortcut still records the seed", {
 })
 
 test_that("the grid progress bar declares exactly the steps it signals", {
+  withr::local_seed(1)
   # progressr is inert in a non-interactive session and the other tests use
   # show_progress = FALSE, so the progress bar is only tested here. The bar gets one tick
   # for each EFA; more ticks than declared steps make with_progress() warn. The bar
@@ -399,6 +404,7 @@ test_that("a trim that the median cannot use is flagged", {
 })
 
 test_that("an averaging grid without converged solutions returns an empty (NA) result", {
+  withr::local_seed(1)
   skip_if_not_slow()
   # When every solution fails (here all runs hit max_iter and do not converge),
   # the averaged result is NA rather than an error or an average over an empty set.
@@ -413,6 +419,7 @@ test_that("an averaging grid without converged solutions returns an empty (NA) r
 })
 
 test_that("an all-Heywood averaging grid returns an empty (NA) result", {
+  withr::local_seed(1)
   skip_if_not_slow()
   # A 3-variable matrix whose single-factor solution implies a communality > 1, so
   # every fitted solution is a Heywood case and is excluded; with nothing left to
@@ -479,6 +486,7 @@ test_that("the average-loading plot is visually stable", {
 })
 
 test_that("a solution whose rotation did not converge is excluded", {
+  withr::local_seed(1)
   # The rotation warning of each fit is muffled in the grid, so it is recorded instead.
   real_fit_row <- .avg_fit_row
   testthat::local_mocked_bindings(
@@ -504,6 +512,7 @@ test_that("a solution whose rotation did not converge is excluded", {
 })
 
 test_that("the shorthand rotations exclude the bifactor rotations, and a mix warns", {
+  withr::local_seed(1)
   grid <- .build_avg_grid("ML", "EFAtools", "oblique", NA, NA, NA, NA, NA, "psych",
                           4, TRUE, "norm", 1e-5, "kaiser", 18)
   expect_false("bifactorQ" %in% grid$rotation)
@@ -531,6 +540,7 @@ test_that("the shorthand rotations exclude the bifactor rotations, and a mix war
 })
 
 test_that("argument errors are not hidden in the grid", {
+  withr::local_seed(1)
   # An invalid k_simplimax or k_promax is rejected before the fits.
   expect_error(
     efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500, estimator = "ML",
@@ -567,6 +577,7 @@ test_that("the control objects come after the arguments that can be given by pos
 })
 
 test_that("the control objects reach every fit", {
+  withr::local_seed(1)
   # Record the rotation control of each fit and stop it. The effect of these settings on a
   # fit is tested with efa_fit().
   seen <- list()
@@ -593,6 +604,7 @@ test_that("the control objects reach every fit", {
 })
 
 test_that("the FIML settings reach the correlation step", {
+  withr::local_seed(1)
   x_miss <- GRiPS_raw
   x_miss[cbind(1:20, 1)] <- NA
   expect_warning(
@@ -634,6 +646,7 @@ test_that("a control object that changes a grid setting is an error", {
 })
 
 test_that("a fit that gave an error has no rotation convergence flag", {
+  withr::local_seed(1)
   real_fit_row <- .avg_fit_row
   testthat::local_mocked_bindings(
     .avg_fit_row = function(row, ...) {
@@ -671,6 +684,7 @@ test_that("a fit that gave an error has no rotation convergence flag", {
 })
 
 test_that("one factor with the default rotation gives no message", {
+  withr::local_seed(1)
   expect_no_message(
     efa_average(test_models$baseline$cormat, n_factors = 1, n_obs = 500,
                 estimator = c("PAF", "ML"), type = "EFAtools", start_method = "psych",
@@ -678,6 +692,7 @@ test_that("one factor with the default rotation gives no message", {
 })
 
 test_that("a vector-valued precision is recycled across the grid", {
+  withr::local_seed(1)
   skip_if_not_slow()
   # A vector precision is expanded into the grid; each EFA must receive its own
   # scalar value rather than the whole vector (which would fail every fit and
@@ -694,6 +709,7 @@ test_that("a vector-valued precision is recycled across the grid", {
 })
 
 test_that("problematic solutions are summarised in a single warning", {
+  withr::local_seed(1)
   skip_if_not_slow()
   # All runs hit max_iter and are excluded, so one summary warning is raised
   # rather than one per model.
@@ -745,6 +761,7 @@ test_that("the summary covers grids without exclusions and without averaged EFAs
 })
 
 test_that("printing a run in which no EFA converged reports no NaN rate", {
+  withr::local_seed(1)
   skip_if_not_slow()
   # Every run hits max_iter, so the Heywood and admissibility rates have an empty
   # denominator on the way through the public API.

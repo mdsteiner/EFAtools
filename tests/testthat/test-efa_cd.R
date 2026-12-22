@@ -1,5 +1,5 @@
 # CD is stochastic; seed and use a small simulation for a stable, fast test
-set.seed(123)
+withr::local_seed(123)
 cd_grips <- efa_cd(GRiPS_raw, n_pop = 1000, n_samples = 100)
 
 test_that("output class and dimensions are correct", {
@@ -70,6 +70,7 @@ test_that("the one-factor comparison population equals the reference code of Rus
 grips_na <- GRiPS_raw
 grips_na[c(1,3,5), c(2, 4)] <- NA
 test_that("errors etc. are thrown correctly", {
+  withr::local_seed(1)
   expect_error(efa_cd(1:10), class = "efa_input_not_matrix")
   expect_error(efa_cd(test_models$baseline$cormat), class = "efa_cd_needs_raw")
 

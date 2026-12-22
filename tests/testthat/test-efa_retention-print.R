@@ -12,26 +12,26 @@
 # simulates or otherwise joins the expensive group.
 
 test_that("print.efa_retention output is stable for SMT", {
-  smt <- SMT(test_models$baseline$cormat, N = 500)
+  smt <- efa_smt(test_models$baseline$cormat, n_obs = 500)
   expect_snapshot(print(smt))
 
   # Identity matrix: zero-factor solution.
-  smt_id <- SMT(diag(5), N = 500)
+  smt_id <- efa_smt(diag(5), n_obs = 500)
   expect_snapshot(print(smt_id))
 })
 
 test_that("print.efa_retention output is stable for SCREE", {
-  scree <- SCREE(test_models$baseline$cormat)
+  scree <- efa_scree(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
   expect_snapshot(print(scree))
 
-  scree_smc <- SCREE(test_models$baseline$cormat, eigen_type = "SMC")
+  scree_smc <- efa_scree(test_models$baseline$cormat, eigen_type = "SMC")
   expect_snapshot(print(scree_smc))
 })
 
 test_that("print.efa_retention output is stable for CD", {
   # CD is stochastic; seed and use a small simulation for a stable, fast snapshot
   set.seed(123)
-  cd <- CD(GRiPS_raw, N_pop = 1000, N_samples = 100)
+  cd <- efa_cd(GRiPS_raw, n_pop = 1000, n_samples = 100)
   expect_snapshot(print(cd))
 })
 
@@ -40,46 +40,51 @@ test_that("print.efa_retention output is stable for PARALLEL", {
 
   # seed the simulated eigenvalues so the printed suggestion cannot drift
   set.seed(123)
-  pa <- PARALLEL(test_models$baseline$cormat, N = 500, eigen_type = "PCA")
+  pa <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA")
   expect_snapshot(print(pa))
 
   # without real data there is no numeric suggestion (visual output only)
-  pa_nodat <- PARALLEL(N = 20, n_vars = 5)
+  pa_nodat <- efa_parallel(n_obs = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
   expect_snapshot(print(pa_nodat))
 })
 
 test_that("print.efa_retention output is stable for KGC", {
-  kgc <- KGC(test_models$baseline$cormat)
+  kgc <- efa_kgc(test_models$baseline$cormat, eigen_type = c("PCA", "SMC", "EFA"))
   expect_snapshot(print(kgc))
 
-  kgc_smc <- KGC(test_models$baseline$cormat, eigen_type = "SMC")
+  kgc_smc <- efa_kgc(test_models$baseline$cormat, eigen_type = "SMC")
   expect_snapshot(print(kgc_smc))
 })
 
 test_that("print.efa_retention output is stable for NEST", {
+  withr::local_seed(1)
   skip_if_not_slow()
 
-  nest <- NEST(test_models$baseline$cormat, N = 500)
+  nest <- efa_nest(test_models$baseline$cormat, n_obs = 500)
   expect_snapshot(print(nest))
 })
 
 test_that("print.efa_retention output is stable for EKC", {
-  ekc <- EKC(test_models$baseline$cormat, N = 500)
+  ekc <- efa_ekc(test_models$baseline$cormat, n_obs = 500)
   expect_snapshot(print(ekc))
 })
 
 test_that("print.efa_retention output is stable for HULL", {
+  withr::local_seed(1)
   skip_if_not_slow()
 
-  hull <- HULL(test_models$baseline$cormat, N = 500, method = "ML")
+  hull <- efa_hull(test_models$baseline$cormat, n_obs = 500, estimator = "ML",
+                   gof = c("CAF", "CFI", "RMSEA"), eigen_type = "SMC", decision_rule = "means")
   expect_snapshot(print(hull))
 
-  hull_paf <- suppressMessages(HULL(test_models$baseline$cormat, N = 500))
+  hull_paf <- suppressMessages(efa_hull(test_models$baseline$cormat, n_obs = 500,
+                                        estimator = "PAF", gof = c("CAF", "CFI", "RMSEA"),
+                                        eigen_type = "SMC", decision_rule = "means"))
   expect_snapshot(print(hull_paf))
 })
 
 test_that("print.efa_retention output is stable for MAP", {
-  map <- MAP(test_models$baseline$cormat)
+  map <- efa_map(test_models$baseline$cormat)
   expect_snapshot(print(map))
 })
 

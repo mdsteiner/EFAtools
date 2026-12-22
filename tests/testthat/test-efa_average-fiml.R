@@ -1,7 +1,7 @@
 # cor_method = "fiml" propagated to the sibling entry points: efa_average() averages a
 # two-stage FIML correlation (estimated once and reused across the grid), and the
 # simulation-/eigenvalue-based retention and suitability functions leave "fiml" out of
-# their choices. The EM engine and the EFA() routing themselves are covered elsewhere
+# their choices. The EM engine and the efa_fit() routing themselves are covered elsewhere
 # (test-fiml-moments.R, test-efa_fit-fiml.R).
 
 # A missing-at-random fixture: a clean two-factor population, with column 1 fully observed
@@ -11,7 +11,7 @@
 # hence settled by rounding, while chol() is unique for a positive definite matrix, so the same
 # seed reproduces the same sample on every LAPACK build.
 avg_fiml_mar_data <- function(n = 800, seed = 4242) {
-  set.seed(seed)
+  withr::local_seed(seed)
   L <- matrix(0, 6, 2)
   L[1:3, 1] <- 0.7
   L[4:6, 2] <- 0.7
@@ -26,6 +26,7 @@ avg_fiml_mar_data <- function(n = 800, seed = 4242) {
 }
 
 test_that("efa_average with cor_method = 'fiml' analyses the two-stage FIML correlation", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- avg_fiml_mar_data()
@@ -56,6 +57,7 @@ test_that("efa_average with cor_method = 'fiml' analyses the two-stage FIML corr
 })
 
 test_that("efa_average runs the FIML EM once for the whole grid, not per solution", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- avg_fiml_mar_data()
@@ -63,7 +65,7 @@ test_that("efa_average runs the FIML EM once for the whole grid, not per solutio
   # Count the EM calls during one efa_average run. The saturated moments are estimated once up
   # front in .prepare_cor_input() and the resulting correlation is reused by every solution in
   # the grid, so the engine is hit exactly once; a regression to per-cell EM would call it once
-  # per grid cell. The per-cell EFA() calls receive that correlation matrix, so they never
+  # per grid cell. The per-cell efa_fit() calls receive that correlation matrix, so they never
   # re-enter the EM regardless of the future plan.
   real_em <- .fiml_em_moments
   n_em <- 0L
@@ -89,6 +91,6 @@ test_that("retention and suitability functions reject cor_method = 'fiml'", {
   # choice-matching layer. Asserting that layer's condition class, rather than merely that
   # something failed, is what keeps the test tied to the rejection it is named for: any other
   # abort would otherwise satisfy it silently.
-  expect_error(N_FACTORS(GRiPS_raw, cor_method = "fiml"), class = "efa_bad_choice")
-  expect_error(KMO(GRiPS_raw, cor_method = "fiml"), class = "efa_bad_choice")
+  expect_error(efa_retain(GRiPS_raw, cor_method = "fiml"), class = "efa_bad_choice")
+  expect_error(efa_kmo(GRiPS_raw, cor_method = "fiml"), class = "efa_bad_choice")
 })

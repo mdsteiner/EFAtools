@@ -26,6 +26,7 @@ expect_field_contract <- function(fit, expected_SE, expected_CI,
 
 
 test_that(".new_efa() checks the required slots and sets the class", {
+  withr::local_seed(1)
   fit <- unclass(efa_fit(R, n_factors = 2, n_obs = N, estimator = "ML"))
   expect_identical(class(.new_efa(fit)), c("efa", "EFA"))
   expect_identical(class(.new_efa(fit, subclass = c("efa_mi", "EFA_POOLED"))),
@@ -38,8 +39,7 @@ test_that(".new_efa() checks the required slots and sets the class", {
 
 
 test_that("se = 'none' leaves no SE/CI/replicates/MI slot on the fit", {
-  fit <- EFA(R, n_factors = 2, N = N, method = "ML", rotation = "none",
-             se = "none")
+  fit <- efa_fit(R, n_factors = 2, n_obs = N, estimator = "ML", rotation = "none", se = "none")
   expect_false(any(c("SE", "CI", "replicates", "MI",
                      "boot.SE", "boot.CI", "boot.arrays", "boot.MI")
                    %in% names(fit)))
@@ -47,9 +47,10 @@ test_that("se = 'none' leaves no SE/CI/replicates/MI slot on the fit", {
 
 
 test_that("information SEs fill the schema across all rotation families", {
+  withr::local_seed(1)
   # Unrotated: unrot_loadings + uniquenesses; no rotated-loading components.
-  fit_none <- EFA(R, n_factors = 2, N = N, method = "ML", rotation = "none",
-                  se = "information")
+  fit_none <- efa_fit(R, n_factors = 2, n_obs = N, estimator = "ML", rotation = "none",
+                      se = "information")
   expect_field_contract(
     fit_none,
     expected_SE = c("unrot_loadings", "uniquenesses", "communalities"),
@@ -59,8 +60,8 @@ test_that("information SEs fill the schema across all rotation families", {
   )
 
   # Orthogonal: adds rot_loadings + communalities; no Phi/Structure.
-  fit_orth <- EFA(R, n_factors = 2, N = N, method = "ML", rotation = "varimax",
-                  se = "information")
+  fit_orth <- efa_fit(R, n_factors = 2, n_obs = N, estimator = "ML", rotation = "varimax",
+                      se = "information")
   expect_field_contract(
     fit_orth,
     expected_SE = c("unrot_loadings", "uniquenesses",
@@ -72,8 +73,8 @@ test_that("information SEs fill the schema across all rotation families", {
   )
 
   # Oblique: adds Phi and Structure on top of the orthogonal schema.
-  fit_oblq <- EFA(R, n_factors = 2, N = N, method = "ML", rotation = "oblimin",
-                  se = "information")
+  fit_oblq <- efa_fit(R, n_factors = 2, n_obs = N, estimator = "ML", rotation = "oblimin",
+                      se = "information")
   expect_field_contract(
     fit_oblq,
     expected_SE = c("unrot_loadings", "uniquenesses",
@@ -87,11 +88,11 @@ test_that("information SEs fill the schema across all rotation families", {
 
 
 test_that("sandwich SEs fill the same schema as information across rotations", {
+  withr::local_seed(1)
   skip_on_cran()
   # The Browne (1984) ADF Gamma for Pearson correlations needs the raw data, so
   # these fits use `dat` instead of the precomputed cormat.
-  fit_none <- EFA(dat, n_factors = 2, method = "ML", rotation = "none",
-                  se = "sandwich")
+  fit_none <- efa_fit(dat, n_factors = 2, estimator = "ML", rotation = "none", se = "sandwich")
   expect_field_contract(
     fit_none,
     expected_SE = c("unrot_loadings", "uniquenesses", "communalities"),
@@ -100,8 +101,8 @@ test_that("sandwich SEs fill the same schema as information across rotations", {
     info = "sandwich / none"
   )
 
-  fit_orth <- EFA(dat, n_factors = 2, method = "ML", rotation = "varimax",
-                  se = "sandwich")
+  fit_orth <- efa_fit(dat, n_factors = 2, estimator = "ML", rotation = "varimax",
+                      se = "sandwich")
   expect_field_contract(
     fit_orth,
     expected_SE = c("unrot_loadings", "uniquenesses",
@@ -112,8 +113,8 @@ test_that("sandwich SEs fill the same schema as information across rotations", {
     info = "sandwich / varimax"
   )
 
-  fit_oblq <- EFA(dat, n_factors = 2, method = "ML", rotation = "oblimin",
-                  se = "sandwich")
+  fit_oblq <- efa_fit(dat, n_factors = 2, estimator = "ML", rotation = "oblimin",
+                      se = "sandwich")
   expect_field_contract(
     fit_oblq,
     expected_SE = c("unrot_loadings", "uniquenesses",
@@ -136,8 +137,8 @@ test_that("np-boot fills `replicates` and adds fit_indices/residuals SEs", {
   # `replicates` is a list of three 3D cubes whose last dimension is b.
   set.seed(42)
   fit_none <- suppressWarnings(suppressMessages(
-    EFA(dat, n_factors = 2, method = "ML", rotation = "none",
-        se = "np-boot", b_boot = b)
+    efa_fit(dat, n_factors = 2, estimator = "ML", rotation = "none", se = "np-boot",
+            b_boot = b)
   ))
   expect_field_contract(
     fit_none,
@@ -154,8 +155,8 @@ test_that("np-boot fills `replicates` and adds fit_indices/residuals SEs", {
   # those two integer counters.
   set.seed(42)
   fit_orth <- suppressWarnings(suppressMessages(
-    EFA(dat, n_factors = 2, method = "ML", rotation = "varimax",
-        se = "np-boot", b_boot = b)
+    efa_fit(dat, n_factors = 2, estimator = "ML", rotation = "varimax", se = "np-boot",
+            b_boot = b)
   ))
   expect_field_contract(
     fit_orth,
@@ -172,8 +173,8 @@ test_that("np-boot fills `replicates` and adds fit_indices/residuals SEs", {
   # Oblique: adds Phi and Structure on top of the orthogonal schema.
   set.seed(42)
   fit_oblq <- suppressWarnings(suppressMessages(
-    EFA(dat, n_factors = 2, method = "ML", rotation = "oblimin",
-        se = "np-boot", b_boot = b)
+    efa_fit(dat, n_factors = 2, estimator = "ML", rotation = "oblimin", se = "np-boot",
+            b_boot = b)
   ))
   expect_field_contract(
     fit_oblq,

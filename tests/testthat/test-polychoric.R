@@ -62,7 +62,7 @@
 # negative (~ -0.07). Built without quantile cut points so it cannot tie / collapse a
 # category across RNG streams.
 .nonpd_ordinal <- function() {
-  set.seed(1)
+  withr::local_seed(1)
   n <- 120L
   z1 <- sample(1:5, n, TRUE)
   z2 <- sample(1:5, n, TRUE)
@@ -869,7 +869,7 @@ test_that("a near-collinear pair with structurally empty tail cells still has a 
 # order never < rarely < often < always. Alphabetical sorting scrambles that to
 # always, never, often, rarely, so an unordered factor / character column would attenuate rho.
 .labelled_ordinal <- function() {
-  set.seed(123)
+  withr::local_seed(123)
   N <- 600L
   z1 <- stats::rnorm(N)
   z2 <- 0.7 * z1 + sqrt(1 - 0.7^2) * stats::rnorm(N)

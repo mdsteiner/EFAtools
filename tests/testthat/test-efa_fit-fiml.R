@@ -1,6 +1,6 @@
-# cor_method = "fiml": two-stage / full-information ML correlations wired into EFA().
+# cor_method = "fiml": two-stage / full-information ML correlations wired into efa_fit().
 # The EM moments engine itself is covered in test-fiml-moments.R; these tests cover the
-# routing through .prepare_cor_input() and EFA(), the point estimates (which match
+# routing through .prepare_cor_input() and efa_fit(), the point estimates (which match
 # psych::corFiml() -> psych::fa() and lavaan(missing = "two.stage"), not lavaan::efa()),
 # and the classed conditions guarding the unsupported input/option combinations.
 
@@ -23,7 +23,7 @@ fiml_pop_cov <- function(p = 6, loadings = c(0.7, 0.7)) {
 # undetermined and therefore settled by rounding, while chol() is unique for a positive definite
 # matrix, so the same seed yields the same sample on every LAPACK build.
 fiml_mar_data <- function(n = 800, seed = 456, loadings = c(0.7, 0.7)) {
-  set.seed(seed)
+  withr::local_seed(seed)
   X <- matrix(stats::rnorm(n * 6), n) %*% chol(fiml_pop_cov(6, loadings))
   colnames(X) <- paste0("V", seq_len(6))
   X[X[, 1] >  0.8, 2] <- NA
@@ -47,7 +47,7 @@ fiml_mar_data_2f <- function(n = 800, seed = 456) {
 
 # A single-factor MAR fixture: a clean SE / chi-square oracle, with no rotational indeterminacy.
 fiml_mar_data_1f <- function(n = 1000, p = 6, load = 0.65, seed = 11) {
-  set.seed(seed)
+  withr::local_seed(seed)
   L <- matrix(load, p, 1)
   S <- tcrossprod(L); diag(S) <- 1
   X <- matrix(stats::rnorm(n * p), n) %*% chol(S)
@@ -66,8 +66,9 @@ test_that("complete data: FIML loadings equal the Pearson-correlation loadings",
   X <- matrix(stats::rnorm(500 * 6), 500) %*% chol(fiml_pop_cov(6))
   colnames(X) <- paste0("V", seq_len(6))
 
-  fiml <- EFA(X, n_factors = 2, method = "ML", cor_method = "fiml")
-  pear <- EFA(X, n_factors = 2, method = "ML", cor_method = "pearson")
+  fiml <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none", cor_method = "fiml")
+  pear <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none",
+                  cor_method = "pearson")
 
   # With no missing data the FIML moments reduce to the sample correlation, so the
   # extracted loadings coincide.
@@ -82,7 +83,7 @@ test_that("MAR-missing data: FIML loadings match psych::fa(corFiml)", {
   X <- fiml_mar_data()
   k <- 2L
 
-  efa <- EFA(X, n_factors = k, method = "ML", cor_method = "fiml")
+  efa <- efa_fit(X, n_factors = k, estimator = "ML", rotation = "none", cor_method = "fiml")
 
   # Reference: psych's FIML correlation analysed by psych's ML factor analysis, unrotated.
   R_ref  <- suppressWarnings(psych::corFiml(X))
@@ -105,7 +106,7 @@ test_that("FIML resolves N to the EM case count (rows with any observed value)",
   X <- fiml_mar_data()
   Xd <- rbind(X, NA)                                     # an all-missing row carries no info
 
-  efa <- EFA(Xd, n_factors = 2, method = "ML", cor_method = "fiml")
+  efa <- efa_fit(Xd, n_factors = 2, estimator = "ML", rotation = "none", cor_method = "fiml")
 
   # N is the EM case count: every row with at least one observed value, independent of `use`.
   # This pins the FIML branch of the N resolution, distinguishing em$n from both the raw row
@@ -120,9 +121,9 @@ test_that("the FIML correlation matches lavaan two-stage (missing = 'ml')", {
   skip_if_not_installed("lavaan")
 
   X <- fiml_mar_data()
-  efa <- EFA(X, n_factors = 2, method = "ML", cor_method = "fiml")
+  efa <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none", cor_method = "fiml")
 
-  # EFA() analyses the FIML two-stage correlation, not a pairwise/Pearson one.
+  # efa_fit() analyses the FIML two-stage correlation, not a pairwise/Pearson one.
   Rml <- lavaan::lavCor(as.data.frame(X), missing = "ml", output = "cor")
   expect_equal(unclass(efa$orig_R), as.matrix(Rml),
                tolerance = 1e-3, ignore_attr = TRUE)
@@ -133,7 +134,7 @@ test_that("FIML fit indices are the corrected (Satorra-Bentler) two-stage statis
 
   X <- fiml_mar_data()
   k <- 2L
-  efa <- EFA(X, n_factors = k, method = "ML", cor_method = "fiml")
+  efa <- efa_fit(X, n_factors = k, estimator = "ML", rotation = "none", cor_method = "fiml")
   fi <- efa$fit_indices
 
   # The reported chi-square is the scaled-shifted Satorra-Bentler statistic a * T + b, not the
@@ -166,6 +167,7 @@ test_that("FIML fit indices are the corrected (Satorra-Bentler) two-stage statis
 }
 
 test_that("a formable correction is tagged as the corrected statistic, with no fallback warning", {
+  withr::local_seed(1)
   skip_on_cran()
 
   expect_no_warning(
@@ -181,6 +183,7 @@ test_that("a formable correction is tagged as the corrected statistic, with no f
 })
 
 test_that("a degenerate saturated covariance falls back to the tagged plain two-stage LRT", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data()
@@ -217,6 +220,7 @@ test_that("a degenerate saturated covariance falls back to the tagged plain two-
 })
 
 test_that("the fallback chi-square prints as uncorrected, never as scaled", {
+  withr::local_seed(1)
   skip_on_cran()
 
   .mock_fiml_acov_failure()
@@ -268,7 +272,7 @@ test_that("FIML fit indices match lavaan two-stage (Satorra-Bentler)", {
   # A single-factor model. Both packages correct N * F_ML at the saturated EM moments; the small
   # gap comes from the EM estimates.
   X <- fiml_mar_data_1f()
-  efa <- EFA(X, n_factors = 1, method = "ML", cor_method = "fiml")
+  efa <- efa_fit(X, n_factors = 1, estimator = "ML", rotation = "none", cor_method = "fiml")
   fi  <- efa$fit_indices
 
   vn <- colnames(X)
@@ -309,9 +313,9 @@ test_that("FIML gives PAF the two-stage statistics of the ULS solution", {
   X <- fiml_mar_data()
   # A tightly converged PAF solution is the ULS solution, so the corrected two-stage
   # statistics agree; the residual indices are computed against the EM correlation.
-  paf <- EFA(X, n_factors = 2, method = "PAF", cor_method = "fiml", criterion = 1e-10,
-             max_iter = 10000)
-  uls <- EFA(X, n_factors = 2, method = "ULS", cor_method = "fiml")
+  paf <- efa_fit(X, n_factors = 2, estimator = "PAF", rotation = "none", cor_method = "fiml",
+                 estimate_control = estimate_control(criterion = 1e-10, max_iter = 10000))
+  uls <- efa_fit(X, n_factors = 2, estimator = "ULS", rotation = "none", cor_method = "fiml")
   for (nm in c("chi", "CFI", "RMSEA")) {
     expect_equal(paf$fit_indices[[nm]], uls$fit_indices[[nm]], tolerance = 1e-4, info = nm)
   }
@@ -338,7 +342,8 @@ test_that("FIML leaves AIC/BIC/ECVI NA for a just-identified (df = 0) fit", {
   # The just-identified df = 0 model warns (efa_just_identified); assert it so the fit-index
   # check below runs on a clean condition stack.
   expect_warning(
-    fi <- EFA(X, n_factors = 1, method = "ML", cor_method = "fiml")$fit_indices,
+    fi <- efa_fit(X, n_factors = 1, estimator = "ML", rotation = "none",
+                  cor_method = "fiml")$fit_indices,
     class = "efa_just_identified"
   )
   expect_equal(fi$df, 0)
@@ -372,8 +377,10 @@ test_that("FIML fit indices ignore a fully-missing row (point-estimate filter)",
   X  <- fiml_mar_data()
   Xd <- rbind(X, NA)                                    # an all-missing row carries no information
 
-  fi  <- EFA(X,  n_factors = 2, method = "ML", cor_method = "fiml")$fit_indices
-  fid <- EFA(Xd, n_factors = 2, method = "ML", cor_method = "fiml")$fit_indices
+  fi  <- efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none",
+                 cor_method = "fiml")$fit_indices
+  fid <- efa_fit(Xd, n_factors = 2, estimator = "ML", rotation = "none",
+                 cor_method = "fiml")$fit_indices
 
   # .gof_fiml_chisq() re-applies the EM's fully-missing-row filter to fiml$data, so the all-NA row
   # drops out of the model and baseline log-likelihoods exactly as it does from the saturated one:
@@ -388,8 +395,8 @@ test_that("FIML np-boot gives loading SEs but no fit-index intervals", {
 
   X <- fiml_mar_data_2f()  # separated strengths: the unrotated orientation is determined
   efa <- suppressWarnings(suppressMessages(
-    EFA(X, n_factors = 2, method = "ML", cor_method = "fiml",
-        se = "np-boot", b_boot = 20, seed = 42)
+    efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none", cor_method = "fiml",
+            se = "np-boot", b_boot = 20, seed = 42)
   ))
 
   # Each resample re-estimates the EM moments, so the loading SEs are finite. The fit-index
@@ -401,6 +408,7 @@ test_that("FIML np-boot gives loading SEs but no fit-index intervals", {
 })
 
 test_that("a converged FIML fit reports its Stage-1 EM diagnostics", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data()
@@ -424,6 +432,7 @@ test_that("a converged FIML fit reports its Stage-1 EM diagnostics", {
 })
 
 test_that("estimate_control's FIML EM knobs reach the moment estimation", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data()
@@ -450,6 +459,7 @@ test_that("estimate_control's FIML EM knobs reach the moment estimation", {
 })
 
 test_that("a non-converged FIML EM is visible in the printed output", {
+  withr::local_seed(1)
   skip_on_cran()
 
   expect_warning(
@@ -479,16 +489,20 @@ test_that("FIML aborts on unsupported input/option combinations", {
   cmat <- stats::cor(raw[stats::complete.cases(raw), ])
 
   # A correlation matrix carries no cases to estimate the FIML moments from.
-  expect_error(EFA(cmat, n_factors = 1, N = 50, cor_method = "fiml"),
+  expect_error(efa_fit(cmat, n_factors = 1, n_obs = 50, rotation = "none",
+                       cor_method = "fiml"),
                class = "efa_fiml_needs_raw")
   # DWLS needs a polychoric asymptotic covariance the FIML correlation cannot supply.
-  expect_error(EFA(raw, n_factors = 1, method = "DWLS", cor_method = "fiml"),
+  expect_error(efa_fit(raw, n_factors = 1, estimator = "DWLS", rotation = "none",
+                       cor_method = "fiml"),
                class = "efa_fiml_unsupported_method")
   # PAF carries no Stage-2 discrepancy weight for the corrected two-stage sandwich, so analytic
   # standard errors are rejected for it under FIML (the bootstrap stays available for PAF).
-  expect_error(EFA(raw, n_factors = 1, method = "PAF", cor_method = "fiml", se = "sandwich"),
+  expect_error(efa_fit(raw, n_factors = 1, estimator = "PAF", rotation = "none",
+                       cor_method = "fiml", se = "sandwich"),
                class = "efa_se_unsupported")
-  expect_error(EFA(raw, n_factors = 1, method = "PAF", cor_method = "fiml", se = "information"),
+  expect_error(efa_fit(raw, n_factors = 1, estimator = "PAF", rotation = "none",
+                       cor_method = "fiml", se = "information"),
                class = "efa_se_unsupported")
 })
 
@@ -557,7 +571,8 @@ test_that("FIML unrotated loading and uniqueness SEs match lavaan two-stage", {
   skip_if_not_installed("lavaan")
 
   X <- fiml_mar_data_1f()
-  efa <- EFA(X, n_factors = 1, method = "ML", cor_method = "fiml", se = "sandwich")
+  efa <- efa_fit(X, n_factors = 1, estimator = "ML", rotation = "none", cor_method = "fiml",
+                 se = "sandwich")
 
   vn <- colnames(X)
   mod <- paste0("f =~ ", paste(vn, collapse = " + "))
@@ -579,6 +594,7 @@ test_that("FIML unrotated loading and uniqueness SEs match lavaan two-stage", {
 })
 
 test_that("FIML two-stage loading SEs match an independent reference sandwich", {
+  withr::local_seed(1)
   skip_on_cran()
 
   # The unrotated loading SEs are gauge-dependent, so this needs the fixture whose rotational
@@ -597,6 +613,7 @@ test_that("FIML two-stage loading SEs match an independent reference sandwich", 
 })
 
 test_that("FIML rotated loading SEs match lavaan two-stage under a supported rotation", {
+  withr::local_seed(1)
   skip_on_cran()
   skip_if_not_installed("lavaan")
 
@@ -637,6 +654,7 @@ test_that("FIML rotated loading SEs match lavaan two-stage under a supported rot
 })
 
 test_that("FIML sandwich SEs fill the analytic SE/CI schema (oblique)", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data_2f()
@@ -664,6 +682,7 @@ test_that("FIML sandwich SEs fill the analytic SE/CI schema (oblique)", {
 })
 
 test_that("FIML 'information' and 'sandwich' give the same corrected two-stage SEs", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data_2f()
@@ -700,6 +719,7 @@ test_that("FIML results do not depend on the units or the location of the variab
 })
 
 test_that("FIML ULS uses the estimator's own (identity) Stage-2 weight, not the ML weight", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data_2f()
@@ -757,6 +777,7 @@ test_that("FIML analytic SEs NA-fill with a classed warning when the covariance 
 })
 
 test_that("the FIML sandwich picks its gauge from the loadings, not from the estimator label", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data_2f()
@@ -783,6 +804,7 @@ test_that("the FIML sandwich picks its gauge from the loadings, not from the est
 })
 
 test_that("the FIML sandwich withholds only the unrotated SEs of a degenerate gauge", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data_2f()
@@ -880,6 +902,7 @@ test_that("the FIML sandwich withholds standard errors at a uniqueness pinned at
 })
 
 test_that("the FIML fit indices honour ci = FALSE", {
+  withr::local_seed(1)
   skip_on_cran()
 
   X <- fiml_mar_data()
@@ -909,8 +932,8 @@ test_that("the FIML fit indices honour ci = FALSE", {
 test_that("the FIML CI tables name the corrected two-stage sandwich", {
   skip_on_cran()
 
-  efa <- EFA(fiml_mar_data_1f(), n_factors = 1, method = "ML",
-             cor_method = "fiml", se = "sandwich")
+  efa <- efa_fit(fiml_mar_data_1f(), n_factors = 1, estimator = "ML", rotation = "none",
+                 cor_method = "fiml", se = "sandwich")
   body <- cli::ansi_strip(format(summary(efa)))
   # For a non-pooled analytic fit both "information" and "sandwich" yield the corrected two-stage
   # sandwich, so the CI title must name that covariance, not the expected information matrix.
@@ -921,7 +944,8 @@ test_that("the FIML CI tables name the corrected two-stage sandwich", {
 test_that("print/summary.efa label FIML correlations in the header", {
   skip_on_cran()
 
-  efa <- EFA(fiml_mar_data(), n_factors = 2, method = "ML", cor_method = "fiml")
+  efa <- efa_fit(fiml_mar_data(), n_factors = 2, estimator = "ML", rotation = "none",
+                 cor_method = "fiml")
 
   # The header flags the two-stage FIML correlation so the analysed matrix is not read as an
   # ordinary complete-case one. Assert the labels without pinning platform-dependent spacing.
@@ -945,7 +969,8 @@ test_that("use is ignored under cor_method = 'fiml' (classed warning)", {
   colnames(X) <- paste0("V", seq_len(4))
 
   expect_warning(
-    EFA(X, n_factors = 1, method = "ML", cor_method = "fiml", use = "complete.obs"),
+    efa_fit(X, n_factors = 1, estimator = "ML", rotation = "none", cor_method = "fiml",
+            use = "complete.obs"),
     class = "efa_fiml_use_ignored"
   )
 })
@@ -957,8 +982,8 @@ test_that("FIML np-boot returns the full SE/CI schema with finite SEs (oblique)"
   b <- 20L
 
   efa <- suppressWarnings(suppressMessages(
-    EFA(X, n_factors = 2, method = "ML", rotation = "oblimin",
-        cor_method = "fiml", se = "np-boot", b_boot = b, seed = 42)
+    efa_fit(X, n_factors = 2, estimator = "ML", rotation = "oblimin", cor_method = "fiml",
+            se = "np-boot", b_boot = b, seed = 42)
   ))
 
   expect_s3_class(efa, "EFA")
@@ -1056,11 +1081,11 @@ test_that("FIML np-boot is reproducible given a fixed seed", {
 
   X <- fiml_mar_data()
   run <- function() suppressWarnings(suppressMessages(
-    EFA(X, n_factors = 2, method = "ML", rotation = "oblimin",
-        cor_method = "fiml", se = "np-boot", b_boot = 8, seed = 7)
+    efa_fit(X, n_factors = 2, estimator = "ML", rotation = "oblimin", cor_method = "fiml",
+            se = "np-boot", b_boot = 8, seed = 7)
   ))
 
-  # The `seed` argument reseeds inside EFA(), so two calls reproduce the case resampling
+  # The `seed` argument reseeds inside efa_fit(), so two calls reproduce the case resampling
   # (and hence the EM recompute and the replicate fits) independently of the caller's RNG.
   a <- run()
   b <- run()
@@ -1092,8 +1117,8 @@ test_that("a degenerate FIML resample is dropped rather than aborting np-boot", 
   )
 
   efa <- suppressWarnings(suppressMessages(
-    EFA(X, n_factors = 2, method = "ML", cor_method = "fiml",
-        se = "np-boot", b_boot = b, seed = 1)
+    efa_fit(X, n_factors = 2, estimator = "ML", rotation = "none", cor_method = "fiml",
+            se = "np-boot", b_boot = b, seed = 1)
   ))
 
   expect_s3_class(efa, "EFA")
@@ -1113,8 +1138,8 @@ test_that("FIML np-boot resamples the informative rows when a row is fully missi
   Xd <- rbind(X, NA)
 
   efa <- suppressWarnings(suppressMessages(
-    EFA(Xd, n_factors = 2, method = "ML", cor_method = "fiml",
-        se = "np-boot", b_boot = 12, seed = 3)
+    efa_fit(Xd, n_factors = 2, estimator = "ML", rotation = "none", cor_method = "fiml",
+            se = "np-boot", b_boot = 12, seed = 3)
   ))
 
   expect_s3_class(efa, "EFA")
