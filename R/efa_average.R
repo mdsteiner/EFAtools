@@ -236,7 +236,7 @@ efa_average <- function(x, n_factors, n_obs = NA, estimator = "PAF", rotation = 
   .reject_dots(...names(), ...length(), fn = "efa_average")
 
   rotation_missing <- missing(rotation)
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   # `se` is a formal only so that R does not partially match it to `seed`.
   if (!is.null(se)) {

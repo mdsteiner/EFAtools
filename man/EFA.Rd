@@ -41,7 +41,8 @@ EFA(
 \arguments{
 \item{x}{data.frame or matrix. Dataframe or matrix of raw data or matrix with
 correlations. If raw data is entered, the correlation matrix is found from the
-data.}
+data. SPSS user-missing values (from \code{haven::read_sav(user_na = TRUE)}) are taken as
+missing values.}
 
 \item{n_factors}{numeric. Number of factors to extract. Must be at least 1 and
 smaller than the number of variables (the common factor model is not identified

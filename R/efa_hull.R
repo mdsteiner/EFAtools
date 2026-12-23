@@ -217,7 +217,7 @@ efa_hull <- function(x, n_obs = NA, n_fac_theor = NA,
                           n_fac_PA = NULL, error_call = rlang::caller_env()) {
   # Perform hull method following Lorenzo-Seva, Timmerman, and Kiers (2011)
 
-  .assert_cor_input(x, error_call = error_call)
+  x <- .assert_cor_input(x, error_call = error_call)
 
   estimator <- .match_arg_ci(estimator)
   use <- .match_arg_ci(use)

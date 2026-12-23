@@ -437,7 +437,8 @@ static bool poly_zero_correct_2x2(std::vector<double>& tab, int Ki, int Kj) {
 // use_local is set, i.e. the data have missing values - this pair's own marginal thresholds),
 // then minimises the negative log-likelihood over rho. Pure C++; reuses caller-owned scratch
 // buffers so the hot path does not allocate. Returns NA_REAL when the pair has no overlapping
-// complete cases (the R wrapper turns a resulting NA into a classed condition).
+// complete cases, or when one of its variables is constant among them: the likelihood then does
+// not depend on rho (the R wrapper turns a resulting NA into a classed condition).
 static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
                               const std::vector<double>& tau_i,
                               const std::vector<double>& tau_j,
@@ -454,6 +455,7 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
   zero_corrected = false;
   std::fill(tab.begin(), tab.begin() + (std::size_t) Ki * Kj, 0.0);
   double total = 0.0;
+  int amin = Ki, amax = -1, bmin = Kj, bmax = -1;
   const int* coli = xp + (std::size_t) ci * nrow;
   const int* colj = xp + (std::size_t) cj * nrow;
   for (int r = 0; r < nrow; r++) {
@@ -462,8 +464,12 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
     if (a == NA_INTEGER || b == NA_INTEGER) continue;  // pairwise-complete
     tab[(std::size_t) a * Kj + b] += 1.0;
     total += 1.0;
+    if (a < amin) amin = a;
+    if (a > amax) amax = a;
+    if (b < bmin) bmin = b;
+    if (b > bmax) bmax = b;
   }
-  if (total <= 0.0) return NA_REAL;  // no overlapping complete cases for this pair
+  if (amin >= amax || bmin >= bmax) return NA_REAL;  // no cases, or a constant variable
 
   // Whether any contingency cell is empty, reported back through `had_empty`. A handful of
   // extreme cells then dominate the likelihood, and the fixed 12-node rule under-resolves the
@@ -608,9 +614,7 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
   // Warm start at the Pearson correlation of the category codes (an inexpensive starting value
   // also used by lavaan): it is usually close to rho, so the scoring iteration starts inside the
   // basin and converges in a few steps instead of overshooting from rho = 0 as a cold start
-  // would. Computed from the
-  // contingency table with the category indices as scores; falls back to 0 for a degenerate
-  // (zero-variance) margin.
+  // would. Computed from the contingency table with the category indices as scores.
   double sa = 0.0, sb = 0.0, saa = 0.0, sbb = 0.0, sab = 0.0;
   for (int a = 0; a < Ki; a++) {
     std::size_t pbase = (std::size_t) a * Kj;
@@ -624,7 +628,7 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
   }
   double cov = sab - sa * sb / total;
   double va = saa - sa * sa / total, vb = sbb - sb * sb / total;
-  double rho0 = (va > 0.0 && vb > 0.0) ? cov / std::sqrt(va * vb) : 0.0;
+  double rho0 = cov / std::sqrt(va * vb);  // both margins vary (tested above)
 
   // Maximise the log-likelihood over (-maxcor, maxcor), bounded away from the singular
   // endpoints as in polycor, by damped Fisher scoring (step = score / information).

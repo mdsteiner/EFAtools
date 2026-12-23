@@ -124,7 +124,7 @@ efa_smt <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.obs",
   .reject_dots(...names(), ...length(), fn = "efa_smt")
 
   # Perform argument checks
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   .assert_args(checkmate::assert_count(n_obs, na.ok = TRUE))
   use <- .match_arg_ci(use)

@@ -79,9 +79,10 @@
 #'
 #' @param x data.frame or matrix, or an [efa_fit()] solution. The raw item data: one row per
 #'   case, one column per item. All items must be numeric (or logical). Include only item
-#'   columns (no identifier or demographic columns), or select the items with `scales`. With an
-#'   [efa_fit()] solution, the scales come from its loadings (see Details), and `data` gives
-#'   the raw data.
+#'   columns (no identifier or demographic columns), or select the items with `scales`. SPSS
+#'   user-missing values (from `haven::read_sav(user_na = TRUE)`) are taken as missing
+#'   values. With an [efa_fit()] solution, the scales come from its loadings (see Details),
+#'   and `data` gives the raw data.
 #' @param data data.frame or matrix. The raw item data, if `x` is an [efa_fit()] solution. It
 #'   must have a column for each variable of the solution.
 #' @param scales list. The items of each scale: a named list of character vectors of column
@@ -297,7 +298,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 .rel_raw_scales <- function(x, scales = NULL, missing = "fiml",
                             arg = "x", error_call = rlang::caller_env()) {
 
-  if (!is.data.frame(x)) x <- as.data.frame(x)
+  x <- if (is.data.frame(x)) .user_na_to_na(x) else as.data.frame(x)
   if (is.null(names(x)) || anyDuplicated(names(x))) {
     cli::cli_abort(
       c("The columns of {.arg {arg}} must have unique names.",

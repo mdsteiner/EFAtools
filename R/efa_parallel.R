@@ -233,7 +233,7 @@ efa_parallel <- function(x = NULL,
 
   if (!is.null(x)){
 
-      .assert_cor_input(x)
+      x <- .assert_cor_input(x)
 
       if (!is.na(n_vars)) {
         cli::cli_warn(

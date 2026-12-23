@@ -6,7 +6,8 @@
 #' also check whether the data are suitable for factor analysis.
 #'
 #' @param x data.frame or matrix. Raw data, or a correlation matrix. `"CD"` needs raw
-#'   data.
+#'   data. SPSS user-missing values (from `haven::read_sav(user_na = TRUE)`) are taken as
+#'   missing values.
 #' @param criteria character. The factor retention criteria to run: one or more of
 #'   `"CD"`, `"EKC"`, `"HULL"`, `"KGC"`, `"MAP"`, `"NEST"`, `"PARALLEL"`, `"SCREE"`, and
 #'   `"SMT"`. The default runs a subset of commonly used, well-performing criteria (see
@@ -246,7 +247,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   .reject_flat_knobs(...names(), fn = "efa_retain")
   .reject_unknown_fit_dots(...names(), fn = "efa_retain", unrotated = TRUE)
   .reject_rotation_dots(list(...), fn = "efa_retain")
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
   .assert_estimate_control(estimate_control)
 
   criteria <- .match_arg_ci(criteria, several.ok = TRUE,

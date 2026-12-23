@@ -404,6 +404,14 @@ test_that("empirical-path inputs are validated", {
     efa_simulate(n_obs = 100, lambda = Lambda_pop, phi = Phi_pop, marginals = "empirical",
                  marginal_data = x_bad),
     class = "efa_simulate_input")
+  # An SPSS user-missing value is a missing value, not a possible score.
+  x_user <- as.data.frame(x_emp)
+  x_user[[1]] <- structure(c(99, x_emp[-1, 1]), na_values = 99,
+                           class = c("haven_labelled_spss", "haven_labelled"))
+  expect_error(
+    efa_simulate(n_obs = 100, lambda = Lambda_pop, phi = Phi_pop, marginals = "empirical",
+                 marginal_data = x_user),
+    class = "efa_invalid_argument")
   # A single-row marginal source is constant, so it is rejected.
   expect_error(
     efa_simulate(n_obs = 100, lambda = Lambda_pop, phi = Phi_pop, marginals = "empirical",

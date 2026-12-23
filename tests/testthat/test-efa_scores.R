@@ -194,10 +194,10 @@ test_that("a correlation matrix in `x` is checked against the model it is scored
   expect_error(suppressMessages(efa_scores(foreign, f = efa_ob)),
                class = "efa_scores_matrix_names")
 
-  # Named on one axis only, which identifies neither by name nor by position: refused
-  # here as it is for `rho`, not passed over.
+  # Column names only identify neither by name nor by position: refused here as it is for
+  # `rho`, not passed over. (Row names only are item names, as in efa_fit().)
   half <- cm
-  colnames(half) <- NULL
+  rownames(half) <- NULL
   expect_error(suppressMessages(efa_scores(half, f = efa_ob)),
                class = "efa_scores_matrix_names")
 

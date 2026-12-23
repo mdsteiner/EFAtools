@@ -107,7 +107,7 @@ FACTOR_SCORES <- function(x, f, Phi = NULL, rho = NULL,
 
   # Only raw data (with returned scores) carries the `missing` field.
   if (!is.null(es$scores)) {
-    output$missing <- anyNA(x)
+    output$missing <- anyNA(.user_na_to_na(x))
   }
 
   # Squared factor-score determinacy, named by factor.

@@ -84,10 +84,14 @@
   # A constant (or empty) column has no thresholds and no information about any
   # correlation; abort rather than returning a degenerate matrix.
   if (any(n_cat < 2L)) {
-    bad <- nms[n_cat < 2L]
+    bad <- nms[n_cat == 1L]
+    empty <- nms[n_cat == 0L]
     cli::cli_abort(
       c("Polychoric correlations need at least two response categories per variable.",
-        "x" = "{cli::qty(bad)}Variable{?s} {.val {bad}} {?is/are} constant."),
+        "x" = if (length(bad)) "{cli::qty(bad)}Variable{?s} {.val {bad}} {?is/are} constant.",
+        "x" = if (length(empty)) {
+          "{cli::qty(empty)}Variable{?s} {.val {empty}} {?has/have} no observed values."
+        }),
       class = "efa_cor_constant_col", call = error_call)
   }
 
@@ -120,17 +124,9 @@
   R <- res$R
   dimnames(R) <- list(nms, nms)
 
-  # A pair with no overlapping complete observations is uncomputable and comes back as
-  # NA; abort with the same classed condition .prepare_cor_input() uses for an NA
-  # correlation rather than returning a matrix EFA cannot use.
-  if (anyNA(R)) {
-    bad <- which(is.na(R) & upper.tri(R), arr.ind = TRUE)
-    pairs <- paste0(nms[bad[, 1L]], "-", nms[bad[, 2L]])
-    cli::cli_abort(
-      c("The polychoric correlation could not be computed for {cli::qty(pairs)} variable pair{?s} {.val {pairs}}.",
-        "i" = "{cli::qty(pairs)}{?This pair has/These pairs have} no overlapping complete observations."),
-      class = "efa_cor_na", call = error_call)
-  }
+  # A pair without two response categories on each variable in its common cases is uncomputable
+  # and comes back as NA.
+  if (anyNA(R)) .abort_uncomputable_pairs(R, error_call = error_call)
 
   # Pair labels are needed only by the warnings and by the labelled covariance, both of which are
   # skipped for the per-replicate bootstrap recompute, so they are not built for it either.

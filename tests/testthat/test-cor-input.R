@@ -589,3 +589,132 @@ test_that("an efa_simulate() result as input points to its data", {
   expect_snapshot(error = TRUE, efa_cd(pop))
   expect_snapshot(error = TRUE, efa_item_analysis(one))
 })
+
+# Data with SPSS user-missing codes, as haven::read_sav(user_na = TRUE) gives them. The class is
+# set by hand, because haven must not be needed (its is.na() method exists only while it is loaded).
+.spss_col <- function(x, na_values = NULL, na_range = NULL) {
+  structure(x, class = c("haven_labelled_spss", "haven_labelled"),
+            na_values = na_values, na_range = na_range, labels = c(never = 1))
+}
+
+test_that(".user_na_to_na() sets SPSS user-missing values to NA", {
+  v <- c(1, 2, 97, 98, 99, NA)
+  expect_identical(.user_na_to_na(.spss_col(v, na_values = c(97, 99))), c(1, 2, NA, 98, NA, NA))
+  expect_identical(.user_na_to_na(.spss_col(v, na_range = c(97, 98))), c(1, 2, NA, NA, 99, NA))
+  expect_identical(.user_na_to_na(.spss_col(v, na_values = 1, na_range = c(98, Inf))),
+                   c(NA, 2, 97, NA, NA, NA))
+  expect_identical(.user_na_to_na(.spss_col(c("a", "-", NA), na_values = "-")), c("a", NA, NA))
+
+  # Only the columns with a definition change, also with a repeated column name.
+  other <- structure(c(1, 99), class = "haven_labelled")
+  dat <- data.frame(a = c(1, 99), b = 0)
+  dat[[2]] <- .spss_col(c(1, 99), na_values = 99)
+  dat$d <- other
+  names(dat)[2] <- "a"
+  res <- .user_na_to_na(dat)
+  expect_identical(res[[1]], c(1, 99))
+  expect_identical(res[[2]], c(1, NA))
+  expect_identical(res[[3]], other)
+  expect_identical(.user_na_to_na(GRiPS_raw), GRiPS_raw)
+})
+
+test_that("SPSS user-missing values are missing values in every function with raw data", {
+  x_na <- as.data.frame(GRiPS_raw[1:300, ])
+  x_na[] <- lapply(x_na, as.numeric)
+  x_na[1:5, 1] <- NA
+  x_user <- x_na
+  x_user[1:5, 1] <- 99
+  x_user[[1]] <- .spss_col(x_user[[1]], na_values = 99)
+  run <- function(fun, x) {
+    set.seed(1)
+    suppressWarnings(suppressMessages(fun(x)))
+  }
+  expect_same <- function(fun) expect_equal(run(fun, x_user), run(fun, x_na))
+
+  fit <- run(\(x) efa_fit(x, n_factors = 1), x_na)
+  expect_same(\(x) efa_fit(x, n_factors = 1))
+  expect_same(\(x) efa_fit(x, n_factors = 1, se = "np-boot", b_boot = 5, seed = 1))
+  expect_same(\(x) efa_fit(x, n_factors = 1, estimator = "ML", cor_method = "fiml"))
+  expect_same(\(x) efa_average(x, n_factors = 1, rotation = "none", type = "EFAtools",
+                               show_progress = FALSE))
+  expect_same(\(x) efa_bartlett(x))
+  expect_same(\(x) efa_cd(x, n_factors_max = 1, n_pop = 500, n_samples = 10))
+  expect_same(\(x) efa_ekc(x))
+  expect_same(\(x) efa_hull(x, n_datasets = 5))
+  expect_same(\(x) efa_kgc(x))
+  expect_same(\(x) efa_kmo(x))
+  expect_same(\(x) efa_map(x))
+  expect_same(\(x) efa_nest(x, n_datasets = 5))
+  expect_same(\(x) efa_parallel(x, n_datasets = 5))
+  expect_same(\(x) efa_retain(x, criteria = "MAP"))
+  expect_same(\(x) efa_scores(x, fit))
+  expect_same(\(x) efa_scree(x))
+  expect_same(\(x) efa_screen(x))
+  expect_same(\(x) efa_smt(x))
+  expect_same(\(x) efa_item_analysis(x))
+  expect_same(\(x) efa_reliability(x))
+  expect_same(\(x) FACTOR_SCORES(x, fit)$missing)
+})
+
+test_that("an unusable column is named also when the data have missing values", {
+  dat <- as.data.frame(GRiPS_raw[1:50, 1:4])
+  dat[1:3, 1] <- NA
+  chr <- cbind(dat, text = rep(c("a", "b"), 25))
+  fct <- cbind(dat, text = factor(chr$text))
+  const <- cbind(dat, const = c(NA, rep(1, 49)))
+  empty <- cbind(dat, empty = NA)
+  for (d in list(chr, fct, const, empty)) {
+    for (m in c("pearson", "spearman", "kendall")) {
+      expect_error(.prepare_cor_input(d, cor_method = m), class = "efa_cor_uncomputable")
+    }
+    expect_error(.prepare_cor_input(d, use = "complete.obs"), class = "efa_cor_uncomputable")
+  }
+  # A matrix column counts as one column.
+  dat$m <- as.matrix(GRiPS_raw[1:50, 5:6])
+  dat$text <- "a"
+  expect_error(.prepare_cor_input(dat), class = "efa_cor_uncomputable")
+  dat$m <- dat$text <- NULL
+  # An empty text column is reported as empty.
+  all_causes <- cbind(chr, const = const$const, empty = NA_character_)
+  expect_snapshot(error = TRUE, .prepare_cor_input(all_causes))
+  expect_snapshot(error = TRUE, .prepare_cor_input(empty, cor_method = "poly"))
+
+  # Usable columns, but no complete case: `use` is the remedy.
+  no_case <- dat
+  no_case[1:25, 2] <- NA
+  no_case[26:50, 3] <- NA
+  expect_snapshot(error = TRUE, .prepare_cor_input(no_case, use = "complete.obs"))
+})
+
+test_that("a variable pair without usable cases is named", {
+  dat <- as.data.frame(GRiPS_raw[1:200, 1:4])
+  names(dat) <- c("filter", "follow", "c", "d")
+  dat$filter <- rep(1:4, 50)
+  no_overlap <- dat
+  no_overlap$filter[1:100] <- NA
+  no_overlap$follow[101:200] <- NA
+  dat$follow[dat$filter < 4] <- NA           # a question asked only after answer 4
+  for (d in list(dat, no_overlap)) {
+    for (m in c("pearson", "spearman", "kendall", "poly")) {
+      expect_error(.prepare_cor_input(d, cor_method = m), class = "efa_cor_na")
+    }
+  }
+  expect_snapshot(error = TRUE, .prepare_cor_input(dat))
+  expect_snapshot(error = TRUE, .prepare_cor_input(unname(as.matrix(no_overlap))))
+  # A single column has no pair to name.
+  expect_snapshot(error = TRUE, .prepare_cor_input(data.frame(a = c(1, NA, NA))))
+})
+
+test_that("a correlation matrix with row names only keeps the item names", {
+  R <- stats::cor(GRiPS_raw)
+  R_row <- R
+  colnames(R_row) <- NULL
+  expect_identical(.assert_cor_input(R_row), R)
+  fit <- efa_fit(R_row, n_factors = 1, n_obs = 810)
+  expect_equal(fit, efa_fit(R, n_factors = 1, n_obs = 810))
+  expect_identical(rownames(suppressMessages(efa_scores(R_row, fit))$weights), colnames(R))
+  # Row names of raw data are case labels.
+  x <- unname(as.matrix(GRiPS_raw))
+  rownames(x) <- paste0("case", seq_len(nrow(x)))
+  expect_null(colnames(.assert_cor_input(x)))
+})

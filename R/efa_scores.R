@@ -202,7 +202,7 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
       class = "efa_input_not_matrix"
     )
   }
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   # A correlation matrix carries no cases, so scores cannot be formed; only the
   # weights and diagnostics are returned.

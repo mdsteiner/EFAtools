@@ -35,16 +35,20 @@
     Code
       cat(na_msg(data.frame(a = a, b = b, c = half)))
     Output
-      The polychoric correlation could not be computed for variable pair "a-b".
-      i This pair has no overlapping complete observations.
+      The correlation could not be computed for 1 variable pair.
+      x Affected pair: "a-b".
+      i The cases with values on both variables are too few, or one of the variables has the same value in all of them. This occurs, for example, if a question was asked only after one of the answers to another question.
+      i Remove one variable of the pair.
 
 ---
 
     Code
       cat(na_msg(data.frame(a = a, b = b, d = d, c = half)))
     Output
-      The polychoric correlation could not be computed for variable pairs "a-b" and "b-d".
-      i These pairs have no overlapping complete observations.
+      The correlation could not be computed for 2 variable pairs.
+      x Affected pairs: "a-b" and "b-d".
+      i The cases with values on both variables are too few, or one of the variables has the same value in all of them. This occurs, for example, if a question was asked only after one of the answers to another question.
+      i Remove one variable of each pair.
 
 # the boundary warning names the offending pairs and caps the list
 

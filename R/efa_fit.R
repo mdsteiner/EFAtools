@@ -8,7 +8,8 @@
 #'
 #' @param x data.frame or matrix. Dataframe or matrix of raw data or matrix with
 #' correlations. If raw data is entered, the correlation matrix is found from the
-#' data.
+#' data. SPSS user-missing values (from `haven::read_sav(user_na = TRUE)`) are taken as
+#' missing values.
 #' @param n_factors numeric. Number of factors to extract. Must be at least 1 and
 #' smaller than the number of variables (the common factor model is not identified
 #' otherwise). Use [efa_retain()] to decide on a value.
@@ -118,7 +119,9 @@
 #'   and standard errors with caution or collapse rare categories. Each variable pair is a
 #'   separate optimization, so the time grows quadratically with the number of variables;
 #'   `se = "np-boot"` repeats it for each replicate. For a test of fit, use DWLS or
-#'   `se = "sandwich"`.
+#'   `se = "sandwich"`. If one variable of a pair has the same value in all cases with values on
+#'   both (for example, if a question was asked only after one of the answers to another
+#'   question), the data do not determine the correlation, and the function stops with an error.
 #' - **"fiml"** is a two-stage full-information maximum-likelihood correlation for raw data
 #'   with missing values. An EM algorithm estimates the saturated mean and covariance,
 #'   assuming the data are missing at random (Yuan, Marshall, & Bentler, 2002; Little &
@@ -661,7 +664,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   if (is.null(estimate_control)) estimate_control <- estimate_control()
   if (is.null(rotate_control)) rotate_control <- rotate_control()
 
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   if (missing(n_factors)) {
     cli::cli_abort(

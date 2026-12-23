@@ -40,9 +40,10 @@ efa_item_analysis(
 \arguments{
 \item{x}{data.frame or matrix, or an \code{\link[=efa_fit]{efa_fit()}} solution. The raw item data: one row per
 case, one column per item. All items must be numeric (or logical). Include only item
-columns (no identifier or demographic columns), or select the items with \code{scales}. With an
-\code{\link[=efa_fit]{efa_fit()}} solution, the scales come from its loadings (see Details), and \code{data} gives
-the raw data.}
+columns (no identifier or demographic columns), or select the items with \code{scales}. SPSS
+user-missing values (from \code{haven::read_sav(user_na = TRUE)}) are taken as missing
+values. With an \code{\link[=efa_fit]{efa_fit()}} solution, the scales come from its loadings (see Details),
+and \code{data} gives the raw data.}
 
 \item{data}{data.frame or matrix. The raw item data, if \code{x} is an \code{\link[=efa_fit]{efa_fit()}} solution. It
 must have a column for each variable of the solution.}

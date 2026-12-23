@@ -10,7 +10,8 @@
 #' multivariate outliers.
 #'
 #' @param x data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
-#'   variables, none of which is a perfect linear combination of the others.
+#'   variables, none of which is a perfect linear combination of the others. SPSS
+#'   user-missing values (from `haven::read_sav(user_na = TRUE)`) are taken as missing values.
 #' @param n_obs numeric. The number of observations. Set this only when you supply a
 #'   correlation matrix; it is needed for Bartlett's test of sphericity and is taken from
 #'   the data automatically when you supply raw data. Default is `NA`.
@@ -212,7 +213,7 @@ efa_screen <- function(x, n_obs = NA,
   .reject_dots(...names(), ...length(), fn = "efa_screen")
 
   # Perform argument checks
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   # Below three variables the KMO is undefined (p = 1) or exactly .5 (p = 2), and
   # Bartlett's test has at most one degree of freedom.

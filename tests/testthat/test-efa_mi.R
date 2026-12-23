@@ -720,6 +720,11 @@ test_that("an imputed data set with missing values is refused", {
   expect_error(efa_mi(list(x, x_na), n_factors = 1), class = "efa_pooled_incomplete_data")
   expect_snapshot(error = TRUE, efa_mi(list(x, x_na), n_factors = 1))
   expect_snapshot(error = TRUE, efa_mi(list(x_na, x_na), n_factors = 1))
+  # An SPSS user-missing value is a missing value.
+  x_user <- as.data.frame(x)
+  x_user[[1]] <- structure(c(99, x[-1, 1]), na_values = 99,
+                           class = c("haven_labelled_spss", "haven_labelled"))
+  expect_error(efa_mi(list(x_user, x_user), n_factors = 1), class = "efa_pooled_incomplete_data")
   # A correlation matrix with a missing value is refused the same way.
   R <- stats::cor(x)
   R_na <- R

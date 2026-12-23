@@ -715,6 +715,41 @@ test_that("efa_group forwards genuine efa_fit arguments and the controls", {
 })
 
 
+test_that("SPSS user-missing values are missing in the items and in the grouping variable", {
+  spss <- function(v) structure(v, class = c("haven_labelled_spss", "haven_labelled"),
+                                na_values = 99)
+  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  x <- as.data.frame(GRiPS_raw[1:300, ])
+  x[] <- lapply(x, as.numeric)
+  x$g <- rep(1:3 + 0, 100)
+  x[1:5, 1] <- NA
+  x$g[x$g == 3] <- NA
+  x_user <- x
+  x_user[1:5, 1] <- 99
+  x_user$g[is.na(x$g)] <- 99
+  x_user[[1]] <- spss(x_user[[1]])
+  x_user$g <- spss(x_user$g)
+
+  expect_warning(expect_warning(
+    by_name <- efa_group(x_user, groups = "g", n_factors = 1),
+    class = "efa_group_na_group"), class = "efa_pairwise_n")
+  by_vector <- quiet(efa_group(x_user[names(x_user) != "g"], groups = x_user$g, n_factors = 1))
+  expected <- quiet(efa_group(x, groups = "g", n_factors = 1))
+  expect_named(by_name$efa, c("1", "2"))
+  expect_equal(by_name$loadings, expected$loadings)
+  expect_equal(by_vector$loadings, expected$loadings)
+})
+
+test_that("the items of correlation matrices with row names only are compared by name", {
+  R <- stats::cor(GRiPS_raw)
+  R_perm <- R[c(2, 1, 3:8), c(2, 1, 3:8)]
+  colnames(R) <- colnames(R_perm) <- NULL
+  expect_error(efa_group(list(a = R, b = R_perm), n_factors = 1, n_obs = 810),
+               class = "efa_group_unequal_items")
+  fit <- efa_group(list(a = R, b = R), n_factors = 1, n_obs = 810)
+  expect_identical(rownames(fit$loadings$a), rownames(R))
+})
+
 test_that("rows with a missing group value are dropped with a classed warning", {
   x <- GRiPS_raw[1:200, ]
   g <- rep(c("a", "b"), each = 100)

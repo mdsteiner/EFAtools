@@ -56,7 +56,7 @@
 #' @param groups A vector with one value per row of `x`, or the name of the column of `x`
 #'   that holds the groups (this column is then not analysed). Only used when `x` is a
 #'   single raw data set; leave `NULL` when `x` is a list. Rows with a missing group value
-#'   are dropped with a warning.
+#'   (also an SPSS user-missing value) are dropped with a warning.
 #' @param n_factors numeric. The common number of factors extracted in every
 #'   group.
 #' @param n_obs numeric. The number of observations per group, used only for
@@ -483,6 +483,8 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
         class = "efa_group_needs_groups", call = call
       )
     }
+    # Before the split, because subsetting can remove the attributes that define them.
+    x <- .user_na_to_na(x)
     if (is.character(groups) && length(groups) == 1L && nrow(x) != 1L &&
         groups %in% colnames(x)) {
       col <- groups
@@ -497,7 +499,7 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
       )
     }
 
-    g <- as.factor(groups)
+    g <- as.factor(.user_na_to_na(groups))
     na_g <- is.na(g)
     if (any(na_g)) {
       cli::cli_warn(
@@ -561,7 +563,8 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
       )
     }
 
-    group_data <- x
+    # Item names given as row names only must be there for the comparison of the items.
+    group_data <- if (is_cm[[1L]]) lapply(x, .assert_cor_input) else x
     names(group_data) <- nm
     return(list(group_data = group_data,
                 input_type = if (isTRUE(is_cm[[1L]])) "cormat" else "raw"))

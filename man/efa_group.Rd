@@ -27,7 +27,7 @@ matrices (all of one kind).}
 \item{groups}{A vector with one value per row of \code{x}, or the name of the column of \code{x}
 that holds the groups (this column is then not analysed). Only used when \code{x} is a
 single raw data set; leave \code{NULL} when \code{x} is a list. Rows with a missing group value
-are dropped with a warning.}
+(also an SPSS user-missing value) are dropped with a warning.}
 
 \item{n_factors}{numeric. The common number of factors extracted in every
 group.}

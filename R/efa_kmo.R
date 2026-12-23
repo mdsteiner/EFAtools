@@ -75,7 +75,7 @@ efa_kmo <- function(x, use = c("pairwise.complete.obs", "all.obs", "complete.obs
   .local_fixed_notation()
 
   # Perform argument checks
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)

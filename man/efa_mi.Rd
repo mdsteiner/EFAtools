@@ -20,8 +20,8 @@ efa_mi(
 \arguments{
 \item{data_list}{A list of two or more imputed datasets: data frames or matrices of
 raw data, or correlation matrices (see argument \code{x} of \code{\link[=efa_fit]{efa_fit()}}). Raw data
-must not contain missing values, except with \code{cor_method = "fiml"}. A \code{mids} object
-from \pkg{mice} gives its completed data sets.}
+must not contain missing values (also no SPSS user-missing values), except with
+\code{cor_method = "fiml"}. A \code{mids} object from \pkg{mice} gives its completed data sets.}
 
 \item{p}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{ci} instead (through \code{...}), which
 is the confidence level, as in \code{\link[=efa_fit]{efa_fit()}}.}

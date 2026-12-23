@@ -83,9 +83,33 @@
   }
 }
 
+# Set SPSS user-missing values to NA in a data frame or a vector. haven::read_sav(user_na = TRUE)
+# keeps the codes (for example 99) as values and stores the definition in the attributes
+# `na_values` and `na_range`. haven's is.na() method reads these attributes, but cor(), sd(), and
+# as.matrix() use the codes as scores. The attributes are read here directly, because the method
+# exists only while haven is loaded. A column with such a definition becomes a plain vector.
+.user_na_to_na <- function(x) {
+  if (is.data.frame(x)) {
+    for (j in which(vapply(x, inherits, logical(1), what = "haven_labelled_spss"))) {
+      x[[j]] <- .user_na_to_na(x[[j]])
+    }
+    return(x)
+  }
+  if (!inherits(x, "haven_labelled_spss")) return(x)
+  codes <- attr(x, "na_values", exact = TRUE)
+  rng <- attr(x, "na_range", exact = TRUE)
+  x <- as.vector(unclass(x))
+  user_na <- x %in% codes
+  if (!is.null(rng)) user_na <- user_na | (!is.na(x) & x >= rng[1L] & x <= rng[2L])
+  x[user_na] <- NA
+  x
+}
+
 # Abort unless `x` is a matrix or data frame. `raw_only = TRUE` tailors the
 # message for functions that accept only raw data (e.g. CD), which reject a
-# correlation matrix downstream.
+# correlation matrix downstream. Returns `x` for the analysis: SPSS user-missing values are NA,
+# and a correlation matrix with row names only has them as column names too, because the item
+# names are read from the columns.
 .assert_cor_input <- function(x, raw_only = FALSE, error_call = rlang::caller_env()) {
   if (!inherits(x, c("matrix", "data.frame"))) {
     lead <- if (raw_only) {
@@ -99,6 +123,7 @@
       call = error_call
     )
   }
+  x <- .user_na_to_na(x)
   if (.is_covmat(x)) {
     # cov2cor() is the fix only for a caller that accepts a correlation matrix; one that
     # needs raw data (raw_only) would just hit the correlation-matrix rejection next.
@@ -197,6 +222,8 @@
         class = "efa_cormat_out_of_range", call = error_call
       )
     }
+  } else if (is.null(colnames(x))) {
+    colnames(x) <- rownames(x)
   }
   invisible(x)
 }
@@ -288,6 +315,24 @@
   if (more == 0L) return(list(shown = shown, rest = ""))
   list(shown = cli::cli_vec(shown, style = list("vec-last" = ", ")),
        rest = paste0(", and ", more, " more"))
+}
+
+# Abort for the variable pairs whose correlation is NA in `R`. Shared by the stats::cor() route and
+# .polychoric().
+.abort_uncomputable_pairs <- function(R, error_call = rlang::caller_env()) {
+  nms <- colnames(R)
+  if (is.null(nms)) nms <- paste0("V", seq_len(ncol(R)))
+  bad <- which(is.na(R) & upper.tri(R), arr.ind = TRUE)
+  n_bad <- nrow(bad)
+  cap <- .cap_label_list(paste0(nms[bad[, 1L]], "-", nms[bad[, 2L]]))
+  cli::cli_abort(
+    c("The correlation could not be computed for {n_bad} variable pair{?s}.",
+      "x" = "Affected {cli::qty(n_bad)}pair{?s}: {.val {cap$shown}}{cap$rest}.",
+      "i" = "The cases with values on both variables are too few, or one of the variables has the
+             same value in all of them. This occurs, for example, if a question was asked only
+             after one of the answers to another question.",
+      "i" = "Remove one variable of {cli::qty(n_bad)}{?the/each} pair."),
+    class = "efa_cor_na", call = error_call)
 }
 
 # Build the symmetric per-element DWLS weight matrix W (W_ij = 1 / Var(rho_hat_ij), zero
@@ -711,17 +756,15 @@
         }
       }
 
-      # Missing values can make stats::cor() either throw a hard base error (e.g.
-      # use = "all.obs", or "complete.obs" with no complete cases) or return NAs
-      # (e.g. a column with no complete pairs under the chosen `use`). Catch both
-      # instead of failing with an opaque base error here or later in
-      # solve()/eigen(). A try-error without any NAs in the data has another cause
-      # (e.g. a non-numeric or zero-variance column), so report that separately
-      # rather than blaming missing values.
+      # stats::cor() can throw a hard base error (a non-numeric column, or "complete.obs" with
+      # no complete cases) or return NAs (a constant column, or a pair without usable cases).
+      # Catch both instead of failing with an opaque base error here or later in
+      # solve()/eigen(). A column that cannot be used is the cause also when other columns have
+      # missing values, so the columns are examined before missing values are blamed.
       #
       # stats::cor() raises exactly one warning of its own, "the standard deviation is zero"
       # for a constant column, and it always leaves NAs in the result -- so it is always
-      # followed by the classed abort below, which names that column. Muffle it rather than
+      # followed by a classed abort below, which names that column or pair. Muffle it rather than
       # letting an untranslated base condition print ahead of, and in competition with, the
       # package's own diagnosis.
       R <- withCallingHandlers(
@@ -729,15 +772,9 @@
             silent = TRUE),
         warning = function(w) invokeRestart("muffleWarning"))
       if (inherits(R, "try-error") || anyNA(R)) {
-        if (anyNA(x)) {
-          cli::cli_abort(
-            c("The correlation matrix could not be computed from the raw data because of missing values.",
-              "i" = "Adjust {.arg use} (e.g. {.val pairwise.complete.obs}) or supply data with fewer missing values."),
-            class = "efa_cor_na", call = error_call)
-        }
         # Name the columns rather than leaving the user to find them in a wide data set. The
-        # two causes (infinite values were refused above) have different remedies, so they
-        # are reported separately, and either can apply to several columns at once (a whole
+        # causes (infinite values were refused above) have different remedies, so they
+        # are reported separately, and each can apply to several columns at once (a whole
         # data set read in as character, say). Usability is the test stats::cor() itself
         # applies, is.numeric() OR is.logical(), so dichotomous items stored as TRUE/FALSE --
         # which cor() correlates without complaint -- are not misreported as non-numeric.
@@ -745,7 +782,7 @@
         # The constancy test is written to yield FALSE rather than NA on a column it cannot
         # judge: sd() is NA for fewer than two values, and a single NA in `const` would make
         # `any(const)` NA and abort with an unclassed base error in place of the classed
-        # condition below. Such a column falls through to the generic bullet instead.
+        # condition below. Such a column is left to the pair message or the generic bullet.
         nms <- colnames(x)
         if (is.null(nms)) nms <- paste0("V", seq_len(ncol(x)))   # unnamed input: by position
         usable <- if (is.data.frame(x)) {
@@ -753,11 +790,18 @@
         } else {
           rep(is.numeric(x) || is.logical(x), ncol(x))
         }
+        # An empty column has no type to blame: read from a file, it is logical or character.
+        empty <- nrow(x) > 0L & if (is.data.frame(x)) {
+          vapply(x, function(v) all(is.na(v)), logical(1))
+        } else {
+          colSums(!is.na(x)) == 0
+        }
+        usable <- usable | empty
         const <- logical(ncol(x))
         for (j in which(usable)) {
           col_j <- if (is.data.frame(x)) x[[j]] else x[, j]
           # The exact test stats::cor() applies internally: sd == 0, not a tolerance.
-          const[j] <- isTRUE(stats::sd(col_j) == 0)
+          const[j] <- isTRUE(stats::sd(col_j, na.rm = TRUE) == 0)
         }
 
         # The name lists are capped through the same helper as every other condition in this
@@ -791,7 +835,26 @@
             "i" = const_remedy
           )
         }
-        # Derived from what was actually reported, so adding a third cause above cannot leave
+        if (any(empty)) {
+          n_empty <- sum(empty)
+          cap_empty <- .cap_label_list(nms[empty])
+          bullets <- c(
+            bullets,
+            "x" = "{cli::qty(n_empty)}Column{?s} {.val {cap_empty$shown}}{cap_empty$rest}{cli::qty(n_empty)} {?has/have} no observed values.",
+            "i" = "Drop {cli::qty(n_empty)}{?it/them} before the analysis."
+          )
+        }
+        # No column is at fault, so the missing values are.
+        if (length(bullets) == 1L && anyNA(x)) {
+          if (is.matrix(R) && ncol(R) > 1L && use == "pairwise.complete.obs") {
+            .abort_uncomputable_pairs(R, error_call = error_call)
+          }
+          cli::cli_abort(
+            c("The correlation matrix could not be computed from the raw data because of missing values.",
+              "i" = "Adjust {.arg use} (e.g. {.val pairwise.complete.obs}) or supply data with fewer missing values."),
+            class = "efa_cor_na", call = error_call)
+        }
+        # Derived from what was actually reported, so adding a cause above cannot leave
         # the fallback firing alongside a named one.
         if (length(bullets) == 1L) {
           too_few_rows <- if (nrow(x) < 2L) {

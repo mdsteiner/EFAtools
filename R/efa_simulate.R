@@ -779,7 +779,7 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
         class = "efa_simulate_input"
       )
     }
-    marginal_data <- as.matrix(marginal_data)
+    marginal_data <- as.matrix(.user_na_to_na(marginal_data))
     .assert_args(checkmate::assert_matrix(marginal_data, mode = "numeric", any.missing = FALSE,
                                           min.rows = 1))
     # any.missing = FALSE rejects NA/NaN but not Inf, so check finiteness too.

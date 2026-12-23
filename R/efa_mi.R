@@ -86,8 +86,8 @@
 #'
 #' @param data_list A list of two or more imputed datasets: data frames or matrices of
 #'   raw data, or correlation matrices (see argument `x` of [efa_fit()]). Raw data
-#'   must not contain missing values, except with `cor_method = "fiml"`. A `mids` object
-#'   from \pkg{mice} gives its completed data sets.
+#'   must not contain missing values (also no SPSS user-missing values), except with
+#'   `cor_method = "fiml"`. A `mids` object from \pkg{mice} gives its completed data sets.
 #' @param p `r lifecycle::badge("deprecated")` Use `ci` instead (through `...`), which
 #'   is the confidence level, as in [efa_fit()].
 #' @param align_unrotated How the unrotated solutions are aligned:
@@ -247,6 +247,7 @@ efa_mi <- function(data_list,
     checkmate::assert_list(procrustes_args, null.ok = FALSE)
   })
   .efa_pooled_check_procrustes_args(procrustes_args)
+  data_list <- lapply(data_list, .user_na_to_na)
   # Except with FIML, a missing value left in an imputed data set is deleted pairwise or
   # listwise inside the fit, which the pooled variances do not take into account. The
   # value is matched as efa_fit() matches it, so an abbreviation of "fiml" counts too; an

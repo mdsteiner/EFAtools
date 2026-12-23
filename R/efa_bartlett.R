@@ -68,7 +68,7 @@ efa_bartlett <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.ob
   .reject_dots(...names(), ...length(), fn = "efa_bartlett")
 
   # Perform argument checks
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)

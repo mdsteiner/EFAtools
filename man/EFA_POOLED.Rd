@@ -20,8 +20,8 @@ EFA_POOLED(
 \arguments{
 \item{data_list}{A list of two or more imputed datasets: data frames or matrices of
 raw data, or correlation matrices (see argument \code{x} of \code{\link[=efa_fit]{efa_fit()}}). Raw data
-must not contain missing values, except with \code{cor_method = "fiml"}. A \code{mids} object
-from \pkg{mice} gives its completed data sets.}
+must not contain missing values (also no SPSS user-missing values), except with
+\code{cor_method = "fiml"}. A \code{mids} object from \pkg{mice} gives its completed data sets.}
 
 \item{p}{Numeric in (0, 1). One minus the confidence level of the pooled intervals.}
 

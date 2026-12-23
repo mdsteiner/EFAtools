@@ -125,7 +125,7 @@ efa_nest <- function(x, n_obs = NA,
   .reject_flat_knobs(...names(), fn = "efa_nest")
   .reject_unknown_fit_dots(...names(), fn = "efa_nest", unrotated = TRUE)
   .reject_rotation_dots(list(...), fn = "efa_nest")
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   .assert_args({
     checkmate::assert_count(n_obs, na.ok = TRUE, positive = TRUE)

@@ -242,3 +242,66 @@
       x You supplied an <efa_simulated> object.
       i Use its data, `x$data`.
 
+# an unusable column is named also when the data have missing values
+
+    Code
+      .prepare_cor_input(all_causes)
+    Condition
+      Error:
+      ! The correlation matrix could not be computed from the raw data.
+      x Column "text" is not numeric.
+      i Ordinal items stored as factors or character strings are correlated with `cor_method = "poly"` ("tetra" for binary items); anything else has to be converted or dropped.
+      x Column "const" has zero variance.
+      i A constant variable correlates with nothing; drop it before the analysis.
+      x Column "empty" has no observed values.
+      i Drop it before the analysis.
+
+---
+
+    Code
+      .prepare_cor_input(empty, cor_method = "poly")
+    Condition
+      Error:
+      ! Polychoric correlations need at least two response categories per variable.
+      x Variable "empty" has no observed values.
+
+---
+
+    Code
+      .prepare_cor_input(no_case, use = "complete.obs")
+    Condition
+      Error:
+      ! The correlation matrix could not be computed from the raw data because of missing values.
+      i Adjust `use` (e.g. "pairwise.complete.obs") or supply data with fewer missing values.
+
+# a variable pair without usable cases is named
+
+    Code
+      .prepare_cor_input(dat)
+    Condition
+      Error:
+      ! The correlation could not be computed for 1 variable pair.
+      x Affected pair: "filter-follow".
+      i The cases with values on both variables are too few, or one of the variables has the same value in all of them. This occurs, for example, if a question was asked only after one of the answers to another question.
+      i Remove one variable of the pair.
+
+---
+
+    Code
+      .prepare_cor_input(unname(as.matrix(no_overlap)))
+    Condition
+      Error:
+      ! The correlation could not be computed for 1 variable pair.
+      x Affected pair: "V1-V2".
+      i The cases with values on both variables are too few, or one of the variables has the same value in all of them. This occurs, for example, if a question was asked only after one of the answers to another question.
+      i Remove one variable of the pair.
+
+---
+
+    Code
+      .prepare_cor_input(data.frame(a = c(1, NA, NA)))
+    Condition
+      Error:
+      ! The correlation matrix could not be computed from the raw data because of missing values.
+      i Adjust `use` (e.g. "pairwise.complete.obs") or supply data with fewer missing values.
+

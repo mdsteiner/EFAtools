@@ -72,7 +72,8 @@ efa_screen(
 }
 \arguments{
 \item{x}{data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
-variables, none of which is a perfect linear combination of the others.}
+variables, none of which is a perfect linear combination of the others. SPSS
+user-missing values (from \code{haven::read_sav(user_na = TRUE)}) are taken as missing values.}
 
 \item{n_obs}{numeric. The number of observations. Set this only when you supply a
 correlation matrix; it is needed for Bartlett's test of sphericity and is taken from

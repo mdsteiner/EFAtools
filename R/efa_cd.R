@@ -95,7 +95,7 @@ efa_cd <- function(x, n_factors_max = NA, n_pop = 10000, n_samples = 500, alpha 
   .reject_dots(...names(), ...length(), fn = "efa_cd")
 
   # Perform argument checks
-  .assert_cor_input(x, raw_only = TRUE)
+  x <- .assert_cor_input(x, raw_only = TRUE)
 
   if (.is_cormat(x)) {
     cli::cli_abort("{.arg x} is a correlation matrix, but CD only works with raw data.",

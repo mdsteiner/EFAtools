@@ -375,9 +375,40 @@ test_that("a pair with no overlapping complete cases is rejected with a classed 
   expect_error(.polychoric(m), class = "efa_cor_na")
 })
 
+test_that("a pair with a variable that is constant in its common cases is refused", {
+  # The likelihood of such a table does not depend on rho, so no value may be reported.
+  n <- 300L
+  a <- rep(1:3, length.out = n)
+  b <- rep(1:3, each = 100L)
+  other <- rep(c(1, 2, 2, 3, 1), length.out = n)
+  only_top <- ifelse(a == 3, b, NA)           # `b` is asked only after answer 3 to `a`
+  for (m in list(cbind(a, only_top, other), cbind(only_top, a, other))) {
+    R <- .polychoric_cpp(apply(m, 2L, \(v) match(v, sort(unique(v))) - 1L), "none")$R
+    expect_true(is.na(R[1, 2]))
+    expect_false(anyNA(R[3, ]))
+    expect_error(.polychoric(m), class = "efa_cor_na")
+  }
+  bin <- cbind(a > 2, only_top > 1, other > 1) + 0
+  expect_error(.polychoric(bin, binary_only = TRUE), class = "efa_cor_na")
+
+  # Two answers to `a` among the common cases give an estimate again.
+  only_top[which(a == 2)[1:20]] <- rep(1:2, 10)
+  expect_false(anyNA(.polychoric(cbind(a, only_top, other))$R))
+})
+
+test_that("the bootstrap drops a resample with an uncomputable polychoric pair", {
+  a <- rep(1:3, length.out = 300L)
+  b <- ifelse(a == 3, rep(1:3, each = 100L), NA)
+  b[2] <- 1                                   # the only case with b and a < 3
+  x <- cbind(a = a, b = b, c = rep(c(1, 2, 2, 3, 1), length.out = 300L))
+  boot_rep <- .boot_rep_maker(x, cor_method = "poly", use = "pairwise.complete.obs",
+                              dwls = FALSE, fiml_max_iter = 100, fiml_tol = 1e-6)
+  expect_false(is.null(boot_rep(1:300)))
+  expect_null(boot_rep(c(1, 1, 3:300)))
+})
+
 test_that("the uncomputable-pair error reads correctly for one and for several pairs", {
-  # The bullet opens with cli::qty(); a space after that call renders as a second space
-  # behind the bullet marker, so it has none, and both plural branches are recorded here.
+  # Both plural branches are recorded here.
   na_msg <- function(x) {
     e <- tryCatch(.polychoric(x), efa_cor_na = function(e) e)
     expect_s3_class(e, "efa_cor_na")

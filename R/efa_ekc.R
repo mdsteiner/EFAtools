@@ -90,7 +90,7 @@ efa_ekc <- function(x, n_obs = NA,
   .reject_dots(...names(), ...length(), fn = "efa_ekc")
 
   # Perform argument checks
-  .assert_cor_input(x)
+  x <- .assert_cor_input(x)
 
   .assert_args(checkmate::assert_count(n_obs, na.ok = TRUE))
   use <- .match_arg_ci(use)

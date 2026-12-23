@@ -35,7 +35,8 @@ N_FACTORS(
 }
 \arguments{
 \item{x}{data.frame or matrix. Raw data, or a correlation matrix. \code{"CD"} needs raw
-data.}
+data. SPSS user-missing values (from \code{haven::read_sav(user_na = TRUE)}) are taken as
+missing values.}
 
 \item{criteria}{character. A vector with the factor retention methods to
 perform. Possible inputs are: \code{"CD"}, \code{"EKC"}, \code{"HULL"}, \code{"KGC"}, \code{"MAP"},
