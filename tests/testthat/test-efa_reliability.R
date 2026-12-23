@@ -73,7 +73,8 @@ test_that("efa_reliability wires the SL adapter, core, and result builder togeth
   core <- .reliability_core(spec, "correlation", add_ind = TRUE, add_rel = TRUE)
   expected <- .reliability_result(core, settings = list(variance = "correlation",
                                                         no_general = FALSE,
-                                                        metric = "standardized"))
+                                                        metric = "standardized"),
+                                  n_items = c(18L, colSums(fc)))
 
   res <- efa_reliability(sl_mod, factor_map = fc)
   expect_s3_class(res, "efa_reliability")
@@ -1049,8 +1050,8 @@ test_that("a lavaan fit with correlated residuals counts them in the composite v
   expect_equal(get(res, "omega_total", "g"), sum(common) / (sum(common) + sum(Th)))
   expect_equal(get(res, "omega_total", "F1"),
                sum(common[i1, i1]) / (sum(common[i1, i1]) + sum(Th[i1, i1])))
-  # Standardized alpha follows the same composite variance, through the model-implied
-  # correlation matrix it is computed from.
+  # Alpha comes from the sample correlations, which this fit of the population matrix
+  # reproduces.
   expect_equal(get(res, "alpha", "g"), 18 / 17 * (1 - 18 / sum(common + Th)))
   expect_equal(get(res, "alpha", "F1"),
                6 / 5 * (1 - 6 / sum((common + Th)[i1, i1])))
@@ -1406,18 +1407,17 @@ test_that("a lavaan single-factor fit surfaces omega total, alpha, and H", {
   expect_message(efa_reliability(fit, g_name = "g", coefficients = "omega_subscale"),
                  class = "efa_reliability_coef_undefined")
 
-  # The values are the model-implied ones every lavaan input takes: omega total from the
-  # loading sum over that sum plus the residual variances, standardized alpha from the
-  # model-implied correlation matrix, and the H index over the loadings.
+  # Omega total is the loading sum over that sum plus the residual variances, and the H index
+  # is over the loadings. Alpha needs no model: it comes from the sample correlations.
   skip_on_cran()
   std <- suppressWarnings(lavaan::lavInspect(fit, "std",
                                              drop.list.single.group = FALSE))[[1]]
   lambda <- std$lambda[, 1]
   theta <- diag(std$theta)
   k <- length(lambda)
-  R_imp <- stats::cov2cor(tcrossprod(lambda) + diag(theta))
+  R <- test_models$baseline$cormat
   expect_equal(get("omega_total"), sum(lambda)^2 / (sum(lambda)^2 + sum(theta)))
-  expect_equal(get("alpha"), k / (k - 1) * (1 - sum(diag(R_imp)) / sum(R_imp)))
+  expect_equal(get("alpha"), k / (k - 1) * (1 - k / sum(R)))
   expect_equal(get("H"), 1 / (1 + 1 / sum(lambda^2 / (1 - lambda^2))))
 })
 
@@ -1652,12 +1652,10 @@ test_that("an efa_fit() solution is scored per its rotation", {
   bif <- fit("bifactorT", 4)
   res_bif <- efa_reliability(bif)
   expect_true(all(c("omega_hierarchical", "ECV", "PUC") %in% res_bif$coefficient))
-  Lb <- unclass(bif$rot_loadings)
-  g_b <- which.max(apply(abs(Lb), 2, min))
-  expect_equal(res_bif, efa_reliability(Lb[, c(g_b, seq_len(ncol(Lb))[-g_b])], cormat = cm))
+  expect_equal(res_bif, efa_reliability(unclass(bif$rot_loadings), cormat = cm))
 
-  # The general factor is the one that loads on every variable, also when a strong group
-  # factor has the larger sum of squares and so comes first.
+  # The general factor is the first factor, also when a strong group factor has the larger
+  # sum of squares.
   L <- matrix(0, 18, 4)
   L[, 1] <- .40
   L[1:6, 2] <- .75; L[7:12, 3] <- .30; L[13:18, 4] <- .30
@@ -1666,11 +1664,21 @@ test_that("an efa_fit() solution is scored per its rotation", {
   dimnames(R) <- list(paste0("V", 1:18), paste0("V", 1:18))
   pop <- efa_fit(R, n_obs = 1000, n_factors = 4, estimator = "ML", rotation = "bifactorT", seed = 1)
   Lp <- unclass(pop$rot_loadings)
-  g_col <- which.max(apply(abs(Lp), 2, min))
-  expect_false(g_col == 1L)
+  expect_gt(max(colSums(Lp[, -1]^2)), sum(Lp[, 1]^2))
   h <- efa_reliability(pop)
-  expect_equal(h$value[h$coefficient == "omega_hierarchical" & h$factor == "g"],
-               sum(Lp[, g_col])^2 / sum(R))
+  expect_equal(h$value[h$coefficient == "omega_hierarchical" & h$level == "general"],
+               sum(Lp[, 1])^2 / sum(R))
+
+  # A general factor without a loading on one variable is still the general factor.
+  L <- cbind(c(0, rep(.6, 11)), kronecker(diag(3), rep(.5, 4)))
+  S <- tcrossprod(L)
+  diag(S) <- 1
+  X <- withr::with_seed(21, matrix(stats::rnorm(500 * 12), 500) %*% chol(S))
+  colnames(X) <- paste0("V", 1:12)
+  h <- efa_reliability(efa_fit(X, n_factors = 4, estimator = "ULS", rotation = "bifactorT",
+                               seed = 1))
+  expect_equal(h$value[h$coefficient == "omega_hierarchical" & h$level == "general"],
+               sum(L[, 1])^2 / sum(S), tolerance = .05)
 
   # Correlated group factors and an unrotated multi-factor solution are refused.
   expect_error(efa_reliability(fit("bifactorQ", 4)),
@@ -2029,6 +2037,30 @@ test_that("a correctly keyed solution raises no keying warning", {
   expect_no_warning(efa_reliability(sf, g_name = "g"), class = cls)
 })
 
+test_that("one reversed variable of a group factor warns and is named", {
+  # Three correlated factors with five variables each. The whole-scale sum hides the reversed
+  # variable (its ratio stays above the cutoff), but it lowers the omega of its own factor.
+  Phi <- matrix(.4, 3, 3)
+  diag(Phi) <- 1
+  L <- kronecker(diag(3), rep(.65, 5))
+  dimnames(L) <- list(paste0("i", 1:15), paste0("F", 1:3))
+  conds <- function(L) {
+    R <- L %*% Phi %*% t(L)
+    diag(R) <- 1
+    out <- list()
+    withCallingHandlers(efa_reliability(L, phi = Phi, cormat = R), warning = function(w) {
+      if (inherits(w, "efa_reliability_mixed_keying")) out[[length(out) + 1L]] <<- w
+      invokeRestart("muffleWarning")
+    })
+    out
+  }
+  expect_length(conds(L), 0)
+  L["i8", ] <- -L["i8", ]
+  warned <- conds(L)
+  expect_length(warned, 1)
+  expect_snapshot(cat(conditionMessage(warned[[1]])))
+})
+
 test_that("the keying warning changes no coefficient", {
   # The check is a diagnostic only; the mis-keyed solution's coefficients are still the
   # ones the definitions give.
@@ -2046,7 +2078,8 @@ test_that("the keying warning changes no coefficient", {
   core <- .reliability_result(
     suppressWarnings(.reliability_core(spec, "correlation", add_ind = TRUE,
                                        add_rel = TRUE, arg = "factor_map")),
-    settings = list(variance = "correlation", no_general = FALSE, metric = "standardized"))
+    settings = list(variance = "correlation", no_general = FALSE, metric = "standardized"),
+    n_items = c(18L, colSums(spec$map)))
   expect_equal(res, core, ignore_attr = "factor_map")
 })
 
@@ -2083,6 +2116,110 @@ test_that("an unreported omega subscale gives no out-of-range warning", {
     res <- withCallingHandlers(efa_reliability(L, phi = Phi, cormat = R),
                                efa_reliability_phi_as_pattern = function(w) invokeRestart("muffleWarning")))
   expect_false(any(res$coefficient == "omega_subscale"))
+})
+
+test_that("phi and the rows of factor_map are matched by name", {
+  L <- unclass(efa_mod$rot_loadings)
+  R <- efa_mod$orig_R
+  Phi <- matrix(c(1, .7, .1, .7, 1, .3, .1, .3, 1), 3,
+                dimnames = list(colnames(L), colnames(L)))
+  o <- c(3, 1, 2)
+  score <- function(phi, ...) suppressWarnings(efa_reliability(L, phi = phi, ...))
+  # Not vacuous: the same matrix without names is another model.
+  expect_false(isTRUE(all.equal(score(unname(Phi[o, o]), cormat = R), score(Phi, cormat = R))))
+  expect_equal(score(Phi[o, o], cormat = R), score(Phi, cormat = R))
+  expect_equal(score(Phi[o, o], variance = "sums_load"), score(Phi, variance = "sums_load"))
+  # Names on one axis are sufficient.
+  expect_equal(score(`rownames<-`(Phi[o, o], NULL), cormat = R), score(Phi, cormat = R))
+  other <- Phi
+  dimnames(other) <- list(c("A", "B", "C"), c("A", "B", "C"))
+  expect_error(score(other, cormat = R), class = "efa_reliability_phi_names")
+
+  map <- attr(efa_reliability(efa_mod), "factor_map")
+  expect_equal(efa_reliability(efa_mod, factor_map = map[c(10:18, 1:9), ]),
+               efa_reliability(efa_mod))
+  # A misspelled name is an error, not a match by position.
+  typo <- map
+  rownames(typo)[18] <- "v18"
+  expect_error(efa_reliability(efa_mod, factor_map = typo), class = "efa_reliability_map_names")
+  # Other row names do not change the match by position.
+  rownames(map) <- paste0("item", 1:18)
+  expect_equal(efa_reliability(efa_mod, factor_map = map), efa_reliability(efa_mod))
+})
+
+test_that("a solution of polychoric correlations describes the latent responses", {
+  skip_on_cran()
+  ord <- withr::with_seed(2, {
+    S <- matrix(.49, 6, 6)
+    diag(S) <- 1
+    z <- matrix(stats::rnorm(600 * 6), 600) %*% chol(S)
+    as.data.frame(apply(z, 2, \(x) as.integer(cut(x, c(-Inf, 1, 1.8, Inf)))))
+  })
+  metric <- function(x) attr(x, "settings")$metric
+  fit <- suppressWarnings(
+    efa_fit(ord, n_factors = 1, estimator = "ULS", cor_method = "poly"))
+  expect_no_message(res <- efa_reliability(fit))
+  expect_identical(metric(res), "latent")
+  expect_message(efa_reliability(fit, metric = "raw"),
+                 class = "efa_reliability_metric_unavailable")
+  expect_snapshot(print(res), transform = scrub_num)
+
+  two <- suppressWarnings(efa_fit(ord, n_factors = 2, estimator = "ULS", cor_method = "poly",
+                                  rotation = "oblimin", seed = 1))
+  sl <- suppressWarnings(efa_schmid_leiman(two, estimator = "ULS"))
+  expect_identical(metric(suppressWarnings(efa_reliability(sl))), "latent")
+  # The common-variance indices alone get no note about reliability.
+  ecv <- suppressWarnings(efa_reliability(sl, coefficients = "ECV"))
+  expect_false(any(grepl("ordinal answers", format(ecv), fixed = TRUE)))
+  # Pearson correlations of the same data describe the observed scores.
+  expect_identical(metric(efa_reliability(efa_fit(ord, n_factors = 1, estimator = "ULS"))), "raw")
+
+  skip_if_not_installed("lavaan")
+  fit <- lavaan::cfa(paste("f =~", paste(names(ord), collapse = " + ")), ord, ordered = TRUE)
+  expect_identical(metric(efa_reliability(fit)), "latent")
+})
+
+test_that("alpha of a lavaan fit comes from the sample covariances", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+  hs <- lavaan::HolzingerSwineford1939
+  items <- paste0("x", 1:9)
+  mod <- "visual =~ x1 + x2 + x3\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9"
+  alpha_of <- function(S) nrow(S) / (nrow(S) - 1) * (1 - sum(diag(S)) / sum(S))
+  expected <- function(S) {
+    c(alpha_of(S), vapply(list(1:3, 4:6, 7:9), \(i) alpha_of(S[i, i]), numeric(1)))
+  }
+  alpha <- function(fit, ...) efa_reliability(fit, coefficients = "alpha", ...)$value
+
+  S <- stats::cov(hs[items])
+  fit <- lavaan::cfa(mod, hs)
+  expect_equal(alpha(fit), expected(S))
+  expect_equal(alpha(fit, metric = "standardized"), expected(stats::cov2cor(S)))
+
+  # A covariate, also with covariances that are conditional on it.
+  for (cond in c(FALSE, TRUE)) {
+    fit <- lavaan::cfa(paste0(mod, "\nvisual ~ ageyr"), hs, conditional.x = cond)
+    expect_equal(alpha(fit), expected(S), label = paste("conditional.x", cond))
+  }
+
+  # Equal parameters across groups do not make the alphas equal.
+  fit <- lavaan::cfa(mod, hs, group = "school",
+                     group.equal = c("loadings", "residuals", "lv.variances", "lv.covariances"))
+  by_school <- lapply(c("Pasteur", "Grant-White"),
+                      \(g) expected(stats::cov(hs[hs$school == g, items])))
+  expect_equal(alpha(fit), unlist(by_school))
+
+  # FIML: from the saturated estimates of the covariances.
+  hs$x1[1:40] <- NA
+  fit <- lavaan::cfa(mod, hs, missing = "ml")
+  sat <- lavaan::lavInspect(lavaan::lavCor(hs[items], missing = "ml", output = "fit"), "implied")
+  expect_equal(alpha(fit), expected(unclass(sat$cov)), tolerance = 1e-5)
+})
+
+test_that("the result holds the number of variables of each sum", {
+  res <- efa_reliability(sl_mod, factor_map = fc)
+  expect_identical(unique(res$n_items[res$level == "general"]), 18L)
+  expect_identical(unique(res$n_items[res$level == "group"]), 6L)
 })
 
 test_that("print output is stable", {

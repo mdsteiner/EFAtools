@@ -156,55 +156,27 @@ struct BentlerCriterion : public RotationCriterion {
 // group columns) and the general (first) column of the gradient is zero. The criterion is a
 // polynomial in L, so it is finite for any finite L and needs no degenerate-state guard. With a
 // single group factor (two factors) the criterion is identically zero, matching GPArotation.
-//
-// The general factor defaults to the first column (the rotation's own convention). The analytic
-// standard errors construct the criterion with an explicit `general_col` because the reported
-// solution has been factor-reordered by `.reflect_and_order` (sum-of-squared loadings), which can
-// move the general factor out of the first column; exempting the right column there lets the
-// warm-started re-rotation reproduce the reported loadings.
+// `.reflect_and_order()` keeps the general factor in the first column, so the re-rotation of the
+// reported solution for its standard errors optimizes the same criterion.
 struct BifactorCriterion : public RotationCriterion {
-  arma::uword general_col_;
-  explicit BifactorCriterion(arma::uword general_col = 0) : general_col_(general_col) {}
-
   void eval(const arma::mat& L, double& f, arma::mat& Gq) const override {
     const arma::uword p = L.n_rows;
     const arma::uword k = L.n_cols;
     Gq.set_size(p, k);
 
-    if (general_col_ == 0) {
-      // Fast contiguous path (the rotation hot path): the general factor is the first column.
-      arma::mat Lg = L.cols(1, k - 1);
-      arma::mat L2 = square(Lg);
-      arma::vec rowS = sum(L2, 1);  // per-row sum of the group-factor squared loadings
-      f = accu(square(rowS)) - accu(square(L2));
-      // group-column gradient 4 L[, -1] .* (r_i - L2); the general (first) column is zero
-      arma::mat Gt = -L2;
-      Gt.each_col() += rowS;
-      Gt = 4.0 * (Lg % Gt);
-      // Only the general column needs zeroing; the group block is fully overwritten by Gt, so
-      // zero-filling the whole gradient first would waste a write over p * (k - 1) entries on every
-      // evaluation (this is the innermost kernel of the multi-start solver).
-      Gq.col(0).zeros();
-      Gq.cols(1, k - 1) = Gt;
-      return;
-    }
-
-    // General path (analytic standard errors only): the group block is every column except the
-    // general factor, which sits at general_col_.
-    arma::uvec group_idx(k - 1);
-    arma::uword j = 0;
-    for (arma::uword c = 0; c < k; ++c) {
-      if (c != general_col_) group_idx(j++) = c;
-    }
-    arma::mat Lg = L.cols(group_idx);
+    arma::mat Lg = L.cols(1, k - 1);
     arma::mat L2 = square(Lg);
-    arma::vec rowS = sum(L2, 1);
+    arma::vec rowS = sum(L2, 1);  // per-row sum of the group-factor squared loadings
     f = accu(square(rowS)) - accu(square(L2));
+    // group-column gradient 4 L[, -1] .* (r_i - L2); the general (first) column is zero
     arma::mat Gt = -L2;
     Gt.each_col() += rowS;
     Gt = 4.0 * (Lg % Gt);
-    Gq.col(general_col_).zeros();
-    Gq.cols(group_idx) = Gt;
+    // Only the general column needs zeroing; the group block is fully overwritten by Gt, so
+    // zero-filling the whole gradient first would waste a write over p * (k - 1) entries on every
+    // evaluation (this is the innermost kernel of the multi-start solver).
+    Gq.col(0).zeros();
+    Gq.cols(1, k - 1) = Gt;
   }
 };
 
@@ -861,15 +833,13 @@ static Rcpp::List se_jacobian_impl(const arma::mat& A, const Crit& crit,
 // analytic rotated-loading standard errors; the R caller forms J V J'. Each of the p*k forward
 // differences (step eps) re-solves the rotation from the converged transformation T_init.
 // method is "cf", "oblimin", "geomin", "bentler" or "bifactor". param is kappa, gam or delta
-// for the first three and is ignored otherwise. general_col is the zero-based general-factor
-// column for "bifactor" in the reordered reported solution.
+// for the first three and is ignored otherwise.
 // Returns list(J_L (pk x pk), base_loadings, valid) plus J_Phi (k^2 x pk) and base_Phi
 // when oblique. Ref: Jennrich (1973).
 // [[Rcpp::export(.rotation_se_jacobian, rng = false)]]
 Rcpp::List rotation_se_jacobian(const arma::mat& A, const arma::mat& T_init,
                                 std::string method, double param,
-                                bool normalize, bool oblique, double eps,
-                                int general_col = 0) {
+                                bool normalize, bool oblique, double eps) {
   validate_gpf_input(A, oblique ? "Oblique" : "Orthogonal");
   const arma::uword k = A.n_cols;
   if (T_init.n_rows != k || T_init.n_cols != k || !all_finite_cpp(T_init)) {
@@ -901,11 +871,7 @@ Rcpp::List rotation_se_jacobian(const arma::mat& A, const arma::mat& T_init,
     return se_jacobian_impl(A, BentlerCriterion(), T_init, normalize, oblique, eps);
   }
   if (method == "bifactor") {
-    if (general_col < 0 || static_cast<arma::uword>(general_col) >= k) {
-      Rcpp::stop("general_col must be in [0, ncol(A) - 1].");
-    }
-    return se_jacobian_impl(A, BifactorCriterion(static_cast<arma::uword>(general_col)),
-                            T_init, normalize, oblique, eps);
+    return se_jacobian_impl(A, BifactorCriterion(), T_init, normalize, oblique, eps);
   }
   Rcpp::stop("Unknown rotation method for the standard-error Jacobian.");
 }

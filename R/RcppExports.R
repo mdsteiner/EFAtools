@@ -93,8 +93,8 @@
     .Call(`_EFAtools_rotate_simplimax_oblq`, L, k, eps, normalize, random_starts, maxit, max_line_search, step0)
 }
 
-.rotation_se_jacobian <- function(A, T_init, method, param, normalize, oblique, eps, general_col = 0L) {
-    .Call(`_EFAtools_rotation_se_jacobian`, A, T_init, method, param, normalize, oblique, eps, general_col)
+.rotation_se_jacobian <- function(A, T_init, method, param, normalize, oblique, eps) {
+    .Call(`_EFAtools_rotation_se_jacobian`, A, T_init, method, param, normalize, oblique, eps)
 }
 
 .simulate_cfm_mvn <- function(R, N, tol = 1e-8) {

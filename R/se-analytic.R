@@ -346,21 +346,11 @@
 
   if (can_rotate) {
     normalize <- isTRUE(rot_info$normalize)
-    # The bifactor criterion exempts a fixed column as the general factor, but `.reflect_and_order`
-    # may have moved the general factor out of the first column. It is the one column that loads on
-    # every variable -- so the column whose smallest absolute loading is largest, the others being
-    # group factors with near-zero out-group loadings. Identify it so the re-rotation optimises the
-    # same criterion the point estimate did; the other criteria ignore general_col.
-    general_col <- if (identical(spec$method, "bifactor")) {
-      which.max(apply(abs(L_rot), 2, min)) - 1L
-    } else {
-      0L
-    }
     # Forward difference of the warm-started re-rotation (the stencil lavaan's delta method uses);
     # the whole p*k finite-difference loop runs in compiled code (.rotation_se_jacobian()).
     eps <- 1e-4
     jac <- .rotation_se_jacobian(A, rotmat, spec$method, spec$param, normalize,
-                                 spec$oblique, eps, general_col)
+                                 spec$oblique, eps)
     # The re-rotation at the unperturbed A must reproduce the reported rotated loadings; a gross
     # mismatch flags a criterion/parameter mismatch or a transformation outside the criterion's
     # basin, for which the Jacobian is not trustworthy. The tolerance absorbs the small drift
@@ -1337,25 +1327,16 @@
 # the rotated solution `L_rot`, then match the factors to `L_rot` in order and sign. `rotate` runs
 # the rotation. Its first start is the identity; the orthogonal turn of `L` toward `L_rot` puts
 # that start near `L_rot`. A single factor has no rotation, so only its sign is matched.
-# The bifactor criterion takes the first column as the general factor, but the factors of `L_rot`
-# are sorted by their sums of squares. So the turn puts the general factor first: the column
-# without which the other columns have the smallest criterion value. The other criteria treat all
-# columns alike.
+# The bifactor criterion takes the first column as the general factor, which is also the first
+# column of `L_rot`.
 # The bootstrap uses it for each replicate, with the sample solution as `L_rot`. A rotation of the
 # replicates to the target `L_rot` instead would remove the sampling variability of the rotation
 # itself, and the standard errors would be too small. efa_mi() uses it for the pooled solution.
 .rotate_matched <- function(L, L_rot, rotate) {
   if (ncol(L) == 1L) return(.align_solution(L_rot, L, Phi = matrix(1)))
-  bifactor_f <- vapply(seq_len(ncol(L_rot)), function(j) {
-    L2 <- L_rot[, -j, drop = FALSE]^2
-    sum(rowSums(L2)^2 - rowSums(L2^2))
-  }, numeric(1))
-  g <- which.min(bifactor_f)
-  L_start <- L %*% .procrustes_orthogonal_T(L, cbind(L_rot[, g], L_rot[, -g]))
+  L_start <- L %*% .procrustes_orthogonal_T(L, unclass(L_rot))
   dimnames(L_start) <- dimnames(L)
-  # A solution that stops short of the tolerance is kept, as in the sample. Its warnings, and
-  # those about its factor correlations, are not shown: the sample or the component fits give them.
-  sol <- suppressWarnings(rotate(L_start))
+  sol <- rotate(L_start)
   .align_solution(L_rot, sol$rot_loadings, Phi = sol$Phi)
 }
 
@@ -1513,8 +1494,12 @@
 
     failed_rot <- 0
     for (boot_i in which(!failed)) {
-      sol <- tryCatch(.rotate_matched(boot_fit[[boot_i]]$unrot_loadings, L_rot, rot_info$rotate),
-                      error = function(e) NULL)
+      # A solution that stops short of the tolerance is kept, as in the sample. The warnings of
+      # the replicates are not shown: they are not about the reported solution.
+      sol <- tryCatch(
+        suppressWarnings(
+          .rotate_matched(boot_fit[[boot_i]]$unrot_loadings, L_rot, rot_info$rotate)),
+        error = function(e) NULL)
       if (is.null(sol)) {
         failed_rot <- failed_rot + 1
         next

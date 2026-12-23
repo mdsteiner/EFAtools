@@ -358,12 +358,11 @@ test_that("information SEs are produced for every supported native rotation", {
 })
 
 
-test_that("bifactor rotated SEs survive a general-factor reorder", {
-  # When a group factor has a larger sum of squared loadings than the general factor,
-  # `.reflect_and_order` moves the general factor out of the first column. The analytic SE
-  # re-rotation must exempt the general factor wherever it landed (not blindly column 1), or it
-  # cannot reproduce the reported loadings and the SEs collapse to NA. A weak general factor (0.30
-  # on every variable) with two strong group factors (0.75) forces that reorder.
+test_that("bifactor rotated SEs exist with a weak general factor", {
+  # The bifactor criterion exempts the first factor. If the reported solution had the general
+  # factor in another column, the re-rotation could not reproduce the loadings, and the SEs
+  # would be NA. Here each group factor (.75) has a larger sum of squares than the general
+  # factor (.30 on every variable).
   set.seed(1)
   p <- 12
   Lp <- matrix(0, p, 3); Lp[, 1] <- 0.30; Lp[1:6, 2] <- 0.75; Lp[7:12, 3] <- 0.75
@@ -381,10 +380,25 @@ test_that("bifactor rotated SEs survive a general-factor reorder", {
     # BLAS; the substantive assertion below is what this test pins.
     fit <- suppressWarnings(
       efa_fit(X, n_factors = 3, estimator = "ML", rotation = rot, se = "information"))
-    # the general factor (the column loading on every variable) is not in column 1 here
-    expect_gt(which.max(apply(abs(unclass(fit$rot_loadings)), 2, min)), 1L)
+    L <- unclass(fit$rot_loadings)
+    expect_gt(max(colSums(L[, -1]^2)), sum(L[, 1]^2))
     expect_false(anyNA(fit$SE$rot_loadings), info = rot)
   }
+})
+
+
+test_that("bifactor rotated SEs exist when a variable has no general factor loading", {
+  skip_on_cran()
+  # In this sample, the smallest loading on the general factor is smaller than the smallest
+  # loading on a group factor. No uniqueness is at its lower bound.
+  L <- cbind(c(0, rep(.6, 11)), kronecker(diag(3), rep(.5, 4)))
+  Sig <- tcrossprod(L)
+  diag(Sig) <- 1
+  X <- withr::with_seed(14, matrix(stats::rnorm(500 * 12), 500) %*% chol(Sig))
+  colnames(X) <- paste0("V", 1:12)
+  fit <- suppressWarnings(efa_fit(X, n_factors = 4, estimator = "ML", rotation = "bifactorT",
+                                  se = "information", seed = 1))
+  expect_false(anyNA(fit$SE$rot_loadings))
 })
 
 

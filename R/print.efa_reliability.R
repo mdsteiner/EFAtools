@@ -2,10 +2,11 @@
 #'
 #' `print()` shows the reliability coefficients (omega total, hierarchical, and subscale,
 #' alpha, and the H index) of each factor and the common-variance indices (ECV and PUC) of the
-#' general factor, for one solution or for each group. The title tells whether the
-#' coefficients describe the sum of the raw scores or of the standardized scores. `format()`
-#' returns the same lines as a character vector. The lines follow the active console theme,
-#' and are plain when colours are disabled.
+#' general factor, for one solution or for each group. The number of variables of each sum is
+#' in parentheses. The title tells whether the coefficients describe the sum of the raw scores,
+#' of the standardized scores, or of the latent responses. `format()` returns the same lines as
+#' a character vector. The lines follow the active console theme, and are plain when colours
+#' are disabled.
 #'
 #' @param x An object of class `efa_reliability`.
 #' @param digits Integer. The number of decimal places the coefficients are
@@ -42,9 +43,11 @@ format.efa_reliability <- function(x, digits = 3, ...) {
 
   reg <- .reliability_registry()
   groups <- unique(x$group)
-  rel_title <- switch(attr(x, "settings")$metric %||% "",
+  metric <- attr(x, "settings")$metric %||% ""
+  rel_title <- switch(metric,
                       raw = "Reliability coefficients: sum of raw scores",
                       standardized = "Reliability coefficients: sum of standardized scores",
+                      latent = "Reliability coefficients: sum of latent responses",
                       "Reliability coefficients")
   # A single ungrouped solution (group NA) prints without a group header.
   show_group <- !(length(groups) == 1L && is.na(groups))
@@ -58,7 +61,11 @@ format.efa_reliability <- function(x, digits = 3, ...) {
     sk <- sub[sub$coefficient %in% keep$coefficient, , drop = FALSE]
     key <- paste(sk$level, sk$factor, sep = "\r")
     rows <- unique(key)
-    facs <- sk$factor[match(rows, key)]
+    first <- match(rows, key)
+    facs <- sk$factor[first]
+    if (kind_sel == "reliability" && !is.null(sk$n_items)) {
+      facs <- paste0(facs, " (", sk$n_items[first], ")")
+    }
     mat <- matrix(NA_real_, length(rows), nrow(keep),
                   dimnames = list(facs, keep$label))
     for (i in seq_len(nrow(keep))) {
@@ -90,6 +97,20 @@ format.efa_reliability <- function(x, digits = 3, ...) {
         .print_efa_rule("Common-variance indices")
         .efa_emit_lines(.efa_corr_lines(cv, digits = digits, na = ""))
       }
+    }
+
+    omegas <- c(omega_total = "tot = omega total", omega_hierarchical = "hier = omega hierarchical",
+                omega_subscale = "sub = omega subscale")
+    has_rel <- any(x$coefficient %in% reg$coefficient[reg$kind == "reliability"])
+    legend <- c(omegas[names(omegas) %in% x$coefficient],
+                if (!is.null(x$n_items) && has_rel) "(n) = number of variables")
+    if (length(legend) > 0L) {
+      cli::cli_text("")
+      cli::cli_text(paste0(paste(legend, collapse = ", "), "."))
+    }
+    if (metric == "latent" && has_rel) {
+      cli::cli_text("")
+      cli::cli_text("These coefficients describe the continuous responses behind the ordinal answers. They are not the reliability of the sum of the item scores; for that, use {.fn efa_item_analysis} with the raw data.")
     }
 
   })

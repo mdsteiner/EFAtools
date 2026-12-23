@@ -45,7 +45,7 @@ test_that("output class and dimensions are correct", {
                    lapply(sls, \(x) c("efa_schmid_leiman", "SL")))
   expect_identical(class(SL_EFAtools$sl), c("efa_sl_loadings", "SLLOADINGS"))
   expect_identical(lengths(sls),
-                   c(EFAtools = 7L, SPSS = 7L, psych = 7L, flex = 7L, lav = 7L))
+                   c(EFAtools = 8L, SPSS = 8L, psych = 7L, flex = 7L, lav = 7L))
 })
 
 test_that("non-convergence of the second-order EFA is recorded and surfaced", {

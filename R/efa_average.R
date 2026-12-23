@@ -378,7 +378,7 @@ efa_average <- function(x, n_factors, n_obs = NA, estimator = "PAF", rotation = 
 
   # A bifactor rotation looks for a general factor, the other rotations for simple
   # structure, so a cell-wise average of the two mixes different factor structures.
-  bifactor <- rotation %in% c("bifactorQ", "bifactorT")
+  bifactor <- .is_bifactor(rotation)
   if (any(bifactor) && !all(bifactor)) {
     cli::cli_warn(
       c("The average of a bifactor rotation and other rotations mixes different factor structures.",

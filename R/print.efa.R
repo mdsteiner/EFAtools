@@ -519,6 +519,13 @@ format.summary.efa <- function(x, ...) {
     return(invisible(NULL))
   }
 
+  # With two factors, the bifactor criterion does not identify a general factor.
+  if (.is_bifactor(spec$rotation) && ncol(x$rot_loadings) > 2L) {
+    general <- .efa_factor_names(x$rot_loadings)[1L]
+    cli::cli_text("")
+    cli::cli_text("{general} is the general factor.")
+  }
+
   if (!is.null(x$Phi)) {
     phi <- as.matrix(x$Phi)
     factor_names <- .efa_factor_names(phi)

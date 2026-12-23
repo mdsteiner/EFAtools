@@ -694,7 +694,7 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
   M <- unname(consensus$target)
   gauged <- .consensus_gauge(M, rotation, rotation_type, rot_settings, rotation_args)
   target <- gauged$target
-  ord <- order(colSums(target^2), decreasing = TRUE)
+  ord <- .order_factors(colSums(target^2), general_first = .is_bifactor(gauged$gauge))
   D <- diag(.reflect_signs(target[, ord, drop = FALSE]), nrow = length(ord))
   target <- target[, ord, drop = FALSE] %*% D
   dimnames(target) <- dimnames(consensus$target)
@@ -748,7 +748,7 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
   principal_axes <- list(Q = if (orthogonal || rotation_type == "none") P,
                          target = Mc, gauge = "principal_axes")
   if (rotation_type == "none" ||
-      (rotation %in% c("bifactorT", "bifactorQ") && ncol(M) < 3L)) {
+      (.is_bifactor(rotation) && ncol(M) < 3L)) {
     return(principal_axes)
   }
 

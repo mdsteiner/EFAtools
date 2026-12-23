@@ -366,7 +366,8 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 #' @param order_type character. How the factors are ordered: `"eigen"` (by
 #'   descending sum of squared loadings, as in [psych::fa()]) or `"ss_factors"` (by
 #'   descending unweighted sum of squared loadings). `NA` (default) resolves from
-#'   `type`.
+#'   `type`. After `"bifactorT"` and `"bifactorQ"`, the general factor is always the first
+#'   factor, and the order applies to the group factors.
 #' @param varimax_type character. The varimax variant used (for the varimax and
 #'   promax rotations): `"svd"` (as in [stats::varimax()]) or `"kaiser"` (the SPSS
 #'   / Kaiser (1958) procedure). `NA` (default) resolves from `type`.

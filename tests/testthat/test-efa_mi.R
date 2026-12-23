@@ -268,7 +268,7 @@ test_that("the pooled rotated solution is an optimum of the requested rotation",
   }
 })
 
-test_that("the pooled bifactor solution keeps a general factor that is not the first factor", {
+test_that("the pooled bifactor solution has the general factor first", {
   # The first group factor explains more variance than the general factor.
   L <- cbind(.4, kronecker(diag(3), rep(1, 5)) %*% diag(c(.75, .6, .6)))
   L[c(6, 7), 2:3] <- cbind(c(.75, .75), 0)
@@ -282,7 +282,7 @@ test_that("the pooled bifactor solution keeps a general factor that is not the f
   pooled <- efa_mi(imps, n_factors = 4, estimator = "ML", rotation = "bifactorT", seed = 1)
   congruence <- .tucker_congruence(L, unclass(pooled$rot_loadings))
   best <- apply(abs(congruence), 1, max)
-  expect_gt(which.max(abs(congruence[1, ])), 1)
+  expect_identical(unname(which.max(abs(congruence[1, ]))), 1L)
   expect_gt(min(best), .95)
 })
 
@@ -305,6 +305,19 @@ test_that("a pooled solution that cannot be rotated stays the mean of the aligne
   before <- aligned_mean(pooled)
   expect_equal(unclass(pooled$rot_loadings), before$L, ignore_attr = TRUE)
   expect_equal(pooled$Phi, before$Phi, ignore_attr = TRUE)
+})
+
+test_that("the last rotation of the pooled solution gives its own warnings", {
+  # Only this rotation has no random starts, so the component fits converge.
+  rotate <- .rotate_from_control
+  local_mocked_bindings(.rotate_from_control = function(L, rotation, rotate_control,
+                                                        random_starts) {
+    if (random_starts == 0) .warn_rotation_no_convergence(FALSE, 1000)
+    rotate(L, rotation, rotate_control, random_starts)
+  })
+  expect_warning(pooled <- fit_rot_mi("oblimin"), class = "efa_rotation_no_convergence")
+  expect_false(isTRUE(all.equal(unclass(pooled$rot_loadings), aligned_mean(pooled)$L,
+                                check.attributes = FALSE)))
 })
 
 test_that("procrustes_args forwards algorithm controls and nothing else", {

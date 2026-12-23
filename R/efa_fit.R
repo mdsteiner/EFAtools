@@ -147,8 +147,10 @@
 #'   **promax** (a varimax solution raised to a power, set by `k` and `p_type`, is the target
 #'   of an oblique fit), **quartimin** (row simplicity), **simplimax** (drives the `k`
 #'   smallest loadings toward zero), **bentlerQ**, **geominQ**, and **bifactorQ**.
-#' - bifactorT and bifactorQ need `n_factors >= 3`. With two factors the criterion is
-#'   identically zero, so the unrotated loadings are returned with a warning.
+#' - With bifactorT and bifactorQ, the first factor (F1) is the general factor. This is so also
+#'   if a group factor has a larger sum of squared loadings. The two rotations need
+#'   `n_factors >= 3`. With two factors the criterion is identically zero, so the unrotated
+#'   loadings are returned with a warning.
 #'
 #' All rotations except varimax and promax use gradient projection. Each of the
 #' `random_starts` random starts is fully optimized, and the solution with the lowest

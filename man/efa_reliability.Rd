@@ -107,8 +107,10 @@ per group.}
 
 \item{factor_map}{matrix. A logical or 0/1 matrix, variables by group factors, that assigns
 the variables to the group factors. A variable can belong to more than one factor. The
-columns must be in the column order of the solution. If \code{NULL} (default), see Input. Not
-used for \code{lavaan} input.}
+columns must be in the column order of the solution. The rows are matched by name if their
+names are the names of the variables, and by position if they have no names or only other
+names. If only some of the names agree, the function stops. If \code{NULL} (default), see Input.
+Not used for \code{lavaan} input.}
 
 \item{variance}{character. The variance of each composite: \code{"correlation"} (default) takes
 it from the correlation matrix; \code{"sums_load"} uses the model-implied variance and needs no
@@ -128,12 +130,15 @@ matrix in \code{model}.}
 of the loadings, for \code{variance = "correlation"}. Named variables are matched by name, else
 by position. If \code{NULL}, it is taken from the solution where available.}
 
-\item{phi}{matrix. The factor intercorrelations of a pattern matrix in \code{model}. Not used for
-a fitted solution, and refused for the loading table of an \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution.}
+\item{phi}{matrix. The factor intercorrelations of a pattern matrix in \code{model}. If both
+have factor names, they are matched by name (other names are an error), else by position.
+Not used for a fitted solution, and refused for the loading table of an
+\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} solution.}
 
 \item{metric}{character. Which sum the coefficients describe: \code{"raw"} (default), the sum of
 the raw scores, where the input gives the standard deviations of the variables (see
-Details); or \code{"standardized"}, the sum of the standardized scores.}
+Details); or \code{"standardized"}, the sum of the standardized scores. No effect with
+polychoric or tetrachoric correlations.}
 
 \item{scales}{list. For raw data only: the items of each scale, a named list of character
 vectors of column names. If \code{NULL} (default), all columns are one scale. See
@@ -157,9 +162,10 @@ solution), \code{"total"} for the whole scale of a correlated-factors solution, 
 scale of a correlated-factors solution.}
 \item{group}{the group of a \code{lavaan} multiple-group fit, else \code{NA}.}
 \item{value}{the coefficient value.}
+\item{n_items}{the number of variables in the sum that the row describes.}
 Coefficients that the solution does not define are omitted. The attributes are
 \code{settings} (the variance used, whether the solution has no general factor, and the
-\code{metric}: \code{"raw"} or \code{"standardized"}), \code{kind}
+\code{metric}: \code{"raw"}, \code{"standardized"}, or \code{"latent"}), \code{kind}
 (reliability coefficient or common-variance index), and \code{factor_map} (the assignment of
 the variables to the group factors that was used: a logical matrix, a list of them for a
 multiple-group fit, or \code{NULL} for a single factor).
@@ -230,7 +236,8 @@ and with \code{metric = "standardized"}, the coefficients describe the sum of th
 scores, and alpha is the standardized alpha. The two differ when the standard deviations
 of the items differ. The H index does not depend on the metric, and ECV uses the
 standardized loadings. The printed
-title and \code{attr(x, "settings")$metric} tell which sum the coefficients describe.
+title and \code{attr(x, "settings")$metric} tell which sum the coefficients describe: \code{"raw"},
+\code{"standardized"}, or \code{"latent"} (see Reverse-keyed and ordinal variables).
 }
 
 \subsection{Total variance}{
@@ -238,7 +245,11 @@ title and \code{attr(x, "settings")$metric} tell which sum the coefficients desc
 With \code{variance = "correlation"}, the variance of a composite is the sum of its block of the
 correlation matrix, so residual correlations that the model does not reproduce change
 omega total. With \code{"sums_load"}, it is the model-implied variance. \code{lavaan} input always uses the
-model-implied variance, which includes freed residual covariances. \code{\link[psych:omega]{psych::omega()}} gives
+model-implied variance, which includes freed residual covariances. Alpha needs no model:
+it comes from the correlation matrix, and for a \code{lavaan} fit from the sample covariance
+matrix. Without a sample correlation matrix (for example, a loading matrix or a
+\code{\link[psych:schmid]{psych::schmid()}} solution without \code{cormat}), alpha comes from the model-implied matrix.
+\code{\link[psych:omega]{psych::omega()}} gives
 other values: it computes the whole-scale omega total from the residual variances, and it
 leaves cross-loadings out of the whole-scale omega subscale and of the omega total of a
 subscale.
@@ -247,14 +258,19 @@ subscale.
 \subsection{Reverse-keyed and ordinal variables}{
 
 The coefficients describe the unit-weighted sum of the variables as fitted. Variables keyed
-in the opposite direction decrease the true-score variance of that sum, and the function
-warns when it finds such variables. Reverse-code them before you fit the solution (Flora,
-2020).
+in the opposite direction decrease the true-score variance of that sum. The function warns
+when the whole scale or the variables of one group factor have mixed directions, and names
+the variables to check. The check can miss a weak reversed variable, or one in a long scale.
+Reverse-code such variables before you fit the solution (Flora, 2020).
 
 With polychoric or tetrachoric correlations, or a \code{lavaan} fit with \code{ordered} variables, the
-coefficients describe the sum of the latent continuous responses, not the sum of the ordinal
-answers. The two can be very different when the answers have few categories or are skewed. Green
-and Yang (2009) give an omega for the ordinal sum score; this function does not compute it.
+coefficients describe the sum of the latent continuous responses (the metric \code{"latent"}), not
+the sum of the ordinal answers. The two can be very different when the answers have few
+categories or are skewed. For the reliability of the sum of the item scores, use
+\code{\link[=efa_item_analysis]{efa_item_analysis()}} with the raw data. Green and Yang (2009) give an omega for the ordinal
+sum score; this package does not compute it. If you give a polychoric correlation matrix or a
+loading matrix, the function cannot know this: the metric is \code{"standardized"}, but the
+coefficients also describe the latent responses.
 }
 
 \subsection{Input}{
@@ -266,8 +282,7 @@ of missing values. With two items, the one-factor model is not identified, so th
 function gives only alpha.
 \item \strong{An \code{\link[=efa_fit]{efa_fit()}} solution.} An oblique solution is a correlated-factors solution. An
 orthogonal solution is scored in the same way, with factor correlations of 0. A
-\code{"bifactorT"} solution is a bifactor solution, whose general factor is the factor that
-loads on every variable (the column whose smallest absolute loading is largest). A
+\code{"bifactorT"} solution is a bifactor solution, whose first factor is the general factor. A
 \code{"bifactorQ"} solution, whose group factors are correlated, and an unrotated solution with
 two or more factors are refused.
 \item \strong{An \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} or \code{\link[psych:schmid]{psych::schmid()}} solution}, or the loading table of an

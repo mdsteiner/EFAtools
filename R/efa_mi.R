@@ -516,13 +516,24 @@ efa_mi <- function(data_list,
     # rotation of that one imputation. Rotate it once more with the requested criterion. The
     # averaged solution is the only start: random starts can end in an optimum far from the
     # solutions of the imputations. The model-implied correlations do not change.
+    # The component fits do not run this rotation, so its warnings are given here. Only the
+    # warning about a bifactor rotation of two factors would repeat theirs.
     if (ncol(mean_rot_loadings) >= 2L) {
+      rotation_warning <- function(w) {
+        if (!inherits(w, "efa_bifactor_trivial")) {
+          cli::cli_warn("The last rotation of the pooled solution gave a warning.",
+                        class = class(w)[1L], parent = w)
+        }
+        invokeRestart("muffleWarning")
+      }
       rotated <- tryCatch({
         L_orth <- if (oblique) mean_rot_loadings %*% t(chol(mean_phis)) else mean_rot_loadings
-        .rotate_matched(L_orth, mean_rot_loadings, function(L) {
-          .rotate_from_control(L, rotation, efa_args$rotate_control %||% rotate_control(),
-                               random_starts = 0)
-        })
+        withCallingHandlers(
+          .rotate_matched(L_orth, mean_rot_loadings, function(L) {
+            .rotate_from_control(L, rotation, efa_args$rotate_control %||% rotate_control(),
+                                 random_starts = 0)
+          }),
+          warning = rotation_warning)
       }, error = function(e) {
         cli::cli_warn(
           c("The pooled solution could not be rotated with {.val {rotation}}.",

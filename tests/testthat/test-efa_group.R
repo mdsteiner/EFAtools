@@ -191,6 +191,21 @@ test_that("the consensus gauge follows the requested rotation criterion", {
 })
 
 
+test_that("the consensus keeps the general factor first", {
+  skip_on_cran()
+  # One group factor has a larger sum of squares than the general factor.
+  L <- cbind(c(.4, .5, .45), c(rep(c(.75, .65, .7), 3), rep(0, 6)),
+             c(rep(0, 9), .5, .6, .4, 0, 0, 0), c(rep(0, 12), .6, .45, .5))
+  R <- tcrossprod(L)
+  diag(R) <- 1
+  dimnames(R) <- list(paste0("V", 1:15), paste0("V", 1:15))
+  mg <- suppressWarnings(efa_group(list(a = R, b = R), n_factors = 4, n_obs = c(500, 500),
+                                   rotation = "bifactorT", seed = 1))
+  tgt <- unclass(mg$target)
+  expect_gt(sum(tgt[, 2]^2), sum(tgt[, 1]^2))
+  expect_equal(abs(tgt[, 1]), L[, 1], ignore_attr = TRUE, tolerance = .05)
+})
+
 test_that("the criterion gauge is invariant to the order of the groups", {
   skip_on_cran()
   # Order-invariance is not specific to varimax: every orthogonal criterion depends on the

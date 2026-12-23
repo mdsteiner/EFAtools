@@ -206,6 +206,42 @@ test_that("orthogonal loadings and rotmat are reflected/reordered consistently",
                ignore_attr = TRUE, tolerance = 1e-6)
 })
 
+test_that("the general factor of a bifactor rotation is the first factor", {
+  # A weak general factor, a general factor that is weaker than one group factor, and a
+  # general factor without a loading on one variable. With equal loadings in each group, the
+  # general factor would be a linear combination of the group factors.
+  designs <- list(
+    weak = cbind(c(.25, .4, .3, .35), kronecker(diag(3), c(.75, .6, .7, .65))),
+    strong_group = cbind(c(.4, .5, .45), c(rep(c(.75, .65, .7), 3), rep(0, 6)),
+                         c(rep(0, 9), .5, .6, .4, 0, 0, 0), c(rep(0, 12), .6, .45, .5)),
+    one_zero = cbind(c(0, .6, .5, .7, .6, .5, .7, .6, .5, .7, .6, .5),
+                     kronecker(diag(3), c(.5, .6, .4, .55))))
+  for (d in names(designs)) {
+    L <- designs[[d]]
+    R <- tcrossprod(L)
+    diag(R) <- 1
+    dimnames(R) <- list(paste0("V", 1:nrow(L)), paste0("V", 1:nrow(L)))
+    # With the other two designs, the bifactorQ criterion is nearly flat at its minimum, so its
+    # solution depends on rounding.
+    for (rot in c("bifactorT", if (d == "one_zero") "bifactorQ")) {
+      lab <- paste(d, rot)
+      fit <- suppressWarnings(efa_fit(R, n_factors = ncol(L), n_obs = 1000, estimator = "ULS",
+                                      rotation = rot, seed = 1))
+      A <- unclass(fit$rot_loadings)
+      expect_gt(abs(sum(A[, 1] * L[, 1])) / sqrt(sum(A[, 1]^2) * sum(L[, 1]^2)), .95,
+                label = lab)
+      expect_identical(colnames(A), paste0("F", seq_len(ncol(L))))
+      # The other parts of the solution have the same order as the loadings.
+      Phi <- if (is.null(fit$Phi)) diag(ncol(L)) else fit$Phi
+      expect_equal(A %*% Phi %*% t(A), tcrossprod(unclass(fit$unrot_loadings)),
+                   ignore_attr = TRUE, tolerance = 1e-6, label = lab)
+      expect_equal(fit$vars_accounted_rot[1, ], diag(Phi %*% crossprod(A)),
+                   ignore_attr = TRUE, tolerance = 1e-6, label = lab)
+      expect_true(any(grepl("F1 is the general factor", format(fit), fixed = TRUE)))
+    }
+  }
+})
+
 test_that("every random start is optimized and the lowest criterion is returned", {
   withr::local_seed(1)
   # Unrotated loadings of an approximate bifactor structure: general factor .40 on all 18

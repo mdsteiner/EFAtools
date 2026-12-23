@@ -16,6 +16,8 @@
       
           ECV   PUC
       g <num> <num>
+      
+      tot = omega total, hier = omega hierarchical, sub = omega subscale.
 
 ---
 
@@ -52,6 +54,8 @@
       
           ECV   PUC
       g <num> <num>
+      
+      tot = omega total, hier = omega hierarchical, sub = omega subscale.
 
 ---
 
@@ -63,4 +67,6 @@
       
           tot    H
       g <num> <num>
+      
+      tot = omega total.
 

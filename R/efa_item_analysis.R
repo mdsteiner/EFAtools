@@ -253,7 +253,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
         class = "efa_reliability_not_rotated", call = error_call
       )
     }
-    if (rotation %in% c("bifactorT", "bifactorQ")) {
+    if (.is_bifactor(rotation)) {
       cli::cli_abort(
         c("{.arg x} has a general factor ({.code rotation = \"{rotation}\"}), which loads on all items.",
           "i" = "Give the scales in {.arg scales}, with the raw data in {.arg x}."),
@@ -549,7 +549,8 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
     }
     C <- if (metric == "raw") s$S else stats::cov2cor(s$S)
     data.frame(coefficient = "alpha", level = "general", factor = s$label,
-               group = NA_character_, value = .alpha_coef(C), stringsAsFactors = FALSE)
+               group = NA_character_, value = .alpha_coef(C), n_items = 2L,
+               stringsAsFactors = FALSE)
   })
 
   # One table in the row order of a single solution: by coefficient, then by scale.

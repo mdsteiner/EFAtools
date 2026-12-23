@@ -64,6 +64,9 @@
 #'   for a `lavaan` fit with `conditional.x = TRUE`.}
 #' \item{item_sd}{The standard deviations of the variables, from an [efa_fit()] solution
 #'   that has them; else absent.}
+#' \item{cor_method_used}{The type of the correlations of an [efa_fit()] solution (`NA` for a
+#'   correlation matrix), and `"poly"` for a `lavaan` fit with ordered items; else absent.
+#'   [efa_reliability()] uses it.}
 #' \item{sl}{The Schmid-Leiman loadings: the general factor (`g`), the group factors, the
 #'   communalities (`h2`), and the uniquenesses (`u2`).}
 #' \item{L2}{The second-order loadings, with one row for each first-order factor.}
@@ -168,6 +171,7 @@ efa_schmid_leiman <- function(x, phi = NULL,
 
   orig_R <- NA
   item_sd <- NULL
+  cor_method_used <- NULL
   iter <- NA
   convergence <- NA
   settings <- NA
@@ -285,6 +289,7 @@ efa_schmid_leiman <- function(x, phi = NULL,
     # exact match: with `conditional.x = TRUE` there is no `cov`, only `cov.x`
     S <- lavaan::lavInspect(x, what = "sampstat")[["cov"]]
     if (!is.null(S)) orig_R <- stats::cov2cor(unclass(S))[rownames(L1), rownames(L1)]
+    if (any(items %in% lavaan::lavNames(x, "ov.ord"))) cor_method_used <- "poly"
 
   } else {
 
@@ -306,6 +311,7 @@ efa_schmid_leiman <- function(x, phi = NULL,
         L1 <- x$rot_loadings
         orig_R <- x$orig_R
         item_sd <- x$item_sd
+        cor_method_used <- x$settings$cor_method_used
       } else {
         L1 <- x$loadings
         orig_R <- unclass(x$r)
@@ -413,6 +419,7 @@ efa_schmid_leiman <- function(x, phi = NULL,
   )
 
   output$item_sd <- item_sd
+  output$cor_method_used <- cor_method_used
 
   class(output) <- c("efa_schmid_leiman", "SL")
 

@@ -131,7 +131,8 @@ rotates a varimax base.}
 \item{order_type}{character. How the factors are ordered: \code{"eigen"} (by
 descending sum of squared loadings, as in \code{\link[psych:fa]{psych::fa()}}) or \code{"ss_factors"} (by
 descending unweighted sum of squared loadings). \code{NA} (default) resolves from
-\code{type}.}
+\code{type}. After \code{"bifactorT"} and \code{"bifactorQ"}, the general factor is always the first
+factor, and the order applies to the group factors.}
 
 \item{varimax_type}{character. The varimax variant used (for the varimax and
 promax rotations): \code{"svd"} (as in \code{\link[stats:varimax]{stats::varimax()}}) or \code{"kaiser"} (the SPSS

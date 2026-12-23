@@ -65,7 +65,7 @@
 
   # The keying check reads the standardized common variance, so its cutoff does not depend on
   # the metric.
-  .rel_check_keying(common0, var_names)
+  .rel_check_keying(common0, var_names, members, spec$fac_names)
 
   # With item standard deviations `spec$sd`, the coefficients describe the sum of the raw
   # scores (Raykov, 2007, Eq. 2): the loadings become lambda_i * s_i, the uniquenesses
@@ -148,14 +148,15 @@
     )
   }
 
-  # Alpha (Cronbach, 1951) of the same composites, from `cormat`, else from the model-implied
-  # matrix, in the metric of the composites: standardized alpha without `spec$sd`, raw alpha
-  # with it. NA for fewer than two variables.
+  # Alpha (Cronbach, 1951) of the same composites, in the metric of the composites: standardized
+  # alpha without `spec$sd`, raw alpha with it. Alpha needs no model, so it comes from the data:
+  # the sample covariance matrix `spec$sample_cov` of a lavaan fit, or `cormat`. Only without
+  # both does it come from the model-implied matrix. NA for fewer than two variables.
   if (isTRUE(add_rel)) {
-    R_rel <- if (!is.null(cormat)) {
+    R_rel <- if (!is.null(spec$sample_cov)) {
+      if (is.null(spec$sd)) stats::cov2cor(spec$sample_cov) else spec$sample_cov
+    } else if (!is.null(cormat)) {
       cormat
-    } else if (!is.null(implied)) {
-      implied
     } else {
       W * stats::cov2cor(common0 + diag(u20, nrow = length(u20)))
     }
@@ -228,8 +229,9 @@
 }
 
 # Front-end adapters: each normalizes one kind of input to the spec that .reliability_core()
-# reads (g_load, s_load, u2, map, cormat, var_names, fac_names, and optionally Phi and
-# implied).
+# reads (g_load, s_load, u2, map, cormat, var_names, fac_names, and optionally Phi, implied,
+# sd, sample_cov, and u2_fixed). `latent = TRUE` marks the solution of a polychoric or
+# tetrachoric correlation matrix, whose coefficients describe the latent responses.
 
 # The variable-to-factor map: a supplied `factor_corres`, checked against the loadings, or else
 # each variable's largest absolute group loading (as in psych::omega).
@@ -238,7 +240,7 @@
   s_load <- as.matrix(s_load)
 
   if (!is.null(factor_corres)) {
-    .rel_assert_map_dim(factor_corres, s_load)
+    factor_corres <- .rel_align_map(factor_corres, s_load)
     .rel_check_map(s_load, factor_corres)
     return(factor_corres)
   }
@@ -269,8 +271,10 @@
 }
 
 # Abort unless a supplied map has one row per variable and one column per group factor; a
-# shorter map would otherwise be recycled.
-.rel_assert_map_dim <- function(map, s_load, arg = "factor_map") {
+# shorter map would otherwise be recycled. Rows that have the names of the variables in another
+# order are put in the order of `s_load`. Row names of which only some are variable names are an
+# error (a misspelled name would otherwise give a match by position); others are not used.
+.rel_align_map <- function(map, s_load, arg = "factor_map") {
 
   s_load <- as.matrix(s_load)
 
@@ -288,7 +292,21 @@
     )
   }
 
-  invisible(map)
+  rn <- rownames(map)
+  vars <- rownames(s_load)
+  if (!is.null(rn) && !is.null(vars) && !identical(rn, vars) && any(rn %in% vars)) {
+    if (anyDuplicated(rn) > 0L || !setequal(rn, vars)) {
+      unknown <- .cap_label_list(unique(c(setdiff(rn, vars), rn[duplicated(rn)])))
+      cli::cli_abort(
+        c("The row names of {.arg {arg}} do not agree with the variables of the solution.",
+          "x" = "Not a variable, or given more than once: {.val {unknown$shown}}{unknown$rest}.",
+          "i" = "Correct the row names, or remove all of them to match the rows by position."),
+        class = "efa_reliability_map_names"
+      )
+    }
+    map <- map[vars, , drop = FALSE]
+  }
+  map
 
 }
 
@@ -330,33 +348,55 @@
 # 2020). The ratio sum(C) / sum(|C|) of the common variance C is 1 when no variable works
 # against the sum and falls toward 0 as the keying becomes balanced. It reads C rather than
 # loading signs, because a reverse-keyed factor of a correlated-factors solution shows as a
-# negative factor correlation, not as negative loadings. The cutoff .75 is below every
-# correctly keyed solution of the bundled data (lowest .89) and above every unrecoded one
-# (highest .32). Variables with a negative row sum of C are named as the ones to check.
-.rel_check_keying <- function(common, var_names = NULL, cutoff = 0.75) {
+# negative factor correlation, not as negative loadings. The cutoff .75 is below the ratio of the
+# whole scale in every correctly keyed solution of the bundled data (lowest .89). Variables with
+# a negative row sum of C are named as the ones to check.
+# The variables of each group factor, `members`, are a sum of their own and get the same check:
+# one reversed variable can halve the coefficients of its subscale and hardly change the whole.
+.rel_check_keying <- function(common, var_names = NULL, members = list(), fac_names = NULL,
+                              cutoff = 0.75) {
 
-  aligned <- sum(abs(common))
-  if (!is.finite(aligned) || aligned <= .Machine$double.eps^0.5) return(invisible(NULL))
+  mixed <- function(C) {
+    aligned <- sum(abs(C))
+    is.finite(aligned) && aligned > .Machine$double.eps^0.5 && sum(C) < cutoff * aligned
+  }
+  labels <- if (is.null(var_names)) as.character(seq_len(nrow(common))) else var_names
+  whole <- mixed(common)
+  scales <- which(vapply(members, function(idx) mixed(common[idx, idx, drop = FALSE]), logical(1)))
 
-  if (isTRUE(sum(common) < cutoff * aligned)) {
+  if (whole || length(scales) > 0L) {
 
-    against <- which(rowSums(common) < 0)
+    against <- if (whole) which(rowSums(common) < 0) else integer(0)
     n_bad <- length(against)
 
-    lead <- if (n_bad > 0) {
-      labs <- if (is.null(var_names)) as.character(against) else var_names[against]
-      cap <- .cap_label_list(labs)
+    lead <- if (!whole) {
+      "The variables of {cli::qty(length(scales))}{?a group factor/some group factors} are not all keyed in the same direction."
+    } else if (n_bad > 0) {
+      cap <- .cap_label_list(labels[against])
       paste("The variables are not all keyed in the same direction:",
             "{.val {cap$shown}}{cap$rest} {cli::qty(n_bad)}{?is/are} keyed against the rest.")
     } else {
       "The variables are not all keyed in the same direction."
     }
 
+    # One line for each affected group factor. A variable is named if it works against the
+    # others of its group factor.
+    within <- vapply(scales, function(i) {
+      idx <- members[[i]]
+      bad <- labels[idx][rowSums(common[idx, idx, drop = FALSE]) < 0]
+      shown <- c(dQuote(utils::head(bad, 5L), FALSE),
+                 if (length(bad) > 5L) paste("and", length(bad) - 5L, "more"))
+      paste0("Group factor ", dQuote(fac_names[i], FALSE), ": ",
+             if (length(bad) > 0L) paste("check", paste(shown, collapse = ", ")) else
+               "no single variable stands out", ".")
+    }, character(1))
+
     cli::cli_warn(
       c(lead,
+        stats::setNames(sprintf("{within[%d]}", seq_along(within)), rep("x", length(within))),
         "i" = "The coefficients describe the unit-weighted sum of the variables as supplied, in which the reversed variables cancel rather than add.",
         "i" = "Reverse-code them, then compute the coefficients again (Flora, 2020).",
-        "i" = "If the factors measure opposite constructs, use only the coefficients of each factor. The sum of all variables does not measure one construct."),
+        "i" = if (length(scales) == 0L) "If the factors measure opposite constructs, use only the coefficients of each factor. The sum of all variables does not measure one construct."),
       class = "efa_reliability_mixed_keying"
     )
   }
@@ -390,10 +430,11 @@
 
 # Abort unless `Phi` is a k x k correlation matrix: symmetric, unit diagonal, and positive
 # semi-definite (within the usual tolerance, as an estimated Phi can be singular to rounding).
-# NULL means uncorrelated group factors.
-.rel_check_phi <- function(Phi, k, arg = "phi") {
+# Returns it in the order of the factor names `fac_names`, if both have names. NULL means
+# uncorrelated group factors.
+.rel_check_phi <- function(Phi, k, fac_names = NULL, arg = "phi") {
 
-  if (is.null(Phi)) return(invisible(NULL))
+  if (is.null(Phi)) return(NULL)
 
   bad <- function(detail) {
     cli::cli_abort(
@@ -425,7 +466,13 @@
     bad("It is not positive semi-definite, so it is not a correlation matrix.")
   }
 
-  invisible(NULL)
+  # A diagonal of 1 within the tolerance above is set to 1 for the stricter check of the helper.
+  # Names on one axis are the names of both, as for `cormat`.
+  diag(Phi) <- 1
+  if (is.null(rownames(Phi))) rownames(Phi) <- colnames(Phi)
+  if (is.null(colnames(Phi))) colnames(Phi) <- rownames(Phi)
+  .align_correlation_axis(Phi, n = k, target_names = fac_names, arg = arg,
+                          class_prefix = "efa_reliability_phi")
 
 }
 
@@ -517,7 +564,8 @@
 
   list(g_load = g_load, s_load = s_load, u2 = u2, map = map,
        cormat = cormat, var_names = var_names, fac_names = fac_names,
-       sd = .rel_item_sd(model$item_sd, var_names))
+       sd = .rel_item_sd(model$item_sd, var_names),
+       latent = isTRUE(.is_poly_cor(model$cor_method_used)))
 
 }
 
@@ -590,7 +638,8 @@
   phi_solution <- !is.null(Phi) && is.null(pattern)
 
   if (!is.null(Phi)) {
-    .rel_check_phi(Phi, if (phi_solution) ncol(s_load) else NCOL(pattern))
+    L_phi <- if (phi_solution) s_load else as.matrix(pattern)
+    Phi <- .rel_check_phi(Phi, ncol(L_phi), colnames(L_phi))
   }
 
   # A general factor and correlated group factors do not partition the composite variance.
@@ -685,22 +734,24 @@
   }
   implied_cor <- NULL
   implied_lv <- NULL
-  # The model-implied covariances of the variables. With `conditional.x = TRUE`, lavaan gives
-  # them conditional on the covariates, but the standardized solution uses the total
-  # variances, so the share of the covariates is added back. For the reduced form
+  # The model-implied and the sample covariances of the variables. With `conditional.x = TRUE`,
+  # lavaan gives them conditional on the covariates, but the standardized solution uses the
+  # total variances, so the share of the covariates is added back. For the reduced form
   # y = Pi x + e, the law of total covariance gives Cov(y) = Cov(e) + Pi Cov(x) Pi'.
-  implied_ov <- lapply(lavaan::lavInspect(model, what = "implied", drop.list.single.group = FALSE),
-                       function(m) {
-                         if (is.null(m$res.cov)) m$cov else
-                           m$res.cov + m$res.slopes %*% m$cov.x %*% t(m$res.slopes)
-                       })
+  total_cov <- function(what) {
+    lapply(lavaan::lavInspect(model, what = what, drop.list.single.group = FALSE), function(m) {
+      if (is.null(m$res.cov)) m[["cov"]] else
+        m$res.cov + m$res.slopes %*% m$cov.x %*% t(m$res.slopes)
+    })
+  }
+  implied_ov <- total_cov("implied")
+  sample_ov <- total_cov("sampstat")
+  latent <- any(items %in% lavaan::lavNames(model, "ov.ord"))
   # The model-implied standard deviations of the variables give the raw-score metric. Ordered
   # variables have none: their loadings describe latent responses. A fit to a correlation
   # matrix (implied variances of about 1, which lavaan rescales by (N - 1) / N) stays
   # standardized.
-  implied_cov <- if (!any(items %in% lavaan::lavNames(model, "ov.ord"))) {
-    implied_ov
-  }
+  implied_cov <- if (!latent) implied_ov
   if (!is.null(implied_cov) &&
       all(vapply(implied_cov, function(S) all(abs(diag(S)[items] - 1) < .01), logical(1)))) {
     implied_cov <- NULL
@@ -762,6 +813,7 @@
     }
 
     var_names_i <- rownames(lambda)
+    sample_i <- sample_ov[[i]][items, items]
     sd_i <- if (!is.null(implied_cov)) {
       .rel_item_sd(sqrt(diag(implied_cov[[i]])), var_names_i)
     }
@@ -779,7 +831,8 @@
                                      s_load = lambda[, 0, drop = FALSE],
                                      u2 = diag(theta), u2_fixed = u2_fixed, cormat = NULL,
                                      implied = implied_i,
-                                     var_names = var_names_i, sd = sd_i)))
+                                     var_names = var_names_i, sd = sd_i,
+                                     sample_cov = sample_i, latent = latent)))
       next
     }
 
@@ -840,7 +893,8 @@
                           s_load = lambda, u2 = diag(theta), u2_fixed = u2_fixed, Phi = Phi_i,
                           map = .rel_lavaan_map(lambda, blocks_of(col_names)),
                           cormat = NULL, implied = implied_i,
-                          var_names = var_names_i, fac_names = col_names, sd = sd_i)
+                          var_names = var_names_i, fac_names = col_names, sd = sd_i,
+                          sample_cov = sample_i, latent = latent)
       next
     }
 
@@ -885,7 +939,8 @@
                         u2 = diag(theta), u2_fixed = u2_fixed,
                         map = .rel_lavaan_map(s_load, blocks_of(col_names)),
                         cormat = NULL, implied = implied_i,
-                        var_names = var_names_i, fac_names = col_names, sd = sd_i)
+                        var_names = var_names_i, fac_names = col_names, sd = sd_i,
+                        sample_cov = sample_i, latent = latent)
 
   }
 
@@ -922,7 +977,8 @@
   list(g_load = g_load, s_load = none, u2 = spec$u2, u2_fixed = spec$u2_fixed, map = none,
        Phi = NULL,
        cormat = spec$cormat, implied = spec$implied, var_names = spec$var_names,
-       fac_names = character(0), sd = spec$sd)
+       fac_names = character(0), sd = spec$sd, sample_cov = spec$sample_cov,
+       latent = spec$latent)
 
 }
 
@@ -949,8 +1005,8 @@
 # spec (zero general factor, the rotated pattern, and Phi, the identity for an orthogonal
 # rotation), not a Schmid-Leiman transform, which is underidentified for two factors and biased
 # by cross-loadings (Flora, 2020; Mansolf & Reise, 2016). A "bifactorT" solution is a bifactor
-# spec, with the factor that loads on every variable as the general factor. A single-factor
-# solution is read from its unrotated loadings.
+# spec, whose first factor is the general factor. A single-factor solution is read from its
+# unrotated loadings.
 .rel_adapt_efa <- function(model, factor_corres = NULL, cormat = NULL, fac_names = NULL) {
 
   L_unrot <- unclass(model$unrot_loadings)
@@ -974,17 +1030,13 @@
 
   orig_R <- if (is.matrix(model$orig_R)) model$orig_R
   sd <- .rel_item_sd(model$item_sd, rownames(L_unrot))
+  latent <- isTRUE(.is_poly_cor(model$settings$cor_method_used))
 
-  # The rotation orders the factors by their sums of squares, so the general factor need not
-  # come first. It is the factor that loads on every variable: the column whose smallest
-  # absolute loading is largest, as for the analytic standard errors.
   if (!single && rotation == "bifactorT") {
-    L <- unclass(model$rot_loadings)
-    g_col <- which.max(apply(abs(L), 2, min))
-    spec <- .rel_adapt_bifactor(L[, c(g_col, seq_len(ncol(L))[-g_col]), drop = FALSE],
-                                factor_corres = factor_corres,
+    spec <- .rel_adapt_bifactor(unclass(model$rot_loadings), factor_corres = factor_corres,
                                 cormat = cormat %||% orig_R, fac_names = fac_names)
     spec$sd <- sd
+    spec$latent <- latent
     return(spec)
   }
 
@@ -1010,7 +1062,8 @@
 
   list(g_load = rep(0, nrow(s_load)), s_load = s_load, u2 = u2,
        map = .rel_map(s_load, factor_corres), Phi = Phi,
-       cormat = cormat, var_names = rownames(s_load), fac_names = fac_names, sd = sd)
+       cormat = cormat, var_names = rownames(s_load), fac_names = fac_names, sd = sd,
+       latent = latent)
 
 }
 
@@ -1033,7 +1086,7 @@
   if (is.null(factor_corres)) {
     factor_corres <- .rel_default_map(s_load)
   } else {
-    .rel_assert_map_dim(factor_corres, s_load, arg = "factor_map")
+    factor_corres <- .rel_align_map(factor_corres, s_load, arg = "factor_map")
     .rel_check_map(s_load, factor_corres, arg = "factor_map")
   }
 
@@ -1074,8 +1127,9 @@
 
 # Shape coefficient matrices into the long efa_reliability result. `x` is one matrix (an
 # ungrouped solution) or a named list of matrices (one per group). The first row of a matrix is
-# the general factor (or the single factor); NA cells are dropped.
-.reliability_result <- function(x, settings = NULL) {
+# the general factor (or the single factor); NA cells are dropped. `n_items`, a vector or a list
+# of vectors, holds the number of variables of each row.
+.reliability_result <- function(x, settings = NULL, n_items = NULL) {
 
   if (is.list(x)) {
     groups <- x
@@ -1086,6 +1140,7 @@
   } else {
     groups <- list(x)
     group_names <- NA_character_
+    if (!is.null(n_items)) n_items <- list(n_items)
   }
 
   reg <- .reliability_registry()
@@ -1105,7 +1160,7 @@
       row_level[1L] <- "total"
     }
 
-    data.frame(
+    out <- data.frame(
       coefficient = rep(keep$coefficient, each = length(factors)),
       level = rep(row_level, times = nrow(keep)),
       factor = rep(factors, times = nrow(keep)),
@@ -1113,6 +1168,8 @@
       value = as.numeric(mat[, keep$core]),
       stringsAsFactors = FALSE
     )
+    if (!is.null(n_items)) out$n_items <- rep(n_items[[g]], times = nrow(keep))
+    out
   })
 
   out <- do.call(rbind, parts)

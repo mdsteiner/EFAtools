@@ -454,8 +454,10 @@ strongly correlated factors and can cause factor collapse, so inspect \code{Phi}
 \strong{promax} (a varimax solution raised to a power, set by \code{k} and \code{p_type}, is the target
 of an oblique fit), \strong{quartimin} (row simplicity), \strong{simplimax} (drives the \code{k}
 smallest loadings toward zero), \strong{bentlerQ}, \strong{geominQ}, and \strong{bifactorQ}.
-\item bifactorT and bifactorQ need \code{n_factors >= 3}. With two factors the criterion is
-identically zero, so the unrotated loadings are returned with a warning.
+\item With bifactorT and bifactorQ, the first factor (F1) is the general factor. This is so also
+if a group factor has a larger sum of squared loadings. The two rotations need
+\code{n_factors >= 3}. With two factors the criterion is identically zero, so the unrotated
+loadings are returned with a warning.
 }
 
 All rotations except varimax and promax use gradient projection. Each of the

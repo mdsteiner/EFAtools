@@ -24,10 +24,11 @@ character vector with the report lines.
 \description{
 \code{print()} shows the reliability coefficients (omega total, hierarchical, and subscale,
 alpha, and the H index) of each factor and the common-variance indices (ECV and PUC) of the
-general factor, for one solution or for each group. The title tells whether the
-coefficients describe the sum of the raw scores or of the standardized scores. \code{format()}
-returns the same lines as a character vector. The lines follow the active console theme,
-and are plain when colours are disabled.
+general factor, for one solution or for each group. The number of variables of each sum is
+in parentheses. The title tells whether the coefficients describe the sum of the raw scores,
+of the standardized scores, or of the latent responses. \code{format()} returns the same lines as
+a character vector. The lines follow the active console theme, and are plain when colours
+are disabled.
 }
 \examples{
 efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,

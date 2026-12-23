@@ -61,14 +61,19 @@
 #' scores, and alpha is the standardized alpha. The two differ when the standard deviations
 #' of the items differ. The H index does not depend on the metric, and ECV uses the
 #' standardized loadings. The printed
-#' title and `attr(x, "settings")$metric` tell which sum the coefficients describe.
+#' title and `attr(x, "settings")$metric` tell which sum the coefficients describe: `"raw"`,
+#' `"standardized"`, or `"latent"` (see Reverse-keyed and ordinal variables).
 #'
 #' ## Total variance
 #'
 #' With `variance = "correlation"`, the variance of a composite is the sum of its block of the
 #' correlation matrix, so residual correlations that the model does not reproduce change
 #' omega total. With `"sums_load"`, it is the model-implied variance. `lavaan` input always uses the
-#' model-implied variance, which includes freed residual covariances. [psych::omega()] gives
+#' model-implied variance, which includes freed residual covariances. Alpha needs no model:
+#' it comes from the correlation matrix, and for a `lavaan` fit from the sample covariance
+#' matrix. Without a sample correlation matrix (for example, a loading matrix or a
+#' [psych::schmid()] solution without `cormat`), alpha comes from the model-implied matrix.
+#' [psych::omega()] gives
 #' other values: it computes the whole-scale omega total from the residual variances, and it
 #' leaves cross-loadings out of the whole-scale omega subscale and of the omega total of a
 #' subscale.
@@ -76,14 +81,19 @@
 #' ## Reverse-keyed and ordinal variables
 #'
 #' The coefficients describe the unit-weighted sum of the variables as fitted. Variables keyed
-#' in the opposite direction decrease the true-score variance of that sum, and the function
-#' warns when it finds such variables. Reverse-code them before you fit the solution (Flora,
-#' 2020).
+#' in the opposite direction decrease the true-score variance of that sum. The function warns
+#' when the whole scale or the variables of one group factor have mixed directions, and names
+#' the variables to check. The check can miss a weak reversed variable, or one in a long scale.
+#' Reverse-code such variables before you fit the solution (Flora, 2020).
 #'
 #' With polychoric or tetrachoric correlations, or a `lavaan` fit with `ordered` variables, the
-#' coefficients describe the sum of the latent continuous responses, not the sum of the ordinal
-#' answers. The two can be very different when the answers have few categories or are skewed. Green
-#' and Yang (2009) give an omega for the ordinal sum score; this function does not compute it.
+#' coefficients describe the sum of the latent continuous responses (the metric `"latent"`), not
+#' the sum of the ordinal answers. The two can be very different when the answers have few
+#' categories or are skewed. For the reliability of the sum of the item scores, use
+#' [efa_item_analysis()] with the raw data. Green and Yang (2009) give an omega for the ordinal
+#' sum score; this package does not compute it. If you give a polychoric correlation matrix or a
+#' loading matrix, the function cannot know this: the metric is `"standardized"`, but the
+#' coefficients also describe the latent responses.
 #'
 #' ## Input
 #'
@@ -94,8 +104,7 @@
 #'   function gives only alpha.
 #' - **An [efa_fit()] solution.** An oblique solution is a correlated-factors solution. An
 #'   orthogonal solution is scored in the same way, with factor correlations of 0. A
-#'   `"bifactorT"` solution is a bifactor solution, whose general factor is the factor that
-#'   loads on every variable (the column whose smallest absolute loading is largest). A
+#'   `"bifactorT"` solution is a bifactor solution, whose first factor is the general factor. A
 #'   `"bifactorQ"` solution, whose group factors are correlated, and an unrotated solution with
 #'   two or more factors are refused.
 #' - **An [efa_schmid_leiman()] or [psych::schmid()] solution**, or the loading table of an
@@ -131,8 +140,10 @@
 #'   per group.
 #' @param factor_map matrix. A logical or 0/1 matrix, variables by group factors, that assigns
 #'   the variables to the group factors. A variable can belong to more than one factor. The
-#'   columns must be in the column order of the solution. If `NULL` (default), see Input. Not
-#'   used for `lavaan` input.
+#'   columns must be in the column order of the solution. The rows are matched by name if their
+#'   names are the names of the variables, and by position if they have no names or only other
+#'   names. If only some of the names agree, the function stops. If `NULL` (default), see Input.
+#'   Not used for `lavaan` input.
 #' @param variance character. The variance of each composite: `"correlation"` (default) takes
 #'   it from the correlation matrix; `"sums_load"` uses the model-implied variance and needs no
 #'   correlation matrix. Not used for `lavaan` input (see Details).
@@ -144,13 +155,16 @@
 #' @param cormat matrix or data.frame. The correlation matrix of the variables, on the metric
 #'   of the loadings, for `variance = "correlation"`. Named variables are matched by name, else
 #'   by position. If `NULL`, it is taken from the solution where available.
-#' @param phi matrix. The factor intercorrelations of a pattern matrix in `model`. Not used for
-#'   a fitted solution, and refused for the loading table of an [efa_schmid_leiman()] solution.
+#' @param phi matrix. The factor intercorrelations of a pattern matrix in `model`. If both
+#'   have factor names, they are matched by name (other names are an error), else by position.
+#'   Not used for a fitted solution, and refused for the loading table of an
+#'   [efa_schmid_leiman()] solution.
 #' @param var_names,g_load,s_load,pattern `r lifecycle::badge("deprecated")` Give the loadings
 #'   as one matrix in `model` instead.
 #' @param metric character. Which sum the coefficients describe: `"raw"` (default), the sum of
 #'   the raw scores, where the input gives the standard deviations of the variables (see
-#'   Details); or `"standardized"`, the sum of the standardized scores.
+#'   Details); or `"standardized"`, the sum of the standardized scores. No effect with
+#'   polychoric or tetrachoric correlations.
 #' @param scales list. For raw data only: the items of each scale, a named list of character
 #'   vectors of column names. If `NULL` (default), all columns are one scale. See
 #'   [efa_item_analysis()].
@@ -170,9 +184,10 @@
 #'     scale of a correlated-factors solution.}
 #'   \item{group}{the group of a `lavaan` multiple-group fit, else `NA`.}
 #'   \item{value}{the coefficient value.}
+#'   \item{n_items}{the number of variables in the sum that the row describes.}
 #'   Coefficients that the solution does not define are omitted. The attributes are
 #'   `settings` (the variance used, whether the solution has no general factor, and the
-#'   `metric`: `"raw"` or `"standardized"`), `kind`
+#'   `metric`: `"raw"`, `"standardized"`, or `"latent"`), `kind`
 #'   (reliability coefficient or common-variance index), and `factor_map` (the assignment of
 #'   the variables to the group factors that was used: a logical matrix, a list of them for a
 #'   multiple-group fit, or `NULL` for a single factor).
@@ -468,17 +483,27 @@ efa_reliability <- function(model = NULL,
   }
 
   # The raw-score metric needs the standard deviations of the variables, which only some
-  # inputs carry.
+  # inputs carry. Polychoric and tetrachoric correlations describe latent responses, which have
+  # no raw metric.
   has_sd <- all(vapply(specs, function(s) !is.null(s$sd), logical(1)))
-  used_metric <- if (metric == "raw" && has_sd) "raw" else "standardized"
-  if (metric_given && metric == "raw" && !has_sd) {
+  latent <- any(vapply(specs, function(s) isTRUE(s$latent), logical(1)))
+  used_metric <- if (latent) "latent" else if (metric == "raw" && has_sd) "raw" else "standardized"
+  if (metric_given && metric == "raw" && used_metric != "raw") {
     cli::cli_inform(
-      c("i" = "The standard deviations of the variables are not known for this input, so the coefficients describe the sum of the standardized scores.",
-        " " = "Raw data, an {.fn efa_fit} solution of raw data (FIML correlations, or Pearson correlations without pairwise deletion), or a {.cls lavaan} fit of continuous variables give the sum of the raw scores."),
+      c("i" = if (latent) {
+          "The solution is based on polychoric or tetrachoric correlations, so the coefficients describe the sum of the latent responses, not the sum of the item scores."
+        } else {
+          "The standard deviations of the variables are not known for this input, so the coefficients describe the sum of the standardized scores."
+        },
+        " " = if (latent) {
+          "For the sum of the item scores, use {.fn efa_item_analysis} with the raw data."
+        } else {
+          "Raw data, an {.fn efa_fit} solution of raw data (FIML correlations, or Pearson correlations without pairwise deletion), or a {.cls lavaan} fit of continuous variables give the sum of the raw scores."
+        }),
       class = "efa_reliability_metric_unavailable"
     )
   }
-  specs <- lapply(specs, function(s) { if (used_metric == "standardized") s$sd <- NULL; s })
+  specs <- lapply(specs, function(s) { if (used_metric != "raw") s$sd <- NULL; s })
 
   mats <- lapply(specs, function(s) {
     x <- .reliability_core(s, used_variance, add_ind = TRUE, add_rel = TRUE,
@@ -499,6 +524,9 @@ efa_reliability <- function(model = NULL,
     dimnames(m) <- list(s$var_names, s$fac_names)
     m
   })
+  n_items <- lapply(specs, function(s) {
+    c(length(s$g_load), if (!isTRUE(s$single)) as.integer(colSums(as.matrix(s$map) == 1)))
+  })
 
   if (length(mats) > 1L) {
     mats <- stats::setNames(mats, adapt$group_names)
@@ -506,11 +534,13 @@ efa_reliability <- function(model = NULL,
   } else {
     mats <- mats[[1]]
     maps <- maps[[1]]
+    n_items <- n_items[[1]]
   }
 
   res <- .reliability_result(mats, settings = list(variance = used_variance,
                                                    no_general = no_general,
-                                                   metric = used_metric))
+                                                   metric = used_metric),
+                             n_items = n_items)
 
   if (!is.null(coefficients)) res <- .rel_select_defined(res, coefficients)
 
@@ -544,7 +574,7 @@ efa_reliability <- function(model = NULL,
     }
   })
   L <- as.matrix(unclass(model))
-  .rel_check_phi(Phi, ncol(L))
+  Phi <- .rel_check_phi(Phi, ncol(L), colnames(L))
   # The communalities that the pattern implies under Phi, as on the efa_fit() route.
   if (is.null(u2)) u2 <- 1 - diag(L %*% Phi %*% t(L))
   var_names <- rownames(L)

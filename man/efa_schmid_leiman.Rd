@@ -59,6 +59,9 @@ A list of class \code{c("efa_schmid_leiman", "SL")}:
 for a \code{lavaan} fit with \code{conditional.x = TRUE}.}
 \item{item_sd}{The standard deviations of the variables, from an \code{\link[=efa_fit]{efa_fit()}} solution
 that has them; else absent.}
+\item{cor_method_used}{The type of the correlations of an \code{\link[=efa_fit]{efa_fit()}} solution (\code{NA} for a
+correlation matrix), and \code{"poly"} for a \code{lavaan} fit with ordered items; else absent.
+\code{\link[=efa_reliability]{efa_reliability()}} uses it.}
 \item{sl}{The Schmid-Leiman loadings: the general factor (\code{g}), the group factors, the
 communalities (\code{h2}), and the uniquenesses (\code{u2}).}
 \item{L2}{The second-order loadings, with one row for each first-order factor.}

@@ -85,7 +85,7 @@
 # criterion spread -- read exactly like a well-identified solution. The solution is still
 # returned, so the situation is signalled rather than turned into an error.
 .warn_bifactor_trivial <- function(rotation, n_factors) {
-  if (!rotation %in% c("bifactorT", "bifactorQ") || n_factors != 2L) {
+  if (!.is_bifactor(rotation) || n_factors != 2L) {
     return(invisible(NULL))
   }
   cli::cli_warn(
@@ -256,8 +256,11 @@
 # an arbitrary order (for the multistart engines it depends on which random start
 # wins). Carrying the unrotated labels through the sort would therefore attach a
 # run-dependent permutation of "F1".."Fk" to an otherwise stable solution.
+# The bifactor engines return the general factor as the first column. `general_first` keeps it
+# there and orders only the group factors.
 # Used by every engine except promax.
-.reflect_and_order <- function(loadings, Phi = NULL, rotmat, L_unrot, order_type) {
+.reflect_and_order <- function(loadings, Phi = NULL, rotmat, L_unrot, order_type,
+                               general_first = FALSE) {
 
   oblique <- !is.null(Phi)
   var_names <- rownames(L_unrot)
@@ -283,7 +286,7 @@
   } else {
     colSums(loadings^2)
   }
-  ord <- order(ss, decreasing = TRUE)
+  ord <- .order_factors(ss, general_first)
   loadings <- loadings[, ord, drop = FALSE]
 
   fac_names <- colnames(L_unrot)
@@ -320,6 +323,16 @@
        Structure = Structure,
        rotmat = rotmat,
        vars_accounted_rot = vars_accounted_rot)
+}
+
+# TRUE for the rotations that look for a general factor, which is their first column.
+.is_bifactor <- function(rotation) rotation %in% c("bifactorT", "bifactorQ")
+
+# The order of the factors by the sums of squares `ss`, largest first. With `general_first`, the
+# first factor keeps its place. Its sum of squares does not identify it: a strong group factor
+# can have a larger one.
+.order_factors <- function(ss, general_first = FALSE) {
+  if (general_first) c(1L, 1L + order(ss[-1L], decreasing = TRUE)) else order(ss, decreasing = TRUE)
 }
 
 # Single-factor solutions cannot be rotated; warn and return the unrotated
@@ -470,7 +483,8 @@
                                                            AV$all_converged, randomStarts,
                                                            AV$converged)
     out <- .reflect_and_order(AV$loadings, rotmat = AV$Th, L_unrot = L,
-                              order_type = resolved$order_type)
+                              order_type = resolved$order_type,
+                              general_first = .is_bifactor(rotation))
     return(c(out, list(settings = settings)))
 
   }
@@ -502,7 +516,8 @@
                                                            AV$all_converged, randomStarts,
                                                            AV$converged)
     out <- .reflect_and_order(AV$loadings, Phi = AV$Phi, rotmat = AV$Th,
-                              L_unrot = L, order_type = resolved$order_type)
+                              L_unrot = L, order_type = resolved$order_type,
+                              general_first = .is_bifactor(rotation))
     .warn_extreme_phi(out$Phi)
     return(c(out, list(settings = settings)))
 
