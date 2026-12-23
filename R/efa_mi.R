@@ -20,7 +20,12 @@
 #' unrotated solution is closest to those of all the other imputations. Each rotated
 #' solution is aligned to the rotated solution of the medoid by a Procrustes rotation
 #' (an oblique one for oblique rotations, so that the factor correlations stay
-#' consistent). By default, the unrotated solutions are matched to that of the medoid by
+#' consistent). The mean of the aligned solutions is then rotated once more with the requested
+#' rotation, because it still has the rotation of the medoid, with its sampling error. This
+#' rotation starts from the mean only. Thus, if the rotation has more than one optimum, the
+#' pooled solution can be a local optimum (see `mi_admissibility` in *Value*).
+#'
+#' By default, the unrotated solutions are matched to that of the medoid by
 #' factor order and sign (see `align_unrotated`). Their mean is then rotated so that it
 #' satisfies the same identification constraint as the unrotated solution of a single
 #' fit. Because the medoid is a property of the set of imputations, the pooled solution
@@ -30,17 +35,17 @@
 #'
 #' ## Pooling
 #'
-#' The aligned estimates are averaged. The structure matrix, the communalities, and the
-#' residuals come from the pooled solution and the mean correlation matrix. The standard
+#' The aligned estimates are averaged (see *Alignment*). The structure matrix, the
+#' communalities, and the residuals come from the pooled solution and the mean correlation matrix. The standard
 #' errors depend on the `se` of the component fits:
 #'
 #' - `"none"`: no standard errors.
 #' - `"information"`: the analytic standard errors are pooled with Rubin's (1987)
-#'   rules. For a rotated loading, the within-imputation variance is the squared standard
-#'   error of the component fit, which depends on the rotation of that fit; `"np-boot"`
-#'   gives a fully consistent alternative.
-#' - `"np-boot"`: the bootstrap samples of each imputation are aligned like the point
-#'   estimates and pooled with Rubin's rules. Unless you give `b_boot`, each imputation
+#'   rules. For the rotated solution, the within-imputation variance is the squared
+#'   standard error of the component fit, matched to the aligned solution by factor order.
+#' - `"np-boot"`: the bootstrap standard errors are pooled with Rubin's rules. The bootstrap
+#'   samples of each imputation are rotated as in [efa_fit()] and matched to the aligned
+#'   solution by factor order and sign. Unless you give `b_boot`, each imputation
 #'   draws 200 samples: the samples only estimate the within-imputation variance, which
 #'   is then averaged over the imputations.
 #' - `"sandwich"`: the two-stage MI2S method (Chung & Cai, 2019; Sriutaisuk et al.,
@@ -51,6 +56,13 @@
 #' The confidence intervals are Wald intervals with Rubin's degrees of freedom, at the
 #' level `ci`. If the `"information"` or `"np-boot"` standard errors cannot be pooled, a
 #' warning tells you, the point estimates are returned, and `settings$se` is `"none"`.
+#'
+#' With `"information"` and `"np-boot"`, the intervals of `Phi` can be too low, because oblique
+#' rotations underestimate the factor correlations unless the sample is large (see *Standard
+#' errors* in [efa_fit()]), and missing data make this bias larger. In a simulation with
+#' factor correlations of .40, 500 cases, and 25% missing values (oblimin), the mean estimate
+#' was .36, and the 95% intervals contained the true value in about 89% of the samples. With
+#' factor correlations of .70, they contained it in only 50 to 60% of the samples.
 #'
 #' ## Model fit
 #'
@@ -498,11 +510,36 @@ efa_mi <- function(data_list,
 
     mean_rot_loadings <- .average_matrices(rot_loadings)
     rownames(mean_rot_loadings) <- var_names
+    mean_phis <- if (oblique) .average_matrices(phis)
+
+    # The averaged solution has the rotation of the medoid, and thus the sampling error of the
+    # rotation of that one imputation. Rotate it once more with the requested criterion. The
+    # averaged solution is the only start: random starts can end in an optimum far from the
+    # solutions of the imputations. The model-implied correlations do not change.
+    if (ncol(mean_rot_loadings) >= 2L) {
+      rotated <- tryCatch({
+        L_orth <- if (oblique) mean_rot_loadings %*% t(chol(mean_phis)) else mean_rot_loadings
+        .rotate_matched(L_orth, mean_rot_loadings, function(L) {
+          .rotate_from_control(L, rotation, efa_args$rotate_control %||% rotate_control(),
+                               random_starts = 0)
+        })
+      }, error = function(e) {
+        cli::cli_warn(
+          c("The pooled solution could not be rotated with {.val {rotation}}.",
+            "i" = "The rotated solution is the mean of the aligned solutions of the imputations."),
+          class = "efa_pooled_align_failed", parent = e
+        )
+        NULL
+      })
+      if (!is.null(rotated)) {
+        mean_rot_loadings[] <- rotated$loadings
+        if (oblique) mean_phis[] <- rotated$Phi
+      }
+    }
 
     if (oblique) {
-      mean_phis <- .average_matrices(phis)
       # Ensure mean_phis is symmetric (needed, as due to floating point imprecision,
-      # the averaged matrix can be asymmetric, leading to issues in downstream checks
+      # the pooled matrix can be asymmetric, leading to issues in downstream checks
       # of matrix symmetry)
       mean_phis <- (mean_phis + t(mean_phis)) / 2
       structure_loadings <- Map(function(L, Phi) L %*% Phi, rot_loadings, phis)
@@ -512,7 +549,6 @@ efa_mi <- function(data_list,
       mean_structure_loadings <- mean_rot_loadings %*% mean_phis
       dimnames(mean_structure_loadings) <- dimnames(mean_rot_loadings)
     } else {
-      mean_phis <- NULL
       mean_structure_loadings <- NULL
     }
 
@@ -521,7 +557,6 @@ efa_mi <- function(data_list,
     mean_rot_loadings <- NULL
     mean_phis <- NULL
     mean_structure_loadings <- NULL
-    final_target <- NULL
     alignment <- NULL
   }
 
@@ -660,6 +695,7 @@ efa_mi <- function(data_list,
         rot_loadings = rot_loadings,
         phis = phis,
         structure_loadings = structure_loadings,
+        mean_rot_loadings = mean_rot_loadings,
         mean_structure_loadings = mean_structure_loadings,
         mean_phis = mean_phis,
         h2 = h2
@@ -681,11 +717,11 @@ efa_mi <- function(data_list,
       rot_loadings = rot_loadings,
       phis = phis,
       structure_loadings = structure_loadings,
+      mean_rot_loadings = mean_rot_loadings,
       mean_structure_loadings = mean_structure_loadings,
-      final_target = final_target,
+      mean_phis = mean_phis,
       rotation_type = rotation_type,
       align_unrotated = align_unrotated,
-      procrustes_args = procrustes_args,
       h2 = h2,
       residuals = residuals,
       alpha = 1 - ci,
@@ -734,8 +770,8 @@ efa_mi <- function(data_list,
   settings_pooled$n_imputations <- m_imp
   settings_pooled$align_unrotated <- align_unrotated
   settings_pooled["seed"] <- list(seed)
-  # The pooled solution is an average of aligned solutions, not a rotation optimum; the
-  # optima of the component fits are summarised in `mi_admissibility`.
+  # The rotation of the pooled solution has one start only, so it says nothing about other
+  # optima; the optima of the component fits are summarised in `mi_admissibility`.
   settings_pooled$rotation_diagnostics <- NULL
   if (!is.null(boot_pooled) && !is.null(boot_pooled$n_boot)) {
     settings_pooled$b_boot <- boot_pooled$n_boot

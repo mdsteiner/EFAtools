@@ -637,9 +637,9 @@
 ## -----------------------------------------------------------------------------
 
 .efa_pooled_has_replicates <- function(fits) {
-  # Bootstrap MI pooling requires the raw unrotated bootstrap loading replicates.
-  # Scalar bootstrap SEs/CIs are not enough because the replicates must be
-  # re-expressed in the final MI target space.
+  # Bootstrap MI pooling requires the bootstrap replicates of each fit. Its scalar
+  # bootstrap SEs/CIs are not enough, because the replicates must be aligned to the
+  # pooled solution.
   vapply(fits, function(x) {
     !is.null(x$replicates) &&
       !is.null(x$replicates$unrot_loadings)
@@ -686,11 +686,10 @@
 
 .efa_pooled_make_ci <- function(est, se, df, alpha) {
   # Wald-type confidence intervals using Rubin degrees of freedom when finite.
-  # `est` may be a plug-in estimate (communalities, Structure, symmetrised Phi)
-  # supplied via the callers' `est_override`, in which case the interval is
-  # centred on the plug-in while its half-width (se, df) comes from the pooled
-  # column-mean's between/within variance; the two coincide when the plug-in
-  # equals that column mean and differ only by the (typically small) plug-in gap.
+  # `est` may be the reported pooled estimate (rotated loadings, Phi, Structure,
+  # communalities) supplied via the callers' `est_override`, in which case the
+  # interval is centred on it while its half-width (se, df) comes from the
+  # between/within variance of the aligned per-imputation values.
   crit <- ifelse(
     is.finite(df),
     stats::qt(1 - alpha / 2, df = df),
@@ -855,9 +854,9 @@
   # the within-imputation variance U_d is `se_mat^2`). Only diagonal variances are
   # needed. Fail-closed: any per-imputation NA in q or se for an element blanks the
   # pooled outputs (SE, CI, RIV, FMI, df) at that element. `est_override` supplies
-  # the pooled point estimate for plug-in quantities (communalities, structure)
-  # whose returned estimate is computed from the pooled solution, not the mean of
-  # the per-imputation values.
+  # the pooled point estimate for quantities (rotated loadings, Phi, structure,
+  # communalities) whose returned estimate comes from the pooled solution, not from
+  # the mean of the per-imputation values.
   Qbar <- .efa_pooled_col_means(q_mat)
   Ubar <- .efa_pooled_col_means(se_mat^2)
   B    <- .efa_pooled_col_vars(q_mat)

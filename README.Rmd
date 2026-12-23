@@ -103,7 +103,7 @@ Here the criteria disagree. The Hull method suggests one factor. The first facto
 
 With raw data, you can use every feature: sandwich and bootstrap standard errors, DWLS estimation with polychoric correlations, and two-stage FIML estimation of correlations.
 
-In the first example below, which uses bootstrap SEs (`se = "np-boot"`), the confidence intervals are percentile intervals over refitted resamples. `summary()` shows them for the loadings and factor correlations. For CFI and TLI, `print()` shows bootstrap intervals from cases transformed so that their misfit equals the estimated misfit (Yuan, Hayashi, & Yanagihara, 2007; see `?efa_fit`). Without this transformation, each resample adds sampling misfit to the misfit the sample already has, and the intervals move toward worse fit.
+In the first example below, which uses bootstrap SEs (`se = "np-boot"`), the confidence intervals of the loadings and factor correlations are normal intervals (estimate ± z × SE), with the standard errors from refitted and rotated resamples. `summary()` shows them. For CFI and TLI, `print()` shows bootstrap intervals from cases transformed so that their misfit equals the estimated misfit (Yuan, Hayashi, & Yanagihara, 2007; see `?efa_fit`). Without this transformation, each resample adds sampling misfit to the misfit the sample already has, and the intervals move toward worse fit.
 
 ```{r fig.height=3}
 

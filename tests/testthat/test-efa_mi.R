@@ -225,6 +225,88 @@ test_that("the pooled oblique solution does not depend on the imputation order",
   expect_equal(unclass(old$rot_loadings), unclass(pooled$rot_loadings), tolerance = 1e-5)
 })
 
+# The pooled solution is the mean of the aligned solutions, rotated once more.
+rot_L <- kronecker(diag(3), c(.8, .7, .6, .5))
+rot_R <- rot_L %*% (diag(.5, 3) + .5) %*% t(rot_L)
+diag(rot_R) <- 1
+rot_imps <- withr::with_seed(12, lapply(1:3, function(i) {
+  X <- matrix(stats::rnorm(200 * 12), 200) %*% chol(rot_R)
+  colnames(X) <- paste0("V", 1:12)
+  X
+}))
+fit_rot_mi <- function(rotation, ..., estimator = "ML") {
+  efa_mi(rot_imps, n_factors = 3, estimator = estimator, rotation = rotation, ..., seed = 1)
+}
+# Mean of the solutions that were aligned to the medoid, before the last rotation.
+aligned_mean <- function(x) {
+  s <- x$alignment$target_rotations
+  a <- x$alignment$anchor
+  s[[a]] <- list(loadings = x$alignment$target, Phi = x$fits[[a]]$Phi)
+  Phi <- if (!is.null(x$Phi)) Reduce(`+`, lapply(s, `[[`, "Phi")) / length(s)
+  list(L = Reduce(`+`, lapply(s, function(z) unclass(z$loadings))) / length(s), Phi = Phi)
+}
+
+test_that("the pooled rotated solution is an optimum of the requested rotation", {
+  controls <- list(oblimin = rotate_control(), promax = rotate_control(k = 3, precision = 1e-10),
+                   varimax = rotate_control(precision = 1e-10))
+  for (rot in names(controls)) {
+    pooled <- fit_rot_mi(rot, rotate_control = controls[[rot]])
+    L <- unclass(pooled$rot_loadings)
+    Phi <- pooled$Phi %||% diag(3)
+    again <- .rotate_matched(L %*% t(chol(Phi)), L, function(x) {
+      .rotate_from_control(x, rot, controls[[rot]], random_starts = 0)
+    })
+    expect_equal(again$loadings, L, tolerance = 1e-4, info = rot)
+    if (rot != "varimax") expect_equal(again$Phi, Phi, tolerance = 1e-4, info = rot)
+
+    # The mean before the last rotation is another solution with the same fit.
+    before <- aligned_mean(pooled)
+    expect_gt(max(abs(before$L - L)), 1e-3)
+    common <- before$L %*% (before$Phi %||% diag(3)) %*% t(before$L)
+    expect_equal(L %*% Phi %*% t(L), common, tolerance = 1e-8, info = rot)
+    expect_equal(pooled$h2, diag(common), tolerance = 1e-8, info = rot)
+  }
+})
+
+test_that("the pooled bifactor solution keeps a general factor that is not the first factor", {
+  # The first group factor explains more variance than the general factor.
+  L <- cbind(.4, kronecker(diag(3), rep(1, 5)) %*% diag(c(.75, .6, .6)))
+  L[c(6, 7), 2:3] <- cbind(c(.75, .75), 0)
+  R <- tcrossprod(L)
+  diag(R) <- 1
+  imps <- withr::with_seed(3, lapply(1:3, function(i) {
+    X <- matrix(stats::rnorm(1000 * 15), 1000) %*% chol(R)
+    colnames(X) <- paste0("V", 1:15)
+    X
+  }))
+  pooled <- efa_mi(imps, n_factors = 4, estimator = "ML", rotation = "bifactorT", seed = 1)
+  congruence <- .tucker_congruence(L, unclass(pooled$rot_loadings))
+  best <- apply(abs(congruence), 1, max)
+  expect_gt(which.max(abs(congruence[1, ])), 1)
+  expect_gt(min(best), .95)
+})
+
+test_that("the pooled intervals of the rotated solution are centered on the estimates", {
+  center <- function(ci) (ci$lower + ci$upper) / 2
+  for (se in c("information", "np-boot")) {
+    b_boot <- if (se == "np-boot") list(b_boot = 6)
+    pooled <- do.call(fit_rot_mi, c(list("oblimin", se = se), b_boot))
+    for (nm in c("rot_loadings", "Phi", "Structure")) {
+      est <- unclass(pooled[[nm]])
+      expect_equal(center(pooled$CI[[nm]]), est, tolerance = 1e-8, ignore_attr = TRUE,
+                   info = paste(se, nm))
+    }
+  }
+})
+
+test_that("a pooled solution that cannot be rotated stays the mean of the aligned solutions", {
+  local_mocked_bindings(.rotate_matched = function(...) stop("no rotation"))
+  expect_warning(pooled <- fit_rot_mi("oblimin"), class = "efa_pooled_align_failed")
+  before <- aligned_mean(pooled)
+  expect_equal(unclass(pooled$rot_loadings), before$L, ignore_attr = TRUE)
+  expect_equal(pooled$Phi, before$Phi, ignore_attr = TRUE)
+})
+
 test_that("procrustes_args forwards algorithm controls and nothing else", {
   target <- matrix(0, p_vars, 3)
   reserved <- list(list(a = target), list(target = target),
@@ -271,12 +353,12 @@ test_that("pooling identical imputations reproduces the single fit", {
   expect_equal(unclass(pooled_obl$unrot_loadings),
                unclass(single_obl$unrot_loadings),
                tolerance = 1e-10, ignore_attr = TRUE)
-  # rotated solutions are re-derived by oblique Procrustes alignment, which
-  # recovers the promax solution up to the solver tolerance
+  # the pooled solution is rotated again from another start, which recovers the promax
+  # solution up to the tolerance of the rotation
   expect_equal(unclass(pooled_obl$rot_loadings),
                unclass(single_obl$rot_loadings),
-               tolerance = 1e-4, ignore_attr = TRUE)
-  expect_equal(pooled_obl$Phi, single_obl$Phi, tolerance = 1e-4,
+               tolerance = 1e-3, ignore_attr = TRUE)
+  expect_equal(pooled_obl$Phi, single_obl$Phi, tolerance = 1e-3,
                ignore_attr = TRUE)
   expect_equal(pooled_obl$orig_R, cormat, ignore_attr = TRUE)
 })

@@ -487,8 +487,7 @@ test_that("rotated information SEs track the bootstrap", {
   al <- .align_factor_cols(unclass(fa$rot_loadings), unclass(fb$rot_loadings))
   SEb <- fb$SE$rot_loadings[, al$perm, drop = FALSE]
 
-  # Bootstrap rotated-loading SEs carry target-rotation (Procrustes) alignment noise that the
-  # analytic delta method does not, so the two are different finite-sample estimators (Yuan &
+  # The bootstrap and the analytic delta method are different finite-sample estimators (Yuan &
   # Hayashi, 2006) that agree in overall magnitude (median ratio near 1) rather than cell by cell.
   expect_lt(abs(stats::median(fa$SE$rot_loadings / SEb) - 1), 0.3)
 

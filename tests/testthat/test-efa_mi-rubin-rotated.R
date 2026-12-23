@@ -26,6 +26,9 @@
 #   6. Oblique approximation: signed-permutation path, flagged, does not abort.
 #   7. Phi and Structure (oblique): shapes, diag(Phi SE) = 0, symmetry, invariance.
 #   8. Slot shape under se = "information" + rotation.
+#   9. An unreliable per-imputation rotated SE blanks the pooled rotated SEs.
+#  10. np-boot: the within-imputation variance is that of the component fits, whose
+#      replicates are rotated with the requested criterion.
 
 cormat <- test_models$baseline$cormat
 p_vars <- ncol(cormat)
@@ -266,9 +269,9 @@ test_that("np-boot cross-check: analytic and bootstrap pooled orthogonal rotated
   expect_true(any(primary))
   ratio <- se_info[primary] / se_boot[primary]
 
-  # Informational: both target the same MI-gauge estimand (Procrustes to the MI
-  # target), so the analytic fixed-Q SE and the bootstrap SE should agree to
-  # within roughly 10-20%; the band is deliberately loose (not a strict oracle).
+  # Informational: both within-imputation variances are those of the component fits
+  # under the same rotation criterion, so the analytic and the bootstrap SE should agree
+  # to within roughly 10-20%; the band is deliberately loose (not a strict oracle).
   expect_gt(stats::median(ratio), 0.5)
   expect_lt(stats::median(ratio), 1.6)
 })
@@ -417,4 +420,150 @@ test_that("an unreliable per-imputation rotated SE warns and NA-blanks the poole
   expect_true(all(is.na(pooled$SE$Phi[upper.tri(pooled$SE$Phi)])))
   expect_false(all(is.na(pooled$SE$unrot_loadings)))
   expect_false(all(is.na(pooled$SE$communalities)))
+})
+
+# ---- Group 10 --------------------------------------------------------------
+
+# Distinct "imputations": independent samples from one population.
+draw_imps <- function(L, m, n) {
+  R <- tcrossprod(L)
+  diag(R) <- 1
+  lapply(seq_len(m), function(i) {
+    X <- matrix(stats::rnorm(n * nrow(L)), n) %*% chol(R)
+    colnames(X) <- paste0("V", seq_len(nrow(L)))
+    X
+  })
+}
+
+test_that("np-boot pools the rotated standard errors of the component fits", {
+  skip_on_cran()
+  group <- kronecker(diag(2), c(.6, .5, .4, .5))
+
+  for (rot in c("oblimin", "bifactorT")) {
+    withr::local_seed(4)
+    L <- if (rot == "bifactorT") cbind(.6, group) else group + .1
+    pooled <- suppressWarnings(efa_mi(draw_imps(L, 3, 400), n_factors = ncol(L),
+                                      estimator = "ULS", rotation = rot, se = "np-boot",
+                                      b_boot = 6, seed = 1))
+    m <- length(pooled$fits)
+    # The point estimates of each imputation, rotated to the solution of the medoid.
+    aligned <- pooled$alignment$target_rotations
+    aligned[[pooled$alignment$anchor]] <-
+      list(loadings = pooled$alignment$target, Phi = pooled$fits[[pooled$alignment$anchor]]$Phi)
+    ord <- Map(function(a, f) EFAtools:::.align_solution(a$loadings, f$rot_loadings)$factor_order,
+               aligned, pooled$fits)
+    rubin <- function(est, se) {
+      est <- do.call(cbind, lapply(est, as.vector))
+      se <- do.call(cbind, lapply(se, as.vector))
+      sqrt(rowMeans(se^2) + (1 + 1 / m) * apply(est, 1, stats::var))
+    }
+
+    expect_equal(
+      as.vector(pooled$SE$rot_loadings),
+      rubin(lapply(aligned, function(a) unclass(a$loadings)),
+            Map(function(f, o) f$SE$rot_loadings[, o], pooled$fits, ord)),
+      tolerance = 1e-8, info = rot
+    )
+    if (rot == "oblimin") {
+      expect_equal(
+        pooled$SE$Phi[1, 2],
+        rubin(lapply(aligned, function(a) a$Phi[1, 2]),
+              Map(function(f, o) f$SE$Phi[o, o][1, 2], pooled$fits, ord))[[1]],
+        tolerance = 1e-8
+      )
+      expect_equal(
+        as.vector(pooled$SE$Structure),
+        rubin(lapply(aligned, function(a) unclass(a$loadings) %*% a$Phi),
+              Map(function(f, o) f$SE$Structure[, o], pooled$fits, ord)),
+        tolerance = 1e-8
+      )
+    }
+  }
+})
+
+test_that("np-boot replicates follow the aligned solution, and a failed rotation is excluded", {
+  withr::local_seed(5)
+  imps <- draw_imps(kronecker(diag(3), c(.7, .6, .5)) + .1, 2, 300)
+  fits <- lapply(imps, function(x) {
+    suppressWarnings(efa_fit(x, n_factors = 3, estimator = "ULS", rotation = "oblimin",
+                             se = "np-boot", b_boot = 10, seed = 1))
+  })
+  L_rot <- lapply(fits, function(f) unclass(f$rot_loadings))
+  Phi <- lapply(fits, function(f) f$Phi)
+  Str <- lapply(fits, function(f) unclass(f$Structure))
+  pool <- function(fits) {
+    L_unrot <- lapply(fits, function(f) unclass(f$unrot_loadings))
+    EFAtools:::.efa_pooled_bootstrap_pool(
+      fits = fits, orig_R_list = lapply(fits, `[[`, "orig_R"),
+      unrot_loadings_aligned = L_unrot, mean_unrot_loadings = L_unrot[[1]],
+      rot_loadings = L_rot, phis = Phi, structure_loadings = Str,
+      mean_structure_loadings = Str[[1]], rotation_type = "oblique",
+      h2 = fits[[1]]$h2, residuals = fits[[1]]$residuals
+    )
+  }
+  ref <- pool(fits)
+  expect_equal(ref$replicates$Phi[[1]][, 2], fits[[1]]$replicates$Phi[1, 2, ])
+
+  # Exchange the factors of one component fit and reflect one of them. The cyclic order is
+  # not its own inverse, and three factors make a wrong order visible in `Phi`.
+  swapped <- fits
+  o <- c(2, 3, 1)
+  s <- c(-1, 1, 1)
+  flip <- function(a) sweep(a[, o, , drop = FALSE], 2, s, `*`)
+  f <- swapped[[1]]
+  f$rot_loadings <- L_rot[[1]][, o] %*% diag(s)
+  f$replicates$rot_loadings <- flip(f$replicates$rot_loadings)
+  f$replicates$Structure <- flip(f$replicates$Structure)
+  f$replicates$Phi <- sweep(f$replicates$Phi[o, o, ], 1:2, tcrossprod(s), `*`)
+  swapped[[1]] <- f
+  res <- pool(swapped)
+  for (nm in c("rot_loadings", "Phi", "Structure")) {
+    expect_equal(res$replicates[[nm]], ref$replicates[[nm]], info = nm)
+  }
+
+  # A replicate that was fitted but not rotated leaves only the rotated families.
+  failed <- fits
+  for (nm in c("rot_loadings", "Phi", "Structure")) failed[[2]]$replicates[[nm]][, , 3] <- NA
+  expect_warning(res <- pool(failed), class = "efa_pooled_boot_nonconv")
+  expect_identical(res$MI$bootstrap_rotation_failures, c(0L, 1L))
+  expect_identical(res$MI$bootstrap_rotation_valid, c(10L, 9L))
+  expect_true(all(is.na(res$replicates$rot_loadings[[2]][3, ])))
+  expect_true(all(is.finite(res$SE$rot_loadings)))
+  expect_equal(res$SE$communalities, ref$SE$communalities)
+})
+
+test_that("an invalid alignment of one imputation withholds the pooled rotated np-boot SEs", {
+  withr::local_seed(5)
+  imps <- draw_imps(kronecker(diag(2), c(.7, .6, .5, .6)) + .1, 3, 300)
+  # The first alignment is invalid: efa_procrustes() then returns zero loadings.
+  align <- efa_procrustes
+  n_call <- 0
+  local_mocked_bindings(efa_procrustes = function(...) {
+    n_call <<- n_call + 1
+    out <- align(...)
+    if (n_call == 1) {
+      out$valid <- FALSE
+      out$loadings[] <- 0
+      out$Phi[] <- 0
+    }
+    out
+  })
+  classes <- character()
+  pooled <- withCallingHandlers(
+    efa_mi(imps, n_factors = 2, estimator = "ULS", rotation = "oblimin", se = "np-boot",
+           b_boot = 4, seed = 1),
+    warning = function(w) {
+      classes <<- c(classes, class(w)[1])
+      invokeRestart("muffleWarning")
+    })
+
+  expect_true(all(c("efa_pooled_align_failed", "efa_pooled_boot_nonconv") %in% classes))
+  bad <- pooled$alignment$point_rotation_failures
+  expect_identical(pooled$MI$bootstrap_rotation_failures, replace(integer(3), bad, 4L))
+  for (nm in c("rot_loadings", "Structure")) {
+    expect_true(all(is.na(pooled$SE[[nm]])), info = nm)
+  }
+  expect_true(is.na(pooled$SE$Phi[1, 2]))
+  expect_true(all(is.finite(pooled$SE$residuals[lower.tri(pooled$SE$residuals)])))
+  expect_no_error(format(summary(pooled)))
 })

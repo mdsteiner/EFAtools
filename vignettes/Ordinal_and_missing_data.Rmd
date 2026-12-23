@@ -249,9 +249,9 @@ efa_pooled
 ```
 
 The pooled loadings recover the three factors. Point estimates are averaged across the
-imputations after alignment. For maximum likelihood, the model chi-square is pooled with
-the D4 rule (Chan & Meng, 2022), which the printout shows as **D4-pooled**; RMSEA comes from
-the same pooled statistic. The incremental CFI and TLI are instead averaged across the
+imputations after alignment, and the mean is rotated once more with the requested rotation.
+For maximum likelihood, the model chi-square is pooled with the D4 rule (Chan & Meng, 2022),
+which the printout shows as **D4-pooled**; RMSEA comes from the same pooled statistic. The incremental CFI and TLI are instead averaged across the
 per-imputation fits. Requesting standard errors in
 the call (for example `se = "information"` or `se = "np-boot"`) additionally pools them with
 Rubin's rules, so the between-imputation variability inflates the pooled standard errors.

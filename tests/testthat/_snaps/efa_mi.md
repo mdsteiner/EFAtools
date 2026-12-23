@@ -46,7 +46,7 @@
       Imputations: 2
       Chi-square pooling: D4
       Bootstrap samples per imputation: 6
-      Valid target-rotated samples: 6 out of 6 per imputation
+      Valid rotated samples: 6 out of 6 per imputation
       Heywood cases: 0
       
       -- Unrotated Loadings ----------------------------------------------------------

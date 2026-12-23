@@ -9,6 +9,7 @@
                                       rot_loadings = NULL,
                                       phis = NULL,
                                       structure_loadings = NULL,
+                                      mean_rot_loadings = NULL,
                                       mean_structure_loadings = NULL,
                                       mean_phis = NULL,
                                       h2 = NULL) {
@@ -260,12 +261,11 @@
   ## and oblique rotations alike the within-imputation variance is each fit's own
   ## criterion-aware delta-method rotated SE (the quantity efa_fit() returns), reused
   ## after a signed-permutation alignment to the MI target. The between-imputation
-  ## spread of the aligned point estimates supplies B, so the pooled SE shares the
-  ## estimand of the np-boot pool, which likewise aligns each replicate to the
-  ## target. This is a deliberate approximation -- the per-fit SE is conditional on
-  ## that fit's rotation optimum rather than the common gauge -- and is flagged in
-  ## MI$<param>$method = "signed_permutation_approx". Communalities are
-  ## rotation-invariant and pool without any alignment.
+  ## spread of the aligned point estimates supplies B. The np-boot pool uses the
+  ## replicates of each fit in the same way. This is a deliberate approximation -- the
+  ## per-fit SE is conditional on that fit's rotation optimum rather than the common
+  ## gauge -- and is flagged in MI$<param>$method = "signed_permutation_approx".
+  ## Communalities are rotation-invariant and pool without any alignment.
   if (rotation_type != "none") {
     # Phi and Structure exist only for a genuine oblique rotation (a single-factor
     # solution carries no factor correlations); gate on k_fac so the oblique branch
@@ -344,7 +344,12 @@
       )
     }
 
-    pool_rot <- .efa_pooled_analytic_marginal(q_rot, se_rot, m, alpha)
+    # The pooled solution is rotated once more after the averaging, so the intervals are
+    # centered on it, not on the mean of the aligned solutions.
+    pool_rot <- .efa_pooled_analytic_marginal(
+      q_rot, se_rot, m, alpha,
+      est_override = if (!is.null(mean_rot_loadings)) .efa_pooled_vec(mean_rot_loadings)
+    )
     pool_h2  <- .efa_pooled_analytic_marginal(q_h2, se_h2, m, alpha,
                                               est_override = as.numeric(h2))
 
@@ -374,11 +379,8 @@
         dimnames(M) <- phi_dn
         M
       }
-      # Center the Phi CI on the same symmetrised pooled estimate reported as $Phi
-      # (mean_phis, always present on this oblique branch), matching the est_override
-      # the h2 and Structure families use; without it the off-diagonal CI would
-      # center on the unsymmetrised column mean of vech(Phi), which can differ from
-      # the reported (symmetrised) estimate.
+      # Center the Phi CI on the pooled estimate reported as $Phi (mean_phis, always
+      # present on this oblique branch), as for the other families.
       pool_phi <- .efa_pooled_analytic_marginal(
         q_phi, se_phi, m, alpha,
         est_override = .vech(mean_phis)
@@ -450,36 +452,6 @@
   )$loadings
 }
 
-.efa_pooled_align_rot_boot <- function(L_boot_unrot, final_target, rotation_type,
-                                       procrustes_args = list()) {
-  # Re-rotate/re-align the bootstrap unrotated loadings to the final MI target.
-  # This is the key step that makes within-imputation bootstrap variances refer
-  # to the same estimand as the pooled rotated solution.
-  if (rotation_type == "none") {
-    return(NULL)
-  }
-
-  pr <- do.call(
-    efa_procrustes,
-    c(list(a = as.matrix(L_boot_unrot),
-           target = as.matrix(final_target),
-           rotation = rotation_type),
-      procrustes_args)
-  )
-
-  # Drop the replicate only when no valid alignment was produced. A best
-  # multi-start fit that did not formally converge is still the lowest-objective
-  # alignment available, with well-defined loadings, and is retained.
-  if (isFALSE(pr$valid)) {
-    return(NULL)
-  }
-
-  list(
-    Lambda = .change_class(pr$loadings, "matrix"),
-    Phi = if (!is.null(pr$Phi)) as.matrix(pr$Phi) else NULL
-  )
-}
-
 .efa_pooled_bootstrap_pool <- function(fits,
                                        orig_R_list,
                                        unrot_loadings_aligned,
@@ -487,11 +459,11 @@
                                        rot_loadings = NULL,
                                        phis = NULL,
                                        structure_loadings = NULL,
+                                       mean_rot_loadings = NULL,
                                        mean_structure_loadings = NULL,
-                                       final_target = NULL,
+                                       mean_phis = NULL,
                                        rotation_type = c("none", "orthogonal", "oblique"),
                                        align_unrotated = c("signed_tucker_congruence", "none", "procrustes"),
-                                       procrustes_args = list(),
                                        h2,
                                        residuals,
                                        alpha = 0.05,
@@ -510,20 +482,18 @@
   }
 
   m <- length(fits)
-  # Coerce the loop-invariant alignment targets once; mean_unrot_loadings is a
+  # Coerce the loop-invariant alignment target once; mean_unrot_loadings is a
   # LOADINGS object whose as.matrix() coercion is otherwise repeated on every
   # bootstrap replicate inside the d/b loops.
   mean_unrot_target <- as.matrix(mean_unrot_loadings)
-  final_target_m <- if (is.null(final_target)) NULL else as.matrix(final_target)
   p_vars <- nrow(mean_unrot_target)
   k <- ncol(mean_unrot_target)
   loading_dimnames <- dimnames(mean_unrot_target)
 
   # A single factor cannot be rotated and has no factor correlations, so an
   # oblique request on one factor degenerates to the no-Phi case (matching a
-  # single-fit efa_fit()); align such a solution by sign only.
+  # single-fit efa_fit()).
   oblique <- rotation_type == "oblique" && k >= 2L
-  boot_proc_rotation <- if (oblique) "oblique" else "orthogonal"
 
   B_vec <- vapply(fits, function(x) dim(x$replicates$unrot_loadings)[3], integer(1))
   if (length(unique(B_vec)) > 1L) {
@@ -562,7 +532,7 @@
     boot_structure <- vector("list", m)
   }
 
-  nonconv_procrustes <- integer(m)
+  rotation_failures <- integer(m)
   boot_failures <- integer(m)
 
   for (d in seq_len(m)) {
@@ -573,6 +543,16 @@
 
     if (rotation_type != "none") {
       boot_rot[[d]] <- matrix(NA_real_, nrow = B_use, ncol = p_vars * k)
+      # The component fit rotated each replicate with the requested criterion and matched it
+      # to its own solution, so its replicates carry the sampling variability of the rotation.
+      # A rotation to a common target would remove that variability and make the standard
+      # errors too small. The replicates only need the factor order and signs that take the
+      # component solution to its aligned solution. An invalid alignment has zero loadings and
+      # gives no match; all replicates of that imputation then count as rotation failures.
+      match_d <- tryCatch(.align_solution(rot_loadings[[d]], fits[[d]]$rot_loadings),
+                          efa_zero_column = function(e) NULL)
+      fo <- match_d$factor_order
+      fs <- match_d$factor_sign
     }
     if (oblique) {
       boot_phi[[d]] <- matrix(NA_real_, nrow = B_use, ncol = k * (k + 1) / 2)
@@ -604,8 +584,8 @@
 
       # A component efa_fit() NA-fills a bootstrap replicate it could not fit; skip it
       # (its pre-initialized rows stay NA and are dropped by the NA-tolerant
-      # pooling) and tally it, rather than letting the NA reach the alignment /
-      # Procrustes step and abort the whole pooled bootstrap.
+      # pooling) and tally it, rather than letting the NA reach the alignment
+      # step and abort the whole pooled bootstrap.
       if (!all(is.finite(Lb_unrot0))) {
         boot_failures[d] <- boot_failures[d] + 1L
         next
@@ -618,32 +598,20 @@
       )
       boot_unrot[[d]][b, ] <- .efa_pooled_vec(Lb_unrot)
 
+      # Communalities do not depend on the rotation.
+      boot_h2[[d]][b, ] <- .efa_pooled_communalities(Lb_unrot0, NULL)
+
       if (rotation_type != "none") {
-        # Do not use arr$rot_loadings here. Those matrices were aligned to the
-        # imputation-specific efa_fit() target. MI pooling requires every bootstrap
-        # replicate to be represented in the final MI target space.
-        rot_b <- .efa_pooled_align_rot_boot(
-          L_boot_unrot = Lb_unrot0,
-          final_target = final_target_m,
-          rotation_type = boot_proc_rotation,
-          procrustes_args = procrustes_args
-        )
-
-        if (!is.null(rot_b)) {
-          boot_rot[[d]][b, ] <- .efa_pooled_vec(rot_b$Lambda)
-
+        rot_b <- if (!is.null(match_d)) arr$rot_loadings[, fo, b]
+        if (!is.null(rot_b) && all(is.finite(rot_b))) {
+          boot_rot[[d]][b, ] <- rot_b * rep(fs, each = p_vars)
           if (oblique) {
-            boot_phi[[d]][b, ] <- .vech(rot_b$Phi)
-            boot_structure[[d]][b, ] <- .efa_pooled_vec(rot_b$Lambda %*% rot_b$Phi)
-            boot_h2[[d]][b, ] <- .efa_pooled_communalities(rot_b$Lambda, rot_b$Phi)
-          } else {
-            boot_h2[[d]][b, ] <- .efa_pooled_communalities(rot_b$Lambda, NULL)
+            boot_phi[[d]][b, ] <- .vech(arr$Phi[fo, fo, b] * tcrossprod(fs))
+            boot_structure[[d]][b, ] <- arr$Structure[, fo, b] * rep(fs, each = p_vars)
           }
         } else {
-          nonconv_procrustes[d] <- nonconv_procrustes[d] + 1L
+          rotation_failures[d] <- rotation_failures[d] + 1L
         }
-      } else {
-        boot_h2[[d]][b, ] <- .efa_pooled_communalities(Lb_unrot, NULL)
       }
 
       if (!is.null(arr$residuals)) {
@@ -664,8 +632,8 @@
                   class = "efa_pooled_boot_failed")
   }
 
-  if (any(nonconv_procrustes > 0L)) {
-    cli::cli_warn("Some bootstrap Procrustes rotations did not converge; pooled bootstrap SEs/CIs are based on the valid aligned replicates.",
+  if (any(rotation_failures > 0L)) {
+    cli::cli_warn("Some bootstrap replicates could not be rotated; the pooled bootstrap SEs/CIs of the rotated solution are based on the valid replicates.",
                   class = "efa_pooled_boot_nonconv")
   }
 
@@ -748,16 +716,20 @@
     residuals = list(RIV = pool_residuals$RIV, FMI = pool_residuals$FMI, df = pool_residuals$df),
     # Per-imputation alignment outcomes. `boot_failures` are replicates the
     # component efa_fit() could not fit (NA-filled, dropped before rotation);
-    # `bootstrap_rotation_failures` are replicates whose Procrustes alignment to
-    # the MI target did not produce a valid rotation. The valid count subtracts
-    # both, so it never overstates the replicates that actually entered the pool.
+    # `bootstrap_rotation_failures` are replicates that it fitted but could not
+    # rotate. The valid count subtracts both, so it never overstates the replicates
+    # that actually entered the pool.
     bootstrap_source_failures = boot_failures,
-    bootstrap_rotation_failures = nonconv_procrustes,
-    bootstrap_rotation_valid = B_use - boot_failures - nonconv_procrustes
+    bootstrap_rotation_failures = rotation_failures,
+    bootstrap_rotation_valid = B_use - boot_failures - rotation_failures
   )
 
   if (rotation_type != "none") {
-    pool_rot <- .efa_pooled_rubin_pool(q_rot, boot_rot, alpha = alpha)
+    # As on the analytic route, center the intervals on the reported pooled solution.
+    pool_rot <- .efa_pooled_rubin_pool(
+      q_rot, boot_rot, alpha = alpha,
+      est_override = if (!is.null(mean_rot_loadings)) .efa_pooled_vec(mean_rot_loadings)
+    )
     rot_res <- .efa_pooled_rubin_result(pool_rot, as_loading, loading_dimnames)
     SE$rot_loadings <- rot_res$se
     CI$rot_loadings <- rot_res$ci
@@ -766,7 +738,10 @@
   }
 
   if (oblique) {
-    pool_phi <- .efa_pooled_rubin_pool(q_phi, boot_phi, alpha = alpha)
+    pool_phi <- .efa_pooled_rubin_pool(
+      q_phi, boot_phi, alpha = alpha,
+      est_override = if (!is.null(mean_phis)) .vech(mean_phis)
+    )
     phi_res <- .efa_pooled_rubin_result(
       pool_phi, \(v) .unvech(v, k), dimnames(as.matrix(phis[[1]]))
     )

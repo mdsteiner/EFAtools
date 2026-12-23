@@ -1216,8 +1216,7 @@ format.summary.efa <- function(x, ...) {
     return("bootstrap/MI")
   }
 
-  # Analytic intervals are Wald (estimate +/- z * SE); the bootstrap CIs are percentile, except
-  # the normal intervals of the unrotated loadings.
+  # Both kinds are normal intervals (estimate +/- z * SE); the label names the source of the SE.
   if (!isTRUE(spec$np_boot)) {
     return("Wald")
   }
@@ -1225,7 +1224,7 @@ format.summary.efa <- function(x, ...) {
   "bootstrap"
 }
 
-# Reportable valid target-rotation counts: the non-NA counts as integers, or NULL when
+# Reportable counts of the validly rotated replicates: the non-NA counts as integers, or NULL when
 # there is nothing to report. Shared by the CI-source note and the diagnostics summary,
 # which pass the same counts through different wording.
 .efa_valid_target_rotation_counts <- function(x) {
@@ -1269,7 +1268,7 @@ format.summary.efa <- function(x, ...) {
   paste0(
     component_text,
     " based on ", count_text,
-    " valid target-rotated bootstrap samples",
+    " valid rotated bootstrap samples",
     total_text,
     scope_text
   )
@@ -1781,7 +1780,7 @@ format.summary.efa <- function(x, ...) {
 
     valid_text <- .efa_valid_target_rotation_summary(x, spec)
     if (nzchar(valid_text)) {
-      .efa_print_key_value("Valid target-rotated samples", valid_text)
+      .efa_print_key_value("Valid rotated samples", valid_text)
     }
   }
 

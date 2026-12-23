@@ -104,7 +104,7 @@ test_that("oblique np-boot output has the expected structure", {
   expect_equal(dim(se$Phi), c(ncol(L), ncol(L)))
   expect_identical(dim(arr$rot_loadings)[3], 12L)
 
-  # the effective B, and the number of usable target rotations, are reported and in bounds
+  # the effective B, and the number of usable rotations, are reported and in bounds
   expect_true(se$valid_replicates >= 1 && se$valid_replicates <= 12)
   expect_true(se$valid_target_rotations >= 1 &&
                 se$valid_target_rotations <= se$valid_replicates)
@@ -385,26 +385,111 @@ test_that("np-boot aborts when every replicate fails", {
   )
 })
 
-test_that("a replicate that cannot be target-rotated warns with its own class", {
+test_that("a replicate that cannot be rotated warns with its own class", {
   # The rotated block has a survival count of its own: a replicate can fit and align to the
-  # unrotated point estimate and still fail the target rotation. A non-finite target forces that on
-  # the orthogonal branch; the oblique branch signals the same class from its batched aligner.
+  # unrotated point estimate and still fail in the rotation or in the match to the sample solution.
   b <- 4
   pair <- make_boot_pair(b, n_factors = 2)
+  L_rot <- unclass(pair$fit_target$unrot_loadings)
+  # The first call of `rotate` fails; the others return their input as the rotated solution.
+  n_call <- 0
+  rotate <- function(L) {
+    n_call <<- n_call + 1
+    if (n_call == 1) stop("no rotation")
+    list(rot_loadings = L, Phi = diag(2))
+  }
 
-  bad_target <- unclass(pair$fit_target$unrot_loadings)
-  bad_target[1, 1] <- NaN
+  for (family in c("orthogonal", "oblique")) {
+    n_call <- 0
+    expect_warning(
+      res <- .boot_se_ci(pair$fit_target, L_rot = L_rot, pair$boot_fit, boot_rot = family,
+                         ci = 0.95, b = b,
+                         rot_info = list(Phi = diag(2), Structure = L_rot, rotate = rotate)),
+      class = "efa_boot_rotation_failed"
+    )
+    expect_equal(res$SE$valid_target_rotations, b - 1, info = family)
+    expect_true(all(is.na(res$replicates$rot_loadings[, , 1])), info = family)
+    expect_true(all(is.finite(res$SE$rot_loadings)), info = family)
+    # the unrotated block is unaffected: only the rotation failed
+    expect_equal(res$SE$valid_replicates, b, info = family)
+    expect_true(all(is.finite(res$SE$unrot_loadings)), info = family)
+  }
+})
 
-  expect_warning(
-    res <- .boot_se_ci(pair$fit_target, L_rot = bad_target, pair$boot_fit,
-                       boot_rot = "orthogonal", ci = 0.95, b = b),
-    class = "efa_boot_rotation_failed"
-  )
-  expect_equal(res$SE$valid_target_rotations, 0)
-  expect_true(all(is.na(res$SE$rot_loadings)))
-  # the unrotated block is unaffected: only the target rotation failed
-  expect_equal(res$SE$valid_replicates, b)
-  expect_true(all(is.finite(res$SE$unrot_loadings)))
+# Raw data of the population L Phi L' + Psi with unit variances.
+factor_raw <- function(L, Phi, n, seed) {
+  R <- L %*% Phi %*% t(L)
+  diag(R) <- 1
+  X <- withr::with_seed(seed, matrix(stats::rnorm(n * nrow(L)), n) %*% chol(R))
+  colnames(X) <- paste0("V", seq_len(nrow(L)))
+  list(X = X, R = R)
+}
+
+test_that("each np-boot replicate is rotated with the requested criterion", {
+  skip_on_cran()
+  # Cross-loadings make the rotation vary between samples. A rotation of the replicates to the
+  # sample solution would remove this variability.
+  L <- kronecker(diag(3), c(.7, .65, .6))
+  L[1, 2] <- .35
+  L[5, 3] <- .35
+  L[9, 1] <- .3
+  Phi <- matrix(.4, 3, 3)
+  diag(Phi) <- 1
+  X <- factor_raw(L, Phi, n = 300, seed = 5)$X
+  z <- stats::qnorm(.95)
+
+  for (rotation in c("promax", "oblimin", "varimax", "quartimax")) {
+    fit <- suppressWarnings(
+      efa_fit(X, n_factors = 3, estimator = "ULS", rotation = rotation, se = "np-boot",
+              b_boot = 6, ci = .90, seed = 1))
+    oblique <- rotation %in% c("promax", "oblimin")
+
+    for (i in 1:6) {
+      # The same criterion from another start, and without the turn toward the sample solution.
+      U <- fit$replicates$unrot_loadings[, , i]
+      sol <- withr::with_seed(i, .rotate_model(list(unrot_loadings = U), rotation = rotation,
+                                               type = "EFAtools", randomStarts = 20))
+      want <- .align_solution(fit$rot_loadings, sol$rot_loadings, sol$Phi)
+      lab <- paste(rotation, i)
+      expect_lt(max(abs(fit$replicates$rot_loadings[, , i] - want$loadings)), 1e-3, label = lab)
+      if (oblique) {
+        expect_lt(max(abs(fit$replicates$Phi[, , i] - want$Phi)), 1e-3, label = lab)
+        expect_equal(fit$replicates$Structure[, , i], want$loadings %*% want$Phi,
+                     tolerance = 1e-3, ignore_attr = TRUE, info = lab)
+      }
+    }
+
+    # The intervals are normal intervals around the estimate.
+    for (nm in c("rot_loadings", if (oblique) c("Phi", "Structure"))) {
+      lab <- paste(rotation, nm)
+      est <- unclass(fit[[nm]])
+      expect_equal(fit$SE[[nm]], apply(fit$replicates[[nm]], 1:2, stats::sd), info = lab)
+      expect_equal(fit$CI[[nm]]$lower, est - z * fit$SE[[nm]], info = lab)
+      expect_equal(fit$CI[[nm]]$upper, est + z * fit$SE[[nm]], info = lab)
+    }
+  }
+})
+
+test_that("np-boot intervals of a bifactor rotation have approximately correct coverage", {
+  skip_on_cran()
+  skip_if_not_slow()
+  L <- cbind(.6, kronecker(diag(3), c(.6, .5, .4, .5)))
+  R <- factor_raw(L, diag(4), n = 2, seed = 1)$R
+  dimnames(R) <- rep(list(paste0("V", 1:12)), 2)
+  # The true values are the rotated solution of the population matrix.
+  pop <- efa_fit(R, n_factors = 4, n_obs = 1e5, estimator = "ULS", rotation = "bifactorT", seed = 1)
+  covered <- vapply(1:25, function(i) {
+    X <- factor_raw(L, diag(4), n = 500, seed = 100 + i)$X
+    fit <- suppressWarnings(
+      efa_fit(X, n_factors = 4, estimator = "ULS", rotation = "bifactorT",
+              rotate_control = rotate_control(random_starts = 20),
+              se = "np-boot", b_boot = 100, seed = i))
+    truth <- .align_solution(fit$rot_loadings, pop$rot_loadings)$loadings
+    mean(fit$CI$rot_loadings$lower <= truth & truth <= fit$CI$rot_loadings$upper)
+  }, numeric(1))
+  # Nominal 95%; about 95% in a simulation of this design. With a rotation of the replicates to
+  # the sample solution, it is about 80%.
+  expect_gt(mean(covered), .88)
 })
 
 # Binary items whose tetrachoric matrix is indefinite in the sample (smallest eigenvalue about
@@ -957,89 +1042,9 @@ test_that("the fit-index bootstrap intervals have approximately correct coverage
   expect_true(all(rowMeans(covered) >= .85))
 })
 
-test_that(".oblique_procrustes_batch isolates an unalignable replicate", {
-  # A single non-finite slice must not abort the whole batch: it is reported
-  # valid = FALSE with NA loadings/Phi/diagnostics, while the OTHER (distinct)
-  # slices align independently and correctly. This mirrors the per-replicate
-  # failure isolation of the per-replicate efa_procrustes() loop the batch replaces.
-  set.seed(311)
-  efa <- suppressWarnings(suppressMessages(
-    efa_fit(GRiPS_raw, n_factors = 2, estimator = "PAF", rotation = "promax")))
-  L_rot <- efa$rot_loadings
-  p <- nrow(L_rot); m <- ncol(L_rot); N <- nrow(GRiPS_raw)
-
-  # three DISTINCT replicate loadings, so a cross-slice contamination bug cannot
-  # hide behind identical input slices
-  slice_fit <- function(seed) {
-    set.seed(seed)
-    ind <- sample(N, N, replace = TRUE)
-    suppressWarnings(.estimate_model(stats::cor(GRiPS_raw[ind, ]), method = "PAF",
-        n_factors = m, N = N, type = "EFAtools", lean = TRUE))$unrot_loadings
-  }
-  cube <- array(NA_real_, c(p, m, 3))
-  cube[, , 1] <- slice_fit(11)
-  cube[, , 2] <- slice_fit(12)
-  cube[, , 3] <- slice_fit(13)
-  cube[1, 1, 2] <- Inf                       # make the middle replicate unalignable
-
-  set.seed(1)
-  res <- .oblique_procrustes_batch(cube, L_rot, random_starts = 5)
-
-  expect_identical(as.logical(res$valid), c(TRUE, FALSE, TRUE))
-  expect_true(all(is.na(res$loadings[, , 2])))           # invalid slice -> NA, not garbage
-  expect_true(all(is.na(res$Phi[, , 2])))
-  # invalid slice: every diagnostic is NA, only `valid` is a definite FALSE
-  expect_true(all(is.na(c(res$value[2], res$iterations[2],
-                          res$convergence[2], res$line_search_failed[2]))))
-  expect_true(all(is.finite(res$loadings[, , c(1, 3)])))
-  expect_true(all(is.finite(res$Phi[, , c(1, 3)])))
-
-  # the surviving slices are aligned independently: distinct inputs give distinct
-  # outputs (a contamination bug would tie them together)...
-  expect_gt(max(abs(res$loadings[, , 1] - res$loadings[, , 3])), 1e-3)
-  # ...and the first surviving slice reproduces a stand-alone single-slice
-  # alignment of the same input under the same RNG offset (uncontaminated result)
-  set.seed(1)
-  solo <- .oblique_procrustes_batch(cube[, , 1, drop = FALSE], L_rot, random_starts = 5)
-  expect_equal(res$loadings[, , 1], solo$loadings[, , 1], tolerance = 1e-10)
-})
-
-test_that(".oblique_procrustes_batch matches the per-replicate efa_procrustes alignment", {
-  skip_on_cran()
-  # The batched alignment must reproduce the single-matrix oblique efa_procrustes path
-  # it replaces (same warm start, same R::rnorm random-start stream) to tolerance.
-  set.seed(321)
-  efa <- suppressWarnings(suppressMessages(
-    efa_fit(GRiPS_raw, n_factors = 3, estimator = "PAF", rotation = "promax")))
-  L_rot <- efa$rot_loadings
-  p <- nrow(L_rot); m <- ncol(L_rot)
-  N <- nrow(GRiPS_raw)
-
-  b <- 10L
-  cube <- array(NA_real_, c(p, m, b))
-  for (i in seq_len(b)) {
-    ind <- sample(N, N, replace = TRUE)
-    fit <- suppressWarnings(.estimate_model(stats::cor(GRiPS_raw[ind, ]),
-              method = "PAF", n_factors = m, N = N, type = "EFAtools", lean = TRUE))
-    cube[, , i] <- fit$unrot_loadings
-  }
-
-  set.seed(99)
-  loop_L <- array(NA_real_, c(p, m, b))
-  for (j in seq_len(b)) {
-    loop_L[, , j] <- efa_procrustes(cube[, , j], target = L_rot, rotation = "oblique",
-                                    oblique_random_starts = 5)$loadings
-  }
-  set.seed(99)
-  batch <- .oblique_procrustes_batch(cube, L_rot, random_starts = 5)
-
-  expect_equal(batch$loadings, loop_L, tolerance = 1e-8)
-})
-
 test_that("oblique np-boot runs end to end for a single-factor model", {
   skip_on_cran()
-  # A one-factor model with an oblique-family rotation reaches the batch's m == 1
-  # closed-form path; the bootstrap must run end to end and return finite SEs.
+  # A single factor is not rotated, so the replicates only get the sign of the sample solution.
   set.seed(404)
   res <- suppressWarnings(suppressMessages(
     efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF", rotation = "promax", se = "np-boot",
@@ -1048,6 +1053,9 @@ test_that("oblique np-boot runs end to end for a single-factor model", {
   expect_s3_class(res, "EFA")
   expect_false(is.null(res$SE$rot_loadings))
   expect_true(all(is.finite(res$SE$rot_loadings)))
+  expect_equal(res$SE$rot_loadings, res$SE$unrot_loadings)
+  expect_equal(res$CI$Structure, res$CI$rot_loadings)
+  expect_equal(unname(res$CI$Phi$upper), matrix(1))
   expect_identical(dim(res$replicates$rot_loadings)[3], 8L)
 })
 

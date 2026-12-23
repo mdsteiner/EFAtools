@@ -381,6 +381,18 @@
        criterion_best = if (any(finite)) min(all_values[finite]) else NA_real_)
 }
 
+# Run .rotate_model() on the unrotated loadings `L` with the settings of a rotate_control()
+# object, but with `random_starts` random starts.
+.rotate_from_control <- function(L, rotation, rotate_control, random_starts) {
+  do.call(".rotate_model", c(
+    list(list(unrot_loadings = L), rotation = rotation, type = rotate_control$type,
+         normalize = rotate_control$normalize, precision = rotate_control$precision,
+         order_type = rotate_control$order_type, varimax_type = rotate_control$varimax_type,
+         P_type = rotate_control$p_type, k = rotate_control$k,
+         randomStarts = random_starts),
+    rotate_control$extra_args))
+}
+
 # Resolve the preset, run the named engine, and post-process. The field set and
 # order of the returned list differ per rotation family.
 .rotate_model <- function(x, rotation, type = c("EFAtools", "psych", "SPSS", "none"),

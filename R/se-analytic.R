@@ -21,8 +21,8 @@
   }
 
   switch(se_method,
-    "np-boot" = .boot_se_ci(fit_out, L_rot, boot_fits, boot_rot, ci, b),
-    # rot_info is non-NULL exactly for an analytic-SE fit under a real rotation; the unrotated
+    "np-boot" = .boot_se_ci(fit_out, L_rot, boot_fits, boot_rot, ci, b, rot_info),
+    # rot_info is non-NULL exactly for a fit under a real rotation; the unrotated
     # path (rotation = "none") leaves it NULL. Both are handled inside .se_information().
     "information" = .se_information(fit_out, rot_info, N, ci, method),
     "sandwich" = .se_sandwich_dispatch(fit_out, rot_info, N, ci, gamma, method, bread = bread),
@@ -1333,7 +1333,36 @@
 }
 
 
-.boot_se_ci <- function(fit_target, L_rot, boot_fit, boot_rot, ci, b) {
+# Rotate the loadings `L` of uncorrelated factors with the requested criterion, from a start near
+# the rotated solution `L_rot`, then match the factors to `L_rot` in order and sign. `rotate` runs
+# the rotation. Its first start is the identity; the orthogonal turn of `L` toward `L_rot` puts
+# that start near `L_rot`. A single factor has no rotation, so only its sign is matched.
+# The bifactor criterion takes the first column as the general factor, but the factors of `L_rot`
+# are sorted by their sums of squares. So the turn puts the general factor first: the column
+# without which the other columns have the smallest criterion value. The other criteria treat all
+# columns alike.
+# The bootstrap uses it for each replicate, with the sample solution as `L_rot`. A rotation of the
+# replicates to the target `L_rot` instead would remove the sampling variability of the rotation
+# itself, and the standard errors would be too small. efa_mi() uses it for the pooled solution.
+.rotate_matched <- function(L, L_rot, rotate) {
+  if (ncol(L) == 1L) return(.align_solution(L_rot, L, Phi = matrix(1)))
+  bifactor_f <- vapply(seq_len(ncol(L_rot)), function(j) {
+    L2 <- L_rot[, -j, drop = FALSE]^2
+    sum(rowSums(L2)^2 - rowSums(L2^2))
+  }, numeric(1))
+  g <- which.min(bifactor_f)
+  L_start <- L %*% .procrustes_orthogonal_T(L, cbind(L_rot[, g], L_rot[, -g]))
+  dimnames(L_start) <- dimnames(L)
+  # A solution that stops short of the tolerance is kept, as in the sample. Its warnings, and
+  # those about its factor correlations, are not shown: the sample or the component fits give them.
+  sol <- suppressWarnings(rotate(L_start))
+  .align_solution(L_rot, sol$rot_loadings, Phi = sol$Phi)
+}
+
+# Bootstrap standard errors and intervals of the unrotated solution, the residuals, and, with
+# `boot_rot` "orthogonal" or "oblique", the rotated solution `L_rot`. `rot_info` then holds the
+# `Phi` and `Structure` of the sample and the function `rotate` for .rotate_matched().
+.boot_se_ci <- function(fit_target, L_rot, boot_fit, boot_rot, ci, b, rot_info = NULL) {
 
   l_ci <- (1 - ci) / 2
   ps <- c(l_ci, ci + l_ci)
@@ -1404,7 +1433,7 @@
   if (valid_reps < 2L) {
     cli::cli_warn(
       c("Bootstrap standard errors are not defined from {valid_reps} usable replicate{?s}.",
-        "i" = "The standard errors and the intervals of the unrotated loadings are {.val {NA}}, and the other percentile bounds collapse onto the single replicate; raise {.arg b_boot}, or check why the replicate fits failed."),
+        "i" = "The standard errors and the normal intervals are {.val {NA}}, and the percentile bounds of the residuals collapse onto the single replicate; raise {.arg b_boot}, or check why the replicate fits failed."),
       class = "efa_se_unreliable"
     )
   }
@@ -1427,9 +1456,7 @@
   # (normal better for the large loadings, percentile up to 3 points better for the small ones).
   se_unrot <- apply(L_unrot_boot, c(1, 2), stats::sd, na.rm = TRUE)
   z <- stats::qnorm(ps[[2L]])
-  lower <- upper <- se_unrot
-  lower[] <- unclass(L_unrot) - z * se_unrot
-  upper[] <- unclass(L_unrot) + z * se_unrot
+  ci_unrot <- .wald_ci(L_unrot, se_unrot, z)
 
   # A weakly determined orientation (see `.gauge_weak_columns()`) is not repaired by the
   # bootstrap: the naive bootstrap of an eigenvector is inconsistent near a tie (Beran &
@@ -1450,7 +1477,7 @@
       rep(FALSE, ncol(L_unrot))
     }
     if (any(weak)) {
-      se_unrot[, weak] <- lower[, weak] <- upper[, weak] <- NA_real_
+      se_unrot[, weak] <- ci_unrot$lower[, weak] <- ci_unrot$upper[, weak] <- NA_real_
       # As on the analytic path, only a fit without a rotation reports this.
       if (boot_rot == "none") {
         weak_nm <- .gauge_weak_names(L_unrot, weak)
@@ -1462,170 +1489,69 @@
       }
     }
   }
-  L_unrot_se_ci <- list(se = se_unrot, ci = list(lower = lower, upper = upper))
 
-  if(boot_rot == "oblique") {
+  SE <- list(unrot_loadings = se_unrot)
+  CI <- list(unrot_loadings = ci_unrot)
+  replicates <- list(unrot_loadings = L_unrot_boot)
+  valid_rot <- NULL
 
-    colnam_L <- colnames(L_rot)
+  if (boot_rot != "none") {
 
-    L_rot_boot <- array(NA_real_, c(nrow_L, ncol_L, b),
-                        dimnames = list(rownam_L, colnam_L,
-                                        NULL))
-    Phi_rot_boot <- array(NA_real_, c(ncol_L, ncol_L, b),
-                          dimnames = list(colnam_L, colnam_L,
-                                          NULL))
-    Structure_boot <- array(NA_real_, c(nrow_L, ncol_L, b),
-                        dimnames = list(rownam_L, colnam_L,
-                                        NULL))
-
-    failed_rot <- 0
-
-    # Align every successfully fit replicate to the target in a single compiled
-    # call over the loading cube, rather than one efa_procrustes() round trip per
-    # replicate. Replicates that failed to fit or could not be aligned to the
-    # point estimate are excluded from the cube and stay NA in the output arrays.
-    keep <- which(!failed)
-    if (length(keep) > 0) {
-      A_cube <- array(NA_real_, c(nrow_L, ncol_L, length(keep)))
-      for (j in seq_along(keep)) {
-        A_cube[, , j] <- boot_fit[[keep[j]]]$unrot_loadings
-      }
-
-      aligned <- .oblique_procrustes_batch(A_cube, L_rot, random_starts = 5)
-
-      for (j in seq_along(keep)) {
-        boot_i <- keep[j]
-        # Exclude a replicate only when no valid alignment could be produced. The
-        # best multi-start fit is kept even if it did not formally converge: it is
-        # the lowest-objective alignment available and its loadings are well-defined.
-        if (!isTRUE(aligned$valid[j])) {
-          failed_rot <- failed_rot + 1
-          next
-        }
-        L_j <- matrix(aligned$loadings[, , j], nrow_L, ncol_L)
-        Phi_j <- matrix(aligned$Phi[, , j], ncol_L, ncol_L)
-        L_rot_boot[, , boot_i] <- L_j
-        Phi_rot_boot[, , boot_i] <- Phi_j
-        Structure_boot[, , boot_i] <- L_j %*% Phi_j
-      }
+    oblique <- boot_rot == "oblique"
+    fac_names <- colnames(L_rot)
+    rot_boot <- list(rot_loadings = array(NA_real_, c(nrow_L, ncol_L, b),
+                                          dimnames = list(rownam_L, fac_names, NULL)))
+    est <- list(rot_loadings = L_rot)
+    if (oblique) {
+      rot_boot$Phi <- array(NA_real_, c(ncol_L, ncol_L, b),
+                            dimnames = list(fac_names, fac_names, NULL))
+      rot_boot$Structure <- rot_boot$rot_loadings
+      # A single factor is not rotated, so the sample has neither element.
+      est$Phi <- rot_info$Phi %||% matrix(1)
+      est$Structure <- rot_info$Structure %||% L_rot
     }
 
-    valid_rot <- b - n_failed - failed_rot
-    if (failed_rot > 0) {
-      cli::cli_warn(c("{failed_rot} target rotation{?s} in the bootstrap procedure could not be aligned.",
-                    "i" = "Bootstrap SE and CI of rotated loadings, factor correlations and structure coefficients are based on {valid_rot} bootstrap sample{?s}."),
-                    class = "efa_boot_rotation_failed")
-    }
-
-    L_rot_se_ci <- .array_se_ci(L_rot_boot, ps)
-    Phi_rot_se_ci <- .array_se_ci(Phi_rot_boot, ps)
-    Structure_se_ci <- .array_se_ci(Structure_boot, ps)
-
-    out <- list(
-      SE = list(
-        unrot_loadings = L_unrot_se_ci$se,
-        rot_loadings = L_rot_se_ci$se,
-        Phi = Phi_rot_se_ci$se,
-        Structure = Structure_se_ci$se,
-        residuals = residuals_se_ci$se,
-        valid_replicates = valid_reps,
-        valid_target_rotations = valid_rot
-      ),
-      CI = list(
-        unrot_loadings = L_unrot_se_ci$ci,
-        rot_loadings = L_rot_se_ci$ci,
-        Phi = Phi_rot_se_ci$ci,
-        Structure = Structure_se_ci$ci,
-        residuals = residuals_se_ci$ci
-      ),
-      replicates = list(
-        unrot_loadings = L_unrot_boot,
-        rot_loadings = L_rot_boot,
-        Phi = Phi_rot_boot,
-        Structure = Structure_boot,
-        residuals = residuals_boot
-      )
-    )
-
-  } else if (boot_rot == "orthogonal") {
-    colnam_L <- colnames(L_rot)
-
-    L_rot_boot <- array(NA_real_, c(nrow_L, ncol_L, b),
-                        dimnames = list(rownam_L, colnam_L,
-                                        NULL))
-
     failed_rot <- 0
-
-    for (boot_i in seq_len(b)) {
-
-      if (failed[boot_i]) next
-
-      # save target-rotated loading matrix
-      aligned_i <- tryCatch(
-        efa_procrustes(boot_fit[[boot_i]]$unrot_loadings,
-                       target = L_rot, rotation = "orthogonal"),
-        error = function(e) NULL
-      )
-      if (is.null(aligned_i)) {
+    for (boot_i in which(!failed)) {
+      sol <- tryCatch(.rotate_matched(boot_fit[[boot_i]]$unrot_loadings, L_rot, rot_info$rotate),
+                      error = function(e) NULL)
+      if (is.null(sol)) {
         failed_rot <- failed_rot + 1
         next
       }
-      L_rot_boot[,, boot_i] <- aligned_i$loadings
+      rot_boot$rot_loadings[, , boot_i] <- sol$loadings
+      if (oblique) {
+        rot_boot$Phi[, , boot_i] <- sol$Phi
+        rot_boot$Structure[, , boot_i] <- sol$loadings %*% sol$Phi
+      }
     }
 
-    valid_rot <- b - n_failed - failed_rot
+    valid_rot <- valid_reps - failed_rot
     if (failed_rot > 0) {
-      cli::cli_warn(c("{failed_rot} target rotation{?s} in the bootstrap procedure could not be aligned.",
-                    "i" = "Bootstrap SE and CI of rotated loadings are based on {valid_rot} bootstrap sample{?s}."),
-                    class = "efa_boot_rotation_failed")
+      cli::cli_warn(
+        c("{failed_rot} bootstrap replicate{?s} could not be rotated and {?was/were} excluded.",
+          "i" = "Bootstrap standard errors and confidence intervals of the rotated solution are based on {valid_rot} replicate{?s}."),
+        class = "efa_boot_rotation_failed")
     }
 
-    L_rot_se_ci <- .array_se_ci(L_rot_boot, ps)
-
-    out <- list(
-      SE = list(
-        unrot_loadings = L_unrot_se_ci$se,
-        rot_loadings = L_rot_se_ci$se,
-        residuals = residuals_se_ci$se,
-        valid_replicates = valid_reps,
-        valid_target_rotations = valid_rot
-      ),
-      CI = list(
-        unrot_loadings = L_unrot_se_ci$ci,
-        rot_loadings = L_rot_se_ci$ci,
-        residuals = residuals_se_ci$ci
-      ),
-      replicates = list(
-        unrot_loadings = L_unrot_boot,
-        rot_loadings = L_rot_boot,
-        residuals = residuals_boot
-      )
-    )
-
-
-  } else {
-
-    out <- list(
-      SE = list(
-        unrot_loadings = L_unrot_se_ci$se,
-        residuals = residuals_se_ci$se,
-        valid_replicates = valid_reps
-      ),
-      CI = list(
-        unrot_loadings = L_unrot_se_ci$ci,
-        residuals = residuals_se_ci$ci
-      ),
-      replicates = list(
-        unrot_loadings = L_unrot_boot,
-        residuals = residuals_boot
-      )
-    )
-
+    # Normal intervals, as for the unrotated loadings. The sample `Phi` has a bias toward zero,
+    # the replicates have the same bias relative to the sample, and percentile limits therefore
+    # contain it twice. In a simulation (three factors, r = .7, N = 500, ULS oblimin), the
+    # percentile limits of `Phi` covered 2 % and the normal limits 56 %; at r = .4, 85 % and 91 %.
+    for (nm in names(rot_boot)) {
+      SE[[nm]] <- apply(rot_boot[[nm]], c(1, 2), stats::sd, na.rm = TRUE)
+      CI[[nm]] <- .wald_ci(est[[nm]], SE[[nm]], z)
+    }
+    replicates <- c(replicates, rot_boot)
   }
 
+  SE$residuals <- residuals_se_ci$se
+  SE$valid_replicates <- valid_reps
+  SE$valid_target_rotations <- valid_rot
+  CI$residuals <- residuals_se_ci$ci
+  replicates$residuals <- residuals_boot
 
-  out
-
+  list(SE = SE, CI = CI, replicates = replicates)
 }
 
 # Bootstrap standard deviation and percentile interval of a replicate array, over the margins `M`

@@ -110,7 +110,12 @@ orientation before it averages them. The reference is the \emph{medoid} imputati
 unrotated solution is closest to those of all the other imputations. Each rotated
 solution is aligned to the rotated solution of the medoid by a Procrustes rotation
 (an oblique one for oblique rotations, so that the factor correlations stay
-consistent). By default, the unrotated solutions are matched to that of the medoid by
+consistent). The mean of the aligned solutions is then rotated once more with the requested
+rotation, because it still has the rotation of the medoid, with its sampling error. This
+rotation starts from the mean only. Thus, if the rotation has more than one optimum, the
+pooled solution can be a local optimum (see \code{mi_admissibility} in \emph{Value}).
+
+By default, the unrotated solutions are matched to that of the medoid by
 factor order and sign (see \code{align_unrotated}). Their mean is then rotated so that it
 satisfies the same identification constraint as the unrotated solution of a single
 fit. Because the medoid is a property of the set of imputations, the pooled solution
@@ -121,17 +126,17 @@ imputation).
 
 \subsection{Pooling}{
 
-The aligned estimates are averaged. The structure matrix, the communalities, and the
-residuals come from the pooled solution and the mean correlation matrix. The standard
+The aligned estimates are averaged (see \emph{Alignment}). The structure matrix, the
+communalities, and the residuals come from the pooled solution and the mean correlation matrix. The standard
 errors depend on the \code{se} of the component fits:
 \itemize{
 \item \code{"none"}: no standard errors.
 \item \code{"information"}: the analytic standard errors are pooled with Rubin's (1987)
-rules. For a rotated loading, the within-imputation variance is the squared standard
-error of the component fit, which depends on the rotation of that fit; \code{"np-boot"}
-gives a fully consistent alternative.
-\item \code{"np-boot"}: the bootstrap samples of each imputation are aligned like the point
-estimates and pooled with Rubin's rules. Unless you give \code{b_boot}, each imputation
+rules. For the rotated solution, the within-imputation variance is the squared
+standard error of the component fit, matched to the aligned solution by factor order.
+\item \code{"np-boot"}: the bootstrap standard errors are pooled with Rubin's rules. The bootstrap
+samples of each imputation are rotated as in \code{\link[=efa_fit]{efa_fit()}} and matched to the aligned
+solution by factor order and sign. Unless you give \code{b_boot}, each imputation
 draws 200 samples: the samples only estimate the within-imputation variance, which
 is then averaged over the imputations.
 \item \code{"sandwich"}: the two-stage MI2S method (Chung & Cai, 2019; Sriutaisuk et al.,
@@ -143,6 +148,13 @@ much data are missing.
 The confidence intervals are Wald intervals with Rubin's degrees of freedom, at the
 level \code{ci}. If the \code{"information"} or \code{"np-boot"} standard errors cannot be pooled, a
 warning tells you, the point estimates are returned, and \code{settings$se} is \code{"none"}.
+
+With \code{"information"} and \code{"np-boot"}, the intervals of \code{Phi} can be too low, because oblique
+rotations underestimate the factor correlations unless the sample is large (see \emph{Standard
+errors} in \code{\link[=efa_fit]{efa_fit()}}), and missing data make this bias larger. In a simulation with
+factor correlations of .40, 500 cases, and 25\% missing values (oblimin), the mean estimate
+was .36, and the 95\% intervals contained the true value in about 89\% of the samples. With
+factor correlations of .70, they contained it in only 50 to 60\% of the samples.
 }
 
 \subsection{Model fit}{

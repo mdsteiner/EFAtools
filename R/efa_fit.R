@@ -182,12 +182,13 @@
 #'   `chi` is the scaled-and-shifted statistic (see `chi_scaled_type`), `chi_mean_adjusted` the mean-adjusted one. Except
 #'   under `"fiml"`, it uses the listwise-complete cases, so `N`, the correlation matrix,
 #'   and the estimate come from the complete cases whatever `use` is.
-#' - **"np-boot"**: a non-parametric case bootstrap. It gives percentile intervals. The
-#'   unrotated loadings get normal intervals (estimate +/- z * SE) instead, because their
-#'   percentile intervals can miss the true value if the orientation is weakly determined.
-#'   It needs raw
-#'   data and works with every estimator, rotation, and `cor_method`, but it is the slowest
-#'   method. The replicates run in
+#' - **"np-boot"**: a non-parametric case bootstrap. It needs raw data and works with every
+#'   estimator, rotation, and `cor_method`, but it is the slowest method. Each replicate is
+#'   rotated with the requested rotation (with at most five random starts, plus one start near
+#'   the sample solution), and its factors are matched to the sample solution. The loadings,
+#'   `Phi`, and the structure coefficients get normal intervals (estimate +/- z * SE), because
+#'   their percentile intervals can miss the true value. The residuals and the fit indices get
+#'   percentile intervals. The replicates are fitted in
 #'   the `future` framework; register a plan with [future::plan()] to run them in parallel.
 #'   With `seed`, the result is the same for any number of workers. Each resample gets the
 #'   checks and smoothing of the sample, and a resample whose matrix the sample analysis
@@ -206,6 +207,14 @@
 #'   otherwise CFI and TLI print without an interval. The print method shows the analytic
 #'   RMSEA interval; the bootstrap one is in `CI$fit_indices`. The other fit indices get no
 #'   interval (SRMR had poor coverage).
+#'
+#' Oblique rotations underestimate the factor correlations unless the sample is large, and all
+#' these methods then give intervals of `Phi` that are too low. The bias is largest for high
+#' factor correlations. In a simulation with three
+#' factors that correlate .70 (18 variables, oblimin), the mean estimate was .62 with 500 cases
+#' and .66 with 1000 cases, and the 95% sandwich intervals contained the true value in only 62%
+#' and 74% of the samples (bootstrap with 500 cases: 56%). With simplimax, the bootstrap
+#' intervals of `Phi` can be too narrow also for moderate factor correlations.
 #'
 #' The analytic methods are not available for PAF (use ULS, which gives practically the same
 #' solution as a converged PAF without Heywood cases) or with promax or simplimax (use
@@ -410,11 +419,11 @@
 #' coefficients for oblique rotations. `"sandwich"` stays valid under non-normality;
 #' `"information"` assumes the model is correctly specified.}
 #' \item{CI}{A named list of confidence intervals of width `ci`, matching the
-#' components of `SE`: percentile intervals for `se = "np-boot"` (normal intervals for the
-#' unrotated loadings), Wald intervals for
-#' `se = "information"` and `se = "sandwich"`. Only returned if `se` is not `"none"`.
+#' components of `SE`: normal intervals (estimate +/- z * SE), but percentile intervals for the
+#' residuals and the fit indices of `se = "np-boot"`. A normal interval is not limited to the
+#' range from -1 to 1. Only returned if `se` is not `"none"`.
 #' See *Standard errors* in Details for when the bootstrap gives `fit_indices`.}
-#' \item{replicates}{A named list of raw bootstrap replicate arrays -- the aligned
+#' \item{replicates}{A named list of raw bootstrap replicate arrays -- the matched
 #' loadings, `Phi`, structure coefficients, residuals, and RMSEA, CFI, and TLI behind `SE`
 #' and `CI` -- with one replicate per array's last dimension (first dimension for
 #' `fit_indices`). Failed replicates are left `NA`. Populated only for
@@ -1198,13 +1207,8 @@ efa_fit <- function(x, n_factors, n_obs = NA,
         class = "efa_spss_rotation_untested"
       )
     }
-    rot_out <- do.call(".rotate_model", c(
-      list(fit_out, rotation = rotation, type = rotate_control$type,
-           normalize = rotate_control$normalize, precision = rotate_control$precision,
-           order_type = rotate_control$order_type, varimax_type = rotate_control$varimax_type,
-           P_type = rotate_control$p_type, k = rotate_control$k,
-           randomStarts = rotate_control$random_starts),
-      rotate_control$extra_args))
+    rot_out <- .rotate_from_control(fit_out$unrot_loadings, rotation, rotate_control,
+                                    rotate_control$random_starts)
     boot_rot <- .rotation_family(rotation)
   }
 
@@ -1260,7 +1264,8 @@ efa_fit <- function(x, n_factors, n_obs = NA,
       # Analytic rotated SEs re-solve the rotation when finite-differencing its Jacobian, so they
       # need the converged transformation, the factor correlations, the resolved Kaiser-
       # normalization flag, and the criterion's tuning arguments (the same `.gpf_crit` defaults the
-      # rotation itself used). NULL for the bootstrap, which carries its own replicate rotations.
+      # rotation itself used). The bootstrap rotates each replicate again: five random starts are
+      # enough, because its first start is near the sample solution (.rotate_matched()).
       rot_info <- if (se %in% c("information", "sandwich")) {
         list(rotation = rotation,
              rotmat = rot_out$rotmat,
@@ -1270,7 +1275,12 @@ efa_fit <- function(x, n_factors, n_obs = NA,
              crit_args = list(gam = .gpf_crit(rotate_control$extra_args, "gam", 0),
                               delta = .gpf_crit(rotate_control$extra_args, "delta", 0.01)))
       } else {
-        NULL
+        list(Phi = rot_out$Phi,
+             Structure = rot_out$Structure,
+             rotate = function(L) {
+               .rotate_from_control(L, rotation, rotate_control,
+                                    min(rotate_control$random_starts, 5))
+             })
       }
     }
     # efa_group() reads only the unrotated replicates, so it skips the rotated alignment.

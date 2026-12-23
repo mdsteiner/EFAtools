@@ -360,11 +360,11 @@ other, since communality is just \code{1 - uniqueness} -- plus \code{Phi} and th
 coefficients for oblique rotations. \code{"sandwich"} stays valid under non-normality;
 \code{"information"} assumes the model is correctly specified.}
 \item{CI}{A named list of confidence intervals of width \code{ci}, matching the
-components of \code{SE}: percentile intervals for \code{se = "np-boot"} (normal intervals for the
-unrotated loadings), Wald intervals for
-\code{se = "information"} and \code{se = "sandwich"}. Only returned if \code{se} is not \code{"none"}.
+components of \code{SE}: normal intervals (estimate +/- z * SE), but percentile intervals for the
+residuals and the fit indices of \code{se = "np-boot"}. A normal interval is not limited to the
+range from -1 to 1. Only returned if \code{se} is not \code{"none"}.
 See \emph{Standard errors} in Details for when the bootstrap gives \code{fit_indices}.}
-\item{replicates}{A named list of raw bootstrap replicate arrays -- the aligned
+\item{replicates}{A named list of raw bootstrap replicate arrays -- the matched
 loadings, \code{Phi}, structure coefficients, residuals, and RMSEA, CFI, and TLI behind \code{SE}
 and \code{CI} -- with one replicate per array's last dimension (first dimension for
 \code{fit_indices}). Failed replicates are left \code{NA}. Populated only for
@@ -491,12 +491,13 @@ for ML and ULS the standard errors also stay valid when the model does not fit e
 \code{chi} is the scaled-and-shifted statistic (see \code{chi_scaled_type}), \code{chi_mean_adjusted} the mean-adjusted one. Except
 under \code{"fiml"}, it uses the listwise-complete cases, so \code{N}, the correlation matrix,
 and the estimate come from the complete cases whatever \code{use} is.
-\item \strong{"np-boot"}: a non-parametric case bootstrap. It gives percentile intervals. The
-unrotated loadings get normal intervals (estimate +/- z * SE) instead, because their
-percentile intervals can miss the true value if the orientation is weakly determined.
-It needs raw
-data and works with every estimator, rotation, and \code{cor_method}, but it is the slowest
-method. The replicates run in
+\item \strong{"np-boot"}: a non-parametric case bootstrap. It needs raw data and works with every
+estimator, rotation, and \code{cor_method}, but it is the slowest method. Each replicate is
+rotated with the requested rotation (with at most five random starts, plus one start near
+the sample solution), and its factors are matched to the sample solution. The loadings,
+\code{Phi}, and the structure coefficients get normal intervals (estimate +/- z * SE), because
+their percentile intervals can miss the true value. The residuals and the fit indices get
+percentile intervals. The replicates are fitted in
 the \code{future} framework; register a plan with \code{\link[future:plan]{future::plan()}} to run them in parallel.
 With \code{seed}, the result is the same for any number of workers. Each resample gets the
 checks and smoothing of the sample, and a resample whose matrix the sample analysis
@@ -516,6 +517,14 @@ otherwise CFI and TLI print without an interval. The print method shows the anal
 RMSEA interval; the bootstrap one is in \code{CI$fit_indices}. The other fit indices get no
 interval (SRMR had poor coverage).
 }
+
+Oblique rotations underestimate the factor correlations unless the sample is large, and all
+these methods then give intervals of \code{Phi} that are too low. The bias is largest for high
+factor correlations. In a simulation with three
+factors that correlate .70 (18 variables, oblimin), the mean estimate was .62 with 500 cases
+and .66 with 1000 cases, and the 95\% sandwich intervals contained the true value in only 62\%
+and 74\% of the samples (bootstrap with 500 cases: 56\%). With simplimax, the bootstrap
+intervals of \code{Phi} can be too narrow also for moderate factor correlations.
 
 The analytic methods are not available for PAF (use ULS, which gives practically the same
 solution as a converged PAF without Heywood cases) or with promax or simplimax (use
