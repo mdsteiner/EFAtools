@@ -10,6 +10,13 @@
 #'  `digits`, `m_red`, `range_red`, `round_red`, and `print_diff` in a call to
 #'  [print.efa_compare()], and `plot_red` in a call to [plot.efa_compare()].
 #'
+#'  The rows of two matrices, and the elements of two vectors, are compared by position.
+#'  If both objects name the same items in a different order, the function stops with an
+#'  error of class `efa_item_order`. Put the rows of a matrix in the same order, for example
+#'  with `y[rownames(x), , drop = FALSE]`. For [efa_fit()] solutions, do this with their
+#'  loadings, for example `rot_loadings`. For vectors, use `reorder = "names"`. If the names
+#'  are missing or are not the same items, the function gives no error.
+#'
 #' @param x matrix, vector, or [efa_fit()] solution. Loadings or communalities of a factor
 #'  analysis output. An [efa_fit()] solution gives its rotated loadings (the unrotated
 #'  loadings if it has no rotation).
@@ -23,9 +30,9 @@
 #' mismatched factor order or sign between two solutions does not distort the
 #' comparison. It applies to matrices only, and warns when `x`
 #' and `y` are vectors. If "names", the columns of a matrix -- or the elements of
-#' a vector -- are put in alphabetical order of their names; the rows of a matrix
-#' are assumed to be aligned already and are left untouched. If "none", no
-#' reordering is done.
+#' a vector -- are put in alphabetical order of their names. If "none", no
+#' reordering is done. The rows of a matrix are never reordered (see the
+#' details of [efa_compare()]).
 #' @param corres logical. Whether factor correspondences should be compared if a
 #'  matrix is entered. Default is TRUE.
 #' @param thresh numeric. The threshold at or above which a loading is classified as substantial. Default is .3.
@@ -173,6 +180,7 @@ efa_compare <- function(x,
                      class = "efa_compare_dim_mismatch")
 
     }
+    .check_item_order(rownames(x), rownames(y), "x", "y")
 
   } else if (inherits(x, c("numeric", "integer")) &&
              inherits(y, c("numeric", "integer"))) {
@@ -182,6 +190,10 @@ efa_compare <- function(x,
       cli::cli_abort("{.arg x} and {.arg y} have different lengths; {.fun efa_compare} only works with identical dimensions.",
                      class = "efa_compare_dim_mismatch")
 
+    }
+    if (reorder != "names") {
+      .check_item_order(names(x), names(y), "x", "y",
+                        hint = "Set {.code reorder = \"names\"} to match the values by name.")
     }
 
   } else {

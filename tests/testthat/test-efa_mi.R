@@ -942,6 +942,21 @@ test_that("oblique bootstrap pooling produces rotated SEs, CIs, and Phi", {
   expect_identical(dim(pooled_boot$SE$Structure),
                    dim(unclass(pooled_boot$Structure)))
 
+  # The MI diagnostics have the shape and the names of the estimates.
+  for (stat in c("RIV", "FMI", "df")) {
+    for (comp in c("unrot_loadings", "rot_loadings", "Phi", "Structure", "residuals")) {
+      expect_identical(dimnames(pooled_boot$MI[[comp]][[stat]]),
+                       dimnames(unclass(pooled_boot[[comp]])), info = paste(comp, stat))
+    }
+    expect_named(pooled_boot$MI$communalities[[stat]], colnames(GRiPS_raw))
+    # The diagonals of Phi and of the residuals are fixed, so they have no diagnostics.
+    expect_true(all(is.na(diag(pooled_boot$MI$Phi[[stat]]))))
+    expect_true(all(is.na(diag(pooled_boot$MI$residuals[[stat]]))))
+  }
+  # the off-diagonal cells keep their positions
+  expect_equal(pooled_boot$MI$Phi$FMI, t(pooled_boot$MI$Phi$FMI))
+  expect_equal(pooled_boot$MI$residuals$RIV, t(pooled_boot$MI$residuals$RIV))
+
   fmi <- pooled_boot$MI$Phi$FMI
   expect_true(any(is.finite(fmi)))
   expect_true(all(fmi[is.finite(fmi)] >= 0 & fmi[is.finite(fmi)] <= 1))

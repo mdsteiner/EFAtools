@@ -1,3 +1,24 @@
+# the same items in another order are an error
+
+    Code
+      efa_compare(L, L[4:1, ])
+    Condition
+      Error in `efa_compare()`:
+      ! `x` and `y` have the same items in a different order.
+      i Put the rows of the loading matrices in the same order, for example `y[rownames(x), , drop = FALSE]`.
+    Code
+      efa_compare(v, rev(v))
+    Condition
+      Error in `efa_compare()`:
+      ! `x` and `y` have the same items in a different order.
+      i Set `reorder = "names"` to match the values by name.
+    Code
+      efa_compare(L[c(1, 1, 2), ], L[c(1, 2, 1), ])
+    Condition
+      Error in `efa_compare()`:
+      ! `x` and `y` have the same items in a different order.
+      i Some item names occur more than once. Give every item its own name first.
+
 # na.rm = TRUE reorders by congruence on the rows without missing values
 
     Code

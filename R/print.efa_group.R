@@ -4,7 +4,8 @@
 #' groups, the common number of factors, the estimator, the rotation, and the alignment;
 #' the matched Tucker congruences per group pair (with bootstrap confidence intervals
 #' when a bootstrap was run); a per-pair summary of the loading differences and the
-#' largest flagged cells; and, when `invariance = TRUE`, the similarity verdicts.
+#' largest flagged cells (first group minus second group); and, when `invariance = TRUE`,
+#' the similarity verdicts.
 #' `format()` returns the same report as a character vector; `print()` is
 #' `cat(format(x), sep = "\n")`. The lines follow the active console theme, so they are
 #' plain when colours are disabled. `print()` does not draw a plot; use [plot.efa_group()].
@@ -109,6 +110,12 @@ format.efa_group <- function(x, digits = 3, ...) {
         "{.val NA}: a near-zero factor left the congruence undefined for that pair (see {.code $congruence$degenerate}).",
         wrap = TRUE)
     }
+    if (boot && any(x$congruence$matched < x$congruence$matched_ci$lower, na.rm = TRUE)) {
+      cli::cli_text("")
+      cli::cli_alert_info(
+        "An interval can lie above its estimate: the bootstrap congruences are lower than the estimate, and the interval corrects for this.",
+        wrap = TRUE)
+    }
 
     # -- Loading differences ---------------------------------------------------
     .print_efa_rule("Loading differences")
@@ -145,6 +152,12 @@ format.efa_group <- function(x, digits = 3, ...) {
       .efa_emit_lines(.efa_group_table(
         paste(fl$group_1, "vs", fl$group_2), c("item", "factor", "diff"),
         cbind(fl$indicator, fl$factor, num(fl$diff))))
+      cli::cli_text("")
+      cli::cli_text("Differences: first group minus second group.")
+      if (!boot) {
+        cli::cli_text("The flags show only the size of a difference, not its sampling error. For a
+                       test, use raw data and {.arg b_boot}.")
+      }
     }
 
     # -- Factor similarity (only when requested) -------------------------------

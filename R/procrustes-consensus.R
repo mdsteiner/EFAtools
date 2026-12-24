@@ -94,8 +94,29 @@
     cli::cli_abort("{.arg a} and {.arg target} must have identical dimensions.",
                    class = "efa_dim_mismatch")
   }
+  .check_item_order(rownames(B), rownames(A), "target", "a", call = rlang::caller_env())
 
   list(A = A, B = B)
+}
+
+# Abort when two objects name the same items in a different order, because their rows are
+# compared by position. Missing or different names are accepted. `hint` says how to match them.
+.check_item_order <- function(x_names, y_names, x_arg, y_arg,
+                              hint = "Put the rows of the loading matrices in the same
+                                      order, for example {.code {y_arg}[rownames({x_arg}), , drop = FALSE]}.",
+                              call = rlang::caller_env()) {
+  if (is.null(x_names) || is.null(y_names) || identical(x_names, y_names) ||
+      !identical(sort(x_names), sort(y_names))) {
+    return(invisible(NULL))
+  }
+  if (anyDuplicated(x_names)) {
+    hint <- "Some item names occur more than once. Give every item its own name first."
+  }
+  cli::cli_abort(
+    c("{.arg {x_arg}} and {.arg {y_arg}} have the same items in a different order.",
+      "i" = hint),
+    class = "efa_item_order", call = call
+  )
 }
 
 .procrustes_default_names <- function(n, prefix) {
@@ -290,7 +311,7 @@
 # the mean of the rotated matrices (its columns matched in order and sign to the old target),
 # and stop when the relative Frobenius change of the target is below `tol`. At tol = 1e-3 the
 # target still differs by about 3e-5 between orders of the list, so the default is tighter;
-# the extra iterations are cheap. `start` is the start target (usually the first solution).
+# the extra iterations are cheap. `start` is the start target.
 .gpa_consensus_target <- function(unrotated_list, start = unrotated_list[[1L]], tol = 1e-8,
                                   max_iter = 1000L) {
   dn <- dimnames(start)

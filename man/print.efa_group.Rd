@@ -26,7 +26,8 @@ vector with the report lines.
 groups, the common number of factors, the estimator, the rotation, and the alignment;
 the matched Tucker congruences per group pair (with bootstrap confidence intervals
 when a bootstrap was run); a per-pair summary of the loading differences and the
-largest flagged cells; and, when \code{invariance = TRUE}, the similarity verdicts.
+largest flagged cells (first group minus second group); and, when \code{invariance = TRUE},
+the similarity verdicts.
 \code{format()} returns the same report as a character vector; \code{print()} is
 \code{cat(format(x), sep = "\\n")}. The lines follow the active console theme, so they are
 plain when colours are disabled. \code{print()} does not draw a plot; use \code{\link[=plot.efa_group]{plot.efa_group()}}.

@@ -33,7 +33,8 @@
 #'   oblique rotation, every group gets an oblique Procrustes rotation to the target
 #'   (Browne, 1972), so each group keeps its own factor intercorrelations. An unrotated
 #'   solution, and a two-factor bifactor rotation, use the principal axes of the target.
-#'   The result does not depend on the order of the groups.
+#'   The iteration starts once from each group, and the target with the smallest loss is
+#'   used, so the result does not depend on the order of the groups.
 #' - **Reference**: when `reference_group` is given, every group's loadings are aligned
 #'   by Procrustes rotation to the loadings of that group, which are kept fixed.
 #'
@@ -56,7 +57,7 @@
 #' @param groups A vector with one value per row of `x`, or the name of the column of `x`
 #'   that holds the groups (this column is then not analysed). Only used when `x` is a
 #'   single raw data set; leave `NULL` when `x` is a list. Rows with a missing group value
-#'   (also an SPSS user-missing value) are dropped with a warning.
+#'   (also an SPSS user-missing value or an `NA` factor level) are dropped with a warning.
 #' @param n_factors numeric. The common number of factors extracted in every
 #'   group.
 #' @param n_obs numeric. The number of observations per group, used only for
@@ -120,13 +121,14 @@
 #'   difference, the root-mean-square difference (`rmse`), and `n_flagged`, the number of
 #'   flagged cells.}
 #' \item{flags}{A data frame with one row per group pair, item, and factor giving the signed
-#'   loading difference (`diff`), its absolute value (`abs_diff`), and whether it is
-#'   `flagged`. With a bootstrap, `ci_lower` and `ci_upper` give the percentile confidence
-#'   interval of the difference, `ci_excludes_0` whether it excludes zero, `p_value` the
-#'   two-sided p-value of the difference from its bootstrap standard error (normal
-#'   approximation; Efron & Tibshirani, 1993), and `p_adjusted` the Benjamini-Hochberg adjusted p-value over all
-#'   rows; otherwise these are `NA`. The interval and the p-value use different
-#'   approximations, so near the limit they can disagree.}
+#'   loading difference (`diff`, the loading in `group_1` minus the loading in `group_2`),
+#'   its absolute value (`abs_diff`), and whether it is `flagged`. With a bootstrap,
+#'   `ci_lower` and `ci_upper` give the percentile confidence interval of the difference,
+#'   `ci_excludes_0` whether it excludes zero, `p_value` the two-sided p-value of the
+#'   difference from its bootstrap standard error (normal approximation; Efron & Tibshirani,
+#'   1993), and `p_adjusted` the Benjamini-Hochberg adjusted p-value over all rows;
+#'   otherwise these are `NA`. The interval and the p-value use different approximations, so
+#'   near the limit they can disagree.}
 #' \item{invariance}{When `invariance = TRUE`, a data frame with one row per group pair and
 #'   factor giving the matched Tucker congruence (`phi`), its bootstrap confidence limits
 #'   (`phi_lower`, `phi_upper`; `NA` without a bootstrap), and a `verdict` from the
@@ -140,14 +142,15 @@
 #'   diagnostics, e.g. `heywood`).}
 #' \item{alignment}{The alignment result. On the consensus path, a list with `converged`,
 #'   `iterations`, `loss` (the mean over the groups of the sum of squared differences from
-#'   the consensus target), `target`, `aligned_loadings`, and `start` (the index of the group
-#'   that started the iteration). Its `target` and `aligned_loadings` have the orientation
-#'   before the rotation criterion. For an oblique rotation, its `procrustes` element holds
-#'   the oblique Procrustes result of each group. On the reference path, this is a list with
-#'   the reference group, the target, and the Procrustes result of each group. Use `target`
-#'   and `loadings` above for comparisons.}
+#'   the consensus target), `target`, `aligned_loadings`, and `start` (the index of the
+#'   group whose start gave the smallest loss; the first such group if several did). Its
+#'   `target` and `aligned_loadings` have the orientation before the rotation criterion. For
+#'   an oblique rotation, its `procrustes` element holds the oblique Procrustes result of
+#'   each group. On the reference path, this is a list with the reference group, the target,
+#'   and the Procrustes result of each group. Use `target` and `loadings` above for
+#'   comparisons.}
 #' \item{settings}{A list of the settings used, including the per-group `N`, the
-#'   alignment method, the group that started the consensus iteration
+#'   alignment method, the name of the group in `alignment$start`
 #'   (`alignment_start`, `NULL` on the reference path), the orientation of the consensus
 #'   target (`gauge`: the rotation's own name, `"principal_axes"`, or `"identity"` for a
 #'   single factor; `NULL` on the reference path), the rotation, the estimator, the
@@ -499,7 +502,9 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
       )
     }
 
-    g <- as.factor(.user_na_to_na(groups))
+    # factor() also turns an NA level (from addNA()) into missing values and drops empty
+    # levels, so that they do not become zero-row groups.
+    g <- factor(.user_na_to_na(groups))
     na_g <- is.na(g)
     if (any(na_g)) {
       cli::cli_warn(
@@ -509,8 +514,6 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
       x <- x[!na_g, , drop = FALSE]
       g <- g[!na_g]
     }
-    # Drop empty levels so that they do not become zero-row groups.
-    g <- droplevels(g)
 
     lv <- levels(g)
     group_data <- lapply(lv, function(l) x[g == l, , drop = FALSE])
@@ -679,13 +682,23 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
 .efa_group_align_consensus <- function(unrot_loadings, rot_loadings, rotation_type,
                                        oblique, group_names, rotation, rot_settings,
                                        rotation_args) {
-  consensus <- .gpa_consensus_target(
-    unrot_loadings,
+  # The iteration can stop at a local minimum that depends on its start. Start from every
+  # group and keep the smallest loss. Starts that reach the same minimum differ only by
+  # rounding; the first of them is used. A start with a zero factor cannot be matched to the
+  # other solutions and is skipped.
+  runs <- lapply(
     # Oblique pattern matrices are not orthogonal rotations of the unrotated loadings.
-    start = if (rotation_type == "none" || oblique) unrot_loadings[[1L]] else rot_loadings[[1L]]
+    if (rotation_type == "none" || oblique) unrot_loadings else rot_loadings,
+    function(start) {
+      tryCatch(.gpa_consensus_target(unrot_loadings, start = start),
+               efa_zero_column = identity)
+    }
   )
-
-  consensus$start <- 1L
+  loss <- vapply(runs, function(r) if (inherits(r, "condition")) Inf else r$loss, numeric(1L))
+  if (all(is.infinite(loss))) rlang::cnd_signal(runs[[1L]])
+  best <- which(loss - min(loss) < 1e-8)[[1L]]
+  consensus <- runs[[best]]
+  consensus$start <- best
   if (!consensus$converged) {
     cli::cli_warn(
       c("The consensus alignment did not meet its convergence criterion.",
@@ -1020,8 +1033,11 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
       agg <- .array_se_ci(matrix(cong, nrow = k), probs, M = 1L)
       est <- matched[a, h, ]
       matched_se[a, h, ] <- matched_se[h, a, ] <- agg$se
-      matched_lower[a, h, ] <- matched_lower[h, a, ] <- pmax(2 * est - agg$ci$upper, -1)
-      matched_upper[a, h, ] <- matched_upper[h, a, ] <- pmin(2 * est - agg$ci$lower, 1)
+      # Both reflected limits can lie outside the range of a congruence.
+      matched_lower[a, h, ] <- matched_lower[h, a, ] <-
+        pmin(pmax(2 * est - agg$ci$upper, -1), 1)
+      matched_upper[a, h, ] <- matched_upper[h, a, ] <-
+        pmin(pmax(2 * est - agg$ci$lower, -1), 1)
 
       # Both groups share the frozen target, so cell (v, f) of one matches cell (v, f) of
       # the other. Only the pairs a < h are used.
@@ -1055,6 +1071,7 @@ efa_group <- function(x, groups = NULL, n_factors, n_obs = NA,
 
   item_names <- rownames(loadings[[1L]])
   if (is.null(item_names)) item_names <- paste0("V", seq_len(p))
+  item_names <- make.unique(item_names)
   fac_names <- colnames(loadings[[1L]])
   if (is.null(fac_names)) fac_names <- paste0("F", seq_len(k))
 

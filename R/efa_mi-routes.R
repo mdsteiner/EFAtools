@@ -387,14 +387,10 @@
       )
       phi_asm <- .efa_pooled_assemble_family(pool_phi, unvech_phi,
                                              method = "signed_permutation_approx")
-      # The fixed unit diagonal of Phi is not an estimated parameter: zero its SE
-      # and NA its MI diagnostics so the fixed cells stay out of the printed
-      # FMI/RIV summaries.
+      # The fixed unit diagonal of Phi is not an estimated parameter.
       diag(phi_asm$SE) <- 0
-      diag(phi_asm$MI$RIV) <- NA_real_
-      diag(phi_asm$MI$FMI) <- NA_real_
-      diag(phi_asm$MI$df)  <- NA_real_
-      SE$Phi <- phi_asm$SE; CI$Phi <- phi_asm$CI; MI$Phi <- phi_asm$MI
+      SE$Phi <- phi_asm$SE; CI$Phi <- phi_asm$CI
+      MI$Phi <- .efa_pooled_mask_diag(phi_asm$MI)
 
       pool_str <- .efa_pooled_analytic_marginal(
         q_str, se_str, m, alpha,
@@ -711,9 +707,10 @@
   SE$h2 <- SE$communalities; CI$h2 <- CI$communalities
 
   MI <- list(
-    unrot_loadings = list(RIV = pool_unrot$RIV, FMI = pool_unrot$FMI, df = pool_unrot$df),
-    communalities = list(RIV = pool_h2$RIV, FMI = pool_h2$FMI, df = pool_h2$df),
-    residuals = list(RIV = pool_residuals$RIV, FMI = pool_residuals$FMI, df = pool_residuals$df),
+    unrot_loadings = unrot_res$mi,
+    communalities = .efa_pooled_rubin_result(
+      pool_h2, \(v) stats::setNames(v, loading_dimnames[[1L]]))$mi,
+    residuals = .efa_pooled_mask_diag(residual_res$mi),
     # Per-imputation alignment outcomes. `boot_failures` are replicates the
     # component efa_fit() could not fit (NA-filled, dropped before rotation);
     # `bootstrap_rotation_failures` are replicates that it fitted but could not
@@ -734,7 +731,7 @@
     SE$rot_loadings <- rot_res$se
     CI$rot_loadings <- rot_res$ci
     arrays$rot_loadings <- boot_rot
-    MI$rot_loadings <- list(RIV = pool_rot$RIV, FMI = pool_rot$FMI, df = pool_rot$df)
+    MI$rot_loadings <- rot_res$mi
   }
 
   if (oblique) {
@@ -748,7 +745,7 @@
     SE$Phi <- phi_res$se
     CI$Phi <- phi_res$ci
     arrays$Phi <- boot_phi
-    MI$Phi <- list(RIV = pool_phi$RIV, FMI = pool_phi$FMI, df = pool_phi$df)
+    MI$Phi <- .efa_pooled_mask_diag(phi_res$mi)
 
     pool_structure <- .efa_pooled_rubin_pool(
       q_structure, boot_structure, alpha = alpha,
@@ -760,11 +757,7 @@
     SE$Structure <- structure_res$se
     CI$Structure <- structure_res$ci
     arrays$Structure <- boot_structure
-    MI$Structure <- list(
-      RIV = pool_structure$RIV,
-      FMI = pool_structure$FMI,
-      df = pool_structure$df
-    )
+    MI$Structure <- structure_res$mi
   }
 
   ## Fit-index summaries ------------------------------------------------------

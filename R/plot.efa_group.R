@@ -7,9 +7,9 @@
 #'   was computed (`b_boot > 0`). The Lorenzo-Seva and ten Berge (2006) reference bands
 #'   (`.95` "equal", `.85` "fair") are drawn so a factor's cross-group similarity can be
 #'   read against them at a glance.
-#' - `"differences"` draws a heatmap of the signed cross-group loading differences (item
-#'   by factor, one panel per group pair). The flagged cells (see [efa_group()]) are
-#'   outlined.
+#' - `"differences"` draws a heatmap of the signed cross-group loading differences (first
+#'   group minus second group; item by factor, one panel per group pair). The flagged
+#'   cells (see [efa_group()]) are outlined.
 #'
 #' @param x An object of class `efa_group` (output from [efa_group()]).
 #' @param type character. Which plot to draw: `"congruence"` (per-factor congruence with

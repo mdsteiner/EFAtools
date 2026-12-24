@@ -110,7 +110,8 @@ swapped prominence, exactly as we built in.
   applied to this target. With an orthogonal rotation, every group gets the same orthogonal
   transformation. With an oblique rotation, every group is rotated to the target by oblique
   Procrustes rotation, so each group keeps its own factor correlations. An unrotated solution
-  uses the principal axes of the target. The result, and thus the congruences and flags below,
+  uses the principal axes of the target. The analysis starts once from each group and uses the
+  resulting target that is closest to the groups. The result, and thus the congruences and flags below,
   does not depend on the order of the groups. The fit above used this strategy.
 * **Reference** keeps the loadings of one group fixed and rotates every other group to them.
   This strategy is used when you name a `reference_group`.

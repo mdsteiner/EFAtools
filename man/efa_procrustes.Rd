@@ -26,7 +26,8 @@ efa_procrustes(
 \item{a}{Numeric loading matrix to be aligned. Its factors must be uncorrelated:
 give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.}
 
-\item{target}{Numeric target matrix with the same dimensions as \code{a}.}
+\item{target}{Numeric target matrix with the same dimensions, and the items in the same
+order, as \code{a}.}
 
 \item{rotation}{Character string, either \code{"orthogonal"} or \code{"oblique"}.}
 
@@ -121,6 +122,9 @@ averaging or comparing solutions.
 rotation. Do not give the pattern matrix of an oblique rotation (for example the
 \code{rot_loadings} after the default oblimin rotation). The function cannot detect
 such input, and then the results are wrong.
+
+The rows of \code{a} and \code{target} are compared by position. If both name the same items in a
+different order, the function stops with an error of class \code{efa_item_order}.
 
 For \code{rotation = "orthogonal"}, the function solves the closed-form orthogonal
 Procrustes problem

@@ -464,6 +464,29 @@ test_that("plot returns a ggplot", {
   expect_s3_class(plot(efa_def), "ggplot")
 })
 
+test_that("the average-loading plot accepts duplicated item names", {
+  L <- matrix(c(.7, .6, .1, 0, .1, .2, .5, .6), 4, 2,
+              dimnames = list(c("i1", "i1", "i2", "i3"), c("F1", "F2")))
+  x <- structure(list(loadings = list(average = L, min = L - .1, max = L + .1),
+                      settings = list(averaging = "mean", salience_threshold = .3)),
+                 class = "efa_average")
+  dat <- plot(x)$data
+  expect_identical(levels(dat$row_ind), c("i1", "i1.1", "i2", "i3"))
+  # each item keeps its own values
+  expect_equal(dat$average[dat$row_ind == "i1.1"], unname(L[2, ]))
+})
+
+test_that("the average-loading plot accepts loadings without item names", {
+  L <- matrix(c(.7, .6, .1, 0, .1, .2, .5, .6), 4, 2,
+              dimnames = list(NULL, c("F1", "F2")))
+  x <- structure(list(loadings = list(average = L, min = L - .1, max = L + .1),
+                      settings = list(averaging = "mean", salience_threshold = .3)),
+                 class = "efa_average")
+  dat <- plot(x)$data
+  expect_identical(levels(dat$row_ind), paste0("V", 1:4))
+  expect_equal(dat$average[dat$row_ind == "V2"], unname(L[2, ]))
+})
+
 test_that("the average-loading plot is visually stable", {
   skip_if_not_installed("vdiffr")
 

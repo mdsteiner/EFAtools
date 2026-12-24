@@ -1,3 +1,12 @@
+# the same items in another order are an error
+
+    Code
+      efa_procrustes(target[rev(rownames(target)), ], target)
+    Condition
+      Error in `efa_procrustes()`:
+      ! `target` and `a` have the same items in a different order.
+      i Put the rows of the loading matrices in the same order, for example `a[rownames(target), , drop = FALSE]`.
+
 # efa_procrustes returns a classed object with a compact print
 
     Code

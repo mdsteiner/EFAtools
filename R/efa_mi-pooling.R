@@ -882,8 +882,8 @@
 }
 
 .efa_pooled_rubin_result <- function(pool, reshape, dimnames = NULL) {
-  # Convert vectorized Rubin output (estimate, SE, and Wald CI bounds) back into one
-  # parameter family's own shape with a single `reshape` function -- a rectangular
+  # Convert vectorized Rubin output (estimate, SE, Wald CI bounds, and MI diagnostics) back
+  # into one parameter family's own shape with a single `reshape` function -- a rectangular
   # matrix or a vech-to-symmetric expansion -- the way .efa_pooled_assemble_family()
   # does for the analytic route's SE/CI/MI triple.
   shape <- function(v) {
@@ -893,5 +893,13 @@
   }
 
   list(est = shape(pool$est), se = shape(pool$se),
-       ci = list(lower = shape(pool$ci$lower), upper = shape(pool$ci$upper)))
+       ci = list(lower = shape(pool$ci$lower), upper = shape(pool$ci$upper)),
+       mi = list(RIV = shape(pool$RIV), FMI = shape(pool$FMI), df = shape(pool$df)))
+}
+
+# Set the MI diagnostics of the fixed diagonal of a square family (`Phi`, residuals) to NA:
+# these cells are not estimated, so they must not enter the printed FMI/RIV summary.
+.efa_pooled_mask_diag <- function(mi) {
+  for (nm in c("RIV", "FMI", "df")) diag(mi[[nm]]) <- NA_real_
+  mi
 }

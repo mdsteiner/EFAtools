@@ -27,7 +27,7 @@ matrices (all of one kind).}
 \item{groups}{A vector with one value per row of \code{x}, or the name of the column of \code{x}
 that holds the groups (this column is then not analysed). Only used when \code{x} is a
 single raw data set; leave \code{NULL} when \code{x} is a list. Rows with a missing group value
-(also an SPSS user-missing value) are dropped with a warning.}
+(also an SPSS user-missing value or an \code{NA} factor level) are dropped with a warning.}
 
 \item{n_factors}{numeric. The common number of factors extracted in every
 group.}
@@ -102,13 +102,14 @@ between their aligned loadings: the mean, median, minimum, and maximum absolute
 difference, the root-mean-square difference (\code{rmse}), and \code{n_flagged}, the number of
 flagged cells.}
 \item{flags}{A data frame with one row per group pair, item, and factor giving the signed
-loading difference (\code{diff}), its absolute value (\code{abs_diff}), and whether it is
-\code{flagged}. With a bootstrap, \code{ci_lower} and \code{ci_upper} give the percentile confidence
-interval of the difference, \code{ci_excludes_0} whether it excludes zero, \code{p_value} the
-two-sided p-value of the difference from its bootstrap standard error (normal
-approximation; Efron & Tibshirani, 1993), and \code{p_adjusted} the Benjamini-Hochberg adjusted p-value over all
-rows; otherwise these are \code{NA}. The interval and the p-value use different
-approximations, so near the limit they can disagree.}
+loading difference (\code{diff}, the loading in \code{group_1} minus the loading in \code{group_2}),
+its absolute value (\code{abs_diff}), and whether it is \code{flagged}. With a bootstrap,
+\code{ci_lower} and \code{ci_upper} give the percentile confidence interval of the difference,
+\code{ci_excludes_0} whether it excludes zero, \code{p_value} the two-sided p-value of the
+difference from its bootstrap standard error (normal approximation; Efron & Tibshirani,
+1993), and \code{p_adjusted} the Benjamini-Hochberg adjusted p-value over all rows;
+otherwise these are \code{NA}. The interval and the p-value use different approximations, so
+near the limit they can disagree.}
 \item{invariance}{When \code{invariance = TRUE}, a data frame with one row per group pair and
 factor giving the matched Tucker congruence (\code{phi}), its bootstrap confidence limits
 (\code{phi_lower}, \code{phi_upper}; \code{NA} without a bootstrap), and a \code{verdict} from the
@@ -122,14 +123,15 @@ one group's loadings on it are uniformly stronger; read the verdict together wit
 diagnostics, e.g. \code{heywood}).}
 \item{alignment}{The alignment result. On the consensus path, a list with \code{converged},
 \code{iterations}, \code{loss} (the mean over the groups of the sum of squared differences from
-the consensus target), \code{target}, \code{aligned_loadings}, and \code{start} (the index of the group
-that started the iteration). Its \code{target} and \code{aligned_loadings} have the orientation
-before the rotation criterion. For an oblique rotation, its \code{procrustes} element holds
-the oblique Procrustes result of each group. On the reference path, this is a list with
-the reference group, the target, and the Procrustes result of each group. Use \code{target}
-and \code{loadings} above for comparisons.}
+the consensus target), \code{target}, \code{aligned_loadings}, and \code{start} (the index of the
+group whose start gave the smallest loss; the first such group if several did). Its
+\code{target} and \code{aligned_loadings} have the orientation before the rotation criterion. For
+an oblique rotation, its \code{procrustes} element holds the oblique Procrustes result of
+each group. On the reference path, this is a list with the reference group, the target,
+and the Procrustes result of each group. Use \code{target} and \code{loadings} above for
+comparisons.}
 \item{settings}{A list of the settings used, including the per-group \code{N}, the
-alignment method, the group that started the consensus iteration
+alignment method, the name of the group in \code{alignment$start}
 (\code{alignment_start}, \code{NULL} on the reference path), the orientation of the consensus
 target (\code{gauge}: the rotation's own name, \code{"principal_axes"}, or \code{"identity"} for a
 single factor; \code{NULL} on the reference path), the rotation, the estimator, the
@@ -172,7 +174,8 @@ For an orthogonal rotation, every group gets the same orthogonal transform. For 
 oblique rotation, every group gets an oblique Procrustes rotation to the target
 (Browne, 1972), so each group keeps its own factor intercorrelations. An unrotated
 solution, and a two-factor bifactor rotation, use the principal axes of the target.
-The result does not depend on the order of the groups.
+The iteration starts once from each group, and the target with the smallest loss is
+used, so the result does not depend on the order of the groups.
 \item \strong{Reference}: when \code{reference_group} is given, every group's loadings are aligned
 by Procrustes rotation to the loadings of that group, which are kept fixed.
 }

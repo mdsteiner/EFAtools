@@ -27,11 +27,18 @@ plot.efa_average <- function(x, ...) {
   averaging <- x$settings$averaging
 
   # Prepare data
+  # Duplicated item names get unique labels, so that each item has its own row.
+  item_names <- rownames(x$loadings$average)
+  if (is.null(item_names)) {
+    item_names <- .procrustes_default_names(nrow(x$loadings$average), "V")
+  }
+  item_names <- make.unique(item_names)
+
   dat <- lapply(x$loadings, function(temp){
     df <- as.data.frame(unclass(temp))
 
     data.frame(
-      rowname  = rep(rownames(df), each = ncol(df)),
+      rowname  = rep(item_names, each = ncol(df)),
       colname  = rep(colnames(df), times = nrow(df)),
       loadings = as.vector(t(as.matrix(df))),
       stringsAsFactors = FALSE
@@ -43,7 +50,7 @@ plot.efa_average <- function(x, ...) {
   dat <- dat[, c("average.rowname", "average.colname", "average.loadings",
                  "min.loadings", "max.loadings")]
   names(dat) <- c("row_ind", "col_ind", "average", "min", "max")
-  dat$row_ind <- factor(dat$row_ind, levels = rownames(x$loadings$average))
+  dat$row_ind <- factor(dat$row_ind, levels = item_names)
   dat$col_ind <- factor(dat$col_ind, levels = colnames(x$loadings$average))
 
   # Create plot faceted for variables and factors

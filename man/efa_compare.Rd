@@ -37,9 +37,9 @@ all columns at once, and each matched column's sign is flipped if needed. This w
 mismatched factor order or sign between two solutions does not distort the
 comparison. It applies to matrices only, and warns when \code{x}
 and \code{y} are vectors. If "names", the columns of a matrix -- or the elements of
-a vector -- are put in alphabetical order of their names; the rows of a matrix
-are assumed to be aligned already and are left untouched. If "none", no
-reordering is done.}
+a vector -- are put in alphabetical order of their names. If "none", no
+reordering is done. The rows of a matrix are never reordered (see the
+details of \code{\link[=efa_compare]{efa_compare()}}).}
 
 \item{corres}{logical. Whether factor correspondences should be compared if a
 matrix is entered. Default is TRUE.}
@@ -125,6 +125,13 @@ only control how the result is displayed; each is stored in the returned object'
 \code{settings} and can be overridden later without recomputing the comparison --
 \code{digits}, \code{m_red}, \code{range_red}, \code{round_red}, and \code{print_diff} in a call to
 \code{\link[=print.efa_compare]{print.efa_compare()}}, and \code{plot_red} in a call to \code{\link[=plot.efa_compare]{plot.efa_compare()}}.
+
+The rows of two matrices, and the elements of two vectors, are compared by position.
+If both objects name the same items in a different order, the function stops with an
+error of class \code{efa_item_order}. Put the rows of a matrix in the same order, for example
+with \code{y[rownames(x), , drop = FALSE]}. For \code{\link[=efa_fit]{efa_fit()}} solutions, do this with their
+loadings, for example \code{rot_loadings}. For vectors, use \code{reorder = "names"}. If the names
+are missing or are not the same items, the function gives no error.
 }
 \examples{
 # A type SPSS EFA to mimic the SPSS implementation

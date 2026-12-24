@@ -37,9 +37,9 @@ all columns at once, and each matched column's sign is flipped if needed. This w
 mismatched factor order or sign between two solutions does not distort the
 comparison. It applies to matrices only, and warns when \code{x}
 and \code{y} are vectors. If "names", the columns of a matrix -- or the elements of
-a vector -- are put in alphabetical order of their names; the rows of a matrix
-are assumed to be aligned already and are left untouched. If "none", no
-reordering is done.}
+a vector -- are put in alphabetical order of their names. If "none", no
+reordering is done. The rows of a matrix are never reordered (see the
+details of \code{\link[=efa_compare]{efa_compare()}}).}
 
 \item{corres}{logical. Whether factor correspondences should be compared if a
 matrix is entered. Default is TRUE.}

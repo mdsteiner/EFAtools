@@ -62,8 +62,8 @@ test_that("consensus alignment is invariant to the order of the groups", {
     efa_group(wj_trio[o], n_factors = 2, n_obs = wj_trio_N[o],
               rotation = "varimax", invariance = TRUE)
   }
-  # All six orders, not just the reversal: the centroid iteration is seeded by the
-  # first group supplied, so each order hands the gauge a different starting frame.
+  # All six orders, not just the reversal: each order gives another first group, whose
+  # start wins a tie, so each order hands the gauge a different starting frame.
   perms <- list(c(1, 2, 3), c(1, 3, 2), c(2, 1, 3),
                 c(2, 3, 1), c(3, 1, 2), c(3, 2, 1))
   fits <- lapply(perms, fit)
@@ -81,8 +81,8 @@ test_that("consensus alignment is invariant to the order of the groups", {
   }
   k1 <- flag_key(mg1$flags)
 
-  # The seeding group is surfaced by name so a frame can be reproduced; it is the
-  # first group supplied, so it changes with the order. The reference path has none.
+  # The start group is reported by name. All starts give the same loss here, so it is the
+  # first group supplied and changes with the order. The reference path has none.
   expect_identical(
     vapply(fits, function(f) f$settings$alignment_start, character(1L)),
     vapply(perms, function(o) names(wj_trio)[o[1L]], character(1L))
@@ -465,6 +465,59 @@ test_that("the oblique consensus does not depend on the group order", {
 })
 
 
+test_that("the consensus uses the start with the smallest loss", {
+  # Four small samples from one population for which the iteration from group a stops at a
+  # worse minimum than the iteration from the other groups (loss .594 against .562).
+  L <- matrix(0, 9, 3, dimnames = list(paste0("i", 1:9), NULL))
+  L[cbind(1:9, rep(1:3, each = 3))] <- c(.7, .55, .4)
+  R <- tcrossprod(L %*% matrix(c(1, .3, .3, .3, 1, .3, .3, .3, 1), 3), L)
+  diag(R) <- 1
+  withr::local_seed(9)
+  dat <- lapply(c(a = 1, b = 2, c = 3, d = 4), function(i) {
+    x <- matrix(rnorm(900), 100) %*% chol(R)
+    colnames(x) <- rownames(L)
+    x
+  })
+
+  for (rotation in c("oblimin", "varimax", "none")) {
+    fits <- suppressWarnings(lapply(list(dat, rev(dat)), efa_group, n_factors = 3,
+                                    rotation = rotation))
+    # the premise: the first group alone gives a larger loss
+    first <- .gpa_consensus_target(lapply(fits[[1L]]$efa, function(f) unclass(f$unrot_loadings)))
+    expect_gt(first$loss, fits[[1L]]$alignment$loss + 0.01)
+
+    # b, c, and d reach the same minimum: the first of them in the supplied order is named
+    expect_identical(fits[[1L]]$alignment$start, 2L)
+    expect_identical(fits[[1L]]$settings$alignment_start, "b")
+    expect_identical(fits[[2L]]$settings$alignment_start, "d")
+
+    expect_equal(fits[[1L]]$alignment$loss, fits[[2L]]$alignment$loss, tolerance = 1e-6)
+    expect_equal(fits[[1L]]$target, fits[[2L]]$target, tolerance = 1e-5, info = rotation)
+    expect_equal(fits[[1L]]$congruence$matched["a", "b", ],
+                 fits[[2L]]$congruence$matched["a", "b", ], tolerance = 1e-5, info = rotation)
+  }
+})
+
+
+test_that("the consensus skips a start with a zero factor", {
+  A <- matrix(c(.7, .7, .7, .1, 0, 0, 0, .1, 0, .7, .7, .7), 6, 2,
+              dimnames = list(paste0("i", 1:6), c("F1", "F2")))
+  zero <- A
+  zero[, 2] <- 0
+  align <- function(l) {
+    .efa_group_align_consensus(l, l, "none", oblique = FALSE, group_names = names(l),
+                               rotation = "none", rot_settings = list(),
+                               rotation_args = list())$alignment
+  }
+  last <- align(list(a = A, b = A + .02, z = zero))
+  first <- align(list(z = zero, a = A, b = A + .02))
+  expect_identical(c(last$start, first$start), c(1L, 2L))
+  expect_equal(first$loss, last$loss)
+  # no group gives a start
+  expect_error(align(list(y = zero, z = zero)), class = "efa_zero_column")
+})
+
+
 test_that("the consensus target is rotated by the requested oblique criterion", {
   skip_on_cran()
   for (rot in c("simplimax", "bentlerQ", "quartimin")) {
@@ -759,6 +812,21 @@ test_that("rows with a missing group value are dropped with a classed warning", 
                  class = "efa_group_na_group")
   # the two rows are dropped, not assigned to a phantom third group
   expect_named(mg$loadings, c("a", "b"))
+
+  # an NA factor level is a missing group value too
+  expect_warning(mg_na <- efa_group(x, groups = addNA(factor(g)), n_factors = 1),
+                 class = "efa_group_na_group")
+  expect_equal(mg_na$loadings, mg$loadings)
+})
+
+
+test_that("duplicated item names get unique labels in the flag table and the plot", {
+  x <- GRiPS_raw
+  colnames(x)[2] <- colnames(x)[1]
+  g <- rep(c("a", "b"), length.out = nrow(x))
+  mg <- efa_group(as.matrix(x), groups = g, n_factors = 1)
+  expect_identical(mg$flags$indicator, make.unique(colnames(x)))
+  expect_identical(nlevels(plot(mg, type = "differences")$data$indicator), ncol(x))
 })
 
 
@@ -968,6 +1036,21 @@ test_that("bootstrap replicate failures are dropped with a classed warning", {
     .efa_group_boot(all_na, target, FALSE, 0.95, matched = matched),
     class = "efa_group_boot_all_failed"
   )
+})
+
+
+test_that("the congruence limits stay within -1 and 1", {
+  set.seed(1)
+  p <- 6L; k <- 2L; b <- 20L
+  target <- matrix(stats::rnorm(p * k), p, k)
+  cube <- function() array(target, c(p, k, b)) + stats::rnorm(p * k * b, sd = 0.05)
+  cubes <- list(g1 = cube(), g2 = cube())
+  # The estimate is above every replicate congruence, so both reflected limits exceed 1.
+  matched <- array(1 - 1e-8, c(2, 2, 2),
+                   dimnames = list(c("g1", "g2"), c("g1", "g2"), c("F1", "F2")))
+  ci <- .efa_group_boot(cubes, target, FALSE, 0.95, matched = matched)$matched_ci
+  expect_identical(unname(ci$lower[1, 2, ]), c(1, 1))
+  expect_identical(unname(ci$upper[1, 2, ]), c(1, 1))
 })
 
 
@@ -1299,6 +1382,32 @@ test_that("print reports the bootstrap congruence intervals and verdicts", {
               invariance = TRUE)))
   # the congruence cells carry their CIs, and the flag rule names the adjusted p-value
   expect_snapshot(print(mg), transform = scrub_group)
+})
+
+
+test_that("print explains the direction and the limits of the reported values", {
+  shows <- function(x, txt) any(grepl(txt, format(x), fixed = TRUE))
+  no_test <- "not its sampling error"
+  direction <- "first group minus second group"
+  above <- "An interval can lie above its estimate"
+
+  expect_true(shows(wj_pair_fit, direction))
+  expect_true(shows(wj_pair_fit, no_test))
+  expect_false(shows(wj_pair_fit, above))
+  # identical groups: no flagged cell, so there is nothing to explain
+  expect_false(shows(ident_fit, direction))
+  expect_false(shows(ident_fit, no_test))
+
+  # With a bootstrap, the flags are tested. The note on the interval needs a case above.
+  mg <- wj_pair_fit
+  est <- mg$congruence$matched
+  mg$congruence$n_boot <- 100L
+  mg$congruence$matched_ci <- list(lower = est - 0.01, upper = est + 0.01)
+  expect_true(shows(mg, direction))
+  expect_false(shows(mg, no_test))
+  expect_false(shows(mg, above))
+  mg$congruence$matched_ci$lower[1, 2, 1] <- est[1, 2, 1] + 0.001
+  expect_true(shows(mg, above))
 })
 
 

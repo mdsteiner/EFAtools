@@ -27,9 +27,9 @@ between every group pair, with a bootstrap confidence interval when one
 was computed (\code{b_boot > 0}). The Lorenzo-Seva and ten Berge (2006) reference bands
 (\code{.95} "equal", \code{.85} "fair") are drawn so a factor's cross-group similarity can be
 read against them at a glance.
-\item \code{"differences"} draws a heatmap of the signed cross-group loading differences (item
-by factor, one panel per group pair). The flagged cells (see \code{\link[=efa_group]{efa_group()}}) are
-outlined.
+\item \code{"differences"} draws a heatmap of the signed cross-group loading differences (first
+group minus second group; item by factor, one panel per group pair). The flagged
+cells (see \code{\link[=efa_group]{efa_group()}}) are outlined.
 }
 }
 \examples{

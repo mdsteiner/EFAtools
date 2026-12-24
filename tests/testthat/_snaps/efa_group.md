@@ -78,6 +78,10 @@
       <cell>
       <cell>
       
+      Differences: first group minus second group.
+      The flags show only the size of a difference, not its sampling error. For a
+      test, use raw data and `b_boot`.
+      
       -- Factor similarity -----------------------------------------------------------
       
       Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num> equal, ≥ <num> fair):
@@ -163,6 +167,10 @@
       <cell>
       <cell>
       <cell>
+      
+      Differences: first group minus second group.
+      The flags show only the size of a difference, not its sampling error. For a
+      test, use raw data and `b_boot`.
 
 # print reports the bootstrap congruence intervals and verdicts
 
@@ -235,6 +243,10 @@
       <cell>
       <cell>
       
+      Differences: first group minus second group.
+      The flags show only the size of a difference, not its sampling error. For a
+      test, use raw data and `b_boot`.
+      
       -- Factor similarity -----------------------------------------------------------
       
       Congruence bands (Lorenzo-Seva & ten Berge, 2006: ≥ <num> equal, ≥ <num> fair):
@@ -298,6 +310,10 @@
       <cell>
       <cell>
       <cell>
+      
+      Differences: first group minus second group.
+      The flags show only the size of a difference, not its
+      sampling error. For a test, use raw data and `b_boot`.
       
       -- Factor similarity ---------------------------------------
       

@@ -191,9 +191,9 @@ test_that("vectors are told that congruence reordering does not apply to them", 
 
 test_that("reorder = 'names' orders matrix columns and leaves the rows alone", {
   # Documented contract: names order the columns of a matrix (or the elements of a
-  # vector); matrix rows are assumed to be aligned already.
+  # vector); matrix rows are compared by position.
   A <- matrix(1:6, 3, 2, dimnames = list(c("r1", "r2", "r3"), c("F2", "F1")))
-  B <- matrix(1:6, 3, 2, dimnames = list(c("r3", "r2", "r1"), c("F1", "F2")))
+  B <- matrix(1:6, 3, 2, dimnames = list(c("s1", "s2", "s3"), c("F1", "F2")))
 
   expect_equal(
     efa_compare(A, B, reorder = "names")$diff,
@@ -310,6 +310,35 @@ test_that("errors etc. are thrown correctly", {
   expect_error(efa_compare(m_big, m_big, reorder = "congruence", corres = FALSE),
                class = "efa_compare_congruence_na")
 
+})
+
+test_that("the same items in another order are an error", {
+  L <- matrix(c(.8, .7, .1, 0, .1, 0, .6, .7), 4, 2,
+              dimnames = list(paste0("i", 1:4), c("F1", "F2")))
+  for (reorder in c("congruence", "names", "none")) {
+    expect_error(efa_compare(L, L[4:1, ], reorder = reorder), class = "efa_item_order")
+  }
+  # a row order that differs only in part, and the superseded name
+  expect_error(COMPARE(L, L[c(2, 1, 3, 4), ]), class = "efa_item_order")
+  expect_equal(efa_compare(L, L[4:1, ][rownames(L), ])$g, 0)
+
+  # vectors: reorder = "names" matches the values, every other choice compares by position
+  v <- L[, 1]
+  expect_error(efa_compare(v, rev(v)), class = "efa_item_order")
+  expect_error(efa_compare(v, rev(v), reorder = "none"), class = "efa_item_order")
+  expect_equal(efa_compare(v, rev(v), reorder = "names")$g, 0)
+
+  # other names and missing names say nothing about the order
+  other <- L
+  rownames(other) <- paste0("x", 1:4)
+  expect_equal(efa_compare(L, other)$g, 0)
+  expect_equal(efa_compare(L, unname(L))$g, 0)
+
+  expect_snapshot(error = TRUE, {
+    efa_compare(L, L[4:1, ])
+    efa_compare(v, rev(v))
+    efa_compare(L[c(1, 1, 2), ], L[c(1, 2, 1), ])
+  })
 })
 
 test_that("na.rm = TRUE reorders by congruence on the rows without missing values", {

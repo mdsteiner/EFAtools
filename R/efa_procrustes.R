@@ -11,6 +11,9 @@
 #' `rot_loadings` after the default oblimin rotation). The function cannot detect
 #' such input, and then the results are wrong.
 #'
+#' The rows of `a` and `target` are compared by position. If both name the same items in a
+#' different order, the function stops with an error of class `efa_item_order`.
+#'
 #' For `rotation = "orthogonal"`, the function solves the closed-form orthogonal
 #' Procrustes problem
 #'
@@ -34,7 +37,8 @@
 #'
 #' @param a Numeric loading matrix to be aligned. Its factors must be uncorrelated:
 #'   give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.
-#' @param target Numeric target matrix with the same dimensions as `a`.
+#' @param target Numeric target matrix with the same dimensions, and the items in the same
+#'   order, as `a`.
 #' @param rotation Character string, either `"orthogonal"` or `"oblique"`.
 #' @param s Optional `k x k` cross-product matrix `crossprod(a)`. Omitting it gives
 #'   the same result. It enters both the oblique criterion and its gradient, so it

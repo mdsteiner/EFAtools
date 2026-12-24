@@ -168,6 +168,26 @@ test_that("efa_procrustes rejects invalid matrices and oblique controls", {
 })
 
 
+test_that("the same items in another order are an error", {
+  target <- population_models$loadings$baseline
+  rownames(target) <- paste0("i", seq_len(nrow(target)))
+  rev_rows <- target[rev(rownames(target)), ]
+  for (rotation in c("orthogonal", "oblique")) {
+    expect_error(efa_procrustes(rev_rows, target, rotation = rotation),
+                 class = "efa_item_order")
+  }
+  expect_error(PROCRUSTES(rev_rows, target), class = "efa_item_order")
+  # rows in the same order, and names that say nothing about the order
+  expect_lt(efa_procrustes(rev_rows[rownames(target), ], target)$value, 1e-20)
+  expect_s3_class(efa_procrustes(unname(rev_rows), target), "efa_procrustes")
+  rownames(rev_rows) <- paste0("x", seq_len(nrow(target)))
+  expect_s3_class(efa_procrustes(rev_rows, target), "efa_procrustes")
+
+  # the message names the arguments and shows how to reorder the rows
+  expect_snapshot(efa_procrustes(target[rev(rownames(target)), ], target), error = TRUE)
+})
+
+
 test_that("S is rejected unless it is crossprod(A)", {
   A <- unrot_loadings(2)
   target <- rot_loadings(1)
