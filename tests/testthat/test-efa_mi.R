@@ -268,6 +268,16 @@ test_that("the pooled rotated solution is an optimum of the requested rotation",
   }
 })
 
+test_that("the pooled simplimax solution stays at the optimum of equal imputations", {
+  skip_on_cran()
+  x <- DOSPERT_raw[1:400, 1:12]
+  pooled <- suppressWarnings(efa_mi(list(x, x), n_factors = 3, estimator = "ULS",
+                                    rotation = "simplimax", seed = 1))
+  expect_equal(unclass(pooled$rot_loadings), unclass(pooled$fits[[1]]$rot_loadings),
+               tolerance = 1e-3, ignore_attr = TRUE)
+  expect_equal(pooled$Phi, pooled$fits[[1]]$Phi, tolerance = 1e-3, ignore_attr = TRUE)
+})
+
 test_that("the pooled bifactor solution has the general factor first", {
   # The first group factor explains more variance than the general factor.
   L <- cbind(.4, kronecker(diag(3), rep(1, 5)) %*% diag(c(.75, .6, .6)))

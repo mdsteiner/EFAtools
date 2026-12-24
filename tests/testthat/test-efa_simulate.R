@@ -120,6 +120,29 @@ test_that("invalid population specifications raise a classed error", {
   expect_error(efa_simulate(n_obs = 10, cormat = R_asym), class = "efa_simulate_input")
 })
 
+test_that("phi must be a correlation matrix", {
+  pop <- function(phi, lambda = Lambda_pop / 2) {
+    efa_simulate(lambda = lambda, phi = phi, return_pop = TRUE)
+  }
+  # A correlation above 1, a zero diagonal, a covariance matrix, and an indefinite matrix. The
+  # population itself is positive definite for all of them.
+  above_1 <- Phi_pop
+  above_1[1, 2] <- above_1[2, 1] <- 1.2
+  no_diag <- Phi_pop
+  diag(no_diag) <- 0
+  indefinite <- matrix(-0.8, 3, 3)
+  diag(indefinite) <- 1
+  infinite <- Phi_pop
+  infinite[1, 2] <- infinite[2, 1] <- Inf
+  for (phi in list(above_1, no_diag, Phi_pop * 2, indefinite, infinite)) {
+    expect_error(pop(phi), class = "efa_simulate_input")
+  }
+  # A singular phi is valid: the shipped matrix has a smallest eigenvalue of about 1e-10.
+  expect_s3_class(pop(population_models$phis_6$mixed, population_models$loadings$case_10e),
+                  "efa_simulated")
+  expect_s3_class(pop(matrix(1, 3, 3)), "efa_simulated")
+})
+
 test_that("an efa_fit() solution as lambda gives its loadings and factor correlations", {
   fit <- efa_fit(test_models$baseline$cormat, 3, n_obs = 500, rotation = "promax")
   pop <- function(...) efa_simulate(..., return_pop = TRUE)$population
@@ -825,8 +848,12 @@ test_that("thresholds that outrun the Fleishman cubic warn and keep the normal s
 
 test_that("categories cut non-normal marginals without error", {
   for (m in c("VM", "IG")) {
-    draw <- function() efa_simulate(n_obs = 2000, cormat = R_vm, marginals = m, skewness = 1,
-                                    kurtosis = 2, categories = 4, seed = 3)$data
+    draw <- function() {
+      withCallingHandlers(
+        efa_simulate(n_obs = 2000, cormat = R_vm, marginals = m, skewness = 1, kurtosis = 2,
+                     categories = 4, seed = 3)$data,
+        efa_simulate_threshold_fallback = function(w) if (m == "IG") invokeRestart("muffleWarning"))
+    }
     dat <- draw()
     expect_type(dat, "integer")
     expect_equal(dim(dat), c(2000, ncol(R_vm)))
@@ -835,6 +862,19 @@ test_that("categories cut non-normal marginals without error", {
     # and a tolerance would buy nothing.
     expect_identical(dat, draw())
   }
+})
+
+test_that("IG marginals with categories give a warning about the proportions", {
+  props <- rep(list(c(.5, .25, .15, .07, .03)), ncol(R_vm))
+  draw <- function(...) efa_simulate(n_obs = 20000, cormat = R_vm, marginals = "IG",
+                                     categories = props, seed = 1, ...)
+  expect_warning(sim <- draw(skewness = 1, kurtosis = 2),
+                 class = "efa_simulate_threshold_fallback")
+  # The warning is true: the first proportion is far from .50 (standard error .0035).
+  expect_gt(mean(sim$data[, 1] == 1), 0.53)
+  # Kurtosis alone is enough; zero moments give normal data, whose thresholds are right.
+  expect_warning(draw(kurtosis = 1), class = "efa_simulate_threshold_fallback")
+  expect_no_warning(draw(skewness = 0))
 })
 
 test_that("categories are not supported with empirical marginals", {

@@ -343,8 +343,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rotate_simplimax_oblq
-Rcpp::List rotate_simplimax_oblq(const arma::mat& L, int k, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0);
-RcppExport SEXP _EFAtools_rotate_simplimax_oblq(SEXP LSEXP, SEXP kSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP) {
+Rcpp::List rotate_simplimax_oblq(const arma::mat& L, int k, double eps, bool normalize, int random_starts, int maxit, int max_line_search, double step0, Rcpp::Nullable<Rcpp::NumericMatrix> T_init);
+RcppExport SEXP _EFAtools_rotate_simplimax_oblq(SEXP LSEXP, SEXP kSEXP, SEXP epsSEXP, SEXP normalizeSEXP, SEXP random_startsSEXP, SEXP maxitSEXP, SEXP max_line_searchSEXP, SEXP step0SEXP, SEXP T_initSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -356,7 +356,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type max_line_search(max_line_searchSEXP);
     Rcpp::traits::input_parameter< double >::type step0(step0SEXP);
-    rcpp_result_gen = Rcpp::wrap(rotate_simplimax_oblq(L, k, eps, normalize, random_starts, maxit, max_line_search, step0));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type T_init(T_initSEXP);
+    rcpp_result_gen = Rcpp::wrap(rotate_simplimax_oblq(L, k, eps, normalize, random_starts, maxit, max_line_search, step0, T_init));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -428,7 +429,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EFAtools_rotate_bentler_oblq", (DL_FUNC) &_EFAtools_rotate_bentler_oblq, 7},
     {"_EFAtools_rotate_bifactor_orth", (DL_FUNC) &_EFAtools_rotate_bifactor_orth, 7},
     {"_EFAtools_rotate_bifactor_oblq", (DL_FUNC) &_EFAtools_rotate_bifactor_oblq, 7},
-    {"_EFAtools_rotate_simplimax_oblq", (DL_FUNC) &_EFAtools_rotate_simplimax_oblq, 8},
+    {"_EFAtools_rotate_simplimax_oblq", (DL_FUNC) &_EFAtools_rotate_simplimax_oblq, 9},
     {"_EFAtools_rotation_se_jacobian", (DL_FUNC) &_EFAtools_rotation_se_jacobian, 7},
     {"_EFAtools_simulate_cfm_mvn", (DL_FUNC) &_EFAtools_simulate_cfm_mvn, 3},
     {"_EFAtools_simulate_cfm_eigen", (DL_FUNC) &_EFAtools_simulate_cfm_eigen, 5},

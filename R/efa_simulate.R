@@ -55,11 +55,11 @@
 #' draw uses, so the requested proportions are reproduced on the non-normal scale too. Under
 #' `marginals = "IG"` the thresholds stay on the standard-normal scale while the data do
 #' not, so the achieved proportions depart from the request systematically rather than by
-#' sampling noise, and only the *number* of categories is guaranteed; the same holds for a
-#' `"VM"` variable whose Fleishman cubic is not increasing over its own thresholds and the
-#' tails beyond them, which keeps the normal-scale thresholds and is reported with a
-#' warning. This is more likely with strong skewness/kurtosis or very unequal category
-#' proportions; the warning names the affected variable.
+#' sampling noise, and only the *number* of categories is guaranteed. A warning reports this.
+#' The same holds for a `"VM"` variable whose Fleishman cubic is not increasing over its own
+#' thresholds and the tails beyond them, which keeps the normal-scale thresholds and is
+#' reported with a warning. This is more likely with strong skewness/kurtosis or very
+#' unequal category proportions; the warning names the affected variable.
 #' With `marginals = "normal"`, the Pearson correlation of the categorized data is smaller
 #' in magnitude than the population correlation, and their population polychoric correlation
 #' is equal to it. With `"VM"` or `"IG"`, both are different from the population correlation
@@ -94,7 +94,10 @@
 #' structure so the `q`-factor model (`q = ncol(lambda)`) fits it only approximately,
 #' at a prescribed misfit; exact factor structures are unrealistic (see
 #' `target_rmsea`). The perturbation is applied once to
-#' the population. The achieved misfit is that of the best-fitting `q`-factor model, that
+#' the population, so all `n_datasets` datasets have the same model error. If results must not
+#' depend on one random perturbation, make one call for each dataset, each with a different
+#' `seed`; [efa_power()] also draws a new model error for each dataset.
+#' The achieved misfit is that of the best-fitting `q`-factor model, that
 #' is, the minimum ML discrepancy. This discrepancy defines the population RMSEA (Browne &
 #' Cudeck, 1992), and an ML EFA of a large sample estimates it. The `model_error` element
 #' gives the achieved RMSEA and CFI, from the same fit-index formulas as [efa_fit()].
@@ -125,10 +128,10 @@
 #'   Supply this (optionally with `phi` and `psi`) instead of `cormat` to build the
 #'   population from a factor model. An [efa_fit()] solution gives its rotated loadings (the
 #'   unrotated loadings if it has no rotation) and its factor intercorrelations.
-#' @param phi matrix. The `m` by `m` factor intercorrelation matrix. Only used
-#'   with `lambda`. Default is `NULL`, in which case the factors are orthogonal
-#'   (an identity matrix), or have the factor intercorrelations of an [efa_fit()]
-#'   solution in `lambda`.
+#' @param phi matrix. The `m` by `m` factor intercorrelation matrix, with a unit diagonal and
+#'   no negative eigenvalue. Only used with `lambda`. Default is `NULL`, in which case the
+#'   factors are orthogonal (an identity matrix), or have the factor intercorrelations of an
+#'   [efa_fit()] solution in `lambda`.
 #' @param psi numeric vector or matrix. The unique variances: either a length-`p`
 #'   vector or a `p` by `p` matrix (added as the residual covariance). Only used
 #'   with `lambda`. Default is `NULL`, in which case the unique variances that
@@ -594,9 +597,26 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
       Phi <- as.matrix(Phi)
       .assert_args(checkmate::assert_matrix(Phi, mode = "numeric", nrows = m, ncols = m,
                                             any.missing = FALSE, .var.name = "phi"))
-      if (!isSymmetric(unname(Phi))) {
-        cli::cli_abort(c("{.arg phi} must be a symmetric {m} by {m} matrix."),
+      if (!all(is.finite(Phi)) || !isSymmetric(unname(Phi))) {
+        cli::cli_abort("{.arg phi} must be a finite, symmetric {m} by {m} matrix.",
                        class = "efa_simulate_input")
+      }
+      phi_ev <- signif(min(eigen(Phi, symmetric = TRUE, only.values = TRUE)$values), 3)
+      not_unit <- any(abs(diag(Phi) - 1) > tol)
+      if (not_unit || phi_ev < -tol) {
+        cli::cli_abort(
+          c("{.arg phi} must be a correlation matrix.",
+            "x" = if (not_unit) {
+              "Its diagonal is not 1."
+            } else {
+              "Its smallest eigenvalue is {.val {phi_ev}}, so no factors can have these correlations."
+            },
+            "i" = if (not_unit) {
+              "For a covariance matrix of the factors, give {.code cov2cor(phi)}, and multiply each column of {.arg lambda} by the standard deviation of its factor."
+            } else {
+              "If the correlations are rounded, give more decimals, or smooth the matrix, for example with {.fn psych::cor.smooth}."
+            }),
+          class = "efa_simulate_input")
       }
     }
 
@@ -962,6 +982,16 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
         class = "efa_simulate_threshold_fallback"
       )
     }
+  }
+  # An "IG" variable is a weighted sum of non-normal generators, whose quantiles have no closed
+  # form, so its thresholds stay on the normal scale.
+  if (!is.null(ord_thresholds) && marginals == "IG" && any(skewness != 0 | kurtosis != 0)) {
+    cli::cli_warn(
+      c("With {.code marginals = \"IG\"}, the category proportions can be different from the requested ones.",
+        "x" = "The category thresholds are those of a normal variable.",
+        "i" = "Use {.code marginals = \"VM\"} to get the requested proportions."),
+      class = "efa_simulate_threshold_fallback"
+    )
   }
 
   # Draw each dataset in its own future; future.seed = TRUE assigns every
@@ -1990,7 +2020,11 @@ efa_simulate <- function(n_obs = NULL, lambda = NULL, phi = NULL, psi = NULL,
     cli::cli_warn(
       c("The Tucker-Koopman-Linn minor factors could not reach the requested {requested} target{?s} of {.val {targets}}.",
         "x" = "The closest compromise achieves an RMSEA of {.val {round(res$rmsea, 4)}} and a CFI of {.val {round(res$cfi, 4)}}.",
-        "i" = "The targets are not jointly attainable by the two minor-factor knobs for this population; relax one of them, supply a single target, or use {.code model_error = \"CB\"} to match the RMSEA exactly."),
+        "i" = if (has_r && has_c) {
+          "The targets are not jointly attainable by the two minor-factor knobs for this population; relax one of them, supply a single target, or use {.code model_error = \"CB\"} to match the RMSEA exactly."
+        } else {
+          "Give a target that is nearer to an exact fit, or use {.code model_error = \"CB\"} to match an RMSEA exactly."
+        }),
       class = "efa_simulate_model_error_compromise")
   }
   list(population = res$population, params = list(v = res$v, eps = res$eps))

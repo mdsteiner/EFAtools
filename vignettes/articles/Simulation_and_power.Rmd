@@ -335,7 +335,9 @@ efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
 Supplying a misfit target makes the study realistic. In simulation mode a target on its own
 activates model error with the `"TKL"` method by default (it degrades both the hit-rate and
 recovery in a realistic way, unlike `"CB"`, which keeps the fitted loadings the exact
-minimizer):
+minimizer). The model error is random, and one draw can make a criterion look much better or
+worse than another draw. Therefore, `efa_power()` draws a new model error for each dataset, and
+the rates are averages over the possible model errors:
 
 ```{r}
 efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
@@ -353,9 +355,26 @@ is large enough. Structure recovery is available only for a factor-model
 population (a bare `cormat` carries no loadings to recover); a replicate counts as recovered when
 its matched-factor Tucker congruence reaches `recovery_threshold`, which defaults to the `.95`
 that Lorenzo-Seva and ten Berge (2006) read as factors that can be considered equal. Here the
-strong `.6` loadings make
-recovery near-perfect even under model error, while the criteria disagree markedly -- exactly
-the kind of finding a power study exists to surface.
+rates are near 1 in the exact population. With model error, recovery is lower, and the criteria
+disagree markedly -- exactly the kind of finding a power study exists to surface.
+
+**Planning a sample size.** To find the sample size that you need, run the simulation at some
+sample sizes, and compare the rates with the rate that you want, for example `.80`:
+
+```{r}
+sizes <- c(150, 300, 600)
+rates <- sapply(sizes, function(n) {
+  pw <- efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = n, n_datasets = 100,
+                  criteria = c("ekc", "map"), target_rmsea = 0.05, seed = 42)
+  c(pw$hit_rate, recovery = pw$recovery$min_rate)
+})
+colnames(rates) <- paste("N =", sizes)
+round(rates, 2)
+```
+
+Recovery increases with the sample size, but not all hit-rates do. The minor factors of the model
+error are also part of the population, and with more cases a criterion can find them. A larger
+sample thus does not always help with the number of factors.
 
 **On the number of datasets.** We use `n_datasets = 200` here purely so the article builds
 quickly. A real power study should use the default of `500`, and preferably more, to pin the

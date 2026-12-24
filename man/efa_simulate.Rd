@@ -41,10 +41,10 @@ Supply this (optionally with \code{phi} and \code{psi}) instead of \code{cormat}
 population from a factor model. An \code{\link[=efa_fit]{efa_fit()}} solution gives its rotated loadings (the
 unrotated loadings if it has no rotation) and its factor intercorrelations.}
 
-\item{phi}{matrix. The \code{m} by \code{m} factor intercorrelation matrix. Only used
-with \code{lambda}. Default is \code{NULL}, in which case the factors are orthogonal
-(an identity matrix), or have the factor intercorrelations of an \code{\link[=efa_fit]{efa_fit()}}
-solution in \code{lambda}.}
+\item{phi}{matrix. The \code{m} by \code{m} factor intercorrelation matrix, with a unit diagonal and
+no negative eigenvalue. Only used with \code{lambda}. Default is \code{NULL}, in which case the
+factors are orthogonal (an identity matrix), or have the factor intercorrelations of an
+\code{\link[=efa_fit]{efa_fit()}} solution in \code{lambda}.}
 
 \item{psi}{numeric vector or matrix. The unique variances: either a length-\code{p}
 vector or a \code{p} by \code{p} matrix (added as the residual covariance). Only used
@@ -243,11 +243,11 @@ code \code{1} to \code{K}) at the thresholds that reproduce the requested catego
 draw uses, so the requested proportions are reproduced on the non-normal scale too. Under
 \code{marginals = "IG"} the thresholds stay on the standard-normal scale while the data do
 not, so the achieved proportions depart from the request systematically rather than by
-sampling noise, and only the \emph{number} of categories is guaranteed; the same holds for a
-\code{"VM"} variable whose Fleishman cubic is not increasing over its own thresholds and the
-tails beyond them, which keeps the normal-scale thresholds and is reported with a
-warning. This is more likely with strong skewness/kurtosis or very unequal category
-proportions; the warning names the affected variable.
+sampling noise, and only the \emph{number} of categories is guaranteed. A warning reports this.
+The same holds for a \code{"VM"} variable whose Fleishman cubic is not increasing over its own
+thresholds and the tails beyond them, which keeps the normal-scale thresholds and is
+reported with a warning. This is more likely with strong skewness/kurtosis or very
+unequal category proportions; the warning names the affected variable.
 With \code{marginals = "normal"}, the Pearson correlation of the categorized data is smaller
 in magnitude than the population correlation, and their population polychoric correlation
 is equal to it. With \code{"VM"} or \code{"IG"}, both are different from the population correlation
@@ -281,7 +281,10 @@ With \code{model_error}, the population is perturbed away from the exact factor
 structure so the \code{q}-factor model (\code{q = ncol(lambda)}) fits it only approximately,
 at a prescribed misfit; exact factor structures are unrealistic (see
 \code{target_rmsea}). The perturbation is applied once to
-the population. The achieved misfit is that of the best-fitting \code{q}-factor model, that
+the population, so all \code{n_datasets} datasets have the same model error. If results must not
+depend on one random perturbation, make one call for each dataset, each with a different
+\code{seed}; \code{\link[=efa_power]{efa_power()}} also draws a new model error for each dataset.
+The achieved misfit is that of the best-fitting \code{q}-factor model, that
 is, the minimum ML discrepancy. This discrepancy defines the population RMSEA (Browne &
 Cudeck, 1992), and an ML EFA of a large sample estimates it. The \code{model_error} element
 gives the achieved RMSEA and CFI, from the same fit-index formulas as \code{\link[=efa_fit]{efa_fit()}}.

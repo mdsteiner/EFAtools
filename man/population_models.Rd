@@ -58,7 +58,7 @@ A list of 3 lists "loadings", "phis_3", and "phis_6".
 \code{phis_6} contains the following 6x6 matrices:
 \item{zero}{(matrix) - Matrix of factor intercorrelations of 0. Same intercorrelations as used in de Winter and Dodou (2012).}
 \item{moderate}{(matrix) - Matrix of moderate factor intercorrelations of .3.}
-\item{mixed}{(matrix) - Matrix of mixed (around .3, .5, and .7; smoothing was necessary for the matrix to be positive definite) factor intercorrelations.}
+\item{mixed}{(matrix) - Matrix of mixed (around .3, .5, and .7; smoothing was necessary for the matrix to be positive definite) factor intercorrelations. The smallest eigenvalue is about 1e-10, so the matrix is almost singular: one factor is a linear combination of the others. A population with this matrix thus has only five common factors, not six.}
 \item{strong}{(matrix) - Matrix of strong factor intercorrelations of .7. Same intercorrelations as used in de Winter and Dodou (2012).}
 }
 }

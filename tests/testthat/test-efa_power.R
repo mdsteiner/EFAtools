@@ -119,6 +119,15 @@ test_that("classed conditions fire as expected", {
   # No way to obtain df.
   expect_error(efa_power(n_obs = 200), class = "efa_power_missing_df")
   expect_error(efa_power(), class = "efa_power_missing_df")
+  # The df formula gives 100 for 5 variables and 20 factors, which is not a model.
+  expect_error(efa_power(n_vars = 5, n_factors = 20, n_obs = 100), class = "efa_power_bad_df")
+  # A df that conflicts with the dimensions; the same df is accepted, also with groups.
+  expect_error(efa_power(n_vars = 18, n_factors = 3, df = 20, n_obs = 100),
+               class = "efa_power_overdetermined")
+  expect_error(efa_power(n_vars = 18, n_factors = 3, df = 102, n_obs = 100, group = 2),
+               class = "efa_power_overdetermined")
+  expect_equal(efa_power(n_vars = 18, n_factors = 3, df = 204, n_obs = 100, group = 2),
+               efa_power(n_vars = 18, n_factors = 3, n_obs = 100, group = 2))
   # Both N and power supplied: nothing to solve for.
   expect_error(efa_power(df = 100, n_obs = 200, power = 0.80),
                class = "efa_power_overdetermined")
@@ -311,7 +320,7 @@ test_that("simulation mode is reproducible at 1 vs 2 workers", {
 
   run <- function() {
     efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 150,
-              n_datasets = 6, criteria = "EKC", seed = 2024)
+              n_datasets = 6, criteria = "EKC", target_rmsea = 0.05, seed = 2024)
   }
 
   future::plan(future::sequential)
@@ -518,6 +527,116 @@ test_that("model error follows each function's own documented default", {
   exact <- efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 120,
                      n_datasets = 2, criteria = "EKC", seed = 1)
   expect_null(exact$model_error)
+})
+
+test_that("each dataset has its own model error", {
+  run <- function() {
+    efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 150,
+              n_datasets = 4, criteria = "EKC", target_rmsea = 0.05, seed = 1)
+  }
+  set.seed(99)
+  before <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  pw <- run()
+  expect_identical(get(".Random.seed", envir = globalenv(), inherits = FALSE), before)
+  expect_equal(run(), pw)
+
+  # TKL matches the target RMSEA in every population, but the CFI is different.
+  expect_equal(pw$replicates$pop_rmsea, rep(0.05, 4), tolerance = 1e-4)
+  expect_gt(min(dist(pw$replicates$pop_cfi)), 1e-6)
+  expect_equal(pw$model_error$rmsea, mean(pw$replicates$pop_rmsea))
+  expect_equal(pw$model_error$cfi, mean(pw$replicates$pop_cfi))
+  expect_named(pw$model_error, c("method", "target_rmsea", "target_cfi", "rmsea", "cfi", "df"))
+  expect_equal(pw$model_error$df, 102)
+  expect_snapshot(print(pw), transform = scrub_num)
+})
+
+test_that("a sample comes from the population of its own model error", {
+  # Each of these populations has another first correlation. The sample correlation must
+  # follow it, and the record must belong to the same population.
+  r12 <- c(-0.8, 0, 0.8)
+  i <- 0
+  testthat::local_mocked_bindings(efa_simulate = function(...) {
+    i <<- i + 1
+    R <- diag(6)
+    R[1, 2] <- R[2, 1] <- r12[i]
+    dimnames(R) <- list(paste0("x", 1:6), paste0("x", 1:6))
+    list(population = R, model_error = list(rmsea = i / 100, cfi = 1 - i / 100, df = 4))
+  })
+  set.seed(1)
+  draws <- lapply(1:3, .efa_power_draw_misfit, N = 2000)
+  expect_equal(vapply(draws, function(d) cor(d$data)[1, 2], numeric(1)), r12, tolerance = 0.1)
+  expect_equal(vapply(draws, function(d) d$fit$rmsea, numeric(1)), 1:3 / 100)
+  expect_identical(dim(draws[[1]]$data), c(2000L, 6L))
+  expect_identical(colnames(draws[[1]]$data), paste0("x", 1:6))
+})
+
+test_that("without a misfit target, the samples are those of efa_simulate()", {
+  sim <- efa_simulate(n_obs = 150, lambda = sim_Lambda, phi = sim_Phi, n_datasets = 3, seed = 5)
+  pw <- efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 150,
+                  n_datasets = 3, criteria = "EKC", seed = 5)
+  expect_equal(pw$replicates$n_hat[, 1],
+               vapply(sim$data, function(d) efa_ekc(d)$n_factors[[1]], numeric(1)),
+               ignore_attr = TRUE)
+  expect_null(pw$replicates$pop_rmsea)
+})
+
+test_that("targets that the populations do not reach give one warning", {
+  skip_on_cran()
+  warned <- 0
+  small <- sim_Lambda[c(1:4, 7:10), 1:2]
+  withCallingHandlers(
+    pw <- efa_power("simulation", lambda = small, n_obs = 150, n_datasets = 2,
+                    criteria = "EKC", target_rmsea = 0.08, target_cfi = 0.995, seed = 1),
+    efa_simulate_model_error_compromise = function(w) {
+      warned <<- warned + 1
+      invokeRestart("muffleWarning")
+    })
+  expect_equal(warned, 1)
+  expect_lt(pw$model_error$rmsea, 0.08)
+})
+
+test_that("the advice about missed targets agrees with the number of targets", {
+  advice <- function(...) {
+    testthat::local_mocked_bindings(.efa_power_draw_misfit = function(i, N, ...) {
+      list(data = matrix(stats::rnorm(N * 6), N), missed = TRUE,
+           fit = list(rmsea = 0.04, cfi = 0.97, df = 9))
+    })
+    w <- expect_warning(
+      efa_power("simulation", lambda = matrix(0.8, 6, 1), n_obs = 100, n_datasets = 2,
+                criteria = "EKC", seed = 1, ...),
+      class = "efa_simulate_model_error_compromise")
+    conditionMessage(w)
+  }
+  expect_false(advice(target_cfi = 0.9) == advice(target_rmsea = 0.08, target_cfi = 0.9))
+  expect_identical(advice(target_cfi = 0.9), advice(target_rmsea = 0.08))
+})
+
+test_that("a model error that cannot be made stops the call before the analysis", {
+  testthat::local_mocked_bindings(
+    .efa_power_analyze_one = function(...) stop("the analysis must not start"))
+  # The error comes without the message that future.apply adds.
+  expect_no_message(expect_error(
+    efa_power("simulation", lambda = sim_Lambda, phi = sim_Phi, n_obs = 150, n_datasets = 2,
+              model_error = "WB", target_rmsea = 0.5, seed = 1),
+    class = "efa_simulate_model_error"))
+})
+
+test_that("recovery does not depend on the metric of lambda and psi", {
+  skip_on_cran()
+  run <- function(...) {
+    efa_power("simulation", ..., n_obs = 300, n_datasets = 3, criteria = "EKC", seed = 1)$replicates
+  }
+  s <- rep(c(1, 3), 9)
+  psi <- 1 - diag(sim_Lambda %*% sim_Phi %*% t(sim_Lambda))
+  ref <- run(lambda = sim_Lambda, phi = sim_Phi)
+  expect_equal(run(lambda = sim_Lambda * s, phi = sim_Phi, psi = psi * s^2), ref,
+               tolerance = 1e-6)
+  expect_equal(run(lambda = sim_Lambda * s, phi = sim_Phi, psi = diag(psi * s^2)), ref,
+               tolerance = 1e-6)
+  # Uncorrelated factors, without `phi`.
+  psi0 <- 1 - rowSums(sim_Lambda^2)
+  expect_equal(run(lambda = sim_Lambda * s, psi = psi0 * s^2), run(lambda = sim_Lambda),
+               tolerance = 1e-6)
 })
 
 test_that("simulation-mode classed conditions fire as expected", {

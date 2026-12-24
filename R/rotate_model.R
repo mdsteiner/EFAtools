@@ -194,12 +194,13 @@
 # ignored by the others). The oblimin and quartimin criteria (quartimin is oblimin pinned at
 # `gam = 0`, not overridable; oblimin's `gam` defaults to 0 and may be overridden by an
 # exact-named `gam` in `...`), geomin, Bentler, bifactor, and simplimax all use the native
-# engine.
+# engine. `T_init` of simplimax replaces the identity as the first start (for efa_mi()).
 .oblq_engines <- list(
   oblimin   = function(L, k, ...) .gpf_native(.rotate_oblimin, L,
                                               list(gam = .gpf_crit(list(...), "gam", 0)), ...),
   quartimin = function(L, k, ...) .gpf_native(.rotate_oblimin, L, list(gam = 0), ...),
-  simplimax = function(L, k, ...) .gpf_native(.rotate_simplimax_oblq, L, list(k = k), ...),
+  simplimax = function(L, k, T_init = NULL, ...) .gpf_native(.rotate_simplimax_oblq, L,
+                                                             list(k = k, T_init = T_init), ...),
   bentlerQ  = function(L, k, ...) .gpf_native(.rotate_bentler_oblq, L, list(), ...),
   geominQ   = function(L, k, ...) .gpf_native(.rotate_geomin_oblq, L,
                                               list(delta = .gpf_crit(list(...), "delta", 0.01)),

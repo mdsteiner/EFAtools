@@ -46,6 +46,16 @@
 #' exactly, which gives optimistic results. A misfit target makes the population more
 #' realistic (MacCallum, 2003).
 #'
+#' With a misfit target, each sample comes from its own population: the model error is drawn
+#' again for each sample. The rates are thus averages over the possible model errors, not
+#' the rates of one population. The populations are drawn before the analysis. This takes less
+#' than a second for each population in most cases. With 60 or more variables, or with both
+#' `target_rmsea` and `target_cfi`, it takes some seconds, so 500 samples can take an hour or
+#' more on one core. A parallel plan (see below) makes it faster. For the hit-rate in one fixed
+#' population with model error, draw it with
+#' `efa_simulate(..., model_error = "TKL", return_pop = TRUE)`. Then give its `population` as
+#' `cormat`, together with `n_factors`.
+#'
 #' The hit-rate and the recovery rates are proportions of all `n_datasets` replicates:
 #' \describe{
 #'   \item{**Hit-rate**}{A criterion in `criteria` suggests `k_true` factors. A replicate where
@@ -61,9 +71,9 @@
 #' proportions of the fits that completed. If fits fail, a warning gives their number and the
 #' first cause.
 #'
-#' The replicates are analysed in parallel with \pkg{future.apply}; set a parallel plan with
-#' [future::plan()]. With a fixed `seed`, the result does not depend on the number of workers,
-#' and your random-number stream does not change.
+#' The replicates are drawn and analysed in parallel with \pkg{future.apply}; set a parallel
+#' plan with [future::plan()]. With a fixed `seed`, the result does not depend on the number of
+#' workers, and your random-number stream does not change.
 #'
 #' @param mode character. `"rmsea"` (the default) or `"simulation"`. If `mode` is not given,
 #'   `lambda` or `cormat` selects `"simulation"`. `type`, `eps0`, `eps1`, `df`, `alpha`,
@@ -83,7 +93,7 @@
 #'   `lambda`, if given, it must agree with `ncol(lambda)`.
 #' @param df numeric. The model degrees of freedom. Give `df`, or `n_vars` and `n_factors`,
 #'   which give `df = group * ((n_vars - n_factors)^2 - (n_vars + n_factors)) / 2` (a separate
-#'   EFA in each group).
+#'   EFA in each group). If all three are given, they must agree.
 #' @param alpha numeric. The significance level. Default is `0.05`.
 #' @param power numeric. The target power for the required sample size. Default is `NULL`, which
 #'   uses `0.80` if `n_obs` is also `NULL`. Give only one of `n_obs` and `power`.
@@ -96,7 +106,8 @@
 #'   `lambda`. Default is orthogonal factors, or the factor correlations of an [efa_fit()]
 #'   solution in `lambda`.
 #' @param psi numeric or matrix. Simulation mode. The population unique variances. Only used
-#'   with `lambda`. See [efa_simulate()].
+#'   with `lambda`. If the variances of the variables are then not 1, recovery compares with the
+#'   standardized loadings. See [efa_simulate()].
 #' @param cormat matrix. Simulation mode. A population correlation matrix, instead of
 #'   `lambda`. It needs `n_factors`.
 #' @param n_datasets numeric. Simulation mode. The number of samples. Default is `500`.
@@ -152,9 +163,12 @@
 #'   completed fits).}
 #' \item{replicates}{The per-replicate values: the suggested numbers of factors (`n_hat`), the
 #'   matched congruences (`rec_min`, `rec_mean`), the flags `converged`, `heywood`, and
-#'   `fit_ok`, and `fit_error`, the error message of a failed fit (`NA` otherwise).}
+#'   `fit_ok`, and `fit_error`, the error message of a failed fit (`NA` otherwise). With model
+#'   error, also the RMSEA and the CFI of each population (`pop_rmsea`, `pop_cfi`).}
 #' \item{k_true}{The true number of factors.}
-#' \item{model_error}{The [efa_simulate()] model-error record, or `NULL`.}
+#' \item{model_error}{`NULL`, or, with model error, a list of the `method`, the targets
+#'   (`target_rmsea`, `target_cfi`), the means of the RMSEA and the CFI over the populations
+#'   (`rmsea`, `cfi`), and the model degrees of freedom (`df`). See [efa_simulate()].}
 #' \item{settings}{The simulation inputs.}
 #'
 #' @references
@@ -201,6 +215,15 @@
 #' efa_power("simulation", lambda = population_models$loadings$baseline,
 #'           phi = population_models$phis_3$moderate, n_obs = 300,
 #'           n_datasets = 50, criteria = c("EKC", "MAP"), seed = 42)
+#'
+#' # Plan a sample size: compare the rates at some sample sizes. In a real study, use more
+#' # datasets, and add misfit, for example with target_rmsea = 0.05 (slower).
+#' sapply(c("N = 75" = 75, "N = 150" = 150, "N = 300" = 300), function(n) {
+#'   pw <- efa_power("simulation", lambda = population_models$loadings$baseline,
+#'                   phi = population_models$phis_3$moderate, n_obs = n,
+#'                   n_datasets = 20, seed = 42)
+#'   c(pw$hit_rate, recovery = pw$recovery$min_rate)
+#' })
 #' }
 #'
 efa_power <- function(mode = c("rmsea", "simulation"),
@@ -266,17 +289,30 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     checkmate::assert_count(n_vars, positive = TRUE, null.ok = TRUE)
     checkmate::assert_count(n_factors, positive = TRUE, null.ok = TRUE)
   })
-  if (is.null(df)) {
-    if (is.null(n_vars) || is.null(n_factors)) {
+  .assert_args(checkmate::assert_number(df, finite = TRUE, null.ok = TRUE))
+  if (!is.null(n_vars) && !is.null(n_factors)) {
+    # The df formula is positive again for many more factors than variables.
+    if (n_factors >= n_vars) {
       cli::cli_abort(
-        c("The model degrees of freedom are missing.",
-          "i" = "Give {.arg df}, or both {.arg n_vars} and {.arg n_factors}."),
-        class = "efa_power_missing_df")
+        "{.arg n_factors} ({n_factors}) must be smaller than {.arg n_vars} ({n_vars}).",
+        class = "efa_power_bad_df")
     }
     # A separate EFA in each group: the multiple-group model has `group` times the df.
-    df <- group * .efa_df(n_vars, n_factors)
-  } else {
-    .assert_args(checkmate::assert_number(df, finite = TRUE))
+    df_efa <- group * .efa_df(n_vars, n_factors)
+    if (is.null(df)) {
+      df <- df_efa
+    } else if (df != df_efa) {
+      cli::cli_abort(
+        c("{.arg df} ({df}) does not agree with {.arg n_vars} and {.arg n_factors}, which give {df_efa}.",
+          "i" = "Give {.arg df}, or {.arg n_vars} and {.arg n_factors}. For a model with more constraints, for example equal loadings in all groups, give {.arg df} without {.arg n_factors}."),
+        class = "efa_power_overdetermined")
+    }
+  }
+  if (is.null(df)) {
+    cli::cli_abort(
+      c("The model degrees of freedom are missing.",
+        "i" = "Give {.arg df}, or both {.arg n_vars} and {.arg n_factors}."),
+      class = "efa_power_missing_df")
   }
   if (df <= 0) {
     cli::cli_abort(
@@ -520,13 +556,48 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     .set_local_seed(seed)
   }
 
-  # seed = NULL continues the stream set above; efa_simulate() binds each sample to its own
-  # stream, so the samples do not depend on the number of workers.
-  sim <- efa_simulate(n_obs = N, lambda = Lambda, phi = Phi, psi = Psi, cormat = R,
-                      model_error = model_error, target_rmsea = target_rmsea,
-                      target_cfi = target_cfi, n_datasets = n_datasets, seed = NULL)
-  datasets <- sim$data
-  if (!is.list(datasets)) datasets <- list(datasets)
+  # Each sample has its own random-number stream, which continues the stream set above, so the
+  # samples do not depend on the number of workers.
+  me <- NULL
+  if (is.null(target_rmsea) && is.null(target_cfi)) {
+    datasets <- efa_simulate(n_obs = N, lambda = Lambda, phi = Phi, psi = Psi, cormat = R,
+                             n_datasets = n_datasets)$data
+    if (!is.list(datasets)) datasets <- list(datasets)
+  } else {
+    # A new model error for each sample. One model error for all samples can change a rate by
+    # more than .5, which the Monte Carlo standard error would not show. If efa_simulate() stops
+    # with an error, future.apply adds a message of its own, which is suppressed.
+    draws <- suppressMessages(future.apply::future_lapply(
+      seq_len(n_datasets), .efa_power_draw_misfit, N = N, lambda = Lambda, phi = Phi, psi = Psi,
+      cormat = R, model_error = model_error, target_rmsea = target_rmsea,
+      target_cfi = target_cfi, future.seed = TRUE))
+    datasets <- lapply(draws, `[[`, "data")
+    pop_rmsea <- vapply(draws, function(d) d$fit$rmsea, numeric(1))
+    pop_cfi <- vapply(draws, function(d) d$fit$cfi, numeric(1))
+    me <- list(method = model_error, target_rmsea = target_rmsea, target_cfi = target_cfi,
+               rmsea = mean(pop_rmsea), cfi = mean(pop_cfi), df = draws[[1L]]$fit$df)
+    n_missed <- sum(vapply(draws, `[[`, logical(1), "missed"))
+    if (n_missed > 0L) {
+      m_rmsea <- round(me$rmsea, 4)
+      m_cfi <- round(me$cfi, 4)
+      cli::cli_warn(
+        c("The model error could not reach the target values in {n_missed} of the {n_datasets} population{?s}.",
+          "x" = "The mean RMSEA is {.val {m_rmsea}}, and the mean CFI is {.val {m_cfi}}.",
+          "i" = if (!is.null(target_rmsea) && !is.null(target_cfi)) {
+            "Give only one of {.arg target_rmsea} and {.arg target_cfi}, or values that agree better."
+          } else {
+            "Give a target that is nearer to an exact fit."
+          }),
+        class = "efa_simulate_model_error_compromise")
+    }
+  }
+
+  # The samples are analysed in the correlation metric, so recovery needs the loadings of the
+  # standardized variables. Without `psi`, the variances are 1.
+  if (have_lambda && !is.null(Psi)) {
+    common <- Lambda %*% (if (is.null(Phi)) diag(k_true) else as.matrix(Phi)) %*% t(Lambda)
+    Lambda <- Lambda / sqrt(diag(common) + if (is.matrix(Psi)) diag(Psi) else Psi)
+  }
 
   ctl <- .n_factors_ctl(n_obs = N, estimator = estimator)
 
@@ -612,11 +683,28 @@ efa_power <- function(mode = c("rmsea", "simulation"),
     list(
       hit_rate = hit_rate, hits = hits, recovery = recovery,
       convergence = convergence,
-      replicates = list(n_hat = t(hit_mat), rec_min = rec_min, rec_mean = rec_mean,
-                        converged = converged, heywood = heywood, fit_ok = fit_ok,
-                        fit_error = fit_error),
-      k_true = k_true, model_error = sim$model_error, settings = settings),
+      replicates = c(list(n_hat = t(hit_mat), rec_min = rec_min, rec_mean = rec_mean,
+                          converged = converged, heywood = heywood, fit_ok = fit_ok,
+                          fit_error = fit_error),
+                     if (!is.null(me)) list(pop_rmsea = pop_rmsea, pop_cfi = pop_cfi)),
+      k_true = k_true, model_error = me, settings = settings),
     class = "efa_power")
+}
+
+# One sample of size `N` from a population with its own random model error. `...` goes to
+# efa_simulate(). `fit` is the model-error record of the population. `missed` replaces the
+# warning about targets that the population does not reach, so that the caller warns only once.
+.efa_power_draw_misfit <- function(i, N, ...) {
+  missed <- FALSE
+  pop <- withCallingHandlers(
+    efa_simulate(..., return_pop = TRUE),
+    efa_simulate_model_error_compromise = function(w) {
+      missed <<- TRUE
+      invokeRestart("muffleWarning")
+    })
+  dat <- .simulate_cfm_mvn(pop$population, N)
+  colnames(dat) <- colnames(pop$population)
+  list(data = dat, fit = pop$model_error, missed = missed)
 }
 
 # Analyse one simulated sample: the suggestion of each retention criterion, one k_true-factor
@@ -803,7 +891,7 @@ format.efa_power <- function(x, digits = 3, ...) {
       me <- x$model_error
       me_rmsea <- num(me$rmsea)
       me_cfi <- num(me$cfi)
-      cli::cli_text("Model error ({me$method}): RMSEA = {me_rmsea} \u00b7 CFI = {me_cfi}")
+      cli::cli_text("Model error ({me$method}), new for each dataset: mean RMSEA = {me_rmsea} \u00b7 mean CFI = {me_cfi}")
     } else if (!is.null(x$recovery)) {
       cli::cli_text("Model error: none (an exact population gives optimistic rates).")
     }

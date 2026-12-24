@@ -467,12 +467,14 @@ static Rcpp::List make_orth_entry(const arma::mat& L, const Crit& crit,
 // loadings and the factor correlations Phi are reconstructed from the winning transformation by
 // finalize_oblique() (shared with the Procrustes oblique entry point). Every random start is
 // fully optimized, as in make_orth_entry. `allow_stall_convergence` enables the piecewise-smooth
-// objective-stall rule that simplimax needs; it is off for the smooth criteria.
+// objective-stall rule that simplimax needs; it is off for the smooth criteria. `T_init` replaces
+// the identity as the first start.
 template <typename Crit>
 static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
                                   double eps, bool normalize, int random_starts,
                                   int maxit, int max_line_search, double step0,
-                                  bool allow_stall_convergence = false) {
+                                  bool allow_stall_convergence = false,
+                                  Rcpp::Nullable<Rcpp::NumericMatrix> T_init = R_NilValue) {
   const arma::uword k = L.n_cols;
 
   arma::mat A_work = L;
@@ -484,6 +486,13 @@ static Rcpp::List make_oblq_entry(const arma::mat& L, const Crit& crit,
 
   OblqCriterionManifold manifold{A_work, crit};
   arma::mat T_primary(k, k, fill::eye);
+  if (T_init.isNotNull()) {
+    T_primary = Rcpp::as<arma::mat>(T_init);
+    if (T_primary.n_rows != k || T_primary.n_cols != k || !all_finite_cpp(T_primary)) {
+      Rcpp::stop("T_init must be a finite ncol(L) by ncol(L) matrix.");
+    }
+    T_primary = arma::normalise(T_primary);  // the columns of an oblique T have unit length
+  }
 
   GpfSummary summary = run_gpf_multistart(
     manifold, T_primary, eps, maxit, max_line_search, step0,
@@ -693,7 +702,8 @@ Rcpp::List rotate_bifactor_oblq(const arma::mat& L,
 // optimum. The non-monotone line search crosses the kinks (Grippo, Lampariello & Lucidi, 1986).
 // A start that reaches maxit also counts as converged if its best criterion value did not
 // improve over the last 10 updates.
-// The criterion has many local minima, so use random starts. Refs: Kiers (1994); Browne (2001).
+// The criterion has many local minima, so use random starts, or give the start `T_init` to stay
+// near a known solution. Refs: Kiers (1994); Browne (2001).
 // [[Rcpp::export(.rotate_simplimax_oblq)]]
 Rcpp::List rotate_simplimax_oblq(const arma::mat& L,
                                  int k,
@@ -702,7 +712,8 @@ Rcpp::List rotate_simplimax_oblq(const arma::mat& L,
                                  int random_starts = 0,
                                  int maxit = 1000,
                                  int max_line_search = 10,
-                                 double step0 = 1.0) {
+                                 double step0 = 1.0,
+                                 Rcpp::Nullable<Rcpp::NumericMatrix> T_init = R_NilValue) {
   validate_gpf_input(L, "Oblique");
   if (k < 1 || static_cast<arma::uword>(k) > L.n_elem) {
     Rcpp::stop("k must be an integer in [1, nrow(L) * ncol(L)].");
@@ -711,7 +722,7 @@ Rcpp::List rotate_simplimax_oblq(const arma::mat& L,
 
   SimplimaxCriterion crit(static_cast<arma::uword>(k));
   return make_oblq_entry(L, crit, eps, normalize, random_starts, maxit,
-                         max_line_search, step0, /*allow_stall_convergence=*/true);
+                         max_line_search, step0, /*allow_stall_convergence=*/true, T_init);
 }
 
 // Rotated solution of a single warm-started re-rotation (loadings, and Phi when oblique).

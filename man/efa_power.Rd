@@ -60,7 +60,7 @@ mode (required), the size of each sample.}
 
 \item{df}{numeric. The model degrees of freedom. Give \code{df}, or \code{n_vars} and \code{n_factors},
 which give \code{df = group * ((n_vars - n_factors)^2 - (n_vars + n_factors)) / 2} (a separate
-EFA in each group).}
+EFA in each group). If all three are given, they must agree.}
 
 \item{alpha}{numeric. The significance level. Default is \code{0.05}.}
 
@@ -79,7 +79,8 @@ only with \code{lambda}. An \code{\link[=efa_fit]{efa_fit()}} solution gives its
 solution in \code{lambda}.}
 
 \item{psi}{numeric or matrix. Simulation mode. The population unique variances. Only used
-with \code{lambda}. See \code{\link[=efa_simulate]{efa_simulate()}}.}
+with \code{lambda}. If the variances of the variables are then not 1, recovery compares with the
+standardized loadings. See \code{\link[=efa_simulate]{efa_simulate()}}.}
 
 \item{cormat}{matrix. Simulation mode. A population correlation matrix, instead of
 \code{lambda}. It needs \code{n_factors}.}
@@ -148,9 +149,12 @@ the rates \code{fit_rate} (of all datasets), \code{convergence_rate}, and \code{
 completed fits).}
 \item{replicates}{The per-replicate values: the suggested numbers of factors (\code{n_hat}), the
 matched congruences (\code{rec_min}, \code{rec_mean}), the flags \code{converged}, \code{heywood}, and
-\code{fit_ok}, and \code{fit_error}, the error message of a failed fit (\code{NA} otherwise).}
+\code{fit_ok}, and \code{fit_error}, the error message of a failed fit (\code{NA} otherwise). With model
+error, also the RMSEA and the CFI of each population (\code{pop_rmsea}, \code{pop_cfi}).}
 \item{k_true}{The true number of factors.}
-\item{model_error}{The \code{\link[=efa_simulate]{efa_simulate()}} model-error record, or \code{NULL}.}
+\item{model_error}{\code{NULL}, or, with model error, a list of the \code{method}, the targets
+(\code{target_rmsea}, \code{target_cfi}), the means of the RMSEA and the CFI over the populations
+(\code{rmsea}, \code{cfi}), and the model degrees of freedom (\code{df}). See \code{\link[=efa_simulate]{efa_simulate()}}.}
 \item{settings}{The simulation inputs.}
 }
 \description{
@@ -197,6 +201,16 @@ number of factors, \code{k_true}, is \code{ncol(lambda)}, or \code{n_factors} fo
 exactly, which gives optimistic results. A misfit target makes the population more
 realistic (MacCallum, 2003).
 
+With a misfit target, each sample comes from its own population: the model error is drawn
+again for each sample. The rates are thus averages over the possible model errors, not
+the rates of one population. The populations are drawn before the analysis. This takes less
+than a second for each population in most cases. With 60 or more variables, or with both
+\code{target_rmsea} and \code{target_cfi}, it takes some seconds, so 500 samples can take an hour or
+more on one core. A parallel plan (see below) makes it faster. For the hit-rate in one fixed
+population with model error, draw it with
+\code{efa_simulate(..., model_error = "TKL", return_pop = TRUE)}. Then give its \code{population} as
+\code{cormat}, together with \code{n_factors}.
+
 The hit-rate and the recovery rates are proportions of all \code{n_datasets} replicates:
 \describe{
 \item{\strong{Hit-rate}}{A criterion in \code{criteria} suggests \code{k_true} factors. A replicate where
@@ -212,9 +226,9 @@ The Monte Carlo standard error of a rate \eqn{p} is \eqn{\sqrt{p(1 - p) / n}} fo
 proportions of the fits that completed. If fits fail, a warning gives their number and the
 first cause.
 
-The replicates are analysed in parallel with \pkg{future.apply}; set a parallel plan with
-\code{\link[future:plan]{future::plan()}}. With a fixed \code{seed}, the result does not depend on the number of workers,
-and your random-number stream does not change.
+The replicates are drawn and analysed in parallel with \pkg{future.apply}; set a parallel
+plan with \code{\link[future:plan]{future::plan()}}. With a fixed \code{seed}, the result does not depend on the number of
+workers, and your random-number stream does not change.
 }
 
 \examples{
@@ -236,6 +250,15 @@ efa_power(df = 100, n_obs = 200, type = "notclose")
 efa_power("simulation", lambda = population_models$loadings$baseline,
           phi = population_models$phis_3$moderate, n_obs = 300,
           n_datasets = 50, criteria = c("EKC", "MAP"), seed = 42)
+
+# Plan a sample size: compare the rates at some sample sizes. In a real study, use more
+# datasets, and add misfit, for example with target_rmsea = 0.05 (slower).
+sapply(c("N = 75" = 75, "N = 150" = 150, "N = 300" = 300), function(n) {
+  pw <- efa_power("simulation", lambda = population_models$loadings$baseline,
+                  phi = population_models$phis_3$moderate, n_obs = n,
+                  n_datasets = 20, seed = 42)
+  c(pw$hit_rate, recovery = pw$recovery$min_rate)
+})
 }
 
 }

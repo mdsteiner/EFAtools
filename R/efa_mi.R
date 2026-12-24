@@ -517,6 +517,8 @@ efa_mi <- function(data_list,
     # rotation of that one imputation. Rotate it once more with the requested criterion. The
     # averaged solution is the only start: random starts can end in an optimum far from the
     # solutions of the imputations. The model-implied correlations do not change.
+    # Simplimax has many local optima, so it must start exactly at the averaged solution. For the
+    # other rotations, the start with uncorrelated factors in .rotate_matched() is near enough.
     # The component fits do not run this rotation, so its warnings are given here. Only the
     # warning about a bifactor rotation of two factors would repeat theirs.
     if (ncol(mean_rot_loadings) >= 2L) {
@@ -531,8 +533,12 @@ efa_mi <- function(data_list,
         L_orth <- if (oblique) mean_rot_loadings %*% t(chol(mean_phis)) else mean_rot_loadings
         withCallingHandlers(
           .rotate_matched(L_orth, mean_rot_loadings, function(L) {
-            .rotate_from_control(L, rotation, efa_args$rotate_control %||% rotate_control(),
-                                 random_starts = 0)
+            control <- efa_args$rotate_control %||% rotate_control()
+            if (rotation == "simplimax") {
+              # The T with L %*% solve(t(T)) equal to the averaged loadings
+              control$extra_args$T_init <- t(qr.solve(mean_rot_loadings, L))
+            }
+            .rotate_from_control(L, rotation, control, random_starts = 0)
           }),
           warning = rotation_warning)
       }, error = function(e) {

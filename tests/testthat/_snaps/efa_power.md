@@ -63,6 +63,30 @@
       
       Monte Carlo standard error of each rate: <num> or less.
 
+# each dataset has its own model error
+
+    Code
+      print(pw)
+    Output
+      
+      -- EFA power simulation --------------------------------------------------------
+      
+      18 variables · 3 factors · N = 150 · 4 datasets
+      Estimation: PAF · rotation: oblimin
+      Model error (TKL), new for each dataset: mean RMSEA = <num> · mean CFI = <num>
+      
+      Retention hit-rate P(k-hat = 3)
+      * EKC_BvA2017: <num>
+      
+      Structure recovery (Tucker congruence ≥ <num>)
+      * recovery rate (min congruence): <num>
+      * recovery rate (mean congruence): <num>
+      * median min congruence: <num>
+      
+      Convergence: all 4 fits converged, without Heywood cases.
+      
+      Monte Carlo standard error of each rate: <num> or less.
+
 # simulation-mode printed output is stable
 
     Code
