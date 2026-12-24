@@ -30,7 +30,9 @@
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
 #'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
 #'   supported because the sequential model test rests on a normal-theory chi-square
-#'   test that is not valid for polychoric / tetrachoric correlations.
+#'   test that is not valid for polychoric / tetrachoric correlations. With `"kendall"`, the
+#'   tests can suggest too few factors and give a warning: the chi-square holds for Pearson
+#'   correlations, but Kendall's tau is closer to 0 and varies less from sample to sample.
 #' @param estimate_control an [estimate_control()] object with the estimation settings for the
 #'  sequential [efa_fit()] fits. `NULL` (default) uses the [efa_fit()] defaults. The sequential
 #'  models are fitted with maximum likelihood (the chi-square, RMSEA, and AIC the SMT is built on
@@ -142,6 +144,10 @@ efa_smt <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.obs",
   R <- prep$R
   N <- prep$N
   .assert_n_gt_vars(N, ncol(R))
+  .warn_pairwise_n(prep, if (cor_method != "kendall") {
+    "With this sample size, the sequential model tests can suggest too many factors."
+  })
+  .warn_kendall_reference(prep, cor_method, "SMT")
 
   # Prepare objects for sequential tests
   max_fac <- .det_max_factors(ncol(R))

@@ -6,7 +6,11 @@
 #'
 #' @param x data.frame or matrix. Raw data or a correlation matrix.
 #' @param n_obs numeric. The number of observations. Only needed if `x` is a correlation
-#'  matrix. Must be larger than the number of variables.
+#'  matrix. Must be larger than the number of variables. For raw data, it is the number of
+#'  rows, or of complete rows if `use` removes the incomplete ones. With missing values and
+#'  pairwise deletion (see `use`), the number of rows is larger than the number of cases
+#'  behind the correlations, so the function can suggest too many factors. A warning gives
+#'  the numbers.
 #' @param n_fac_theor numeric. Theoretical number of factors to retain. One plus
 #'   the larger of this number and the number of factors suggested by [efa_parallel]
 #'   is used as the upper bound *J* of factors to extract in the Hull method.
@@ -31,7 +35,11 @@
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
 #'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
 #'   supported because the Hull method takes its factor-search bound from a parallel
-#'   analysis against continuous reference data.
+#'   analysis against continuous reference data. That parallel analysis uses the same
+#'   correlations for its reference data. With `"kendall"` this is slow (see
+#'   [efa_parallel()]); a smaller `n_datasets` helps. The CFI and RMSEA can then suggest too
+#'   few factors and give a warning, because their chi-square holds for Pearson correlations;
+#'   use the CAF.
 #' @param n_datasets numeric. The number of reference correlation matrices to simulate.
 #'   Must be at least 1. Default is 1000. This is passed to [efa_parallel()].
 #' @param percent numeric. The percentile to take from the simulated eigenvalues.
@@ -264,12 +272,19 @@ efa_hull <- function(x, n_obs = NA, n_fac_theor = NA,
     error_call = error_call)
   R <- prep$R
   N <- prep$N
+  # The CFI and RMSEA use the chi-square, which does not hold for Kendall's tau; the CAF does not
+  too_few <- cor_method == "kendall" && any(gof != "CAF")
+  .warn_pairwise_n(prep, if (!too_few) {
+    "With this sample size, the Hull method can suggest too many factors."
+  })
+  if (too_few) .warn_kendall_reference(prep, cor_method, "the Hull method with CFI or RMSEA")
 
   m <- ncol(R)
 
   # 1) perform parallel analysis (unless its suggestion is given) to find J as n_fac_theor + 1
   if (is.null(n_fac_PA)) {
-    par_res <- efa_parallel(R, n_obs = N, eigen_type = eigen_type, estimator = estimator,
+    par_res <- efa_parallel(R, n_obs = N, cor_method = cor_method,
+                            eigen_type = eigen_type, estimator = estimator,
                             n_datasets = n_datasets, percent = percent,
                             decision_rule = decision_rule, n_factors = n_factors,
                             estimate_control = estimate_control, ...)

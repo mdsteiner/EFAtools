@@ -142,9 +142,11 @@ without raw data.}
 \item{note}{A note (\verb{$message}) that tells why the raw-data diagnostics (\code{per_item},
 \code{normality}, \code{outliers}, \code{categories}) are missing, when a correlation matrix is
 supplied instead of raw data. \code{NULL} when raw data are supplied.}
-\item{settings}{The settings used: \code{N} (the sample size), \code{n_obs} (the rows in the raw
-data supplied, \code{NA} for a correlation-matrix input), \code{use}, \code{cor_method}, \code{mcd_alpha},
-and \code{outlier_cutoff}.}
+\item{settings}{The settings used: \code{N} (the sample size), \code{n_obs} and \code{n_complete} (all
+rows and the complete rows of the raw data supplied, \code{NA} for a correlation-matrix
+input), \code{n_pair} (the smallest and the largest number of cases behind a correlation if
+missing values were deleted pairwise, \code{NULL} otherwise), \code{use}, \code{cor_method},
+\code{mcd_alpha}, and \code{outlier_cutoff}.}
 }
 \description{
 Checks whether your data are suitable for exploratory factor analysis (EFA). From a
@@ -188,7 +190,9 @@ low value flags a variable that has little in common with the rest of your set.}
 available values) and percentage of missing values over all rows you supplied.
 Factor columns are recoded to integer levels first, so \code{variance} reflects those
 codes. With \code{use = "complete.obs"} or \code{"na.or.complete"}, the sample size is the number of
-complete rows; otherwise it is the number of rows.}
+complete rows; otherwise it is the number of rows. With pairwise deletion, each
+correlation uses fewer cases than that, so Bartlett's test can be significant too
+often. The report gives the numbers.}
 \item{Categories}{For raw data: for each variable with fewer than ten distinct values
 (treated as categorical), the count of responses in each category. A category with
 fewer than five responses is flagged as sparse, and an unused category between the

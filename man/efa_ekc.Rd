@@ -31,7 +31,11 @@ efa_ekc(
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if \code{use} removes the incomplete ones. With missing values and
+pairwise deletion (see \code{use}), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
 \code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /
@@ -46,8 +50,10 @@ of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 correlation matrix of independent variables, which assumes the sampling
 behaviour of product-moment correlations; with \code{"poly"} / \code{"tetra"} (and, to a
-lesser degree, the rank-based methods) the reference series is therefore an
-approximation.}
+lesser degree, \code{"spearman"}) the reference series is therefore an approximation.
+With \code{"kendall"}, the EKC can suggest too few factors and gives a warning, because
+Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
+correlation.}
 
 \item{type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored. The reference
 values always follow Braeken and van Assen (2017). The \code{"AM2019"} reference values
@@ -80,7 +86,7 @@ and van Assen (2017).
 \details{
 The Kaiser-Guttman criterion was defined with the intention that a factor
 should only be extracted if it explains at least as much variance as a single
-factor (see \code{\link[=efa_kgc]{efa_kgc()}}). However, this only applies to population-level
+variable (see \code{\link[=efa_kgc]{efa_kgc()}}). However, this only applies to population-level
 correlation matrices. Due to sampling variation, the KGC strongly overestimates
 the number of factors to retrieve (e.g., Zwick & Velicer, 1986). To account
 for this and to introduce a factor retention method that performs well with

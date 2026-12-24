@@ -72,7 +72,9 @@
 #'     available values) and percentage of missing values over all rows you supplied.
 #'     Factor columns are recoded to integer levels first, so `variance` reflects those
 #'     codes. With `use = "complete.obs"` or `"na.or.complete"`, the sample size is the number of
-#'     complete rows; otherwise it is the number of rows.}
+#'     complete rows; otherwise it is the number of rows. With pairwise deletion, each
+#'     correlation uses fewer cases than that, so Bartlett's test can be significant too
+#'     often. The report gives the numbers.}
 #'   \item{Categories}{For raw data: for each variable with fewer than ten distinct values
 #'     (treated as categorical), the count of responses in each category. A category with
 #'     fewer than five responses is flagged as sparse, and an unused category between the
@@ -145,9 +147,11 @@
 #' \item{note}{A note (`$message`) that tells why the raw-data diagnostics (`per_item`,
 #'   `normality`, `outliers`, `categories`) are missing, when a correlation matrix is
 #'   supplied instead of raw data. `NULL` when raw data are supplied.}
-#' \item{settings}{The settings used: `N` (the sample size), `n_obs` (the rows in the raw
-#'   data supplied, `NA` for a correlation-matrix input), `use`, `cor_method`, `mcd_alpha`,
-#'   and `outlier_cutoff`.}
+#' \item{settings}{The settings used: `N` (the sample size), `n_obs` and `n_complete` (all
+#'   rows and the complete rows of the raw data supplied, `NA` for a correlation-matrix
+#'   input), `n_pair` (the smallest and the largest number of cases behind a correlation if
+#'   missing values were deleted pairwise, `NULL` otherwise), `use`, `cor_method`,
+#'   `mcd_alpha`, and `outlier_cutoff`.}
 #'
 #' @source Bartlett, M. S. (1951). The effect of standardization on a Chi-square
 #'   approximation in factor analysis. Biometrika, 38, 337-344.
@@ -351,6 +355,8 @@ efa_screen <- function(x, n_obs = NA,
 
   settings <- list(N = N,
                    n_obs = if (is.null(xr)) NA_integer_ else nrow(xr),
+                   n_complete = if (is.null(xr)) NA_integer_ else sum(stats::complete.cases(xr)),
+                   n_pair = prep$n_pair,
                    use = use,
                    cor_method = cor_method,
                    mcd_alpha = mcd_alpha,

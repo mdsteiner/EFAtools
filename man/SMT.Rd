@@ -23,7 +23,9 @@ SMT(
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
 passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
 supported because the sequential model test rests on a normal-theory chi-square
-test that is not valid for polychoric / tetrachoric correlations.}
+test that is not valid for polychoric / tetrachoric correlations. With \code{"kendall"}, the
+tests can suggest too few factors and give a warning: the chi-square holds for Pearson
+correlations, but Kendall's tau is closer to 0 and varies less from sample to sample.}
 }
 \value{
 An object of class \code{efa_retention}, identical to the value of

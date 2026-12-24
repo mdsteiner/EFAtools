@@ -36,7 +36,11 @@ efa_smt(
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if \code{use} removes the incomplete ones. With missing values and
+pairwise deletion (see \code{use}), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
 \code{"pairwise.complete.obs"}.}
@@ -44,7 +48,9 @@ matrix. Must be larger than the number of variables.}
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
 passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
 supported because the sequential model test rests on a normal-theory chi-square
-test that is not valid for polychoric / tetrachoric correlations.}
+test that is not valid for polychoric / tetrachoric correlations. With \code{"kendall"}, the
+tests can suggest too few factors and give a warning: the chi-square holds for Pearson
+correlations, but Kendall's tau is closer to 0 and varies less from sample to sample.}
 
 \item{estimate_control}{an \code{\link[=estimate_control]{estimate_control()}} object with the estimation settings for the
 sequential \code{\link[=efa_fit]{efa_fit()}} fits. \code{NULL} (default) uses the \code{\link[=efa_fit]{efa_fit()}} defaults. The sequential

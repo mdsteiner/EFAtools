@@ -72,15 +72,21 @@ Kaiser-Meyer-Olkin criterion (see details). Default is \code{TRUE}.}
 correlation matrix.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data is given as input. Default
-is \code{"pairwise.complete.obs"}. \code{"CD"} always uses only the complete cases: it removes
+is \code{"pairwise.complete.obs"}. With missing values, the sample size is then the number of
+rows, which is larger than the number of cases behind the correlations. Bartlett's test
+can therefore be significant too often, and \code{"EKC"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"},
+and \code{"SMT"} can suggest too many factors. A warning and the printed result give the
+numbers. \code{"CD"} always uses only the complete cases: it removes
 the incomplete rows with a warning.}
 
 \item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"}
 for polychoric / tetrachoric correlations (a two-step estimator). With \code{"poly"} /
 \code{"tetra"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} are skipped, and \code{"CD"} and
-Bartlett's test use the Pearson correlations of the raw data (see details). Default
-is \code{"pearson"}.}
+Bartlett's test use the Pearson correlations of the raw data (see details). With
+\code{"kendall"}, \code{"EKC"}, \code{"MAP"}, \code{"NEST"}, \code{"SMT"}, and \code{"HULL"} with the CFI or RMSEA can
+suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
+Pearson correlation. The parallel analysis is then slow (see \code{\link[=efa_parallel]{efa_parallel()}}). Default is \code{"pearson"}.}
 
 \item{n_factors_max}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. The maximum number
 of factors to test against.
@@ -194,7 +200,9 @@ criterion and variant (e.g. \code{EKC_BvA2017} or \code{PARALLEL_PCA}), without 
 \item{not_run}{A named character vector with the criteria that were skipped
 or failed and the reason, or \code{NULL} if all requested criteria ran.}
 \item{settings}{A list of the settings used. \code{gof_used} records the Hull goodness of
-fit indices that were computed (\code{NA} if the Hull method did not run).}
+fit indices that were computed (\code{NA} if the Hull method did not run). \code{n_pair} gives the
+smallest and the largest number of cases behind a correlation if missing values were
+deleted pairwise and a criterion or Bartlett's test uses \code{N}, and is \code{NULL} otherwise.}
 }
 \description{
 Choosing the number of factors to retain is one of the most important
@@ -232,8 +240,9 @@ The default \code{criteria} are comparison data, the empirical Kaiser criterion,
 Hull method, MAP, NEST, and parallel analysis. No single criterion is the most
 accurate in all conditions. \code{efa_retain()} therefore runs several criteria
 together, and the printed summary gives the range of their suggestions and the
-most common one (one vote per criterion). Auerswald and Moshagen (2019) compare the
-criteria and give guidance on the selection.
+most common one (one vote per criterion). Auerswald and Moshagen (2019) compare most of
+the criteria and give guidance on the selection. They did not study MAP and NEST (see
+\code{\link[=efa_map]{efa_map()}} and \code{\link[=efa_nest]{efa_nest()}} for studies of these).
 
 Parallel analysis, also in the Hull method, uses PCA eigenvalues by default. With
 the eigenvalues of the reduced correlation matrix (\code{"SMC"}), parallel analysis often

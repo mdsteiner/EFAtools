@@ -4,11 +4,6 @@
 \alias{efa_map}
 \title{Velicer's minimum average partial (MAP) criterion}
 \source{
-Auerswald, M., & Moshagen, M. (2019). How to determine the number of
-factors to retain in exploratory factor analysis: A comparison of extraction
-methods under realistic conditions. \emph{Psychological Methods, 24}(4), 468--491.
-https://doi.org/10.1037/met0000200
-
 Velicer, W. F. (1976). Determining the number of components from the matrix of partial correlations.
 \emph{Psychometrika, 41}, 321--327.
 
@@ -91,9 +86,11 @@ report, as you would for any other analysis choice.
 MAP is most dependable when the components are well determined, that is with many
 indicators per factor and substantial loadings. It has a well-documented tendency
 to under-extract, particularly with few indicators per factor or weak loadings
-(Zwick & Velicer, 1986; Auerswald & Moshagen, 2019), so it is best read as a lower
+(Zwick & Velicer, 1986), so it is best read as a lower
 bound and paired with a criterion that errs in the other direction, such as the
-Kaiser-Guttman criterion (\code{\link[=efa_kgc]{efa_kgc()}}).
+Kaiser-Guttman criterion (\code{\link[=efa_kgc]{efa_kgc()}}). With \code{cor_method = "kendall"} this tendency is
+stronger, because Kendall's tau is closer to 0 than a Pearson correlation; a warning
+says so.
 
 The criterion is evaluated over \eqn{m = 0, \ldots, p - 1}. Each step standardizes
 the partial covariance matrix by its residual standard deviations, which requires

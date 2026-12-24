@@ -148,6 +148,7 @@ efa_retain(GRiPS_raw)
 #> Parallel analysis
 #> Eigenvalues found using PCA; 1000 simulated datasets.
 #> • PCA: 1
+#> ℹ Number of factors retained using the "means" decision rule.
 ```
 
 With a correlation matrix, `efa_retain()` skips the criteria that need
@@ -182,6 +183,7 @@ efa_retain(DOSPERT$cormat, n_obs = DOSPERT$N)
 #> Parallel analysis
 #> Eigenvalues found using PCA; 1000 simulated datasets.
 #> • PCA: 7
+#> ℹ Number of factors retained using the "means" decision rule.
 #> 
 #> ── Criteria not run ────────────────────────────────────────────────────────────
 #> 

@@ -21,7 +21,9 @@ efa_bartlett(
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{n_obs}{numeric. The number of observations. Give \code{n_obs} only if \code{x} is a
-correlation matrix.}
+correlation matrix. For raw data with missing values and pairwise deletion (see \code{use}),
+the number of rows is used. It is larger than the number of cases behind the
+correlations, so the test can be significant too often. A warning gives the numbers.}
 
 \item{use}{character. The missing-data policy for raw data. Passed to
 \code{\link[stats:cor]{stats::cor()}} for \code{"pearson"}, \code{"spearman"}, and \code{"kendall"}; for \code{"poly"} /

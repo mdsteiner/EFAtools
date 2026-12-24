@@ -46,7 +46,11 @@ With the \code{"PAF"} method, the Hull method uses only the CAF (see \code{\link
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
 passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
 supported because the Hull method takes its factor-search bound from a parallel
-analysis against continuous reference data.}
+analysis against continuous reference data. That parallel analysis uses the same
+correlations for its reference data. With \code{"kendall"} this is slow (see
+\code{\link[=efa_parallel]{efa_parallel()}}); a smaller \code{n_datasets} helps. The CFI and RMSEA can then suggest too
+few factors and give a warning, because their chi-square holds for Pearson correlations;
+use the CAF.}
 
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}

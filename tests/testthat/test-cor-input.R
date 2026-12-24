@@ -10,7 +10,7 @@ cormat <- test_models$baseline$cormat                  # well-behaved correlatio
 test_that("a correlation matrix is detected and returned unchanged", {
   prep <- .prepare_cor_input(cormat, N = 500)
 
-  expect_named(prep, c("R", "N", "is_cormat", "weights", "Gamma", "fiml"))
+  expect_named(prep, c("R", "N", "n_pair", "is_cormat", "weights", "Gamma", "fiml"))
   expect_true(prep$is_cormat)
   expect_equal(prep$R, cormat)
   expect_equal(prep$N, 500)
@@ -663,7 +663,8 @@ test_that("an unusable column is named also when the data have missing values", 
   fct <- cbind(dat, text = factor(chr$text))
   const <- cbind(dat, const = c(NA, rep(1, 49)))
   empty <- cbind(dat, empty = NA)
-  for (d in list(chr, fct, const, empty)) {
+  empty_fct <- cbind(dat, empty = factor(rep(NA, 50), levels = 1:3))
+  for (d in list(chr, fct, const, empty, empty_fct)) {
     for (m in c("pearson", "spearman", "kendall")) {
       expect_error(.prepare_cor_input(d, cor_method = m), class = "efa_cor_uncomputable")
     }
@@ -717,4 +718,109 @@ test_that("a correlation matrix with row names only keeps the item names", {
   x <- unname(as.matrix(GRiPS_raw))
   rownames(x) <- paste0("case", seq_len(nrow(x)))
   expect_null(colnames(.assert_cor_input(x)))
+})
+
+# A 15-item subset with missing values: the first 100 of 300 rows miss one item each.
+pairwise_data <- function() {
+  x <- DOSPERT_raw[1:300, 1:15]
+  x[cbind(1:100, rep_len(1:15, 100))] <- NA
+  x
+}
+
+# The functions that use N on a correlation matrix, with small settings.
+n_functions <- list(
+  bartlett = function(...) efa_bartlett(...),
+  ekc = function(...) efa_ekc(...),
+  hull = function(...) efa_hull(..., n_datasets = 5),
+  nest = function(...) efa_nest(..., n_datasets = 20),
+  parallel = function(...) efa_parallel(..., n_datasets = 5),
+  smt = function(...) suppressWarnings(efa_smt(...), classes = "efa_smt_inadmissible")
+)
+
+test_that("`n_pair` is the range of the pairwise case counts, and NULL if N is right", {
+  x <- pairwise_data()
+  counts <- utils::combn(15, 2, function(j) sum(stats::complete.cases(x[, j])))
+  prep <- .prepare_cor_input(x)
+  expect_equal(prep$n_pair, range(counts))
+  expect_equal(prep$N, 300)
+
+  expect_null(.prepare_cor_input(DOSPERT_raw[1:300, 1:15])$n_pair)
+  expect_null(.prepare_cor_input(x, use = "complete.obs")$n_pair)
+  expect_null(.prepare_cor_input(x, cor_method = "fiml")$n_pair)
+  expect_null(.prepare_cor_input(prep$R, N = 300)$n_pair)
+  expect_null(.prepare_cor_input(x, N_policy = "none")$n_pair)
+})
+
+test_that("the functions that use N warn about pairwise deletion and keep N", {
+  x <- pairwise_data()
+  R <- stats::cor(x, use = "pairwise.complete.obs")
+  for (nm in names(n_functions)) {
+    f <- n_functions[[nm]]
+    set.seed(1)
+    expect_warning(res <- f(x), class = "efa_pairwise_n", label = nm)
+    # the results are those for N = number of rows; a matrix input gives no warning
+    set.seed(1)
+    expect_no_warning(ref <- f(R, n_obs = 300), class = "efa_pairwise_n")
+    if (nm == "bartlett") {
+      expect_equal(res$chisq, ref$chisq, label = nm)
+    } else {
+      expect_equal(res$n_factors, ref$n_factors, label = nm)
+    }
+  }
+})
+
+test_that("listwise deletion and complete data give no warning about pairwise deletion", {
+  for (f in n_functions[c("bartlett", "ekc")]) {
+    expect_no_warning(f(pairwise_data(), use = "complete.obs"), class = "efa_pairwise_n")
+    expect_no_warning(f(DOSPERT_raw[1:300, 1:15]), class = "efa_pairwise_n")
+  }
+})
+
+test_that("the warning about pairwise deletion states only effects that apply", {
+  x <- pairwise_data()
+  pairwise_message <- function(expr) {
+    msg <- NULL
+    withCallingHandlers(expr, warning = function(w) {
+      if (inherits(w, "efa_pairwise_n")) msg <<- c(msg, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    gsub("\\s+", " ", msg)
+  }
+  expect_match(pairwise_message(efa_ekc(x)), "too many factors", fixed = TRUE)
+  # Kendall correlations make these tests too conservative
+  expect_no_match(pairwise_message(efa_ekc(x, cor_method = "kendall")), "too many", fixed = TRUE)
+  expect_no_match(pairwise_message(efa_bartlett(x, cor_method = "kendall")), "too often",
+                  fixed = TRUE)
+  hull <- function(gof) efa_hull(x, cor_method = "kendall", gof = gof, n_datasets = 5)
+  expect_match(pairwise_message(hull("CAF")), "too many", fixed = TRUE)
+  expect_no_match(pairwise_message(hull("RMSEA")), "too many", fixed = TRUE)
+  msg <- pairwise_message(efa_retain(x, cor_method = "kendall", criteria = c("EKC", "SMT")))
+  expect_length(msg, 1L)
+  expect_no_match(msg, "too many|too often")
+
+  # no check with fewer cases than variables
+  few <- GRiPS_raw[1:200, ]
+  few[1:195, 1] <- NA
+  few[1:3, 2] <- NA
+  expect_no_match(pairwise_message(efa_bartlett(few)), "As a check", fixed = TRUE)
+})
+
+test_that("Kendall correlations of raw data warn where the reference is for Pearson", {
+  x <- DOSPERT_raw[1:150, 1:8]
+  tau <- stats::cor(x, method = "kendall")
+  affected <- c(
+    n_functions[c("ekc", "nest", "smt")],
+    map = function(..., n_obs) efa_map(...),
+    hull_cfi = function(...) {
+      suppressWarnings(efa_hull(..., gof = "CFI", n_datasets = 5),
+                       classes = c("efa_hull_few_solutions", "efa_hull_inadmissible"))
+    })
+  for (nm in names(affected)) {
+    f <- affected[[nm]]
+    expect_warning(f(x, cor_method = "kendall"), class = "efa_kendall_reference", label = nm)
+    expect_no_warning(f(x, cor_method = "spearman"), class = "efa_kendall_reference")
+    expect_no_warning(f(tau, n_obs = 150), class = "efa_kendall_reference")
+  }
+  expect_no_warning(n_functions$hull(x, cor_method = "kendall"),
+                    class = "efa_kendall_reference")
 })

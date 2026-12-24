@@ -331,6 +331,22 @@ test_that("a hull with no finite goodness-of-fit value aborts", {
   )
 })
 
+test_that("the parallel analysis in efa_hull() uses the requested correlations", {
+  # Four weak factors: their Kendall eigenvalues exceed those of Kendall reference data, but not
+  # those of Pearson reference data, which would give the smallest search range (3 factors)
+  set.seed(1)
+  scores <- matrix(rnorm(60 * 4), 60)[, rep(1:4, each = 3)]
+  x <- .6 * scores + .8 * matrix(rnorm(60 * 12), 60)
+  set.seed(1)
+  pa <- efa_parallel(x, cor_method = "kendall", n_datasets = 10,
+                     decision_rule = "percentile")
+  set.seed(1)
+  # only the search range matters here, not the hull itself
+  hull <- suppressWarnings(efa_hull(x, cor_method = "kendall", n_datasets = 10))
+  expect_gt(hull$settings$n_fac_max, 3)
+  expect_equal(hull$settings$n_fac_max, pa$n_factors[["PCA"]] + 1)
+})
+
 if (is_slow_test()) {
   rm(hull_cor_paf, hull_cor_ml, hull_cor_uls, hull_cor_uls_CFI, hull_raw_paf,
      hull_raw_ml, hull_raw_uls, hull_raw_uls_CFI, hull_raw_ml_nf, hull_cor_ml_nf,

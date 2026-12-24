@@ -47,7 +47,9 @@ correlation matrix or raw data.}
 \item{n_obs}{numeric. The number of cases / observations to simulate. Only has to
 be specified if \code{x} is either a correlation matrix or \code{NULL}. If
 x contains raw data, \code{n_obs} is found from the dimensions of \code{x}. Must be larger
-than the number of variables.}
+than the number of variables. With missing values and pairwise deletion (see \code{use}),
+\code{n_obs} is larger than the number of cases behind the correlations, so the function can
+suggest too many factors. A warning gives the numbers.}
 
 \item{n_vars}{numeric. The number of variables / indicators to simulate.
 Only has to be specified if \code{x} is left as \code{NULL} as otherwise the
@@ -146,7 +148,9 @@ normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
 Sec. 7.2).
 No raw data are simulated.
 Rank correlations (\code{"spearman"}, \code{"kendall"}) need raw data, so for them the data
-are simulated and then correlated.
+are simulated and then correlated. With \code{"kendall"} this is slow: 1000 datasets can take
+several minutes, and much longer with many cases or variables. A smaller \code{n_datasets}
+helps.
 
 The reference eigenvalues are obtained by simulation, so the suggested number
 of factors varies slightly from run to run. Call \code{\link[base:set.seed]{base::set.seed()}} beforehand to make a

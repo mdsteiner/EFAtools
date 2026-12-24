@@ -38,9 +38,11 @@
 #' MAP is most dependable when the components are well determined, that is with many
 #' indicators per factor and substantial loadings. It has a well-documented tendency
 #' to under-extract, particularly with few indicators per factor or weak loadings
-#' (Zwick & Velicer, 1986; Auerswald & Moshagen, 2019), so it is best read as a lower
+#' (Zwick & Velicer, 1986), so it is best read as a lower
 #' bound and paired with a criterion that errs in the other direction, such as the
-#' Kaiser-Guttman criterion ([efa_kgc()]).
+#' Kaiser-Guttman criterion ([efa_kgc()]). With `cor_method = "kendall"` this tendency is
+#' stronger, because Kendall's tau is closer to 0 than a Pearson correlation; a warning
+#' says so.
 #'
 #' The criterion is evaluated over \eqn{m = 0, \ldots, p - 1}. Each step standardizes
 #' the partial covariance matrix by its residual standard deviations, which requires
@@ -69,10 +71,6 @@
 #'   \item `settings`: A list containing `use` and `cor_method`.
 #' }
 #'
-#' @source Auerswald, M., & Moshagen, M. (2019). How to determine the number of
-#' factors to retain in exploratory factor analysis: A comparison of extraction
-#' methods under realistic conditions. *Psychological Methods, 24*(4), 468--491.
-#' https://doi.org/10.1037/met0000200
 #' @source Velicer, W. F. (1976). Determining the number of components from the matrix of partial correlations.
 #' *Psychometrika, 41*, 321--327.
 #' @source Velicer, W. F., Eaton, C. A., & Fava, J. L. (2000). Construct explication through factor or component analysis: A review and evaluation of alternative procedures for determining the number of factors or components. In Goffin, R. D. & Helmes, E. (Eds.), *Problems and Solutions in
@@ -113,6 +111,7 @@ efa_map <- function(x,
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(x, use = use, cor_method = cor_method,
                              N_policy = "none")
+  .warn_kendall_reference(prep, cor_method, "MAP")
   R <- prep$R
 
   p <- ncol(R)

@@ -34,7 +34,7 @@ test_that("output class and dimensions are correct", {
                c("CD", "EKC_BvA2017", "HULL_CAF", "MAP_TR2", "MAP_TR4", "NEST",
                  "PARALLEL_PCA"))
 
-  expect_named(nf_grips$settings, c("criteria", "suitability", "N", "use",
+  expect_named(nf_grips$settings, c("criteria", "suitability", "N", "n_pair", "use",
                                     "n_factors_max", "N_pop", "N_samples",
                                     "alpha", "cor_method", "max_iter_CD", "n_fac_theor",
                                     "estimator", "method", "gof", "gof_used",
@@ -313,7 +313,48 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
                            cut5(-s + rnorm(n, sd = .2))))
   expect_identical(
     warning_classes(efa_retain(inc, cor_method = "poly", criteria = "MAP")),
-    "efa_cor_smoothed")
+    c("efa_cor_smoothed", "efa_pairwise_n"))
+})
+
+test_that("pairwise deletion gives one warning, and the result reports the cases", {
+  x <- DOSPERT_raw[1:300, 1:12]
+  x[cbind(1:100, rep_len(1:12, 100))] <- NA
+  cls <- warning_classes(nf <- efa_retain(x, criteria = c("EKC", "MAP", "SMT")))
+  expect_identical(sum(cls == "efa_pairwise_n"), 1L)
+  expect_equal(nf$settings$N, 300)
+  n_pair <- range(utils::combn(12, 2, function(j) sum(stats::complete.cases(x[, j]))))
+  expect_equal(nf$settings$n_pair, n_pair)
+  txt <- gsub("\\s+", " ", paste(format(nf), collapse = " "))
+  expect_match(txt, paste("uses only", n_pair[1], "to", n_pair[2], "cases"), fixed = TRUE)
+
+  # Bartlett's test alone also uses N; MAP does not
+  expect_identical(warning_classes(efa_retain(x, criteria = "MAP")), "efa_pairwise_n")
+  expect_length(warning_classes(
+    nf <- efa_retain(x, criteria = "MAP", suitability = FALSE)), 0L)
+  expect_no_match(paste(format(nf), collapse = " "), "pairwise deletion", fixed = TRUE)
+
+  # listwise deletion: N is the number of complete rows
+  expect_length(warning_classes(
+    nf <- efa_retain(x, criteria = "EKC", use = "complete.obs")), 0L)
+  expect_null(nf$settings$n_pair)
+  expect_no_match(paste(format(nf), collapse = " "), "pairwise deletion", fixed = TRUE)
+})
+
+test_that("Kendall correlations give one warning that names the criteria that ran", {
+  x <- DOSPERT_raw[1:150, 1:8]
+  cnd <- NULL
+  withCallingHandlers(
+    efa_retain(x, cor_method = "kendall", criteria = c("EKC", "HULL", "MAP", "SMT"),
+               gof = c("CAF", "RMSEA"), n_datasets = 5),
+    efa_kendall_reference = function(w) {
+      cnd <<- c(cnd, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  expect_length(cnd, 1L)
+  expect_match(gsub("\\s+", " ", cnd), "EKC, HULL with CFI or RMSEA, MAP, and SMT", fixed = TRUE)
+  # the Hull method with the CAF is not affected
+  expect_false("efa_kendall_reference" %in% warning_classes(
+    efa_retain(x, cor_method = "kendall", criteria = "HULL", n_datasets = 5)))
 })
 
 test_that("skipped and failed criteria give at most one warning of each kind", {

@@ -45,6 +45,9 @@
 #' varies slightly from run to run. Call [base::set.seed()] beforehand to make a run
 #' reproducible.
 #'
+#' The search starts with one factor, so CD never suggests 0 factors, not even for
+#' uncorrelated variables. Use Bartlett's test ([efa_bartlett()]) to check for these.
+#'
 #' Note that if the data contains missing values, these will be removed for the
 #' comparison data procedure using [`stats::na.omit()`][stats::na.fail]. If
 #' missing data should be treated differently, e.g., by imputation, do this outside

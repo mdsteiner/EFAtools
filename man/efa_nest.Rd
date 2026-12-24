@@ -30,7 +30,11 @@ efa_nest(
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if \code{use} removes the incomplete ones. With missing values and
+pairwise deletion (see \code{use}), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.}
 
 \item{alpha}{numeric. The alpha level to use (i.e., 1-alpha percentile of eigenvalues is used for reference values).}
 
@@ -40,7 +44,9 @@ matrix. Must be larger than the number of variables.}
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
 passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
 supported because NEST compares the data against simulated continuous reference
-data.}
+data. With \code{"kendall"}, NEST can suggest too few factors and gives a warning: the
+reference eigenvalues hold for Pearson correlations, but Kendall's tau is closer to 0
+and varies less from sample to sample.}
 
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Default is 1000.}

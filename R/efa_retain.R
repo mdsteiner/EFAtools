@@ -18,14 +18,20 @@
 #' @param n_obs numeric. The number of observations. Only needed if x is a
 #' correlation matrix.
 #' @param use character. Passed to [stats::cor()] if raw data is given as input. Default
-#'   is `"pairwise.complete.obs"`. `"CD"` always uses only the complete cases: it removes
+#'   is `"pairwise.complete.obs"`. With missing values, the sample size is then the number of
+#'   rows, which is larger than the number of cases behind the correlations. Bartlett's test
+#'   can therefore be significant too often, and `"EKC"`, `"HULL"`, `"NEST"`, `"PARALLEL"`,
+#'   and `"SMT"` can suggest too many factors. A warning and the printed result give the
+#'   numbers. `"CD"` always uses only the complete cases: it removes
 #'   the incomplete rows with a warning.
 #' @param cor_method character. Correlation computed from raw data: `"pearson"`,
 #'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` / `"tetra"`
 #'   for polychoric / tetrachoric correlations (a two-step estimator). With `"poly"` /
 #'   `"tetra"`, `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"` are skipped, and `"CD"` and
-#'   Bartlett's test use the Pearson correlations of the raw data (see details). Default
-#'   is `"pearson"`.
+#'   Bartlett's test use the Pearson correlations of the raw data (see details). With
+#'   `"kendall"`, `"EKC"`, `"MAP"`, `"NEST"`, `"SMT"`, and `"HULL"` with the CFI or RMSEA can
+#'   suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
+#'   Pearson correlation. The parallel analysis is then slow (see [efa_parallel()]). Default is `"pearson"`.
 #' @param n_factors_max numeric. Passed to [efa_cd()]. The maximum number
 #' of factors to test against.
 #' Larger numbers will increase the duration the procedure takes, but test more
@@ -134,8 +140,9 @@
 #' Hull method, MAP, NEST, and parallel analysis. No single criterion is the most
 #' accurate in all conditions. `efa_retain()` therefore runs several criteria
 #' together, and the printed summary gives the range of their suggestions and the
-#' most common one (one vote per criterion). Auerswald and Moshagen (2019) compare the
-#' criteria and give guidance on the selection.
+#' most common one (one vote per criterion). Auerswald and Moshagen (2019) compare most of
+#' the criteria and give guidance on the selection. They did not study MAP and NEST (see
+#' [efa_map()] and [efa_nest()] for studies of these).
 #'
 #' Parallel analysis, also in the Hull method, uses PCA eigenvalues by default. With
 #' the eigenvalues of the reduced correlation matrix (`"SMC"`), parallel analysis often
@@ -175,7 +182,9 @@
 #' \item{not_run}{A named character vector with the criteria that were skipped
 #'   or failed and the reason, or `NULL` if all requested criteria ran.}
 #' \item{settings}{A list of the settings used. `gof_used` records the Hull goodness of
-#'   fit indices that were computed (`NA` if the Hull method did not run).}
+#'   fit indices that were computed (`NA` if the Hull method did not run). `n_pair` gives the
+#'   smallest and the largest number of cases behind a correlation if missing values were
+#'   deleted pairwise and a criterion or Bartlett's test uses `N`, and is `NULL` otherwise.}
 #'
 #' @source Auerswald, M., & Moshagen, M. (2019). How to determine the number of
 #' factors to retain in exploratory factor analysis: A comparison of extraction
@@ -435,9 +444,31 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
     )
   }
 
+  # the criteria got the correlation matrix, so the two warnings about the raw data are given
+  # here, once for all of them
+  needs_n <- Filter(function(id) isTRUE(.retention_registry[[id]]$needs_N), names(outputs))
+  bartlett_ran <- !is.null(suitability_out$bartlett)
+  if (!bartlett_ran && length(needs_n) == 0) prep$n_pair <- NULL
+  kendall <- cor_method == "kendall"
+  # with the CAF, the Hull method is not affected
+  hull_fit <- any(outputs[["HULL"]]$settings$gof != "CAF")
+  too_few <- intersect(names(outputs), c("EKC", if (hull_fit) "HULL", "MAP", "NEST", "SMT"))
+  too_many <- if (kendall) setdiff(needs_n, too_few) else needs_n
+  .warn_pairwise_n(prep, c(
+    if (bartlett_ran && !kendall) {
+      "With this sample size, Bartlett's test can be significant too often."
+    },
+    if (length(too_many) > 0) {
+      paste0("With this sample size, ", .screen_and_list(too_many),
+             " can suggest too many factors.")
+    }))
+  .warn_kendall_reference(prep, cor_method,
+                          sub("HULL", "HULL with CFI or RMSEA", too_few, fixed = TRUE))
+
   settings <- list(criteria = criteria,
                    suitability = suitability,
                    N = N,
+                   n_pair = prep$n_pair,
                    use = use,
                    n_factors_max = n_factors_max,
                    N_pop = n_pop,
@@ -536,6 +567,14 @@ format.efa_retain <- function(x, ...) {
   .local_fixed_notation()
   cli::cli_format_method({
 
+    if (!is.null(x$settings$n_pair)) {
+      n_text <- .n_pair_text(x$settings$n_pair)
+      cli::cli_alert_warning(
+        "The sample size is the number of rows ({x$settings$N}), but with pairwise deletion each correlation uses only {n_text} cases.",
+        wrap = TRUE)
+      cli::cli_text("")
+    }
+
     if (!is.null(x$suitability)) {
 
       cli::cli_rule(left = "Sampling adequacy and sphericity")
@@ -577,6 +616,7 @@ format.efa_retain <- function(x, ...) {
         cli::cli_text("{out$subtitle}")
       }
       cli::cli_ul(.retention_bullets(out$results))
+      for (msg in out$note) cli::cli_alert_info("{msg}", wrap = TRUE)
     }
 
     # visual criteria (e.g. the scree plot) point to the plot
@@ -673,7 +713,7 @@ plot.efa_retain <- function(x, ...) {
   .local_fixed_notation()
 
   # plot.efa_retention returns NULL (with a message) for criteria with no plot
-  # (e.g. MAP/SMT) or a degenerate one (e.g. CD suggesting 0 factors); drop those
+  # (e.g. MAP/SMT); drop those
   plots <- lapply(x$outputs, function(o) suppressMessages(plot(o)))
   plots <- Filter(Negate(is.null), plots)
 

@@ -330,7 +330,7 @@ plot.efa_retention <- function(x, ...) {
 #' @importFrom rlang .data
 .gg_eigen_plot <- function(x) {
 
-  # drop records with no plottable points (e.g. CD when it suggests 0 factors)
+  # drop records with no plottable points
   records <- Filter(function(r) length(r$x) > 0, x$results)
   if (length(records) == 0) {
     cli::cli_inform("No plot is available for {x$criterion[['label']]}.",

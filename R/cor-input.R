@@ -564,6 +564,9 @@
   # The EM-estimated saturated mean/covariance and saturated log-likelihood; populated only
   # on the two-stage FIML raw-data path (cor_method = "fiml"), NULL otherwise.
   fiml <- NULL
+  # Range of the pairwise case counts; stays NULL when N is the number of cases behind every
+  # correlation. See .warn_pairwise_n().
+  n_pair <- NULL
   # TRUE once `x` has been reduced to its listwise-complete rows below, so that a failure
   # diagnosed afterwards describes the rows the correlation was actually attempted on.
   listwise_reduced <- FALSE
@@ -798,7 +801,7 @@
         }
         usable <- usable | empty
         const <- logical(ncol(x))
-        for (j in which(usable)) {
+        for (j in which(usable & !empty)) {   # sd() refuses a factor, also an empty one
           col_j <- if (is.data.frame(x)) x[[j]] else x[, j]
           # The exact test stats::cor() applies internally: sd == 0, not a tolerance.
           const[j] <- isTRUE(stats::sd(col_j, na.rm = TRUE) == 0)
@@ -885,9 +888,8 @@
     # complete cases rather than the raw row count. Requesting a polychoric ACOV (the DWLS
     # path) likewise reduces to the listwise-complete rows inside .polychoric(), regardless of
     # `use`, so N follows the complete cases there too. Under pairwise-complete estimation with
-    # missing data, N is the nominal row count: each correlation is estimated from its own
-    # pairwise-complete subset, which may be smaller, so fit statistics and analytic standard
-    # errors that scale with N treat the data as if complete.
+    # missing data, N is the nominal row count, and `n_pair` gives the cases behind the
+    # correlations (see .warn_pairwise_n()).
     n_rank <- if (cor_method == "fiml") {
       # FIML analyses every case that carries at least one observed value (the EM case
       # count), independent of `use`.
@@ -897,7 +899,14 @@
     } else {
       nrow(x)
     }
-    if (N_policy != "none") N <- n_rank
+    if (N_policy != "none") {
+      N <- n_rank
+      if (use == "pairwise.complete.obs" && cor_method != "fiml" && !acov_listwise &&
+          ncol(x) > 1L && anyNA(x)) {
+        n_pair <- crossprod(!is.na(x))
+        n_pair <- range(n_pair[upper.tri(n_pair)])
+      }
+    }
 
   }
 
@@ -948,8 +957,49 @@
     )
   }
 
-  list(R = R, N = N, is_cormat = is_cormat, weights = weights, Gamma = Gamma,
-       fiml = fiml)
+  list(R = R, N = N, n_pair = n_pair, is_cormat = is_cormat, weights = weights,
+       Gamma = Gamma, fiml = fiml)
+}
+
+# Pairwise deletion estimates each correlation from its own subset of cases, but N counts every
+# row (as in psych and lavaan), so everything that scales with N treats the data as complete
+# (Marsh, 1998). `prep` comes from .prepare_cor_input(). `effect` (one or more, or NULL) and
+# `hint` are cli templates: what the N distorts, and what to do. For Kendall correlations, tests
+# with a Pearson reference have no `effect`, because they are too conservative (see
+# .warn_kendall_reference()). The default hint needs more cases than variables.
+.warn_pairwise_n <- function(prep, effect, hint = if (length(effect) > 0L && prep$n_pair[1] > ncol(prep$R)) {
+                               "As a check, run it again with the pairwise correlation matrix as {.arg x}, the same {.arg cor_method}, and {.code n_obs = {prep$n_pair[1]}}, the smallest number of cases."
+                             }) {
+  if (is.null(prep$n_pair)) return(invisible(NULL))
+  n_text <- .n_pair_text(prep$n_pair)
+  cli::cli_warn(
+    c("The sample size is the number of rows ({prep$N}), but with pairwise deletion each correlation
+       uses only {n_text} cases.",
+      if (length(effect) > 0L) stats::setNames(effect, rep("!", length(effect))),
+      if (!is.null(hint)) c("i" = hint)),
+    class = "efa_pairwise_n"
+  )
+}
+
+# The range of the pairwise case counts as text ("122 to 158", or one number).
+.n_pair_text <- function(n_pair) paste(unique(n_pair), collapse = " to ")
+
+# For normal data, Kendall's tau is (2 / pi) asin(rho), so it is closer to 0 than rho, and its
+# variance without an association, 2(2n + 5) / (9n(n - 1)) (used in stats::cor.test()), is about
+# 4/9 of that of a Pearson correlation. Criteria that compare the correlations with a Pearson
+# reference, or that stop when the remaining correlations are small (MAP), therefore retain too
+# few factors. `criteria` names them.
+.warn_kendall_reference <- function(prep, cor_method, criteria) {
+  if (prep$is_cormat || cor_method != "kendall" || length(criteria) == 0L) {
+    return(invisible(NULL))
+  }
+  cli::cli_warn(
+    c("With Kendall correlations, {criteria} can suggest too few factors.",
+      "i" = "The criteria are made for Pearson correlations. Kendall's tau is closer to 0 and
+             varies less from sample to sample.",
+      "i" = "Use {.val pearson} or {.val spearman}."),
+    class = "efa_kendall_reference"
+  )
 }
 
 # Polychoric/tetrachoric correlations describe the observed data only. Criteria that cannot

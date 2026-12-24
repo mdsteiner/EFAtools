@@ -38,7 +38,11 @@ efa_hull(
 \item{x}{data.frame or matrix. Raw data or a correlation matrix.}
 
 \item{n_obs}{numeric. The number of observations. Only needed if \code{x} is a correlation
-matrix. Must be larger than the number of variables.}
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if \code{use} removes the incomplete ones. With missing values and
+pairwise deletion (see \code{use}), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.}
 
 \item{n_fac_theor}{numeric. Theoretical number of factors to retain. One plus
 the larger of this number and the number of factors suggested by \link{efa_parallel}
@@ -69,7 +73,11 @@ of an EFA solution on its diagonal (see details). This is passed to
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
 passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
 supported because the Hull method takes its factor-search bound from a parallel
-analysis against continuous reference data.}
+analysis against continuous reference data. That parallel analysis uses the same
+correlations for its reference data. With \code{"kendall"} this is slow (see
+\code{\link[=efa_parallel]{efa_parallel()}}); a smaller \code{n_datasets} helps. The CFI and RMSEA can then suggest too
+few factors and give a warning, because their chi-square holds for Pearson correlations;
+use the CAF.}
 
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}

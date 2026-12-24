@@ -45,6 +45,8 @@ New errors and changed result elements:
 * `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`. With `model_error = "CB"`, a target RMSEA that cannot be reached always gives the error `efa_simulate_model_error`; before, `force_pd = TRUE` gave a near-singular population with a smaller RMSEA. `force_pd = TRUE` now needs `marginals = "VM"` or `"empirical"`. `match` is ignored, so the error `efa_simulate_match_conflict` and `settings$match` were removed.
 * Input errors: a symmetric matrix with a unit diagonal and an entry outside [-1, 1] gives the error `efa_cormat_out_of_range`; before, it was read as raw data. An infinite value in raw data gives the error `efa_cor_uncomputable`. This applies to every `cor_method`, to `efa_reliability()`, and to `efa_item_analysis()`. Before, some of them accepted the value or gave an error with a wrong cause. `efa_cd()` with fewer than two complete rows gives the error `efa_cor_no_complete_cases`; before, it said that every variable was constant.
 * Raw data in all functions: SPSS user-missing values (class `haven_labelled_spss`, from `haven::read_sav(user_na = TRUE)`) are missing values. Before, codes such as 99 were analyzed as scores. In `efa_group()`, this also applies to the grouping variable.
+* `efa_retain()`, `efa_bartlett()`, `efa_ekc()`, `efa_hull()`, `efa_nest()`, `efa_parallel()`, and `efa_smt()`: raw data with missing values and pairwise deletion (the default) give the warning `efa_pairwise_n`. The sample size is the number of rows, which is larger than the number of cases behind the correlations, so the criteria can suggest too many factors, and Bartlett's test can be significant too often. In a simulation with three factors, 15 variables with loadings of .6, 250 cases, and 25% missing values, the hit rate of `efa_nest()` was .42 (.99 without missing values). The results do not change. The warning gives the smallest number of cases; as a check, use it as `n_obs` together with the pairwise correlation matrix. `settings$n_pair` of `efa_retain()` and `efa_screen()` gives the smallest and the largest number of cases. The uppercase functions change too.
+* `efa_retain()`, `efa_ekc()`, `efa_map()`, `efa_nest()`, `efa_smt()`, and `efa_hull()` with the CFI or RMSEA: raw data with `cor_method = "kendall"` give the warning `efa_kendall_reference`, because these criteria can suggest too few factors. They are made for Pearson correlations, but Kendall's tau is closer to 0 and varies less from sample to sample. The results do not change. The uppercase functions change too.
 * `cor_method = "poly"` and `"tetra"`: if one variable of a pair is constant in the cases with values on both (for example, a question asked only after one of the answers to another question), the function stops with the error `efa_cor_na`, as with Pearson correlations. Before, this correlation was about 0 or almost 1, depending on the order of the columns, and no message named the pair. With `se = "np-boot"`, a bootstrap sample with such a pair is dropped.
 * Pearson, Spearman, and Kendall correlations: raw data with missing values and a column that is not numeric, is constant, or has no observed values give the error `efa_cor_uncomputable`, which names the column. Before, the error was `efa_cor_na`, which gave only the missing values as the cause. `efa_cor_na` now names the variable pairs without a correlation.
 * A correlation matrix with row names but no column names keeps its item names. Before, the items were named `V1`, `V2`, and so on.
@@ -99,6 +101,10 @@ New errors and changed result elements:
 * The `invariance` verdict uses the congruence, not the lower limit of its interval (new column `phi_upper`). A congruence below .85 is "below fair", not "incongruent".
 * With a bootstrap, a cell is flagged only when its difference is at least `delta` and its Benjamini-Hochberg adjusted p-value is below `1 - ci` (new columns `p_value` and `p_adjusted`). Before, about 40% of the cells were flagged for equal populations.
 * `groups` can be a column name of `x`.
+
+## efa_hull()
+
+* With `cor_method = "spearman"` or `"kendall"`, the internal parallel analysis uses these correlations for its reference data, as `efa_retain()` and `efa_parallel()` do. Before, it used Pearson correlations, so the function could search too few factors, and its result could differ from that of `efa_retain()`. With `"kendall"`, the function is now slow: 1000 datasets can take several minutes; use a smaller `n_datasets`. `HULL()` changes too.
 
 ## efa_kgc()
 
@@ -162,6 +168,7 @@ New errors and changed result elements:
 
 * With `cor_method = "poly"` or `"tetra"`, `CD` and Bartlett's test use Pearson correlations (Ruscio & Roche, 2012).
 * All skipped criteria share one warning, and all failed criteria share one more.
+* `print()` shows the notes of the criteria, for example the decision rule of the parallel analysis, or the Heywood case that stopped `NEST`. Before, only the print of the single criterion showed them.
 * `show_progress` defaults to `rlang::is_interactive()`, so the running criterion shows in an interactive session.
 
 ## efa_schmid_leiman()
@@ -183,6 +190,8 @@ New errors and changed result elements:
 
 * The function detects outliers with the deterministic DetMCD algorithm; `seed` is deprecated. If a variable has fewer than ten distinct values, no case is flagged.
 * The Henze-Zirkler test was removed. With `cor_method = "poly"` or `"tetra"`, the normality tests are skipped.
+* The recommendations give the percentage of missing values, the number of complete rows, and, with pairwise deletion, the number of cases behind each correlation. Before, data without any complete row could get only the line that they are suitable.
+* Variables with a near linear dependency are no longer called variables with little shared variance. The multicollinearity recommendation names them.
 * The multicollinearity recommendation names the variables, and the report is shorter.
 
 ## efa_simulate()

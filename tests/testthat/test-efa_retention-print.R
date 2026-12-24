@@ -161,6 +161,14 @@ test_that("every print method is exactly cat(format(x), sep = \"\\n\")", {
   }
 })
 
+test_that("print.efa_retain shows the notes of the criteria", {
+  nf <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
+                   criteria = "PARALLEL", n_datasets = 5)
+  expect_length(nf$outputs$PARALLEL$note, 1L)
+  expect_match(gsub("\\s+", " ", paste(format(nf), collapse = " ")),
+               nf$outputs$PARALLEL$note, fixed = TRUE)
+})
+
 test_that("print.efa_retain summarises the criteria's suggestions", {
   # A cheap deterministic set whose criteria disagree, pinning the summary line under
   # the section rule. The modal value is counted one vote per criterion: the empirical

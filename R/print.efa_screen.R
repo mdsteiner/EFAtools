@@ -354,9 +354,11 @@ format.efa_screen <- function(x, digits = 3, ...) {
   }
 
   # Variables with a low individual MSA (< .5) share little variance and are drop
-  # candidates (Kaiser & Rice, 1974). make.unique() labels them as the per-item table does.
+  # candidates (Kaiser & Rice, 1974). A near linear dependency also gives a low MSA, but these
+  # variables share almost all their variance; the condition-index line names them.
+  # make.unique() labels the variables as the per-item table does.
   msa <- x$kmo$KMO_i
-  low <- make.unique(names(msa))[!is.na(msa) & msa < .5]
+  low <- setdiff(make.unique(names(msa))[!is.na(msa) & msa < .5], x$collinear)
   if (length(low)) {
     push("!", paste0(length(low), " ", .screen_plural(length(low), "variable has", "variables have"),
                      " a low individual MSA (<\u00a0.5): ", .screen_and_list(low),
@@ -446,6 +448,29 @@ format.efa_screen <- function(x, digits = 3, ...) {
 
   if (!length(msg)) {
     push("v", "The data appear suitable for factor analysis.")
+  }
+  # Missing values do not make the data unsuitable, so this line does not replace the one above.
+  st <- x$settings
+  if (raw && .screen_incomplete(st$n_complete, st$n_obs)) {
+    push("!", paste0(
+      format(signif(mean(x$per_item$missing), 2), trim = TRUE), "% of the values are missing, and ",
+      st$n_complete, " of ", st$n_obs, " rows are complete. ",
+      if (!is.null(st$n_pair)) {
+        paste0("With pairwise deletion, each correlation uses only ", .n_pair_text(st$n_pair),
+               " cases, but N\u00a0=\u00a0", st$N, " in Bartlett's test",
+               # Kendall's tau makes the test too conservative instead
+               if (st$cor_method != "kendall") ", which can therefore be significant too often",
+               ". ")
+      } else {
+        "The correlations use only the complete rows. "
+      },
+      # FIML needs continuous data, so it is not an option next to the ordinal advice
+      if (.is_poly_cor(st$cor_method) || length(few)) {
+        "For the factor analysis, use multiple imputation (`efa_mi()`)."
+      } else {
+        paste("For the factor analysis, use FIML (`efa_fit()` with `cor_method = \"fiml\"`)",
+              "or multiple imputation (`efa_mi()`).")
+      }))
   }
   if (!raw) {
     push("i", x$note$message)

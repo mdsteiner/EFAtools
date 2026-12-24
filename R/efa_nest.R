@@ -12,7 +12,9 @@
 #' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
 #'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
 #'   supported because NEST compares the data against simulated continuous reference
-#'   data.
+#'   data. With `"kendall"`, NEST can suggest too few factors and gives a warning: the
+#'   reference eigenvalues hold for Pearson correlations, but Kendall's tau is closer to 0
+#'   and varies less from sample to sample.
 #' @param n_datasets numeric. The number of reference correlation matrices to simulate.
 #'  Default is 1000.
 #' @param estimate_control an [estimate_control()] object with the estimation settings for the
@@ -145,6 +147,10 @@ efa_nest <- function(x, n_obs = NA,
   N <- prep$N
 
   .assert_n_gt_vars(N, ncol(R))
+  .warn_pairwise_n(prep, if (cor_method != "kendall") {
+    "With this sample size, NEST can suggest too many factors."
+  })
+  .warn_kendall_reference(prep, cor_method, "NEST")
 
   emp_eigen <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
   nvar <- ncol(R)

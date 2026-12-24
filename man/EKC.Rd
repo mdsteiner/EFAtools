@@ -31,8 +31,10 @@ of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 correlation matrix of independent variables, which assumes the sampling
 behaviour of product-moment correlations; with \code{"poly"} / \code{"tetra"} (and, to a
-lesser degree, the rank-based methods) the reference series is therefore an
-approximation.}
+lesser degree, \code{"spearman"}) the reference series is therefore an approximation.
+With \code{"kendall"}, the EKC can suggest too few factors and gives a warning, because
+Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
+correlation.}
 
 \item{type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored. The reference
 values always follow Braeken and van Assen (2017). The \code{"AM2019"} reference values

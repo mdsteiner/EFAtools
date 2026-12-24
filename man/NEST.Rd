@@ -28,7 +28,9 @@ NEST(
 \item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
 passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
 supported because NEST compares the data against simulated continuous reference
-data.}
+data. With \code{"kendall"}, NEST can suggest too few factors and gives a warning: the
+reference eigenvalues hold for Pearson correlations, but Kendall's tau is closer to 0
+and varies less from sample to sample.}
 
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Default is 1000.}

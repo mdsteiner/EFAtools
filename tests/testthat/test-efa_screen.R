@@ -146,7 +146,7 @@ test_that("a non-significant Bartlett's test cancels the all-clear recommendatio
 })
 
 test_that("settings are returned correctly", {
-  expect_named(scr_cor$settings, c("N", "n_obs", "use", "cor_method", "mcd_alpha",
+  expect_named(scr_cor$settings, c("N", "n_obs", "n_complete", "n_pair", "use", "cor_method", "mcd_alpha",
                                    "outlier_cutoff"))
   expect_equal(scr_cor$settings$N, 500)
   expect_equal(scr_cor$settings$use, "pairwise.complete.obs")
@@ -1129,6 +1129,57 @@ test_that("the complete-case denominator is named when rows are incomplete", {
   txt_full <- flat(scr_full)
   expect_no_match(txt_full, "rows supplied", fixed = TRUE)
   expect_match(txt_full, "of 180 observations", fixed = TRUE)
+})
+
+test_that("the recommendations report missing values", {
+  local_reproducible_output(width = 500)
+  x <- DOSPERT_raw[1:300, 1:12]
+  # no row is complete, and each item misses 25 values
+  x[cbind(1:300, rep_len(1:12, 300))] <- NA
+  scr <- efa_screen(x)
+  expect_equal(scr$settings$n_complete, 0L)
+  expect_equal(scr$settings$n_pair, c(250, 250))
+  txt <- flat(scr)
+  expect_match(txt, "8.3% of the values are missing, and 0 of 300 rows are complete",
+               fixed = TRUE)
+  expect_match(txt, "each correlation uses only 250 cases", fixed = TRUE)
+  expect_match(txt, "cor_method = \"fiml\"", fixed = TRUE)
+
+  # listwise deletion: Bartlett's test uses the right N
+  x <- DOSPERT_raw[1:300, 1:12]
+  x[1:30, 1] <- NA
+  txt <- flat(scr <- efa_screen(x, use = "complete.obs"))
+  expect_null(scr$settings$n_pair)
+  expect_match(txt, "270 of 300 rows are complete. The correlations use only the complete rows.",
+               fixed = TRUE)
+
+  # FIML is not available for polychoric correlations
+  g <- GRiPS_raw[1:300, ]
+  g[1:30, 1] <- NA
+  txt <- flat(efa_screen(g, cor_method = "poly"))
+  expect_match(txt, "use multiple imputation (`efa_mi()`)", fixed = TRUE)
+  expect_no_match(txt, "fiml", fixed = TRUE)
+
+  # nor does the report name it next to the advice to treat items as ordinal
+  g[] <- lapply(g, pmin, 4)
+  txt <- flat(efa_screen(g))
+  expect_match(txt, "fewer than 5 response categories", fixed = TRUE)
+  expect_no_match(txt, "fiml", fixed = TRUE)
+
+  expect_no_match(flat(efa_screen(DOSPERT_raw[1:300, 1:12])), "values are missing",
+                  fixed = TRUE)
+})
+
+test_that("collinear variables are not called variables with little shared variance", {
+  # `total` is almost the sum of the items, so the MSA of all six is low although their
+  # squared multiple correlations are almost 1
+  set.seed(1)
+  x <- matrix(rnorm(300 * 5), 300, dimnames = list(NULL, paste0("v", 1:5)))
+  x <- cbind(x, total = rowSums(x) + rnorm(300, sd = .01))
+  scr <- efa_screen(x)
+  expect_setequal(scr$collinear, colnames(x))
+  expect_true(all(scr$kmo$KMO_i < .5))
+  expect_no_match(flat(scr), "little shared variance", fixed = TRUE)
 })
 
 test_that("print output is stable", {

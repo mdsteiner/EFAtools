@@ -7,7 +7,9 @@
 #'
 #' @inheritParams efa_kmo
 #' @param n_obs numeric. The number of observations. Give `n_obs` only if `x` is a
-#' correlation matrix.
+#' correlation matrix. For raw data with missing values and pairwise deletion (see `use`),
+#' the number of rows is used. It is larger than the number of cases behind the
+#' correlations, so the test can be significant too often. A warning gives the numbers.
 #' @param ... Only for the former argument name `N`,
 #'   which still works. Any other argument is an error.
 #'
@@ -82,6 +84,9 @@ efa_bartlett <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.ob
                        "i" = "Provide the sample size ({.arg n_obs}) or raw data."))
   R <- prep$R
   N <- prep$N
+  .warn_pairwise_n(prep, if (cor_method != "kendall") {
+    "With this sample size, Bartlett's test can be significant too often."
+  })
 
   # Calculate test statistic. Bartlett's test of sphericity is the likelihood-ratio
   # test of the independence model, i.e. the null-model chi-square shared with the

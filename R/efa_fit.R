@@ -844,30 +844,18 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   N <- prep$N
   nt_chisq <- is_cormat || .has_nt_chisq(cor_method)
 
-  # Pairwise deletion estimates each correlation from its own subset of cases, but N counts every
-  # row (as in psych and lavaan). The chi-square is then too large and the standard errors too
-  # small (Marsh, 1998).
-  if (!is_cormat && use == "pairwise.complete.obs" && cor_method != "fiml" &&
-      anyNA(x) && N == nrow(x)) {
-    n_pair <- crossprod(!is.na(x))
-    n_pair <- unique(range(n_pair[upper.tri(n_pair)]))
-    n_text <- paste(n_pair, collapse = " to ")
-    cli::cli_warn(
-      c("The sample size is the number of rows ({N}), but with pairwise deletion each correlation
-         uses only {n_text} cases.",
-        # Without a normal-theory chi-square, the fit has no analytic standard errors either.
-        "!" = if (nt_chisq) {
-          "The chi-square test therefore rejects the model too often, and the standard errors
-           are too small."
-        },
-        "i" = if (.is_poly_cor(cor_method)) {
-          "For ordinal data with missing values, use multiple imputation with {.fn efa_mi}."
-        } else {
-          "For data with missing values, use {.code cor_method = \"fiml\"}."
-        }),
-      class = "efa_pairwise_n"
-    )
-  }
+  .warn_pairwise_n(
+    prep,
+    # Without a normal-theory chi-square, the fit has no analytic standard errors either.
+    effect = if (nt_chisq) {
+      "The chi-square test therefore rejects the model too often, and the standard errors
+       are too small."
+    },
+    hint = if (.is_poly_cor(cor_method)) {
+      "For ordinal data with missing values, use multiple imputation with {.fn efa_mi}."
+    } else {
+      "For data with missing values, use {.code cor_method = \"fiml\"}."
+    })
 
   # The EM moments and the raw data feed the two-stage FIML fit indices.
   fiml_pt <- if (cor_method == "fiml") c(list(data = x), prep$fiml)

@@ -93,6 +93,9 @@ The comparison data are obtained by simulation, so the suggested number of facto
 varies slightly from run to run. Call \code{\link[base:set.seed]{base::set.seed()}} beforehand to make a run
 reproducible.
 
+The search starts with one factor, so CD never suggests 0 factors, not even for
+uncorrelated variables. Use Bartlett's test (\code{\link[=efa_bartlett]{efa_bartlett()}}) to check for these.
+
 Note that if the data contains missing values, these will be removed for the
 comparison data procedure using \code{\link[stats:na.fail]{stats::na.omit()}}. If
 missing data should be treated differently, e.g., by imputation, do this outside

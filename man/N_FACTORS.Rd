@@ -51,15 +51,21 @@ Kaiser-Meyer-Olkin criterion (see details). Default is \code{TRUE}.}
 \item{N}{numeric. The number of observations; passed to \code{\link[=efa_retain]{efa_retain()}} as \code{n_obs}.}
 
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} if raw data is given as input. Default
-is \code{"pairwise.complete.obs"}. \code{"CD"} always uses only the complete cases: it removes
+is \code{"pairwise.complete.obs"}. With missing values, the sample size is then the number of
+rows, which is larger than the number of cases behind the correlations. Bartlett's test
+can therefore be significant too often, and \code{"EKC"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"},
+and \code{"SMT"} can suggest too many factors. A warning and the printed result give the
+numbers. \code{"CD"} always uses only the complete cases: it removes
 the incomplete rows with a warning.}
 
 \item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"}
 for polychoric / tetrachoric correlations (a two-step estimator). With \code{"poly"} /
 \code{"tetra"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} are skipped, and \code{"CD"} and
-Bartlett's test use the Pearson correlations of the raw data (see details). Default
-is \code{"pearson"}.}
+Bartlett's test use the Pearson correlations of the raw data (see details). With
+\code{"kendall"}, \code{"EKC"}, \code{"MAP"}, \code{"NEST"}, \code{"SMT"}, and \code{"HULL"} with the CFI or RMSEA can
+suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
+Pearson correlation. The parallel analysis is then slow (see \code{\link[=efa_parallel]{efa_parallel()}}). Default is \code{"pearson"}.}
 
 \item{n_factors_max}{numeric. Passed to \code{\link[=efa_cd]{efa_cd()}}. The maximum number
 of factors to test against.

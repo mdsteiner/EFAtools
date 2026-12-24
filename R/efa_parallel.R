@@ -11,7 +11,9 @@
 #' @param n_obs numeric. The number of cases / observations to simulate. Only has to
 #'  be specified if `x` is either a correlation matrix or `NULL`. If
 #'  x contains raw data, `n_obs` is found from the dimensions of `x`. Must be larger
-#'  than the number of variables.
+#'  than the number of variables. With missing values and pairwise deletion (see `use`),
+#'  `n_obs` is larger than the number of cases behind the correlations, so the function can
+#'  suggest too many factors. A warning gives the numbers.
 #' @param n_vars numeric. The number of variables / indicators to simulate.
 #' Only has to be specified if `x` is left as `NULL` as otherwise the
 #' dimensions are taken from `x`.
@@ -79,7 +81,9 @@
 #'  Sec. 7.2).
 #'  No raw data are simulated.
 #'  Rank correlations (`"spearman"`, `"kendall"`) need raw data, so for them the data
-#'  are simulated and then correlated.
+#'  are simulated and then correlated. With `"kendall"` this is slow: 1000 datasets can take
+#'  several minutes, and much longer with many cases or variables. A smaller `n_datasets`
+#'  helps.
 #'
 #'  The reference eigenvalues are obtained by simulation, so the suggested number
 #'  of factors varies slightly from run to run. Call [base::set.seed()] beforehand to make a
@@ -251,6 +255,7 @@ efa_parallel <- function(x = NULL,
                                  singular_tail = "parallel analysis is not possible")
       R <- prep$R
       N <- prep$N
+      .warn_pairwise_n(prep, "With this sample size, parallel analysis can suggest too many factors.")
       eigvals_R <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
 
       if ("PCA" %in% eigen_type) {

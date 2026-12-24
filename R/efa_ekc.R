@@ -14,8 +14,10 @@
 #'   values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 #'   correlation matrix of independent variables, which assumes the sampling
 #'   behaviour of product-moment correlations; with `"poly"` / `"tetra"` (and, to a
-#'   lesser degree, the rank-based methods) the reference series is therefore an
-#'   approximation.
+#'   lesser degree, `"spearman"`) the reference series is therefore an approximation.
+#'   With `"kendall"`, the EKC can suggest too few factors and gives a warning, because
+#'   Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
+#'   correlation.
 #' @param type `r lifecycle::badge("deprecated")` Accepted and ignored. The reference
 #'   values always follow Braeken and van Assen (2017). The `"AM2019"` reference values
 #'   do not depend on the observed eigenvalues, so they do not apply the empirical
@@ -25,7 +27,7 @@
 #'
 #' @details The Kaiser-Guttman criterion was defined with the intention that a factor
 #'  should only be extracted if it explains at least as much variance as a single
-#'  factor (see [efa_kgc()]). However, this only applies to population-level
+#'  variable (see [efa_kgc()]). However, this only applies to population-level
 #'  correlation matrices. Due to sampling variation, the KGC strongly overestimates
 #'  the number of factors to retrieve (e.g., Zwick & Velicer, 1986). To account
 #'  for this and to introduce a factor retention method that performs well with
@@ -104,6 +106,10 @@ efa_ekc <- function(x, n_obs = NA,
   R <- prep$R
   N <- prep$N
   .assert_n_gt_vars(N, ncol(R))
+  .warn_pairwise_n(prep, if (cor_method != "kendall") {
+    "With this sample size, the EKC can suggest too many factors."
+  })
+  .warn_kendall_reference(prep, cor_method, "EKC")
 
   # eigenvalues of the correlation matrix
   lambda <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
