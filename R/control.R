@@ -23,17 +23,16 @@
   if (!is.na(idx) && idx == 0L) NA_integer_ else idx
 }
 
-# Resolve a choice-valued knob (or NA, when `na_ok`) against its choices, case-insensitively
-# and allowing unambiguous abbreviations as everywhere else on the interface, and return the
-# canonical spelling so the stored knob and the printed control always carry it. Classed abort
-# otherwise.
-.assert_control_choice <- function(x, choices, arg, na_ok = TRUE) {
-  if (na_ok && .is_control_unset(x)) return(x)
+# Resolve a choice-valued knob (or NA) against its choices, case-insensitively and allowing
+# unambiguous abbreviations as everywhere else on the interface, and return the canonical spelling
+# so the stored knob and the printed control always carry it. Classed abort otherwise; `na_does`
+# tells the user what NA does.
+.assert_control_choice <- function(x, choices, arg, na_does = "resolve from the type preset") {
+  if (.is_control_unset(x)) return(x)
   idx <- .control_choice_index(x, choices)
   if (is.na(idx)) {
-    na_txt <- if (na_ok) " (or NA to resolve from the type preset)" else ""
     cli::cli_abort(
-      "{.arg {arg}} must be one of {.val {choices}}{na_txt}.",
+      "{.arg {arg}} must be one of {.val {choices}} (or NA to {na_does}).",
       class = "efa_control_input"
     )
   }
@@ -67,21 +66,6 @@
     )
   }
   invisible(NULL)
-}
-
-# Resolve a choice-valued knob that the flat interface partial-matched, keeping that
-# convenience: an abbreviation resolves to the full value and NA stays unset (it means "not
-# needed by this estimator"). Returns the resolved value; classed abort otherwise.
-.match_control_choice <- function(x, choices, arg) {
-  if (.is_control_unset(x)) return(x)
-  idx <- .control_choice_index(x, choices)
-  if (is.na(idx)) {
-    cli::cli_abort(
-      "{.arg {arg}} must be one of {.val {choices}} (or NA to leave it unset).",
-      class = "efa_control_input"
-    )
-  }
-  choices[idx]
 }
 
 # ASCII-only upper-casing for case-folded matching. toupper() is locale-dependent -- under a
@@ -177,13 +161,12 @@
   x
 }
 
-# Validate a logical knob (or NA, when `na_ok`); classed abort otherwise.
-.assert_control_flag <- function(x, arg, na_ok = TRUE) {
-  if (na_ok && .is_control_unset(x)) return(invisible(NULL))
+# Validate a logical knob (or NA); classed abort otherwise.
+.assert_control_flag <- function(x, arg) {
+  if (.is_control_unset(x)) return(invisible(NULL))
   if (!checkmate::test_flag(x)) {
-    na_txt <- if (na_ok) " (or NA to resolve from the type preset)" else ""
     cli::cli_abort(
-      "{.arg {arg}} must be a single logical value{na_txt}.",
+      "{.arg {arg}} must be a single logical value (or NA to resolve from the type preset).",
       class = "efa_control_input"
     )
   }
@@ -311,7 +294,8 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
   .assert_control_flag(abs_eigen, "abs_eigen")
   # `start_method` only governs the ML optimiser, so NA ("not needed here") is admissible and
   # is rejected by the fit itself, and only when `estimator = "ML"`.
-  start_method <- .match_control_choice(start_method, c("psych", "factanal"), "start_method")
+  start_method <- .assert_control_choice(start_method, c("psych", "factanal"), "start_method",
+                                         na_does = "leave it unset")
   # The two FIML knobs are not preset-driven, so they carry real defaults rather than the NA
   # sentinel and NA is not admissible. The tolerance is bounded above at 1 for the same reason
   # `criterion` is: it is compared against a change in standardized moments -- standardized means,

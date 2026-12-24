@@ -977,6 +977,27 @@ test_that("the fit-index bootstrap changes no other result and no random-number 
   expect_equal(with_yhy$fit, without$fit, tolerance = fp_tol)
 })
 
+test_that("bootstrap replicates skip pairwise deletion only where rounding cannot matter", {
+  use_seen <- function(x, rotation) {
+    seen <- character()
+    maker <- .boot_rep_maker
+    testthat::local_mocked_bindings(.boot_rep_maker = function(x, cor_method, use, ...) {
+      seen <<- c(seen, use)
+      maker(x, cor_method = cor_method, use = use, ...)
+    })
+    suppressWarnings(efa_fit(x, n_factors = 2, rotation = rotation, se = "np-boot", b_boot = 3,
+                             seed = 1))
+    seen
+  }
+  x <- DOSPERT_raw[1:300, 1:8]
+  # the replicates of the solution, then those of the fit indices
+  expect_identical(use_seen(x, "promax"), c("everything", "everything"))
+  # a criterion rotation can end in another local optimum after a change in the last digit
+  expect_identical(use_seen(x, "geominQ"), c("pairwise.complete.obs", "everything"))
+  x[1, 1] <- NA
+  expect_identical(use_seen(x, "promax"), "pairwise.complete.obs")
+})
+
 test_that("the fit-index bootstrap uses the estimate_control of the fit", {
   ec <- estimate_control(max_iter = 77)
   seen <- NULL

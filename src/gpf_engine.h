@@ -93,6 +93,21 @@ inline GpfState gpf_invalid_state() {
   return out;
 }
 
+// Kaiser row weights for a single loading matrix: each row weight is its loading
+// norm sqrt(rowSumSq). Dividing the rows by these weights before rotation and
+// restoring afterwards is Kaiser normalization. A zero/non-finite row norm (a
+// zero-communality row) is floored to 1 so the row is left unchanged rather than
+// divided by zero, as in the varimax paths in R.
+inline arma::vec kaiser_weights(const arma::mat& A) {
+  arma::vec W = sqrt(sum(square(A), 1));
+  for (arma::uword i = 0; i < W.n_elem; ++i) {
+    if (!std::isfinite(W(i)) || W(i) < 1e-15) {
+      W(i) = 1.0;
+    }
+  }
+  return W;
+}
+
 // Assemble the rotated loadings and factor correlations from a fitted oblique
 // transformation, shared by the oblique entry points (the Procrustes target rotation and
 // the criterion rotations). The loadings transform U = solve(t(T)) is reconstructed from

@@ -820,7 +820,7 @@ test_that("the observed-bread sandwich is the delta method of the estimator itse
   dimnames(R0) <- list(paste0("V", 1:p), paste0("V", 1:p))
   pr <- utils::combn(p, 2)
   N <- 500
-  Gamma <- EFAtools:::.normal_theory_gamma(R0, pr) / N
+  Gamma <- .normal_theory_gamma(R0, pr) / N
   fit_l <- function(R, m) {
     as.numeric(efa_fit(R, n_obs = N, n_factors = 1, estimator = m, rotation = "none")$unrot_loadings)
   }
@@ -852,7 +852,7 @@ test_that("the observed bread equals the expected bread when the residuals are z
   L <- cbind(c(.7, .65, .6, .2, .1, .15), c(.15, .1, .2, .75, .7, .65))
   Sigma <- tcrossprod(L)
   diag(Sigma) <- 1
-  G <- EFAtools:::.normal_theory_gamma(Sigma, utils::combn(6L, 2L))
+  G <- .normal_theory_gamma(Sigma, utils::combn(6L, 2L))
   for (m in c("DWLS", "ULS", "ML")) {
     pieces <- EFAtools:::.offdiag_sandwich_pieces(L, m, Gamma = G)
     expect_equal(EFAtools:::.observed_bread(L, Sigma, pieces, m), pieces$Abread,
@@ -868,7 +868,7 @@ test_that("the sandwich withholds standard errors when the observed bread is not
   L <- matrix(rep(.1, 6), ncol = 1L)
   R <- matrix(.6, 6, 6)
   diag(R) <- 1
-  Gamma <- EFAtools:::.normal_theory_gamma(R, utils::combn(6L, 2L)) / 300
+  Gamma <- .normal_theory_gamma(R, utils::combn(6L, 2L)) / 300
   fit_out <- list(unrot_loadings = L, orig_R = R, fit_indices = list(df = 9))
 
   for (m in c("ULS", "ML")) {
@@ -1001,7 +1001,7 @@ test_that("the sandwich withholds standard errors at a uniqueness pinned at the 
 
   Sigma <- tcrossprod(L)
   diag(Sigma) <- 1
-  Gamma <- EFAtools:::.normal_theory_gamma(Sigma, utils::combn(6L, 2L)) / 300
+  Gamma <- .normal_theory_gamma(Sigma, utils::combn(6L, 2L)) / 300
   fit_out <- list(unrot_loadings = L, orig_R = Sigma, fit_indices = list(df = 4))
 
   # Without the gate this covariance is perfectly usable, so what withholds the SEs below is the
@@ -1088,7 +1088,7 @@ test_that("the scaled chi-square does not need a positive semidefinite loading c
   L <- matrix(c(.7, .65, .6, .75, .55, .5), ncol = 1L)
   Sigma <- tcrossprod(L)
   diag(Sigma) <- 1
-  Gamma <- EFAtools:::.normal_theory_gamma(Sigma, utils::combn(6L, 2L)) / 300
+  Gamma <- .normal_theory_gamma(Sigma, utils::combn(6L, 2L)) / 300
   fit_out <- list(unrot_loadings = L, orig_R = Sigma, fit_indices = list(df = 9))
   ref <- lapply(c(ML = "ML", ULS = "ULS"), function(m) {
     EFAtools:::.se_sandwich_core(fit_out, N = 300, Gamma = Gamma, method = m)$scaled_test

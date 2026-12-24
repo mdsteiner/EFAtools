@@ -102,22 +102,6 @@ static double cond_checked_cpp(const arma::mat& X) {
   }
 }
 
-// Kaiser row normalization: scale each row of the
-// loadings A_work by its inverse row norm, returning the weights so the rotated
-// loadings can be back-transformed. The target is left unnormalized, matching
-// GPArotation::targetQ(normalize = TRUE), which normalizes only the loadings. A
-// zero/non-finite row norm is floored to 1 to leave that row unchanged.
-static arma::vec kaiser_normalize_rows(arma::mat& A_work) {
-  arma::vec W = sqrt(sum(square(A_work), 1));
-  for (arma::uword i = 0; i < W.n_elem; ++i) {
-    if (!std::isfinite(W(i)) || W(i) < 1e-15) {
-      W(i) = 1.0;
-    }
-  }
-  A_work.each_col() /= W;
-  return W;
-}
-
 // `finalize_oblique()` (reconstruct the rotated loadings and factor correlations from a
 // fitted transformation) is a shared inline in gpf_engine.h, used by this Procrustes path
 // and the criterion rotations in rotate.cpp.
@@ -169,8 +153,10 @@ Rcpp::List oblique_procrustes(const arma::mat& A,
   arma::vec W;
 
   if (normalize) {
-    // normalize only the loadings; the target B stays raw (targetQ parity)
-    W = kaiser_normalize_rows(A_work);
+    // Normalize only the loadings; the target B stays raw, as in
+    // GPArotation::targetQ(normalize = TRUE).
+    W = kaiser_weights(A_work);
+    A_work.each_col() /= W;
   }
 
   arma::mat S;

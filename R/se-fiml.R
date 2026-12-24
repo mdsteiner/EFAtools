@@ -22,8 +22,8 @@
 # Robust two-stage loading covariance V_AA (p*k x p*k), the unrotated loading/uniqueness SEs, and
 # the reliability flags, from the fitted loadings and the FIML moments. The model Jacobian, the
 # Stage-2 weight (the normal-theory ML weight for ML, the identity for ULS), the bordered bread and
-# the gauge constraint come from `.offdiag_sandwich_pieces()`, shared with the polychoric/ADF and
-# expected-information sandwiches; only the meat differs. Returns NA SEs (reliable = FALSE) at a
+# the gauge constraint come from `.offdiag_sandwich_pieces()`, shared with the polychoric/ADF
+# sandwich; only the meat differs. Returns NA SEs (reliable = FALSE) at a
 # singular bordered system, a degenerate saturated covariance, a non-PSD V_AA, or an observed bread
 # that is not positive definite. `bread` is "observed" or "expected".
 .se_fiml_core <- function(fit_out, fiml, N, method, bread = "observed") {
@@ -55,24 +55,7 @@
   if (is.null(Sbread)) return(c(.se_na_core(p, k), list(bread_pd = FALSE)))
   meat <- .vd_t_gamma(L, N * Omega, pieces$pairs, pieces$vdiag, pieces$P) %*% VD
   V_AA <- Sbread %*% meat %*% Sbread / (N - 1)
-  V_AA <- (V_AA + t(V_AA)) / 2
-
-  # The covariance must be positive semidefinite; a non-finite entry or negative eigenvalue would
-  # otherwise corrupt the marginal, uniqueness, and rotated SEs that read the full V_AA.
-  reliable <- .is_psd(V_AA)
-  loadings_se <- if (reliable) sqrt(diag(V_AA)) else rep(NA_real_, p * k)
-  # Uniqueness SE = communality SE (psi_i = 1 - rowSums(Lambda^2)_i), via the shared gradient.
-  uniq_se <- if (!reliable) rep(NA_real_, p) else .communality_se(L, V_AA)
-
-  list(
-    V_AA = V_AA,
-    loadings_se = matrix(loadings_se, p, k),
-    uniquenesses_se = uniq_se,
-    reliable = reliable,
-    # Factor pairs whose orientation is weakly determined, by the same rule as on the
-    # Pearson/polychoric path, so an inflated unrotated loading SE is not shipped as informative.
-    gauge_weak = if (reliable) .gauge_weak_columns(L, V_AA) else rep(FALSE, k)
-  )
+  .se_core(L, (V_AA + t(V_AA)) / 2)
 }
 
 # Saturated FIML correlation asymptotic covariance Omega_delta on the variance scale Var(r-hat),
@@ -90,30 +73,11 @@
 
 # Corrected two-stage SE/CI for cor_method = "fiml" (se = "information" / "sandwich" both route
 # here -- the naive Stage-2 information SE is never shipped). Fills the standard analytic SE/CI
-# schema. The unrotated branch reuses the robust unrotated wrapper; the rotated branch reuses the
-# information-SE rotation propagation by supplying the robust covariance through its `se0` contract
-# (so promax/simplimax stay bootstrap-only, exactly as elsewhere). NA-fills with the classed
-# efa_se_unreliable warning at a Heywood case / non-PSD covariance.
+# schema through `.se_from_core()`, as every other analytic path (so promax/simplimax stay
+# bootstrap-only). NA-fills with the classed efa_se_unreliable warning at a Heywood case / non-PSD
+# covariance. The corrected chi-square is built in `.gof()`, not here.
 .se_fiml <- function(fit_out, rot_info, N, ci, fiml, method, bread = "observed") {
-
-  core <- .se_fiml_core(fit_out, fiml, N, method, bread)
-
-  # The two-stage sandwich withholds at a boundary solution on the same test, and through the same
-  # shared policy, as every other analytic path. The corrected chi-square is untouched: it is built
-  # in `.gof()` rather than here, and is a discrepancy-function quantity the boundary does not
-  # invalidate.
-  core <- .withhold_at_boundary(core, fit_out$unrot_loadings)
-
-  if (is.null(rot_info)) {
-    .se_sandwich_unrotated(fit_out, core, ci)
-  } else {
-    se0 <- list(vcov = core$V_AA,
-                loadings_se = core$loadings_se,
-                uniquenesses_se = core$uniquenesses_se,
-                gauge_weak = core$gauge_weak,
-                bread_pd = core$bread_pd)
-    .se_information_rotated(fit_out, rot_info, ci, se0 = se0)
-  }
+  .se_from_core(fit_out, rot_info, .se_fiml_core(fit_out, fiml, N, method, bread), ci)
 }
 
 # Satorra-Bentler-corrected two-stage chi-square block for cor_method = "fiml", in the schema

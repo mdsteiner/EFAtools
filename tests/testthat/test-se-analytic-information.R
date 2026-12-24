@@ -118,13 +118,35 @@ test_that("the normal-theory Gamma reproduces the known variance of a correlatio
   # pair ordering independently of the off-diagonal terms.
   R <- test_models$baseline$cormat
   prs <- utils::combn(ncol(R), 2L)
-  G <- EFAtools:::.normal_theory_gamma(R, prs)
+  G <- .normal_theory_gamma(R, prs)
 
   expect_equal(unname(diag(G)), unname((1 - R[t(prs)]^2)^2), tolerance = 1e-12)
   expect_true(isSymmetric(G, tol = 1e-12))
   # It is the covariance of the sample correlations, so it must be positive definite at a
-  # positive-definite Sigma -- the information Delta' Gamma^-1 Delta is built by inverting it.
+  # positive-definite Sigma.
   expect_gt(min(eigen(G, symmetric = TRUE, only.values = TRUE)$values), 0)
+})
+
+
+test_that("the closed-form information equals Delta' Gamma^-1 Delta", {
+  L3 <- cbind(c(.8, .7, .6, .1, 0, .2, .1, .15), c(.1, .2, 0, .7, .65, .6, .1, 0),
+              c(0, .1, .3, .1, .2, 0, .5, .45))
+  L_small_psi <- L3
+  L_small_psi[1, ] <- c(.95, .29, .05)   # uniqueness .01
+  for (L in list(L3[, 1, drop = FALSE], L3, L_small_psi)) {
+    p <- nrow(L)
+    k <- ncol(L)
+    pairs <- utils::combn(p, 2L)
+    Sigma <- tcrossprod(L)
+    diag(Sigma) <- 1
+    # column-major vec(Lambda): d sigma_ij = Lambda[j, ] d Lambda[i, ] + Lambda[i, ] d Lambda[j, ]
+    Delta <- apply(diag(p * k), 2L, function(e) {
+      E <- matrix(e, p, k)
+      (tcrossprod(E, L) + tcrossprod(L, E))[t(pairs)]
+    })
+    dense <- crossprod(Delta, solve(.normal_theory_gamma(Sigma, pairs), Delta))
+    expect_equal(.ml_information(L), dense, tolerance = 1e-8, info = k)
+  }
 })
 
 

@@ -1017,6 +1017,35 @@ test_that("acov full matches lavaan's NACOV on the full item sets", {
   }
 })
 
+test_that("the full acov is correct with more pairs than one block of the matrix product", {
+  # 78 pairs
+  x <- DOSPERT_raw[1:300, 1:13]
+  full <- suppressWarnings(.polychoric(x, acov = "full"))$acov
+  diag_only <- suppressWarnings(.polychoric(x, acov = "diag"))$acov
+  expect_equal(unname(diag(full)), unname(diag_only), tolerance = 1e-10)
+  # An entry between the two blocks equals that of the two pairs alone.
+  four <- suppressWarnings(.polychoric(x[, c(1, 2, 12, 13)], acov = "full"))$acov
+  expect_equal(full[1, 78], four[1, 6], tolerance = 1e-6)
+  expect_equal(full[78, 1], four[1, 6], tolerance = 1e-6)
+})
+
+test_that("the user can interrupt the full acov", {
+  skip_on_cran()
+  # A time limit that ends in compiled code gives an interrupt condition. Without a check in the
+  # compiled code, R signals the limit as an error after the call. R does not look at the limit at
+  # each check, so the call must be much longer than 0.05 s.
+  set.seed(1)
+  x <- matrix(sample.int(3L, 1000 * 60, replace = TRUE) - 1L, 1000)
+  withr::local_options(show.error.messages = FALSE)
+  on.exit(setTimeLimit(), add = TRUE)
+  res <- tryCatch({
+    setTimeLimit(elapsed = 1e-3, transient = TRUE)
+    .polychoric_cpp(x, "full")
+  }, interrupt = function(cnd) "interrupt", error = function(cnd) conditionMessage(cnd))
+  setTimeLimit()
+  expect_identical(res, "interrupt")
+})
+
 test_that("acov diag recovers the Monte-Carlo sampling variance of rho", {
   skip_on_cran()
   skip_if_not_slow()

@@ -1,5 +1,6 @@
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
+#include <algorithm>
 #include <cmath>
 #include <vector>
 #include <limits>
@@ -1164,8 +1165,18 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov) {
     if (acov == "diag") {
       acov_out = Rcpp::NumericVector(acov_diag.begin(), acov_diag.end());
     } else {
-      arma::mat Gamma = IF_cor.t() * IF_cor;           // pstar x pstar, variance scale
-      Gamma = 0.5 * (Gamma + Gamma.t());               // symmetrise away round-off
+      // Gamma = crossprod(IF_cor), pstar x pstar, on the variance scale. This product takes most of
+      // the time with many variables or cases, so it runs over blocks of columns (the lower
+      // triangle only), and the user can interrupt it between the blocks.
+      const arma::uword nc = IF_cor.n_cols;
+      const arma::uword block = 64;
+      arma::mat Gamma(nc, nc);
+      for (arma::uword a = 0; a < nc; a += block) {
+        Rcpp::checkUserInterrupt();
+        const arma::uword b = std::min(a + block, nc) - 1;
+        Gamma.submat(a, a, nc - 1, b) = IF_cor.cols(a, nc - 1).t() * IF_cor.cols(a, b);
+      }
+      Gamma = arma::symmatl(Gamma);
       // A withheld pair's covariance with every other pair is as unavailable as its own variance,
       // so NA its whole row and column rather than let the zeroed influence column pass them off
       // as exact zeros. Done after the crossprod so the NAs cannot propagate into the pairs that

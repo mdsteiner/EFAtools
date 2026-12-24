@@ -727,6 +727,16 @@ pairwise_data <- function() {
   x
 }
 
+# The text of the `efa_pairwise_n` warnings that `expr` gives, on one line.
+pairwise_message <- function(expr) {
+  msg <- NULL
+  withCallingHandlers(expr, warning = function(w) {
+    if (inherits(w, "efa_pairwise_n")) msg <<- c(msg, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  gsub("\\s+", " ", msg)
+}
+
 # The functions that use N on a correlation matrix, with small settings.
 n_functions <- list(
   bartlett = function(...) efa_bartlett(...),
@@ -778,14 +788,6 @@ test_that("listwise deletion and complete data give no warning about pairwise de
 
 test_that("the warning about pairwise deletion states only effects that apply", {
   x <- pairwise_data()
-  pairwise_message <- function(expr) {
-    msg <- NULL
-    withCallingHandlers(expr, warning = function(w) {
-      if (inherits(w, "efa_pairwise_n")) msg <<- c(msg, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    })
-    gsub("\\s+", " ", msg)
-  }
   expect_match(pairwise_message(efa_ekc(x)), "too many factors", fixed = TRUE)
   # Kendall correlations make these tests too conservative
   expect_no_match(pairwise_message(efa_ekc(x, cor_method = "kendall")), "too many", fixed = TRUE)
@@ -803,6 +805,17 @@ test_that("the warning about pairwise deletion states only effects that apply", 
   few[1:195, 1] <- NA
   few[1:3, 2] <- NA
   expect_no_match(pairwise_message(efa_bartlett(few)), "As a check", fixed = TRUE)
+})
+
+test_that("the warning about pairwise deletion states the range of the case counts", {
+  x <- pairwise_data()
+  counts <- utils::combn(15, 2, function(j) sum(stats::complete.cases(x[, j])))
+  expect_match(pairwise_message(efa_ekc(x)),
+               paste("only", min(counts), "to", max(counts), "cases"), fixed = TRUE)
+  # one number when all pairs have the same count: one missing value in each variable
+  x <- DOSPERT_raw[1:300, 1:8]
+  x[cbind(1:8, 1:8)] <- NA
+  expect_match(pairwise_message(efa_ekc(x)), "only 298 cases", fixed = TRUE)
 })
 
 test_that("Kendall correlations of raw data warn where the reference is for Pearson", {

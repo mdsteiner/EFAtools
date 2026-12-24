@@ -885,7 +885,15 @@ efa_fit <- function(x, n_factors, n_obs = NA,
     # Draw all resamples here, in a fixed order, so that a seeded bootstrap gives the same
     # result for any number of parallel workers. The workers compute the correlations.
     boot_idx <- lapply(seq_len(b_boot), function(i) sample(rows, size = N, replace = TRUE))
-    boot_rep <- .boot_rep_maker(x, cor_method = cor_method, use = use,
+    # Without missing values, "everything" gives the same correlations up to rounding, and
+    # stats::cor() is much faster than with pairwise deletion. A criterion rotation can end in
+    # another local optimum after a change in the last digit, so its replicates keep `use`.
+    boot_use <- if (rotation %in% c("none", "varimax", "promax") && !anyNA(x)) {
+      "everything"
+    } else {
+      use
+    }
+    boot_rep <- .boot_rep_maker(x, cor_method = cor_method, use = boot_use,
                                 dwls = estimator == "DWLS",
                                 fiml_max_iter = ec$fiml_max_iter, fiml_tol = ec$fiml_tol,
                                 check_singular = check_singular, posdef_abort = posdef_abort)
@@ -901,7 +909,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   # Bootstrap intervals of RMSEA, CFI, and TLI from transformed cases (.yhy_fit_boot()). The
   # transformation is linear, so it needs Pearson correlations.
   if (se == "np-boot" && cor_method == "pearson" && !unrot_boot_only) {
-    out <- .yhy_fit_boot(out, x, rows, boot_idx, use = use, ci = ci,
+    out <- .yhy_fit_boot(out, x, rows, boot_idx, ci = ci,
                          check_singular = check_singular, posdef_abort = posdef_abort,
                          estimate_control = ec, method = estimator, n_factors = n_factors,
                          N = N)
@@ -1457,7 +1465,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 # .estimate_from_control(). Returns `out` unchanged where the transformation is undefined: with
 # missing values in the analysed cases (it is linear in the cases), without a chi-square, or with
 # df <= 0.
-.yhy_fit_boot <- function(out, x, rows, boot_idx, use, ci, check_singular = TRUE,
+.yhy_fit_boot <- function(out, x, rows, boot_idx, ci, check_singular = TRUE,
                           posdef_abort = FALSE, ...) {
   fit <- out$fit_indices
   if (!isTRUE(fit$df > 0) || !is.finite(fit$chi)) return(out)
@@ -1472,7 +1480,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   # The resample indices are row numbers of `x`, so the transformed cases keep those rows.
   x_yhy <- matrix(NA_real_, nrow(x), ncol(x), dimnames = list(NULL, colnames(x)))
   x_yhy[rows, ] <- yhy$data
-  boot_rep <- .boot_rep_maker(x_yhy, cor_method = "pearson", use = use, dwls = FALSE,
+  boot_rep <- .boot_rep_maker(x_yhy, cor_method = "pearson", use = "everything", dwls = FALSE,
                               fiml_max_iter = NA, fiml_tol = NA,
                               check_singular = check_singular, posdef_abort = posdef_abort)
   # One warning about non-converged replicates and one efa_smc_adjusted message are enough:

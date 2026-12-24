@@ -178,35 +178,54 @@
 # Assembling the covariance-structure information over (vec(Lambda), psi) instead would attribute
 # Wishart sampling variability to a diagonal that carries none, and leak it into the loading block.
 #
-# I(theta) is exactly the Godambe sandwich of `.se_sandwich_core()` at the optimal (efficient)
-# weight V = Gamma^{-1}, where the meat Delta' V Gamma V Delta collapses back onto the bread
-# Delta' V Delta. Routing through the sandwich therefore reuses the model Jacobian, the gauge
-# constraint, the bordered inverse, the PSD gate and the rotation propagation rather than
-# duplicating them. No scaled chi-square is requested: the normal-theory weight is the one the ML
-# discrepancy already minimises, so the ordinary chi-square stands.
+# `.ml_information()` gives I(theta) without forming Gamma. The covariance of the loadings is the
+# bordered inverse of I(theta) under the gauge constraint, on the package-wide N - 1 scale. This is
+# the Godambe sandwich of `.se_sandwich_core()` at the efficient weight V = Gamma^{-1}, where the
+# meat equals the bread. The normal-theory weight is the one the ML discrepancy already minimises,
+# so there is no scaled chi-square.
 .se_information <- function(fit_out, rot_info, N, ci, method) {
 
   L <- unclass(fit_out$unrot_loadings)
-
-  # At a boundary solution (`.at_uniqueness_boundary()`) the Wald intervals this path reports are
-  # not valid, so withhold the covariance: the core then NA-fills through its usual unusable-Gamma
-  # branch and the shared efa_se_unreliable warning fires, rather than reporting a boundary standard
-  # error. Short-circuiting here also skips assembling and inverting an n x n Gamma the fit would
-  # never use; `.se_sandwich_dispatch()` applies the same gate for the paths that still need the
-  # core (it builds the scaled chi-square, which stays reportable at a boundary fit).
-  Gamma <- if (.at_uniqueness_boundary(L)) {
-    NULL
-  } else {
-    # Model-implied correlation matrix (unit diagonal by construction).
-    Sigma <- tcrossprod(L)
-    diag(Sigma) <- 1
-    # `.se_sandwich_core()` takes Gamma on the variance scale Var(rho-hat) and restores the unit
-    # scale itself, so undo the unit scaling `.normal_theory_gamma()` returns.
-    .normal_theory_gamma(Sigma, utils::combn(nrow(L), 2L)) / N
+  # An error means a singular system, which can occur only at an improper solution.
+  info <- tryCatch(.ml_information(L), error = function(e) NULL)
+  V_AA <- if (!is.null(info)) {
+    .bordered_inverse_block(info, .gauge_constraint(L, method), length(L))
   }
+  core <- if (is.null(V_AA)) .se_na_core(nrow(L), ncol(L)) else .se_core(L, V_AA / (N - 1))
+  .se_from_core(fit_out, rot_info, core, ci)
+}
 
-  .se_sandwich_dispatch(fit_out, rot_info, N, ci, Gamma, method,
-                        optimal_weight = TRUE, scaled = FALSE)
+# Expected information Delta' Gamma^{-1} Delta (p*k x p*k, for one observation) of the correlation
+# structure. For a vector x of pair values, let S(x) be the symmetric p x p matrix with x off the
+# diagonal and a zero diagonal, P = Sigma^{-1}, and d(x) = diag(P S(x)). The inverse of the
+# normal-theory covariance Gamma of the sample correlations is then (Jennrich, 1970)
+#   x' Gamma^{-1} y = 1/2 tr(P S(x) P S(y)) - d(x)' (I + Sigma o P)^{-1} d(y),
+# with o the elementwise product. For the column of Delta that belongs to Lambda[b, g],
+# S = e_b l_g' + l_g e_b' - 2 Lambda[b, g] e_b e_b', with l_g the column g of Lambda. Thus both terms
+# need only p x p matrices, and the p(p - 1)/2 x p(p - 1)/2 matrix Gamma is not formed.
+.ml_information <- function(L) {
+
+  p <- nrow(L)
+  k <- ncol(L)
+  Sigma <- tcrossprod(L)
+  diag(Sigma) <- 1
+  P <- solve(Sigma)
+  PL <- P %*% L
+  Q <- crossprod(L, PL)
+
+  A <- matrix(0, p * k, p * k)   # the trace term
+  D <- matrix(0, p, p * k)       # d() of each column of Delta
+  for (g in seq_len(k)) {
+    J <- (g - 1L) * p + seq_len(p)
+    for (f in seq_len(k)) {
+      A[(f - 1L) * p + seq_len(p), J] <- tcrossprod(PL[, g], PL[, f]) +
+        P * (Q[f, g] - 2 * L[, f] * PL[, g] - 2 * rep(L[, g] * PL[, f], each = p) +
+               2 * P * tcrossprod(L[, f], L[, g]))
+    }
+    D[, J] <- L[, g] * P
+    D[cbind(seq_len(p), J)] <- PL[, g] - diag(P) * L[, g]
+  }
+  A - crossprod(D, solve(diag(p) + Sigma * P, D))
 }
 
 
@@ -406,7 +425,7 @@
       c("Analytic standard errors could not be computed for all parameters.",
         "i" = if (!info_reliable && .se_boundary_hint_applies(A)) {
           # Named rather than listed among the possible causes: every analytic path
-          # (`.se_sandwich_dispatch()` and `.se_fiml()`) withholds through `.withhold_at_boundary()`,
+          # (`.se_from_core()`) withholds through `.withhold_at_boundary()`,
           # so where the hint applies it can be reported as a fact about the solution. Two things
           # make that attribution safe. `!info_reliable`: a fit that reached the boundary but still
           # produced finite unrotated SEs would contradict the hint's claim that nothing was
@@ -458,34 +477,31 @@
 # constraint Jacobian, exactly as the expected-information path does. The bordered loading
 # covariance is propagated through a rotation by the same Jacobian machinery as the information
 # SEs (.se_information_rotated), so promax/simplimax stay bootstrap-only.
-.se_sandwich_dispatch <- function(fit_out, rot_info, N, ci, Gamma, method,
-                                  optimal_weight = FALSE, scaled = TRUE, bread = "observed") {
-
-  core <- .se_sandwich_core(fit_out, N, Gamma, method, optimal_weight, scaled, bread)
-
-  # The gate sits here rather than inside the core because the core's own `psi <= 0` test asks a
-  # different question -- whether Psi^-1 exists for the gauge constraint -- and must not be moved to
-  # the floor (see the note there); and because the core's scaled chi-square is deliberately kept
-  # (see `.withhold_at_boundary()`, which owns the policy for every analytic path).
-  core <- .withhold_at_boundary(core, fit_out$unrot_loadings)
-
-  res <- if (is.null(rot_info)) {
-    .se_sandwich_unrotated(fit_out, core, ci)
-  } else {
-    # Reuse the information-SE rotation propagation verbatim by supplying the robust loading
-    # covariance in place of the expected-information one (identical $vcov schema). Because the
-    # rotation Jacobian annihilates the rotational gauge directions, the rotated SEs are
-    # identification-invariant and do not depend on which bordering constraint produced V_AA.
-    se0 <- list(vcov = core$V_AA,
-                loadings_se = core$loadings_se,
-                uniquenesses_se = core$uniquenesses_se,
-                gauge_weak = core$gauge_weak,
-                bread_pd = core$bread_pd)
-    .se_information_rotated(fit_out, rot_info, ci, se0 = se0)
-  }
-
+.se_sandwich_dispatch <- function(fit_out, rot_info, N, ci, Gamma, method, bread = "observed") {
+  core <- .se_sandwich_core(fit_out, N, Gamma, method, bread)
+  res <- .se_from_core(fit_out, rot_info, core, ci)
   res$scaled_test <- core$scaled_test
   res
+}
+
+# Turn the unrotated loading covariance of an analytic path (`core`, see `.se_core()`) into the
+# SE/CI schema, rotated or not. The boundary policy is applied here rather than in the cores because
+# the scaled chi-square of the sandwich core stays valid at a boundary (see
+# `.withhold_at_boundary()`), and because the `psi <= 0` test of the gauge constraint asks a
+# different question (see `.gauge_constraint()`).
+.se_from_core <- function(fit_out, rot_info, core, ci) {
+
+  core <- .withhold_at_boundary(core, fit_out$unrot_loadings)
+  if (is.null(rot_info)) return(.se_sandwich_unrotated(fit_out, core, ci))
+
+  # The rotation Jacobian annihilates the rotational gauge directions, so the rotated SEs are
+  # identification-invariant and do not depend on which bordering constraint produced V_AA.
+  se0 <- list(vcov = core$V_AA,
+              loadings_se = core$loadings_se,
+              uniquenesses_se = core$uniquenesses_se,
+              gauge_weak = core$gauge_weak,
+              bread_pd = core$bread_pd)
+  .se_information_rotated(fit_out, rot_info, ci, se0 = se0)
 }
 
 # Identification-constraint Jacobian for the rotational gauge: the gradient, with respect to the
@@ -592,69 +608,23 @@
   nm[weak]
 }
 
-# Normal-theory asymptotic covariance of the off-diagonal Pearson correlations, on the unit scale
-# (N * Cov(r-hat)) and in the `pairs` (utils::combn(p, 2)) order the sandwich machinery uses
-# throughout. `Sigma` is the correlation matrix it is evaluated at -- the model-implied one for the
-# expected-information SEs.
-#
-# For pairs (i, j) and (k, l) (Pearson & Filon, 1898; Olkin & Siotani, 1976; Steiger, 1980):
-#   N Cov(r_ij, r_kl) = 1/2 rho_ij rho_kl (rho_ik^2 + rho_il^2 + rho_jk^2 + rho_jl^2)
-#                       + rho_ik rho_jl + rho_il rho_jk
-#                       - rho_ij (rho_ik rho_il + rho_jk rho_jl)
-#                       - rho_kl (rho_ik rho_jk + rho_il rho_jl),
-# which reduces to the familiar (1 - rho^2)^2 on the diagonal. Assembled by whole-matrix indexing
-# (`Sigma[ii, ii]` and friends are already n x n in pair order) rather than looping over the n^2
-# pair combinations; the result is symmetric analytically and is symmetrised against rounding.
-.normal_theory_gamma <- function(Sigma, pairs) {
-
-  ii <- pairs[1, ]
-  jj <- pairs[2, ]
-  n <- ncol(pairs)
-
-  # Drop the variable dimnames while sub-setting: `Sigma[ii, ii]` would otherwise label the pair
-  # axis with repeated variable names ("V1", "V1", ...), which mislabels a pair-indexed matrix and
-  # would propagate into the covariance built from it.
-  Sigma <- unname(Sigma)
-  r_ij <- Sigma[cbind(ii, jj)]
-  Rik <- Sigma[ii, ii, drop = FALSE]
-  Ril <- Sigma[ii, jj, drop = FALSE]
-  Rjk <- Sigma[jj, ii, drop = FALSE]
-  Rjl <- Sigma[jj, jj, drop = FALSE]
-
-  # rho_ij indexes the row pair, rho_kl the column pair: `r_ij * M` scales rows (column-major
-  # recycling) and `rep(r_ij, each = n) * M` scales columns.
-  G <- 0.5 * outer(r_ij, r_ij) * (Rik^2 + Ril^2 + Rjk^2 + Rjl^2) +
-    Rik * Rjl + Ril * Rjk -
-    r_ij * (Rik * Ril + Rjk * Rjl) -
-    rep(r_ij, each = n) * (Rik * Rjk + Ril * Rjl)
-
-  (G + t(G)) / 2
-}
-
 # Shared geometry of every off-diagonal sandwich: the estimator's Stage-2 weight V (held as the
-# diagonal `vdiag` for DWLS/ULS, or as P = Sigma^-1 for ML; for the efficient weight both are NULL
-# and V enters only through VD), the weighted model Jacobian VD, the bordered (constrained
-# generalised) inverse of the bread A = Delta' V Delta, and the gauge constraint that bordering
-# used. The polychoric/ADF sandwich, the expected-information path
-# (`.se_sandwich_core()`) and the corrected two-stage FIML sandwich (`.se_fiml_core()`,
-# `.fiml_scaled_test()`) differ only in the meat they sandwich between these pieces, so they share
-# them, and the gauge choice stays the same on every path.
+# diagonal `vdiag` for DWLS/ULS, or as P = Sigma^-1 for ML), the weighted model Jacobian VD, the
+# bordered (constrained generalised) inverse of the bread A = Delta' V Delta, and the gauge
+# constraint that bordering used. The polychoric/ADF sandwich (`.se_sandwich_core()`) and the
+# corrected two-stage FIML sandwich (`.se_fiml_core()`, `.fiml_scaled_test()`) differ only in the
+# meat they sandwich between these pieces, so they share them.
 #
-# `Gamma` is the asymptotic covariance on the UNIT scale (N * Var(rho-hat)) and is read only by the
-# two weights that need it: DWLS's diagonal inverse variances, and the efficient weight
-# `optimal_weight = TRUE` (V = Gamma^-1, at which the sandwich collapses onto its bread and returns
-# the Fisher information of the correlation structure). The ML/ULS paths -- including both FIML
-# ones -- pass `Gamma = NULL`. Returns NULL when the model-implied correlation, the efficient
-# weight, or the bordered system is singular, when a weight that needs `Gamma` was asked for
-# without one, or when `method` is not ML, ULS, or DWLS (the efficient weight does not read
-# `method`); every caller NA-fills on that.
-.offdiag_sandwich_pieces <- function(L, method, Gamma = NULL, optimal_weight = FALSE) {
+# `Gamma` is the asymptotic covariance on the UNIT scale (N * Var(rho-hat)) and is read only by
+# DWLS, for its diagonal inverse variances. The ML/ULS paths -- including both FIML ones -- pass
+# `Gamma = NULL`. Returns NULL when the model-implied correlation or the bordered system is singular,
+# when DWLS has no `Gamma`, or when `method` is not ML, ULS, or DWLS; every caller NA-fills on that.
+.offdiag_sandwich_pieces <- function(L, method, Gamma = NULL) {
 
-  # The DWLS and efficient weights are built FROM `Gamma`, so neither is defined without one.
-  # `.se_sandwich_core()` screens that out before calling, but the FIML callers pass `Gamma = NULL`
-  # with a `method` their own callers guarantee is ML or ULS: fail closed here rather than let an
-  # unguarded combination surface as a non-conformable-arguments error further down.
-  if ((optimal_weight || identical(method, "DWLS")) && is.null(Gamma)) return(NULL)
+  # `.se_sandwich_core()` screens a missing `Gamma` out before calling, but the FIML callers pass
+  # `Gamma = NULL` with a `method` their own callers guarantee is ML or ULS: fail closed here rather
+  # than let an unguarded combination surface as a non-conformable-arguments error further down.
+  if (identical(method, "DWLS") && is.null(Gamma)) return(NULL)
 
   L <- unclass(L)
   p <- nrow(L)
@@ -680,14 +650,7 @@
   # P = Sigma^-1 (Vml itself is n x n and is never formed).
   vdiag <- NULL
   P <- NULL
-  if (optimal_weight) {
-    # Efficient weight V = Gamma^-1. The meat Delta' V Gamma V Delta then equals the bread
-    # Delta' V Delta = Delta' Gamma^-1 Delta, so V_AA reduces to the (bordered) inverse of the
-    # correlation-structure Fisher information.
-    Vmat <- tryCatch(chol2inv(chol(Gamma)), error = function(e) NULL)
-    if (is.null(Vmat)) return(NULL)
-    VD <- Vmat %*% Delta
-  } else if (method == "ML") {
+  if (method == "ML") {
     Sigma <- tcrossprod(L)
     diag(Sigma) <- 1
     P <- tryCatch(solve(Sigma), error = function(e) NULL)
@@ -710,29 +673,42 @@
   A <- crossprod(Delta, VD)
 
   # Border A with the gauge-fixing constraint so the augmented system is invertible; the leading
-  # pk-block of its inverse is the reflexive generalised inverse of A. The constraint fixes the
-  # rotational orientation, so it must match the one the solution's loadings are reported in: the
-  # unrotated loading SEs are scaled in that gauge (the rotated SEs and scaled chi-square are
-  # gauge-invariant, so the choice does not affect them). Rather than assume the orientation from the
-  # estimator label, detect it from the loadings: an eigen-based ULS/DWLS solution is
-  # Lambda'Lambda-diagonal, an ML solution is Lambda'Psi^-1 Lambda-diagonal (Lawley & Maxwell). The
-  # orientation the solution is in leaves a (scale-free) relative off-diagonal at the optimiser floor
-  # while the other is O(0.01-1), so the smaller ratio identifies the gauge -- and detecting keeps it
-  # tied to the actual solution, so a future estimator with either identification is handled without
-  # special-casing. Two cases the loadings cannot resolve fall back to a fixed choice: the
-  # Lambda'Psi^-1 Lambda gauge needs Psi^-1, so it is unavailable where that is undefined (psi <= 0)
-  # or at a non-finite solution -- routed to Lambda'Lambda; and homogeneous uniquenesses (Psi
-  # proportional to I) make BOTH orientations diagonal, so the gauge is undetermined by the loadings
-  # (yet the two still give different SEs through the chain-rule term), broken by the estimator's
-  # identification. A single factor has no rotational freedom (the constraint is empty either way).
-  #
-  # The test here is psi <= 0, NOT the `.uniqueness_floor` boundary that the callers treat as a
-  # Heywood case. The two ask different questions: that one asks whether the solution sits on the
-  # parameter-space boundary (where a Wald interval is invalid), this one only whether Psi^-1
-  # exists. At a uniqueness pinned at the floor Psi^-1 is large but well defined, and the solution
-  # is still oriented Lambda'Psi^-1 Lambda-diagonal -- so the Lambda'Lambda constraint there would
-  # mismatch the orientation the loadings are reported in, and the unrotated loading standard
-  # errors would then belong to a different orientation.
+  # pk-block of its inverse is the reflexive generalised inverse of A.
+  Cmat <- .gauge_constraint(L, method)
+  Abread <- .bordered_inverse_block(A, Cmat, pk)
+  if (is.null(Abread)) return(NULL)
+
+  list(vdiag = vdiag, P = P, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
+       Cmat = Cmat)
+}
+
+# Constraint Jacobian (`.se_sandwich_constraint()`) that borders the information or bread matrix.
+# The constraint fixes the rotational orientation, so it must match the one the solution's loadings
+# are reported in: the unrotated loading SEs are scaled in that gauge (the rotated SEs and scaled
+# chi-square are gauge-invariant, so the choice does not affect them). Rather than assume the
+# orientation from the estimator label, detect it from the loadings: an eigen-based ULS/DWLS
+# solution is Lambda'Lambda-diagonal, an ML solution is Lambda'Psi^-1 Lambda-diagonal (Lawley &
+# Maxwell). The orientation the solution is in leaves a (scale-free) relative off-diagonal at the
+# optimiser floor while the other is O(0.01-1), so the smaller ratio identifies the gauge -- and
+# detecting keeps it tied to the actual solution, so a future estimator with either identification
+# is handled without special-casing. Two cases the loadings cannot resolve fall back to a fixed
+# choice: the Lambda'Psi^-1 Lambda gauge needs Psi^-1, so it is unavailable where that is undefined
+# (psi <= 0) or at a non-finite solution -- routed to Lambda'Lambda; and homogeneous uniquenesses
+# (Psi proportional to I) make BOTH orientations diagonal, so the gauge is undetermined by the
+# loadings (yet the two still give different SEs through the chain-rule term), broken by the
+# estimator's identification. A single factor has no rotational freedom (the constraint is empty
+# either way).
+#
+# The test here is psi <= 0, NOT the `.uniqueness_floor` boundary that the callers treat as a
+# Heywood case. The two ask different questions: that one asks whether the solution sits on the
+# parameter-space boundary (where a Wald interval is invalid), this one only whether Psi^-1 exists.
+# At a uniqueness pinned at the floor Psi^-1 is large but well defined, and the solution is still
+# oriented Lambda'Psi^-1 Lambda-diagonal -- so the Lambda'Lambda constraint there would mismatch
+# the orientation the loadings are reported in, and the unrotated loading standard errors would
+# then belong to a different orientation.
+.gauge_constraint <- function(L, method) {
+
+  k <- ncol(L)
   psi <- 1 - rowSums(L^2)
   use_ltpil_gauge <- if (k < 2L || anyNA(psi) || any(psi <= 0)) {
     FALSE
@@ -744,16 +720,11 @@
     # gauge, so use the estimator's known identification; otherwise the smaller ratio wins.
     if (max(r_ltl, r_ltpil) < 1e-4) method == "ML" else r_ltpil < r_ltl
   }
-  Cmat <- if (use_ltpil_gauge) {
+  if (use_ltpil_gauge) {
     .se_sandwich_constraint(L, psi = psi)
   } else {
     .se_sandwich_constraint(L)
   }
-  Abread <- .bordered_inverse_block(A, Cmat, pk)
-  if (is.null(Abread)) return(NULL)
-
-  list(vdiag = vdiag, P = P, Delta = Delta, VD = VD, Abread = Abread, pairs = pairs,
-       Cmat = Cmat)
 }
 
 # Bordered inverse of the observed-information bread H: the full Hessian, in vec(Lambda), of half the
@@ -938,19 +909,36 @@
   )
 }
 
+# Core of the analytic SE paths from the loading covariance V_AA (p*k x p*k): the unrotated loading
+# and uniqueness SEs (psi_i = 1 - rowSums(Lambda^2)_i, so the uniqueness SE is the communality SE)
+# and the reliability flags. V_AA must be positive semidefinite: a non-finite entry or a negative
+# eigenvalue (even with a still-positive diagonal) would otherwise corrupt the marginal, uniqueness,
+# and rotated SEs, which read the full V_AA. An unusable covariance removes every standard error, so
+# `gauge_weak` is all FALSE then: the gauge is not what withheld them (as in
+# `.withhold_at_boundary()`).
+.se_core <- function(L, V_AA) {
+  if (!.is_psd(V_AA)) {
+    core <- .se_na_core(nrow(L), ncol(L))
+    core$V_AA <- V_AA
+    return(core)
+  }
+  list(
+    V_AA = V_AA,
+    loadings_se = matrix(sqrt(diag(V_AA)), nrow(L), ncol(L)),
+    uniquenesses_se = .communality_se(L, V_AA),
+    reliable = TRUE,
+    gauge_weak = .gauge_weak_columns(L, V_AA)
+  )
+}
+
 # Build the robust loading covariance V_AA (p*k x p*k), the unrotated loading/uniqueness SEs, and
 # the scaled chi-square from the fitted loadings and the polychoric ACOV `Gamma`. `Gamma` enters on
 # the variance scale Var(rho-hat) and is converted here to the unit asymptotic-variance scale
 # (N * Var) used by the WLS/sandwich formulas (= lavaan's NACOV). Returns NA SEs (reliable = FALSE)
 # at a singular bordered information matrix or an unusable covariance.
 #
-# `optimal_weight = TRUE` replaces the estimator weight with V = Gamma^-1, at which the sandwich
-# collapses onto its bread and returns the Fisher information of the correlation structure (the
-# se = "information" path; see `.se_information()`). `scaled = FALSE` skips the scaled chi-square,
-# which only the robust paths report. `bread` selects the observed (`.observed_bread()`) or the
-# expected bread; the efficient-weight path always uses the expected one.
-.se_sandwich_core <- function(fit_out, N, Gamma, method,
-                              optimal_weight = FALSE, scaled = TRUE, bread = "observed") {
+# `bread` selects the observed (`.observed_bread()`) or the expected bread.
+.se_sandwich_core <- function(fit_out, N, Gamma, method, bread = "observed") {
 
   L <- unclass(fit_out$unrot_loadings)
   p <- nrow(L)
@@ -967,12 +955,11 @@
 
   # Model Jacobian, estimator weight, bordered bread, and gauge constraint; shared verbatim with
   # the corrected two-stage FIML sandwich, which supplies a different meat below.
-  pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma,
-                                     optimal_weight = optimal_weight)
+  pieces <- .offdiag_sandwich_pieces(L, method, Gamma = Gamma)
   if (is.null(pieces)) return(.se_na_core(p, k))
   VD <- pieces$VD
   Abread <- pieces$Abread
-  Sbread <- if (optimal_weight || bread == "expected") {
+  Sbread <- if (bread == "expected") {
     Abread
   } else {
     .observed_bread(L, fit_out$orig_R, pieces, method)
@@ -981,46 +968,19 @@
   # Meat Delta' V Gamma V Delta = (V Delta)' Gamma (V Delta); robust covariance
   # bread^- meat bread^- / (N - 1). An observed bread that is not positive definite gives NA.
   # (V Delta)' Gamma is also an input of the scaled test, so it is built once.
-  VtG <- if (optimal_weight) {
-    crossprod(VD, Gamma)
-  } else {
-    .vd_t_gamma(L, Gamma, pieces$pairs, pieces$vdiag, pieces$P)
-  }
+  VtG <- .vd_t_gamma(L, Gamma, pieces$pairs, pieces$vdiag, pieces$P)
   V_AA <- if (is.null(Sbread)) {
     matrix(NA_real_, pk, pk)
   } else {
     (Sbread %*% (VtG %*% VD) %*% Sbread) / (N - 1)
   }
 
-  # The covariance must be positive semidefinite: a non-finite entry or a negative eigenvalue (even
-  # with a still-positive diagonal) would otherwise corrupt the marginal, uniqueness, and rotated
-  # SEs, which read the full V_AA.
-  reliable <- .is_psd(V_AA)
-  loadings_se <- if (reliable) sqrt(diag(V_AA)) else rep(NA_real_, pk)
-
-  # Uniqueness SE = communality SE (psi_i = 1 - rowSums(Lambda^2)_i), via the shared gradient.
-  uniq_se <- if (!reliable) rep(NA_real_, p) else .communality_se(L, V_AA)
-
   # The scaled test does not read V_AA, only the residual projector (Delta, V and the bordered
   # inverse) and Gamma, so the PSD check of V_AA does not gate it. A non-finite bordered inverse
   # gives non-finite traces, and .scaled_chisq() then returns NULL.
-  # The efficient weight (optimal_weight) has no scaled test: its V is not the estimator weight.
-  scaled_test <- if (!scaled || optimal_weight) NULL else {
-    .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$vdiag, Abread, N, method, VtG)
-  }
+  scaled_test <- .scaled_chisq(fit_out, Gamma, pieces$pairs, pieces$vdiag, Abread, N, method, VtG)
 
-  list(
-    V_AA = V_AA,
-    loadings_se = matrix(loadings_se, p, k),
-    uniquenesses_se = uniq_se,
-    scaled_test = scaled_test,
-    reliable = reliable,
-    # Factor pairs whose orientation is weakly determined. An unusable covariance (including a
-    # withheld bread) removes every standard error, so the gauge is not what withheld them (as in
-    # `.withhold_at_boundary()`).
-    gauge_weak = if (reliable) .gauge_weak_columns(L, V_AA) else rep(FALSE, k),
-    bread_pd = !is.null(Sbread)
-  )
+  c(.se_core(L, V_AA), list(scaled_test = scaled_test, bread_pd = !is.null(Sbread)))
 }
 
 # The scaled chi-square alone, without the standard errors that .se_sandwich_core() also builds
