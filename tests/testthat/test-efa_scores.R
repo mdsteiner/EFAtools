@@ -74,10 +74,12 @@ test_that("settings record the resolved method and dimensions", {
 })
 
 test_that("a constant model variable in the scoring data is an error", {
+  # A loading matrix has no stored moments, so `x` must give them.
+  L <- efa_grips$unrot_loadings
   x_const <- as.matrix(GRiPS_raw)
   x_const[, 2] <- 3
   expect_error(
-    suppressMessages(efa_scores(x_const, f = efa_grips, method = "Bartlett")),
+    suppressMessages(efa_scores(x_const, f = L, method = "Bartlett")),
     class = "efa_scores_constant_var")
 
   # A data.frame takes the same route, and two constant variables render the
@@ -86,7 +88,7 @@ test_that("a constant model variable in the scoring data is an error", {
   df_const[[1]] <- 2
   df_const[[3]] <- 5
   expect_error(
-    suppressMessages(efa_scores(df_const, f = efa_grips, method = "Bartlett")),
+    suppressMessages(efa_scores(df_const, f = L, method = "Bartlett")),
     class = "efa_scores_constant_var")
 
   # A model variable that is entirely missing, or that carries an infinite value, has
@@ -94,7 +96,7 @@ test_that("a constant model variable in the scoring data is an error", {
   x_all_na <- as.matrix(GRiPS_raw)
   x_all_na[, 3] <- NA_real_
   expect_error(
-    suppressMessages(efa_scores(x_all_na, f = efa_grips, method = "Bartlett")),
+    suppressMessages(efa_scores(x_all_na, f = L, method = "Bartlett")),
     class = "efa_scores_constant_var")
 
   x_inf <- as.matrix(GRiPS_raw)
@@ -107,14 +109,14 @@ test_that("a constant model variable in the scoring data is an error", {
   x_unnamed <- unname(as.matrix(GRiPS_raw))
   x_unnamed[, 2] <- 3
   expect_error(
-    suppressMessages(efa_scores(x_unnamed, f = efa_grips, method = "Bartlett")),
+    suppressMessages(efa_scores(x_unnamed, f = L, method = "Bartlett")),
     class = "efa_scores_constant_var")
 
   # A constant column that is not a model variable is dropped by name alignment
   # and must not trip the guard.
   x_extra <- cbind(as.matrix(GRiPS_raw), constant_extra = 1)
   expect_no_error(
-    suppressMessages(efa_scores(x_extra, f = efa_grips, method = "Bartlett")))
+    suppressMessages(efa_scores(x_extra, f = L, method = "Bartlett")))
 })
 
 test_that("cases with a missing model variable are counted and reported", {
@@ -230,17 +232,129 @@ test_that("loadings with missing or duplicate factor names are relabelled F1..Fm
   expect_identical(rownames(fs$determinacy), c("F1", "F2", "F3"))
 })
 
-test_that("a non-Pearson EFA with rho = NULL on raw data warns, rho silences it", {
+test_that("a non-Pearson EFA on raw data warns, also with rho", {
   skip_on_cran()
 
-  efa_sp <- suppressMessages(efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
-                                     rotation = "none", cor_method = "spearman"))
-  expect_warning(efa_scores(GRiPS_raw, f = efa_sp, method = "regression"),
-                 class = "efa_scores_cor_method")
+  fits <- lapply(c(spearman = "spearman", poly = "poly"), function(cm) {
+    suppressWarnings(efa_fit(GRiPS_raw, n_factors = 1, rotation = "none", cor_method = cm))
+  })
+  for (fit in fits) {
+    expect_warning(efa_scores(GRiPS_raw, f = fit), class = "efa_scores_cor_method")
+    # The scores come from the standardized data with every `rho`.
+    expect_warning(efa_scores(GRiPS_raw, f = fit, rho = fit$orig_R),
+                   class = "efa_scores_cor_method")
+    expect_no_warning(suppressMessages(efa_scores(fit$orig_R, f = fit)))
+  }
+  text <- function(fit) {
+    w <- tryCatch(efa_scores(GRiPS_raw, f = fit), efa_scores_cor_method = identity)
+    cat(conditionMessage(w))
+  }
+  expect_snapshot(text(fits$spearman))
+  expect_snapshot(text(fits$poly))
+})
 
-  rho_sp <- stats::cor(GRiPS_raw, method = "spearman")
-  expect_no_warning(efa_scores(GRiPS_raw, f = efa_sp, rho = rho_sp,
-                               method = "regression"))
+test_that("new data are standardized with the moments of the fitted sample", {
+  withr::local_seed(4)
+  L <- cbind(c(.7, .6, .7, 0, 0, 0), c(0, 0, 0, .6, .7, .6))
+  S <- L %*% matrix(c(1, .3, .3, 1), 2) %*% t(L)
+  diag(S) <- 1
+  x <- matrix(stats::rnorm(300 * 6), 300, 6) %*% chol(S)
+  x <- sweep(sweep(x, 2L, c(1, 2, 3, 1, 2, 3), "*"), 2L, 1:6, "+")
+  colnames(x) <- paste0("V", 1:6)
+  x_na <- x
+  x_na[cbind(1:40, rep_len(1:6, 40))] <- NA
+  x_ord <- apply(x, 2L, function(z) findInterval(z, stats::quantile(z, c(.4, .8))))
+
+  # `cases` are the rows behind the correlations of each fit.
+  check <- function(dat, cases = dat, ...) {
+    fit <- suppressWarnings(efa_fit(dat, n_factors = 2, ...))
+    m <- colMeans(cases, na.rm = TRUE)
+    s <- apply(cases, 2L, stats::sd, na.rm = TRUE)
+    expect_equal(fit$item_moments[, c("mean", "sd")], cbind(mean = m, sd = s))
+
+    rows <- which(stats::complete.cases(dat))
+    top <- rows[order(-rowSums(dat[rows, ]))][1:20]
+    for (method in c("regression", "Bartlett")) {
+      full <- suppressWarnings(efa_scores(dat, f = fit, method = method))
+      new <- suppressWarnings(efa_scores(dat[top, ], f = fit, method = method))
+      one <- suppressWarnings(efa_scores(as.data.frame(dat)[top[1], ], f = fit, method = method))
+      by_hand <- t((t(dat[top, ]) - m) / s) %*% full$weights
+      expect_equal(new$scores, by_hand, tolerance = 1e-10, ignore_attr = TRUE)
+      expect_equal(new$scores, full$scores[top, ], tolerance = 1e-10, ignore_attr = TRUE)
+      expect_equal(one$scores, new$scores[1, , drop = FALSE], tolerance = 1e-10,
+                   ignore_attr = TRUE)
+    }
+  }
+  check(x)
+  check(x_na)
+  check(x_na, stats::na.omit(x_na), use = "complete.obs")
+  check(x_na, stats::na.omit(x_na), estimator = "ML", se = "sandwich")
+  check(x, cor_method = "spearman")
+  check(x_ord, cor_method = "poly")
+
+  # The deletion for DWLS is listwise also with pairwise `use`.
+  x_ord[1:30, 1] <- NA
+  check(x_ord, stats::na.omit(x_ord), cor_method = "poly", estimator = "DWLS")
+})
+
+test_that("new data can have a constant or an empty variable", {
+  fs <- efa_scores(GRiPS_raw, f = efa_grips)
+  x <- as.matrix(GRiPS_raw)[1:10, ]
+  x[, 2] <- 3
+  z <- scale(x, efa_grips$item_moments[, "mean"], efa_grips$item_moments[, "sd"])
+  expect_equal(efa_scores(x, f = efa_grips)$scores, z %*% fs$weights, ignore_attr = TRUE)
+
+  x[, 2] <- NA
+  expect_warning(empty <- efa_scores(x, f = efa_grips), class = "efa_scores_incomplete_cases")
+  expect_true(all(is.na(empty$scores)))
+})
+
+test_that("a solution without stored moments uses the moments of x", {
+  L <- efa_grips$unrot_loadings
+  fit_cor <- efa_fit(stats::cor(GRiPS_raw), n_factors = 1, n_obs = nrow(GRiPS_raw))
+  expect_null(fit_cor$item_moments)
+  x <- GRiPS_raw[1:50, ]
+  for (f in list(L, fit_cor)) {
+    fs <- suppressMessages(efa_scores(x, f = f))
+    expect_equal(fs$scores, scale(x) %*% fs$weights, tolerance = 1e-10, ignore_attr = TRUE)
+    expect_error(suppressMessages(efa_scores(x[1, ], f = f, rho = efa_grips$orig_R)),
+                 class = "efa_scores_constant_var")
+  }
+  expect_snapshot(error = TRUE,
+                  suppressMessages(efa_scores(x[1, ], f = L, rho = efa_grips$orig_R)))
+})
+
+test_that("only the model variables must be numeric, and the error names them", {
+  x <- as.data.frame(GRiPS_raw)
+  fs <- efa_scores(x, f = efa_grips)
+  extra <- cbind(id = paste0("p", seq_len(nrow(x))), x, group = factor("a"))
+  expect_equal(efa_scores(extra, f = efa_grips)$scores, fs$scores)
+
+  as_ordered <- x
+  as_ordered[c(2, 4)] <- lapply(x[c(2, 4)], factor, ordered = TRUE)
+  expect_error(efa_scores(as_ordered, f = efa_grips), class = "efa_scores_bad_x")
+  expect_snapshot(error = TRUE, efa_scores(as_ordered, f = efa_grips))
+  expect_snapshot(error = TRUE, efa_scores(as.matrix(extra), f = efa_grips))
+
+  # The codes that the hint gives are those of a fit from the factors.
+  ord <- as.data.frame(lapply(x, factor, ordered = TRUE))
+  fit_ord <- suppressWarnings(efa_fit(ord, n_factors = 1, cor_method = "poly"))
+  expect_equal(fit_ord$item_moments[, "mean"], colMeans(data.matrix(ord)))
+
+  # The answers 0 to 5 have the codes 1 to 6 in that fit, so the numbers shift the scores.
+  expect_identical(unname(fit_ord$item_moments[, "min"]), rep(1, 8))
+  expect_warning(suppressWarnings(efa_scores(x, f = fit_ord), classes = "efa_scores_cor_method"),
+                 class = "efa_scores_coding")
+  expect_no_warning(suppressWarnings(efa_scores(data.matrix(ord), f = fit_ord),
+                                     classes = "efa_scores_cor_method"))
+  expect_snapshot(suppressWarnings(shifted <- efa_scores(x, f = fit_ord),
+                                   classes = "efa_scores_cor_method"))
+  expect_lt(mean(shifted$scores), -.5)
+
+  # Logical variables are read as 0 and 1.
+  binary <- as.data.frame(x > 3)
+  expect_equal(suppressMessages(efa_scores(binary, f = efa_grips$unrot_loadings)),
+               suppressMessages(efa_scores(binary * 1, f = efa_grips$unrot_loadings)))
 })
 
 test_that("raw-data columns are aligned to the model by name, not position", {
@@ -283,6 +397,7 @@ test_that("column name alignment handles missing, extra, and unnamed columns", {
   fs_unnamed <- suppressMessages(
     efa_scores(x_unnamed, f = efa_grips, method = "Bartlett"))
   expect_equal(fs_unnamed$scores, fs_plain$scores, ignore_attr = TRUE)
+  expect_error(efa_scores(x_unnamed[, -1], f = efa_grips), class = "efa_scores_x_dim")
 })
 
 test_that("alignment holds for the loadings-matrix path and multiple factors", {
@@ -500,7 +615,9 @@ test_that("FIML fits give regression scores from the observed variables of a cas
   z <- sweep(sweep(x, 2L, em$mu), 2L, sqrt(diag(em$sigma)), "/")
   expect_equal(fs$scores[cc, ], z[cc, ] %*% fs$weights, tolerance = 1e-10,
                ignore_attr = TRUE)
-  expect_equal(fit$fiml$mu, em$mu)
+  expect_equal(fit$item_moments, cbind(mean = em$mu, sd = sqrt(diag(em$sigma))),
+               ignore_attr = TRUE)
+  expect_identical(rownames(fit$item_moments), colnames(x))
 
   # New data are standardized with the moments of the fit, so a case gets the same score as in
   # the fitted sample. Three cases are fewer than the variables: an EM of their own would fail.

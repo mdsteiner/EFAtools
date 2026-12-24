@@ -33,6 +33,9 @@ Some new results on correlation-preserving factor scores prediction methods.
 
 Grice, J. W. (2001). Computing and evaluating factor scores. \emph{Psychological
 Methods, 6}, 430-450.
+
+Skrondal, A., & Laake, P. (2001). Regression among factor scores.
+\emph{Psychometrika, 66}(4), 563-575.
 }
 \usage{
 efa_scores(
@@ -52,8 +55,9 @@ correlations the weights are derived from; when \code{f} is an \code{\link[=efa_
 its own fitted correlations are used instead (supply \code{rho} to derive the
 weights from another matrix). \code{x} describes the model variables either way.
 When raw data carry column names, they are matched to the model variables by
-name (any extra columns are ignored, and a model variable missing from \code{x} is
-an error). A named correlation matrix is likewise matched to the loading rows
+name (any extra columns, such as an ID, are ignored, and a model variable missing
+from \code{x} is an error). The model variables must be numeric or logical; supply
+factors as the numeric codes used in the fit. A named correlation matrix is likewise matched to the loading rows
 by name; its row and column names must use the same order, and it must carry
 one row and column for each model variable. Unnamed input is matched by
 position.
@@ -62,11 +66,11 @@ Raw data are scored as supplied: no imputation is performed, so a case with a
 missing value on any model variable receives \code{NA} scores (and is reported as
 not scored). The exception is \code{method = "regression"} with a fit from
 \code{cor_method = "fiml"}: then a case is scored from its observed model variables
-(see Details). A model variable that carries no usable spread in \code{x} -- constant,
-infinite, or observed fewer than twice -- is an error. If a FIML solution does not keep
-its moments (for example from \code{\link[=efa_mi]{efa_mi()}}), the FIML moments of \code{x} must also be estimable
-for every method except \code{"components"}: more cases than variables, and each pair of
-variables observed together in at least one case.}
+(see Details). An infinite value on a model variable is an error. If \code{f} has no
+\code{item_moments} (see Details), a model variable that is constant or observed fewer than
+twice in \code{x} is also an error. For such a FIML solution (for example from \code{\link[=efa_mi]{efa_mi()}}), the
+FIML moments of \code{x} must also be estimable for every method except \code{"components"}: more
+cases than variables, and each pair of variables observed together in at least one case.}
 
 \item{f}{object of class \code{\link[=efa_fit]{efa_fit()}}, an \code{efa_loadings} object, or a matrix of factor
 loadings.}
@@ -81,7 +85,10 @@ Default is \code{NULL}, in which case the factors are assumed uncorrelated.}
 Defaults to \code{NULL}, in which case \code{f$orig_R} is used for an \code{efa} object; for
 a directly supplied loading matrix, \code{x} itself when it is a correlation
 matrix, and \code{cor(x, use = "pairwise")} otherwise. Pass a matrix here to score
-against a correlation other than the one implied by \code{f}/\code{x}. Named rows and
+against a correlation other than the one implied by \code{f}/\code{x}. It must be of the
+same type as the correlations of the fit: with the loadings of a polychoric fit and
+\code{rho = cor(x)}, for example, the determinacies are too high, up to 1 for binary
+items. Named rows and
 columns are matched to the loading rows; row and column names must use the
 same order.}
 
@@ -162,24 +169,46 @@ determinacy of .90, two equally valid sets of factor values can still
 correlate as low as .62, and at .80 as low as .28, so the rank order of cases
 is not unique.
 
-Which \code{method} to prefer follows from what the scores are for. Regression
-scores correlate most highly with the factor, but they are biased towards it
-and correlate across factors even when the model is orthogonal. Bartlett
-scores are conditionally unbiased, which makes them the choice when the scores
-stand in for the factor in a later model. \code{"tenBerge"} reproduces the factor
-intercorrelations \code{Phi}, so it is the choice when the scores will be correlated
-with each other or with external variables. \code{"Anderson"} forces the scores to
+Which \code{method} to prefer follows from what the scores are for. In a later
+linear regression, the unstandardized slopes are right only with the correct
+method (Skrondal & Laake, 2001). If the factors are the only predictors, use
+\code{"regression"} scores, and enter the scores of all factors together. If a factor
+is the outcome, use \code{"Bartlett"} scores. If predictors and outcomes are both
+factors, fit a separate factor model for each of the two sets of variables.
+No method gives the right slopes if other predictors, such as age, correlate
+with factors that are predictors, or in a nonlinear model, such as a logistic
+regression. Standardized slopes are too small. Use a structural equation model
+in these cases.
+\code{"tenBerge"} reproduces the factor intercorrelations \code{Phi}, so it is the choice
+when the scores will be correlated with each other. With each method, the
+correlation of a score with an external variable is usually closer to zero than
+that of the factor. \code{"Anderson"} forces the scores to
 be uncorrelated with unit variance and is appropriate only when the factors
 themselves are orthogonal. \code{"components"} is a weighted sum of the observed
 variables rather than an estimate of a common factor.
 
-For an \code{\link[=efa_fit]{efa_fit()}} solution with \code{cor_method = "fiml"}, the raw data are
-standardized (for every method except \code{"components"}) with the FIML means and
-(maximum-likelihood) standard deviations of the fit (\code{f$fiml$mu} and \code{f$item_sd}). So new
-data are scored in the metric of the fitted sample, as with \code{lavaan::lavPredict(newdata)}.
-For a solution without these moments (for example from \code{\link[=efa_mi]{efa_mi()}}), the EM estimates them
-from \code{x} with the default settings of \code{\link[=estimate_control]{estimate_control()}}. Regression
-scores are then also given for a case with missing values: the factors are
+For an \code{\link[=efa_fit]{efa_fit()}} solution from raw data, \code{x} is standardized (for every method
+except \code{"components"}) with the means and standard deviations of the fitted
+sample (\code{f$item_moments}). So new data are scored in the metric of the fitted
+sample, and one new case is sufficient (from a matrix, \code{x[1, , drop = FALSE]}).
+The variables in \code{x} must have the units and the category codes of the data of the fit.
+For example, do not score raw data with a fit from standardized data.
+A loading matrix, a fit from a correlation matrix, an \code{\link[=efa_mi]{efa_mi()}} solution, and a
+fit saved by an earlier version of the package do not have these moments. Then
+they come from \code{x}, and the scores have a mean of 0 in \code{x}. In this case, supply
+the full sample, not a selected group, because the scores do not show how such a
+group differs from the sample.
+
+With polychoric or tetrachoric correlations, the determinacies and the score
+correlations refer to the latent responses behind the items. The scores come from
+the observed answers and usually correlate less with the factor, mainly with few
+or skewed categories.
+
+With \code{cor_method = "fiml"}, the stored means and standard deviations are the
+maximum-likelihood estimates of the EM algorithm, as in \code{lavaan::lavPredict(newdata)}.
+If the solution does not have them,
+the EM estimates them from \code{x} with the default settings of \code{\link[=estimate_control]{estimate_control()}}.
+Regression scores are also given for a case with missing values: the factors are
 regressed on the observed variables \code{o} of the case alone, with the weights
 \verb{R_oo^-1 Lambda_o Phi}, where \code{R} is the scoring correlation matrix (see \code{rho}).
 This is the rule of \code{lavaan::lavPredict()} with \code{missing = "ml"}, which uses the
@@ -194,6 +223,9 @@ efa <- efa_fit(dospert, n_factors = 3, estimator = "PAF", rotation = "oblimin")
 fs <- efa_scores(dospert, f = efa)
 fs
 summary(fs)
+
+# New cases are scored in the metric of the fitted sample, so one case is sufficient
+efa_scores(dospert[1, ], f = efa)$scores
 
 # Bartlett scores
 efa_scores(dospert, f = efa, method = "Bartlett")

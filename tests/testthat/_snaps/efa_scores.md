@@ -8,6 +8,63 @@
       x You supplied an <efa> object.
       i Give the data first and the model second: `efa_scores(data, f = fit)`.
 
+# a non-Pearson EFA on raw data warns, also with rho
+
+    Code
+      text(fits$spearman)
+    Output
+      The loadings of `f` come from "spearman" correlations, but the scores come from the standardized data.
+      i The real determinacies and score correlations can differ from the reported ones.
+
+---
+
+    Code
+      text(fits$poly)
+    Output
+      The loadings of `f` come from "poly" correlations, so the determinacies and score correlations refer to the latent responses behind the items.
+      i The scores come from the observed answers and usually correlate less with the factor than the determinacy shows.
+
+# a solution without stored moments uses the moments of x
+
+    Code
+      suppressMessages(efa_scores(x[1, ], f = L, rho = efa_grips$orig_R))
+    Condition
+      Error in `efa_scores()`:
+      ! Model variables "fun", "friends", "enjoy", "hurt", "part", and 3 more cannot be scored from `x`.
+      x They have fewer than two observed values, so their spread is undefined.
+      i Correct the affected values, or drop them from the factor model.
+      i To score a few new cases, give an `efa_fit()` solution from raw data in `f`: it keeps the means and standard deviations of its sample.
+
+# only the model variables must be numeric, and the error names them
+
+    Code
+      efa_scores(as_ordered, f = efa_grips)
+    Condition
+      Error in `efa_scores()`:
+      ! The model variables in `x` must be numeric or logical.
+      x Not numeric: "friends" and "hurt".
+      i Supply factors as the numeric codes that the fit used. If the data of the fit had the same factors with the same levels, `data.matrix(x)` gives these codes.
+
+---
+
+    Code
+      efa_scores(as.matrix(extra), f = efa_grips)
+    Condition
+      Error in `efa_scores()`:
+      ! The model variables in `x` must be numeric or logical.
+      x Not numeric: "fun", "friends", "enjoy", "hurt", "part", and 3 more.
+      i A matrix with one text column stores all columns as text. Supply a data frame.
+
+---
+
+    Code
+      suppressWarnings(shifted <- efa_scores(x, f = fit_ord), classes = "efa_scores_cor_method")
+    Condition
+      Warning:
+      Variables "fun", "friends", "enjoy", "hurt", "part", and 3 more have values in `x` that are lower or higher than all category codes in the data of the fit.
+      ! If `x` has another coding than the data of the fit, the scores are wrong.
+      i Ordered factors in the data of the fit were read as the codes 1, 2, and so on; `data.matrix()` gives these codes. See `f$item_moments` for the lowest and highest code.
+
 # FIML fits give regression scores from the observed variables of a case
 
     Code

@@ -308,9 +308,13 @@
 #' @return A list of class `c("efa", "EFA")` containing (a subset of) the following:
 #'
 #' \item{orig_R}{Original correlation matrix.}
-#' \item{item_sd}{The standard deviations of the variables, over the cases that the
-#'   correlations use (with `cor_method = "fiml"`, from the EM covariance matrix). Only for raw
-#'   data with `cor_method = "fiml"`, or with `cor_method = "pearson"` and no pairwise deletion
+#' \item{item_moments}{A matrix with the columns `mean` and `sd`: the mean and the standard
+#'   deviation of each variable, over the cases that the correlations use (with
+#'   `cor_method = "fiml"`, from the EM algorithm). Only for raw data. [efa_scores()]
+#'   standardizes the data with them. With polychoric or tetrachoric correlations, the
+#'   columns `min` and `max` give the lowest and the highest category code in the data.}
+#' \item{item_sd}{The standard deviations in `item_moments`. Only for raw data
+#'   with `cor_method = "fiml"`, or with `cor_method = "pearson"` and no pairwise deletion
 #'   of missing values (pairwise correlations do not have one set of cases).
 #'   [efa_reliability()] uses them for the reliability of the sum of the raw scores.}
 #' \item{h2_init}{Initial communality estimates from PAF.}
@@ -405,8 +409,7 @@
 #' \item{fiml}{Diagnostics of the FIML correlation's EM estimation, present only for
 #' `cor_method = "fiml"`: whether it `converged` before `fiml_max_iter`, how many
 #' iterations it took (`iter`), the number of distinct missingness patterns
-#' (`n_patterns`), the number of cases used (`n`, the reported `N`), and the EM means of the
-#' variables (`mu`; [efa_scores()] standardizes the data with them). A `converged`
+#' (`n_patterns`), and the number of cases used (`n`, the reported `N`). A `converged`
 #' of `FALSE` means the analysed correlation is the EM's last iterate, not the true
 #' FIML estimate; this is flagged in the printed output. Set
 #' `fiml_max_iter` and `fiml_tol` through [estimate_control()].}
@@ -916,23 +919,35 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   out$settings <- append(out$settings, list(seed = seed),
                          after = match("ci", names(out$settings)))
 
-  # The standard deviations of the variables, over the cases behind the Pearson or FIML
-  # correlations, so that efa_reliability() can describe the sum of the raw scores. An
-  # asymptotic covariance (se = "sandwich") restricts the correlations to the complete cases.
-  # Pairwise correlations have no common set of cases, so D R D would not be a covariance
-  # matrix of one sample; they get no standard deviations.
-  if (cor_method == "fiml") {
-    out$item_sd <- sqrt(diag(prep$fiml$sigma))
-  } else if (!is_cormat && cor_method == "pearson") {
-    xm <- data.matrix(x)
-    listwise <- .is_listwise_use(use) || se == "sandwich"
-    if (listwise || !anyNA(xm)) {
-      if (listwise) xm <- xm[stats::complete.cases(xm), , drop = FALSE]
-      out$item_sd <- apply(xm, 2L, stats::sd)
+  # The means and standard deviations of the variables, over the cases behind the correlations,
+  # with which efa_scores() standardizes the data. An asymptotic covariance (se = "sandwich",
+  # DWLS) restricts the correlations to the complete cases.
+  if (!is_cormat) {
+    if (cor_method == "fiml") {
+      moments <- cbind(mean = prep$fiml$mu, sd = sqrt(diag(prep$fiml$sigma)))
+    } else {
+      xm <- data.matrix(x)
+      if (.is_listwise_use(use) || se == "sandwich" || estimator == "DWLS") {
+        xm <- xm[stats::complete.cases(xm), , drop = FALSE]
+      }
+      moments <- cbind(mean = colMeans(xm, na.rm = TRUE),
+                       sd = apply(xm, 2L, stats::sd, na.rm = TRUE))
+    }
+    # The range of the category codes lets efa_scores() find data with another coding, for
+    # example the labels 0, 1, ... of ordered factors, whose codes here are 1, 2, ...
+    if (.is_poly_cor(cor_method)) {
+      codes <- apply(data.matrix(x), 2L, range, na.rm = TRUE)
+      moments <- cbind(moments, min = codes[1L, ], max = codes[2L, ])
+    }
+    rownames(moments) <- colnames(out$orig_R)
+    out$item_moments <- moments
+    # With these standard deviations, efa_reliability() describes the sum of the raw scores.
+    # Pairwise correlations have no common set of cases, so D R D would not be a covariance
+    # matrix of one sample; they get no `item_sd`.
+    if (cor_method == "fiml" || (cor_method == "pearson" && !anyNA(xm))) {
+      out$item_sd <- moments[, "sd"]
     }
   }
-  if (!is.null(out$item_sd)) names(out$item_sd) <- colnames(out$orig_R)
-  if (!is.null(out$fiml$mu)) names(out$fiml$mu) <- colnames(out$orig_R)
   # The asymptotic covariance of the correlations is large (about 11 MB at p = 50) and only
   # efa_mi() reads it, so it is kept only on request.
   if (!keep_gamma) out$Gamma <- NULL
@@ -1231,7 +1246,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   # suppress per-fit warnings would otherwise lose the EM's non-convergence.
   if (!is.null(fiml)) {
     output$fiml <- list(converged = fiml$converged, iter = fiml$iter,
-                        n_patterns = fiml$n_patterns, n = fiml$n, mu = fiml$mu)
+                        n_patterns = fiml$n_patterns, n = fiml$n)
   }
 
   # The unrotated loading covariance (filled below for the analytic SEs) and the covariance of

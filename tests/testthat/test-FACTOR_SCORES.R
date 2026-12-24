@@ -70,28 +70,12 @@ test_that("warnings and errors are thrown correctly", {
 })
 
 
-test_that("a non-Pearson EFA with rho = NULL on raw data warns", {
+test_that("a non-Pearson EFA on raw data warns", {
   skip_on_cran()
 
-  # When rho is NULL, psych derives the score machinery from the Pearson cor(x):
-  # for regression-based methods the weights/scores, and for every method the
-  # score intercorrelations (r.scores), become inconsistent with a non-Pearson
-  # fit; warn unless the matching matrix is supplied via rho.
   efa_sp <- suppressMessages(efa_fit(GRiPS_raw, n_factors = 1, estimator = "PAF",
                                      rotation = "none", cor_method = "spearman"))
   expect_warning(FACTOR_SCORES(GRiPS_raw, f = efa_sp, method = "Thurstone"),
-                 class = "efa_scores_cor_method")
-
-  # Supplying the matching correlation via rho silences the warning.
-  rho_sp <- stats::cor(GRiPS_raw, method = "spearman")
-  expect_no_warning(FACTOR_SCORES(GRiPS_raw, f = efa_sp, rho = rho_sp,
-                                  method = "Thurstone"),
-                    class = "efa_scores_cor_method")
-
-  # Bartlett weights/scores are correlation-free, but psych still computes
-  # r.scores from the Pearson cor(x), so the warning still fires for a
-  # non-Pearson fit with rho = NULL.
-  expect_warning(FACTOR_SCORES(GRiPS_raw, f = efa_sp, method = "Bartlett"),
                  class = "efa_scores_cor_method")
 })
 

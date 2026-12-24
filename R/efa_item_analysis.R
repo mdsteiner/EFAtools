@@ -418,7 +418,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
         mu <- em$mu
       } else {
         sigma <- unclass(fit$orig_R) * tcrossprod(fit$item_sd)
-        mu <- fit$fiml$mu
+        mu <- fit$item_moments[, "mean"]
       }
       S <- sigma * n / (n - 1)
     } else {

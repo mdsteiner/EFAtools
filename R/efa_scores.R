@@ -50,24 +50,46 @@
 #' correlate as low as .62, and at .80 as low as .28, so the rank order of cases
 #' is not unique.
 #'
-#' Which `method` to prefer follows from what the scores are for. Regression
-#' scores correlate most highly with the factor, but they are biased towards it
-#' and correlate across factors even when the model is orthogonal. Bartlett
-#' scores are conditionally unbiased, which makes them the choice when the scores
-#' stand in for the factor in a later model. `"tenBerge"` reproduces the factor
-#' intercorrelations `Phi`, so it is the choice when the scores will be correlated
-#' with each other or with external variables. `"Anderson"` forces the scores to
+#' Which `method` to prefer follows from what the scores are for. In a later
+#' linear regression, the unstandardized slopes are right only with the correct
+#' method (Skrondal & Laake, 2001). If the factors are the only predictors, use
+#' `"regression"` scores, and enter the scores of all factors together. If a factor
+#' is the outcome, use `"Bartlett"` scores. If predictors and outcomes are both
+#' factors, fit a separate factor model for each of the two sets of variables.
+#' No method gives the right slopes if other predictors, such as age, correlate
+#' with factors that are predictors, or in a nonlinear model, such as a logistic
+#' regression. Standardized slopes are too small. Use a structural equation model
+#' in these cases.
+#' `"tenBerge"` reproduces the factor intercorrelations `Phi`, so it is the choice
+#' when the scores will be correlated with each other. With each method, the
+#' correlation of a score with an external variable is usually closer to zero than
+#' that of the factor. `"Anderson"` forces the scores to
 #' be uncorrelated with unit variance and is appropriate only when the factors
 #' themselves are orthogonal. `"components"` is a weighted sum of the observed
 #' variables rather than an estimate of a common factor.
 #'
-#' For an [efa_fit()] solution with `cor_method = "fiml"`, the raw data are
-#' standardized (for every method except `"components"`) with the FIML means and
-#' (maximum-likelihood) standard deviations of the fit (`f$fiml$mu` and `f$item_sd`). So new
-#' data are scored in the metric of the fitted sample, as with `lavaan::lavPredict(newdata)`.
-#' For a solution without these moments (for example from [efa_mi()]), the EM estimates them
-#' from `x` with the default settings of [estimate_control()]. Regression
-#' scores are then also given for a case with missing values: the factors are
+#' For an [efa_fit()] solution from raw data, `x` is standardized (for every method
+#' except `"components"`) with the means and standard deviations of the fitted
+#' sample (`f$item_moments`). So new data are scored in the metric of the fitted
+#' sample, and one new case is sufficient (from a matrix, `x[1, , drop = FALSE]`).
+#' The variables in `x` must have the units and the category codes of the data of the fit.
+#' For example, do not score raw data with a fit from standardized data.
+#' A loading matrix, a fit from a correlation matrix, an [efa_mi()] solution, and a
+#' fit saved by an earlier version of the package do not have these moments. Then
+#' they come from `x`, and the scores have a mean of 0 in `x`. In this case, supply
+#' the full sample, not a selected group, because the scores do not show how such a
+#' group differs from the sample.
+#'
+#' With polychoric or tetrachoric correlations, the determinacies and the score
+#' correlations refer to the latent responses behind the items. The scores come from
+#' the observed answers and usually correlate less with the factor, mainly with few
+#' or skewed categories.
+#'
+#' With `cor_method = "fiml"`, the stored means and standard deviations are the
+#' maximum-likelihood estimates of the EM algorithm, as in `lavaan::lavPredict(newdata)`.
+#' If the solution does not have them,
+#' the EM estimates them from `x` with the default settings of [estimate_control()].
+#' Regression scores are also given for a case with missing values: the factors are
 #' regressed on the observed variables `o` of the case alone, with the weights
 #' `R_oo^-1 Lambda_o Phi`, where `R` is the scoring correlation matrix (see `rho`).
 #' This is the rule of `lavaan::lavPredict()` with `missing = "ml"`, which uses the
@@ -82,8 +104,9 @@
 #'   its own fitted correlations are used instead (supply `rho` to derive the
 #'   weights from another matrix). `x` describes the model variables either way.
 #'   When raw data carry column names, they are matched to the model variables by
-#'   name (any extra columns are ignored, and a model variable missing from `x` is
-#'   an error). A named correlation matrix is likewise matched to the loading rows
+#'   name (any extra columns, such as an ID, are ignored, and a model variable missing
+#'   from `x` is an error). The model variables must be numeric or logical; supply
+#'   factors as the numeric codes used in the fit. A named correlation matrix is likewise matched to the loading rows
 #'   by name; its row and column names must use the same order, and it must carry
 #'   one row and column for each model variable. Unnamed input is matched by
 #'   position.
@@ -92,11 +115,11 @@
 #'   missing value on any model variable receives `NA` scores (and is reported as
 #'   not scored). The exception is `method = "regression"` with a fit from
 #'   `cor_method = "fiml"`: then a case is scored from its observed model variables
-#'   (see Details). A model variable that carries no usable spread in `x` -- constant,
-#'   infinite, or observed fewer than twice -- is an error. If a FIML solution does not keep
-#'   its moments (for example from [efa_mi()]), the FIML moments of `x` must also be estimable
-#'   for every method except `"components"`: more cases than variables, and each pair of
-#'   variables observed together in at least one case.
+#'   (see Details). An infinite value on a model variable is an error. If `f` has no
+#'   `item_moments` (see Details), a model variable that is constant or observed fewer than
+#'   twice in `x` is also an error. For such a FIML solution (for example from [efa_mi()]), the
+#'   FIML moments of `x` must also be estimable for every method except `"components"`: more
+#'   cases than variables, and each pair of variables observed together in at least one case.
 #' @param f object of class [efa_fit()], an `efa_loadings` object, or a matrix of factor
 #'   loadings.
 #' @param phi matrix. Factor intercorrelations. Only used when a loading matrix is
@@ -108,7 +131,10 @@
 #'   Defaults to `NULL`, in which case `f$orig_R` is used for an `efa` object; for
 #'   a directly supplied loading matrix, `x` itself when it is a correlation
 #'   matrix, and `cor(x, use = "pairwise")` otherwise. Pass a matrix here to score
-#'   against a correlation other than the one implied by `f`/`x`. Named rows and
+#'   against a correlation other than the one implied by `f`/`x`. It must be of the
+#'   same type as the correlations of the fit: with the loadings of a polychoric fit and
+#'   `rho = cor(x)`, for example, the determinacies are too high, up to 1 for binary
+#'   items. Named rows and
 #'   columns are matched to the loading rows; row and column names must use the
 #'   same order.
 #' @param method character. The factor-score method: one of `"regression"`
@@ -165,6 +191,9 @@
 #'   Grice, J. W. (2001). Computing and evaluating factor scores. *Psychological
 #'   Methods, 6*, 430-450.
 #'
+#'   Skrondal, A., & Laake, P. (2001). Regression among factor scores.
+#'   *Psychometrika, 66*(4), 563-575.
+#'
 #' @seealso [efa_fit()] for the solution these are computed from.
 #'
 #' @family factor scoring
@@ -178,6 +207,9 @@
 #' fs <- efa_scores(dospert, f = efa)
 #' fs
 #' summary(fs)
+#'
+#' # New cases are scored in the metric of the fitted sample, so one case is sufficient
+#' efa_scores(dospert[1, ], f = efa)$scores
 #'
 #' # Bartlett scores
 #' efa_scores(dospert, f = efa, method = "Bartlett")
@@ -231,8 +263,7 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
   cor_method <- NULL
   rotation <- NULL
   orig_R <- NULL
-  fiml_mu <- NULL
-  fiml_sd <- NULL
+  moments <- NULL
 
   if (inherits(f, "EFA")) {
 
@@ -261,8 +292,7 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
     }
     h2 <- f$h2
     orig_R <- unclass(f$orig_R)
-    fiml_mu <- f$fiml$mu
-    fiml_sd <- f$item_sd
+    moments <- f$item_moments
 
   } else {
 
@@ -294,26 +324,6 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
   if (is.null(factor_names) || anyNA(factor_names) ||
       !all(nzchar(factor_names)) || anyDuplicated(factor_names) > 0L) {
     colnames(Lambda) <- paste0("F", seq_len(ncol(Lambda)))
-  }
-
-  if (!is_cmat) {
-    raw_columns_ok <- if (is.data.frame(x)) {
-      all(vapply(x, function(z) is.numeric(z) || is.logical(z), logical(1)))
-    } else {
-      is.numeric(x) || is.logical(x)
-    }
-    if (!raw_columns_ok) {
-      cli::cli_abort(
-        "Raw {.arg x} must contain only numeric or logical variables.",
-        class = "efa_scores_bad_x"
-      )
-    }
-    # Logical variables represent binary 0/1 observations and are valid inputs,
-    # but matrix algebra and stats::cor() should see numeric storage explicitly.
-    if (is.logical(x) || (is.data.frame(x) && any(vapply(x, is.logical, logical(1))))) {
-      x <- as.matrix(x)
-      storage.mode(x) <- "double"
-    }
   }
 
   # Uncorrelated factors when no Phi is available (EFA with an orthogonal/unrotated
@@ -391,6 +401,16 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
       }
       x <- x[, model_vars, drop = FALSE]
     }
+    if (ncol(x) != nrow(Lambda)) {
+      cli::cli_abort(
+        c("{.arg x} has {ncol(x)} column{?s}, but the model has {nrow(Lambda)} variable{?s}.",
+          "i" = "Without usable names in {.arg x} and {.arg f}, the columns are matched by position."),
+        class = "efa_scores_x_dim"
+      )
+    }
+    # Checked after the alignment, so that an extra column (for example, a text ID) can have
+    # any type.
+    x <- .scores_numeric_data(x)
   } else {
     # A correlation matrix `x` describes the same model axis, and takes the checks the
     # scoring matrix takes, whether or not it ends up being that matrix: a fitted `f`
@@ -404,31 +424,23 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
                                  target_names = rownames(Lambda), arg = "x")
   }
 
-  # A model variable that carries no usable spread cannot be scored: a constant column
-  # divides by a zero standard deviation and becomes `NaN`, and because a score sums
-  # over all variables, one such column destroys the scores of every case. The rule is
-  # the same for every method -- a model variable that does not vary means the fitted
-  # correlation structure does not apply to these data. Checked after the alignment
-  # above, so only the variables actually used for scoring are examined, and before the
-  # scoring correlation is resolved, where the same column would otherwise surface as an
-  # opaque non-finite correlation.
+  # An infinite value cannot be scored. If the fit has no stored moments, `x` itself must also
+  # give a standard deviation for each model variable: a constant column would divide by zero,
+  # and because a score sums over all variables, one such column destroys the scores of every
+  # case. The rule is the same for every method. Checked after the alignment above, so only
+  # the variables actually used for scoring are examined, and before the scoring correlation
+  # is resolved, where the same column would otherwise surface as an opaque non-finite
+  # correlation. A small but positive standard deviation is ill-conditioned rather than
+  # undefined and is left to standardise as usual.
   #
-  # sd() is exactly 0 for a constant column, NaN for one carrying an infinity, and NA
-  # for one with fewer than two observed values, so the causes are separated before they
-  # are reported -- an infinite value is not an absent one -- the same split the
-  # uncomputable-correlation diagnosis makes. A small but positive standard deviation is
-  # ill-conditioned rather than undefined and is left to standardise as usual. Each test
-  # yields FALSE rather than NA on a column it cannot judge, so `any()` cannot abort with
-  # an unclassed base error in place of the classed condition.
+  # sd() is exactly 0 for a constant column and NA for one with fewer than two observed
+  # values. Each test yields FALSE rather than NA on a column it cannot judge, so `any()`
+  # cannot abort with an unclassed base error in place of the classed condition.
   if (!is_cmat) {
-    sds <- if (is.data.frame(x)) {
-      vapply(x, stats::sd, numeric(1), na.rm = TRUE)
-    } else {
-      apply(x, 2L, stats::sd, na.rm = TRUE)
-    }
-    nonfinite <- is.nan(sds)
-    unobserved <- is.na(sds) & !nonfinite
-    constant <- !is.na(sds) & sds == 0
+    sds <- apply(x, 2L, stats::sd, na.rm = TRUE)
+    nonfinite <- colSums(is.infinite(x)) > 0
+    unobserved <- is.null(moments) & is.na(sds) & !nonfinite
+    constant <- is.null(moments) & !is.na(sds) & sds == 0
     unusable <- nonfinite | unobserved | constant
     if (any(unusable)) {
       # Name the offenders, falling back to their column positions as character labels
@@ -451,8 +463,29 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
       cli::cli_abort(
         c("{cli::qty(n_bad)}Model variable{?s} {.val {cap$shown}}{cap$rest}{cli::qty(n_bad)} cannot be scored from {.arg x}.",
           "x" = why,
-          "i" = "Correct the affected values, or drop {cli::qty(n_bad)}{?it/them} from the factor model."),
+          "i" = "Correct the affected values, or drop {cli::qty(n_bad)}{?it/them} from the factor model.",
+          "i" = if (any(unobserved)) {
+            "To score a few new cases, give an {.fn efa_fit} solution from raw data in {.arg f}:
+             it keeps the means and standard deviations of its sample."
+          }),
         class = "efa_scores_constant_var"
+      )
+    }
+  }
+
+  # With another coding than in the fit (for example, the labels 0, 1, ... of ordered factors
+  # that the fit read as 1, 2, ...), the stored means shift all scores.
+  if (!is_cmat && "min" %in% colnames(moments)) {
+    outside <- colSums(x < rep(moments[, "min"], each = nrow(x)) |
+                         x > rep(moments[, "max"], each = nrow(x)), na.rm = TRUE) > 0
+    if (any(outside)) {
+      n_out <- sum(outside)
+      cap <- .cap_label_list(rownames(Lambda)[outside] %||% as.character(which(outside)))
+      cli::cli_warn(
+        c("{cli::qty(n_out)}Variable{?s} {.val {cap$shown}}{cap$rest}{cli::qty(n_out)} {?has/have} values in {.arg x} that are lower or higher than all category codes in the data of the fit.",
+          "!" = "If {.arg x} has another coding than the data of the fit, the scores are wrong.",
+          "i" = "Ordered factors in the data of the fit were read as the codes 1, 2, and so on; {.code data.matrix()} gives these codes. See {.code f$item_moments} for the lowest and highest code."),
+        class = "efa_scores_coding"
       )
     }
   }
@@ -476,28 +509,21 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
     R, n = nrow(Lambda), target_names = rownames(Lambda), arg = R_source
   )
 
-  # A non-Pearson EFA scored on raw data with rho = NULL: the weights and
-  # diagnostics correctly use the fitted correlation (f$orig_R), but the scores are
-  # formed from the Pearson-standardised raw data, so realised score properties can
-  # differ from the reported diagnostics. Warn (and point to `rho`) unless the fit
-  # is Pearson, a matrix was supplied via `rho`, or `x` is a correlation matrix.
-  # A FIML fit is exempt: its correlation is the normal-theory correlation, and its scores
-  # are standardised with the FIML means and standard deviations below.
+  # The loadings of a non-Pearson EFA do not describe the standardized raw data from which the
+  # scores are formed, so the real properties of the scores differ from the diagnostics. No
+  # `rho` changes this. A FIML fit is exempt: its correlations are those of the data.
   fiml <- !is_cmat && identical(cor_method, "fiml")
-  if (!is.null(cor_method) && !identical(cor_method, "pearson") && !fiml &&
-      is.null(rho) && !is_cmat) {
+  if (!is.null(cor_method) && !identical(cor_method, "pearson") && !fiml && !is_cmat) {
     cli::cli_warn(
-      c("{.arg f} was fit with {.code cor_method = {.val {cor_method}}}; the weights and diagnostics use that fitted correlation ({.code f$orig_R}).",
-        "i" = "The factor scores are formed from the Pearson-standardised raw data, so their realised properties may differ from the reported diagnostics.",
-        "i" = "Pass the {.val {cor_method}} correlation matrix (or another) via {.arg rho} to control the scoring correlation."),
+      if (.is_poly_cor(cor_method)) {
+        c("The loadings of {.arg f} come from {.val {cor_method}} correlations, so the determinacies and score correlations refer to the latent responses behind the items.",
+          "i" = "The scores come from the observed answers and usually correlate less with the factor than the determinacy shows.")
+      } else {
+        c("The loadings of {.arg f} come from {.val {cor_method}} correlations, but the scores come from the standardized data.",
+          "i" = "The real determinacies and score correlations can differ from the reported ones.")
+      },
       class = "efa_scores_cor_method"
     )
-  }
-
-  # The components and FIML paths use matrix algebra on `x` directly; coerce a raw
-  # data.frame up front (a no-op for the scale()-based methods).
-  if (is.data.frame(x)) {
-    x <- as.matrix(x)
   }
 
   W <- .factor_score_weights(Lambda, Phi, R, h2, method = method)
@@ -514,21 +540,20 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
   if (!is_cmat) {
     if (method == "components") {
       scores <- x %*% W
-    } else if (fiml) {
-      # A FIML fit standardises with its FIML (EM) means and standard deviations, which,
-      # unlike the available-case moments of scale(), stay consistent when values are
-      # missing at random. So new data are scored in the metric of the fitted sample, as with
-      # lavaan::lavPredict(newdata). A solution without these moments (for example a pooled
-      # efa_mi() solution) uses the EM moments of `x`.
-      if (is.null(fiml_mu) || is.null(fiml_sd)) {
-        em <- .fiml_em_moments(x)
-        fiml_mu <- em$mu
-        fiml_sd <- sqrt(diag(em$sigma))
-      }
-      z <- sweep(sweep(x, 2L, unname(fiml_mu)), 2L, unname(fiml_sd), "/")
-      scores <- z %*% W
     } else {
-      scores <- scale(x) %*% W
+      # The moments of the fitted sample give new data the metric of the fit, as with
+      # lavaan::lavPredict(newdata). Without stored moments, `x` gives them; for a FIML
+      # solution with the EM, which stays consistent when values are missing at random.
+      if (is.null(moments)) {
+        moments <- if (fiml) {
+          em <- .fiml_em_moments(x)
+          cbind(mean = em$mu, sd = sqrt(diag(em$sigma)))
+        } else {
+          cbind(mean = colMeans(x, na.rm = TRUE), sd = sds)
+        }
+      }
+      z <- scale(x, center = moments[, "mean"], scale = moments[, "sd"])
+      scores <- z %*% W
     }
     n_partial <- 0L
     # Regression scores of a FIML fit for a case with missing values: the regression of
@@ -590,6 +615,31 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
 
   output
 
+}
+
+# The raw data as a numeric matrix. A column that is neither numeric nor logical (0/1) is an
+# error. Factors are not converted: their codes depend on the levels in `x`, which can differ
+# from those in the data of the fit.
+.scores_numeric_data <- function(x, call = rlang::caller_env()) {
+  ok <- function(z) is.numeric(z) || is.logical(z)
+  bad <- if (is.data.frame(x)) !vapply(x, ok, logical(1)) else rep(!ok(x), ncol(x))
+  if (any(bad)) {
+    cap <- .cap_label_list((colnames(x) %||% as.character(seq_along(bad)))[bad])
+    cli::cli_abort(
+      c("The model variables in {.arg x} must be numeric or logical.",
+        "x" = "Not numeric: {.val {cap$shown}}{cap$rest}.",
+        "i" = if (!is.data.frame(x)) {
+          "A matrix with one text column stores all columns as text. Supply a data frame."
+        } else if (any(vapply(x, is.factor, logical(1)))) {
+          "Supply factors as the numeric codes that the fit used. If the data of the fit had
+           the same factors with the same levels, {.code data.matrix(x)} gives these codes."
+        }),
+      class = "efa_scores_bad_x", call = call
+    )
+  }
+  x <- as.matrix(x)
+  if (is.logical(x)) storage.mode(x) <- "double"
+  x
 }
 
 # Validate a factor- or variable-correlation matrix and, when both dimensions and

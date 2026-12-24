@@ -243,9 +243,13 @@ The former name \code{N} of \code{n_obs} still works.}
 A list of class \code{c("efa", "EFA")} containing (a subset of) the following:
 
 \item{orig_R}{Original correlation matrix.}
-\item{item_sd}{The standard deviations of the variables, over the cases that the
-correlations use (with \code{cor_method = "fiml"}, from the EM covariance matrix). Only for raw
-data with \code{cor_method = "fiml"}, or with \code{cor_method = "pearson"} and no pairwise deletion
+\item{item_moments}{A matrix with the columns \code{mean} and \code{sd}: the mean and the standard
+deviation of each variable, over the cases that the correlations use (with
+\code{cor_method = "fiml"}, from the EM algorithm). Only for raw data. \code{\link[=efa_scores]{efa_scores()}}
+standardizes the data with them. With polychoric or tetrachoric correlations, the
+columns \code{min} and \code{max} give the lowest and the highest category code in the data.}
+\item{item_sd}{The standard deviations in \code{item_moments}. Only for raw data
+with \code{cor_method = "fiml"}, or with \code{cor_method = "pearson"} and no pairwise deletion
 of missing values (pairwise correlations do not have one set of cases).
 \code{\link[=efa_reliability]{efa_reliability()}} uses them for the reliability of the sum of the raw scores.}
 \item{h2_init}{Initial communality estimates from PAF.}
@@ -342,8 +346,7 @@ the returned loadings.}
 \item{fiml}{Diagnostics of the FIML correlation's EM estimation, present only for
 \code{cor_method = "fiml"}: whether it \code{converged} before \code{fiml_max_iter}, how many
 iterations it took (\code{iter}), the number of distinct missingness patterns
-(\code{n_patterns}), the number of cases used (\code{n}, the reported \code{N}), and the EM means of the
-variables (\code{mu}; \code{\link[=efa_scores]{efa_scores()}} standardizes the data with them). A \code{converged}
+(\code{n_patterns}), and the number of cases used (\code{n}, the reported \code{N}). A \code{converged}
 of \code{FALSE} means the analysed correlation is the EM's last iterate, not the true
 FIML estimate; this is flagged in the printed output. Set
 \code{fiml_max_iter} and \code{fiml_tol} through \code{\link[=estimate_control]{estimate_control()}}.}
