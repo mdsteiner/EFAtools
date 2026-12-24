@@ -87,13 +87,10 @@ cap is reached. A single whole number of at least 1; default \code{500}. Not gov
 needs more iterations the larger the fraction of missing information, so raise it when
 a fit reports that the moments did not converge.}
 
-\item{fiml_tol}{numeric. The convergence tolerance of that EM: iteration stops once the
-largest change in the standardized moments (the means minus the available-case means,
-divided by the standard deviations; the log-variances; and the correlations) falls below
-it, so it does not depend on the units or the location of the variables. A single number
-greater than 0 and smaller than 1 (at or above 1 the criterion is met immediately and the
-starting moments would be returned as converged); default \code{1e-5}.
-Not governed by \code{type}.}
+\item{fiml_tol}{numeric. The convergence tolerance of that EM: iteration stops when the
+largest change in the standardized means, the log-variances, and the correlations is
+smaller than this value, so it does not depend on the units of the variables. A single
+number greater than 0 and smaller than 1; default \code{1e-5}. Not governed by \code{type}.}
 
 \item{sandwich_bread}{character. The information matrix in the outer part ("bread") of
 the sandwich standard errors: \code{se = "sandwich"}, and both analytic \code{se} methods with
@@ -111,9 +108,10 @@ the point estimates or the test statistics.}
 \item{normalize}{logical. If \code{TRUE}, a Kaiser normalization is done before the
 rotation. \code{NA} (default) resolves from \code{type}: \code{TRUE} for \code{"EFAtools"} and
 \code{"SPSS"}; for \code{"psych"}, \code{TRUE} for varimax and promax and \code{FALSE} for the other
-rotations (as in \code{\link[psych:fa]{psych::fa()}}); \code{TRUE} for \code{"none"}. Normalized and unnormalized
-rotations give different solutions. To compare with lavaan, which does not
-normalize geomin or oblimin, set \code{FALSE}.}
+rotations; \code{TRUE} for \code{"none"}. Normalized and unnormalized rotations give different
+solutions. \code{\link[psych:fa]{psych::fa()}} does not normalize with \code{rotate = "Promax"}: to get its
+solution, set \code{FALSE} (its \code{rotate = "promax"} is a different algorithm). To compare
+with lavaan, which does not normalize geomin or oblimin, set \code{FALSE}.}
 
 \item{precision}{numeric. The convergence tolerance of the rotation procedure. A
 single number greater than 0 and at most 1; default \code{1e-5}. Each rotation stage
@@ -126,7 +124,11 @@ factors are extracted; \code{varimax_type = "svd"} stops on the \emph{relative} 
 singular values (as in \code{\link[stats:varimax]{stats::varimax()}}); and the criterion rotations fitted by
 gradient projection stop when the \emph{projected-gradient norm} falls below it. Promax
 inherits whichever of the two varimax tests its \code{varimax_type} selects, because it
-rotates a varimax base.}
+rotates a varimax base. With the default, varimax and promax can stop before they have
+fully converged. The loadings then usually differ from the converged solution only in
+the third decimal, but the difference can be larger if the criterion is flat, mostly
+with many factors (in the WJ IV data, .02 in some fits with five to seven factors and
+.25 in one fit with six). To check a solution, fit it again with \code{precision = 1e-8}.}
 
 \item{order_type}{character. How the factors are ordered: \code{"eigen"} (by
 descending sum of squared loadings, as in \code{\link[psych:fa]{psych::fa()}}) or \code{"ss_factors"} (by
@@ -184,22 +186,16 @@ the components \code{type}, \code{init_comm}, \code{criterion}, \code{criterion_
 (a named list of any additional arguments forwarded to the rotation engine).
 }
 \description{
-\code{estimate_control()} and \code{rotate_control()} collect the estimation and rotation
-\emph{tuning} arguments of a factor analysis into two small, validated objects. They
-are a declarative surface over the same settings resolved internally by the
-package's estimation and rotation engines, so that a fit's many tuning knobs can
-be prepared, inspected, and reused as a single value instead of being passed one
-by one.
+\code{estimate_control()} and \code{rotate_control()} collect the settings of the estimation and the
+rotation of a factor analysis in two objects. The settings are checked when you create the
+object, and you can use one object for many fits.
 }
 \details{
-Each argument that governs a \code{type} preset defaults to \code{NA}, meaning "leave this
-knob to the preset". Setting \code{type} to one of \code{"EFAtools"}, \code{"psych"}, or
-\code{"SPSS"} fills those knobs from the corresponding preset when the fit is run;
-setting \code{type = "none"} requires the relevant knobs to be supplied explicitly.
-A knob you set is used as given and takes precedence over the preset. The control
-object only records the chosen \code{type} and the knobs you set: the preset is resolved
-when the object is used to fit a model, because which preset applies depends on the
-estimator and rotation.
+The arguments that a \code{type} preset sets have the default \code{NA}: the preset of \code{"EFAtools"},
+\code{"psych"}, or \code{"SPSS"} then gives the value. A value that you set takes precedence over the
+preset. With \code{type = "none"}, you must give the values that the fit needs (\code{normalize} is
+\code{TRUE} if you do not set it). The preset is applied when the model is fitted, because it
+depends on the estimator and the rotation.
 }
 \examples{
 # Estimation knobs taken entirely from a preset:

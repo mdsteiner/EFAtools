@@ -120,10 +120,7 @@ depend on it.}
 data: one of \code{"none"} (the default, complete data), \code{"MCAR"} (missing completely at
 random), \code{"MAR"} (missing at random, depending on another variable), or \code{"MNAR"}
 (missing not at random, depending on the variable's own value). Introduced values
-become \code{NA}. By default every variable is holed, so under \code{"MAR"} each variable's
-predictor is itself subject to missingness and the mechanism is MAR given the
-\emph{complete} data rather than ignorably MAR; \code{missing_vars} and \code{missing_predictor}
-together give an ignorable design (see Details).}
+become \code{NA}. By default, \code{"MAR"} data are not ignorably MAR (see Details).}
 
 \item{missing_prop}{numeric. Only used when \code{missing} is not \code{"none"}, where it is
 required: the target marginal proportion of missing values per variable, a single
@@ -137,8 +134,8 @@ probability depends on the predictor. Default is \code{NULL} (1, a moderate depe
 magnitudes make missingness nearly deterministic.}
 
 \item{missing_predictor}{integer or character. Only used with \code{missing = "MAR"}:
-which variable drives each holed variable's missingness, as one column index or
-variable name per variable in \code{missing_vars} (so one per variable by default), in
+which variable drives the missing values of each variable in \code{missing_vars}, as one
+column index or variable name per variable (so one per variable by default), in
 that order. A variable cannot be its own predictor; if the same predictor is reused
 for several \code{missing_vars}, it must not itself be one of them. Default is
 \code{NULL}, in which case each variable's missingness is driven by the next variable
@@ -148,9 +145,8 @@ why this matters).}
 
 \item{missing_vars}{integer or character. Only used when \code{missing} is not \code{"none"}:
 which variables carry missing values, as column indices or variable names. Default is
-\code{NULL}, in which case every variable is holed. Restricting it, together with
-pointing \code{missing_predictor} at variables outside that set, is how an ignorably
-MAR design is obtained (see Details).}
+\code{NULL}, in which case all variables do. For ignorable MAR data, use it together with
+\code{missing_predictor} (see Details).}
 
 \item{n_datasets}{numeric. The number of datasets to draw. Default is 1. With
 more than one, a list of datasets is returned.}
@@ -226,28 +222,22 @@ two binary variables with proportions .9 and .1); such a request is rejected. Th
 pairwise solutions can also give an intermediate correlation matrix that is not
 positive definite, which is rejected unless \code{force_pd} allows it.
 
-With \code{marginals = "VM"} (Vale-Maurelli, 1983) or \code{"IG"} (the independent-generator
-method; Foldnes & Olsson, 2016), the cases reproduce the population correlation
-while carrying non-normal marginals with the target \code{skewness} and (excess)
-\code{kurtosis}. The Vale-Maurelli family does not span every valid non-normal
+With \code{marginals = "VM"} (Vale & Maurelli, 1983, with the cubic of Fleishman, 1978) or
+\code{"IG"} (the independent-generator method; Foldnes & Olsson, 2016), the cases reproduce the
+population correlation while carrying non-normal marginals with the target \code{skewness} and
+(excess) \code{kurtosis}. The Vale-Maurelli family does not span every valid non-normal
 distribution (Foldnes & Grønneberg, 2015); \code{"IG"} covers distributions \code{"VM"}
 cannot. Not every (\code{skewness}, \code{kurtosis}) pair is attainable -- every distribution
 needs excess kurtosis of at least \code{skewness^2 - 2}, and either method covers a smaller
 region still -- so an unreachable request is rejected, as is a \code{"VM"} intermediate
 correlation matrix that is not positive definite unless \code{force_pd} allows it.
 
-With \code{categories}, the drawn data are discretized into ordered categories (an integer
-code \code{1} to \code{K}) at the thresholds that reproduce the requested category proportions
-(Olsson, 1979): the standard-normal quantiles for \code{marginals = "normal"}, and for
-\code{marginals = "VM"} those quantiles mapped through the same Fleishman (1978) cubic the
-draw uses, so the requested proportions are reproduced on the non-normal scale too. Under
-\code{marginals = "IG"} the thresholds stay on the standard-normal scale while the data do
-not, so the achieved proportions depart from the request systematically rather than by
-sampling noise, and only the \emph{number} of categories is guaranteed. A warning reports this.
-The same holds for a \code{"VM"} variable whose Fleishman cubic is not increasing over its own
-thresholds and the tails beyond them, which keeps the normal-scale thresholds and is
-reported with a warning. This is more likely with strong skewness/kurtosis or very
-unequal category proportions; the warning names the affected variable.
+With \code{categories}, the drawn data are cut into ordered categories (integer codes \code{1} to
+\code{K}) at the thresholds that give the requested category proportions (Olsson, 1979). With
+\code{marginals = "IG"}, the thresholds are those of a normal variable, so the proportions are
+systematically different from the requested ones. The same can occur with \code{"VM"} if the
+skewness or kurtosis is strong or the proportions are very unequal. A warning reports both
+cases, and with \code{"VM"} it names the variables.
 With \code{marginals = "normal"}, the Pearson correlation of the categorized data is smaller
 in magnitude than the population correlation, and their population polychoric correlation
 is equal to it. With \code{"VM"} or \code{"IG"}, both are different from the population correlation
@@ -255,27 +245,20 @@ in general. Ordinal output is not available with \code{marginals = "empirical"}.
 categories left by a draw are reported with a warning, as they destabilize the
 polychoric correlation and the factor analysis.
 
-With \code{missing}, missing values are introduced into the drawn data under a chosen
-mechanism (Rubin, 1976), each variable holed at a target expected rate
-\code{missing_prop}. \code{"MCAR"} draws an independent mask, so missingness is unrelated to
-the data. \code{"MAR"} and \code{"MNAR"} set each case's missing probability by a logistic
-model of a standardized predictor: another variable for \code{"MAR"} (chosen by
-\code{missing_predictor}) or the variable's own value for \code{"MNAR"}, with slope
-\code{missing_strength}. The mechanism acts on the drawn (latent) values, so when
-\code{categories} also discretizes the data the missingness is keyed on the underlying
-value, not the category code. For \code{"MAR"} the predictor is evaluated on the complete
-drawn values, so whether the mechanism is \emph{ignorably} MAR depends on which variables
-carry missing values. By default every variable is holed, which leaves a variable's MAR
-predictor itself missing for roughly a \code{missing_prop} fraction of the cases whose
-missingness it drove. This breaks ignorability: the mechanism is then MAR conditional
-on the \emph{complete} data but \strong{not} ignorable for an analyst who sees only the observed
-data. As a result, estimators that are consistent under ignorable MAR -- \code{cor_method = "fiml"} in \code{\link[=efa_fit]{efa_fit()}}, or the multiple imputation behind \code{\link[=efa_mi]{efa_mi()}} -- keep a residual
-bias that grows with \code{missing_prop} and \code{missing_strength}. Restricting the holed
-variables with \code{missing_vars} and pointing
-\code{missing_predictor} at variables outside that set makes every predictor fully observed,
-which is ignorably MAR and recovers the unbiasedness those estimators are advertised
-with. The returned matrix carries the \code{NA}s, which the correlation estimators handle
-downstream.
+With \code{missing}, the drawn data get missing values (Rubin, 1976), with the expected
+proportion \code{missing_prop} in each variable of \code{missing_vars} (by default, all variables).
+With \code{"MCAR"}, they do not depend on the data. With \code{"MAR"} and \code{"MNAR"}, the probability of
+a missing value follows a logistic model with the slope \code{missing_strength}. Its predictor
+is another variable for \code{"MAR"} (see \code{missing_predictor}) and the variable itself for
+\code{"MNAR"}. The predictor values are those before the data are cut into categories and before
+values are removed.
+
+By default, the predictors of \code{"MAR"} have missing values too. The mechanism is then
+\strong{not} ignorable for an analyst who sees only the observed data: FIML
+(\code{cor_method = "fiml"} in \code{\link[=efa_fit]{efa_fit()}}) and multiple imputation (\code{\link[=efa_mi]{efa_mi()}}) keep a bias
+that increases with \code{missing_prop} and \code{missing_strength}. For ignorable MAR data, give
+only some variables in \code{missing_vars}, and give only other variables in
+\code{missing_predictor}.
 
 With \code{model_error}, the population is perturbed away from the exact factor
 structure so the \code{q}-factor model (\code{q = ncol(lambda)}) fits it only approximately,
@@ -344,7 +327,7 @@ dat_mar <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR"
                         missing_prop = 0.15, seed = 42)
 colMeans(is.na(dat_mar$data))
 
-# An ignorably MAR design: only the first nine items are holed, each driven by one of
+# An ignorably MAR design: only the first nine items get missing values, each driven by one of
 # the last nine, which stay complete
 dat_ign <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
                         missing_prop = 0.15, missing_vars = 1:9,

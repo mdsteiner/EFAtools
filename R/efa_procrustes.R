@@ -95,12 +95,10 @@
 #'   all_iterations}{Multi-start summary of the starts that were fully
 #'   optimized; each has a single entry when no random starts were used.}
 #'
-#' The oblique solver additionally returns `screen_start_indices` and
-#' `screen_values` (the starts kept by cheap objective screening and their
-#' criterion values) together with the counts `n_random_starts`, `n_screened`,
-#' `n_triaged`, and `n_fully_optimized`. These six components are absent for
-#' `rotation = "orthogonal"` and for one-factor models, which are aligned with the
-#' orthogonal solution.
+#' For an oblique alignment of two or more factors, the list also has
+#' `screen_start_indices` and `screen_values` (the starts kept by the screening and their
+#' criterion values) and the counts `n_random_starts`, `n_screened`, `n_triaged`, and
+#' `n_fully_optimized`.
 #'
 #' Row and column names are preserved where possible. When
 #' `oblique_normalize = TRUE` the returned `loadings` are back-transformed to the

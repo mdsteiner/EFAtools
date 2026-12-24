@@ -534,11 +534,15 @@ test_that("a solution whose rotation did not converge is excluded", {
                unclass(res$efa_list[[1]]$rot_loadings), ignore_attr = TRUE)
 })
 
-test_that("the shorthand rotations exclude the bifactor rotations, and a mix warns", {
+test_that("the shorthand rotations exclude quartimin and the bifactor rotations, and a mix warns", {
   withr::local_seed(1)
   grid <- .build_avg_grid("ML", "EFAtools", "oblique", NA, NA, NA, NA, NA, "psych",
                           4, TRUE, "norm", 1e-5, "kaiser", 18)
-  expect_false("bifactorQ" %in% grid$rotation)
+  # Quartimin is oblimin with gam = 0, so it would count this solution twice.
+  expect_false(any(c("bifactorQ", "quartimin") %in% grid$rotation))
+  grid <- .build_avg_grid("ML", "EFAtools", c("oblimin", "quartimin"), NA, NA, NA, NA, NA,
+                          "psych", 4, TRUE, "norm", 1e-5, "kaiser", 18)
+  expect_setequal(grid$rotation, c("oblimin", "quartimin"))
   grid <- .build_avg_grid("ML", "EFAtools", "orthogonal", NA, NA, NA, NA, NA, "psych",
                           4, TRUE, "norm", 1e-5, "kaiser", 18)
   expect_false("bifactorT" %in% grid$rotation)

@@ -19,8 +19,8 @@
 #'   one or more oblique rotations ("promax", "oblimin", "quartimin", "simplimax",
 #'   "bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and "oblique" select all
 #'   rotations of that kind except the bifactor rotation, which looks for a different
-#'   factor structure. Do not mix orthogonal and oblique rotations. Default is
-#'   "promax".
+#'   factor structure, and quartimin, which is the same as oblimin with the default
+#'   `gam = 0`. Do not mix orthogonal and oblique rotations. Default is "promax".
 #' @param type character vector. Any combination of "none" (default), "EFAtools",
 #'   "psych", and "SPSS". "none" uses the settings from the arguments below. The other
 #'   types use the settings of that implementation (see [efa_fit()]). These differ for
@@ -190,7 +190,7 @@
 #' Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                              estimator = c("PAF", "ULS", "ML"))
 #'
-#' # Different oblique rotations with one implementation of ML (6 EFAs)
+#' # Different oblique rotations with one implementation of ML (5 EFAs)
 #' Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                          estimator = "ML", rotation = "oblique", type = "EFAtools",
 #'                          start_method = "psych")

@@ -25,8 +25,7 @@ character vector with the report lines.
 \code{print()} shows the result of \code{\link[=efa_procrustes]{efa_procrustes()}}: the alignment method, the target
 criterion at the solution, and the aligned loadings. For oblique alignment, it also
 shows the convergence and the factor intercorrelations. \code{format()} assembles the same report and
-returns it as a character vector; \code{print()} is \code{cat(format(x), sep = "\\n")}. The
-lines follow the active console theme, so they are plain when colours are disabled.
+returns it as a character vector; \code{print()} is \code{cat(format(x), sep = "\\n")}.
 }
 \examples{
 efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,

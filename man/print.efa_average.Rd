@@ -30,8 +30,7 @@ character vector with the report lines.
 varied settings, the number of averaged and excluded EFAs, the
 indicator-to-factor correspondences, the loadings (and, for oblique solutions,
 the factor intercorrelations), the variances accounted for, and the model fit.
-\code{format()} returns the same lines as a character vector. The lines follow the
-active console theme, so they are plain when colours are disabled.
+\code{format()} returns the same lines as a character vector.
 }
 \examples{
 \donttest{

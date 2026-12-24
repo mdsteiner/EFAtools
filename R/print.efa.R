@@ -11,9 +11,6 @@
 #' With `se = "np-boot"`, CFI and TLI also show their bootstrap interval where it is
 #' available (see *Standard errors* in [efa_fit()]). `format()` assembles the same report and
 #' returns it as a character vector; `print()` is `cat(format(x), sep = "\n")`.
-#' The lines follow the active console theme, so they are plain when colours are
-#' disabled (for example when captured into a file or stripped with
-#' [cli::ansi_strip()]).
 #'
 #' @details
 #' The methods are shared by single-imputation `efa` objects and pooled
@@ -77,7 +74,7 @@
 #'
 #' @returns `print()` and the print method for `summary.efa` objects return their
 #'   argument invisibly. `format()` returns a character vector with the report
-#'   lines. `summary()` returns an object of class `summary.efa`.
+#'   lines (with colour codes if the console shows colours). `summary()` returns an object of class `summary.efa`.
 #'
 #' @export
 #'

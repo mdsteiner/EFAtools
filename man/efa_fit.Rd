@@ -273,10 +273,10 @@ also reported with a warning.}
 case in the unrotated solution; empty if there are none. A variable is flagged if
 its communality is 1 or more or, for ML and ULS, if its estimated uniqueness is at
 its lower bound (0.005). Without this bound, the uniqueness would usually be 0.005
-or less, and it is often negative. Because of the bound, the communality stays
-just below 1. The printed uniqueness \code{u2} is \code{1 - h2}, which comes from the
-loadings, so it can be less than 0.005. An oblique pattern coefficient above 1
-alone is not a Heywood case.}
+or less, and it is often negative. With the bound, the communality stays just below
+1 for ML, but it can be slightly above 1 for ULS. The printed uniqueness \code{u2} is
+\code{1 - h2}, which comes from the loadings, so it can be less than 0.005, and negative
+for ULS. An oblique pattern coefficient above 1 alone is not a Heywood case.}
 \item{unrot_loadings}{Loading matrix containing the final unrotated loadings.}
 \item{vars_accounted}{Matrix of explained variances and sums of squared loadings. Based
 on the unrotated loadings. Its rows are \code{"SS loadings"} and \code{"Prop Tot Var"}, followed by
@@ -402,7 +402,12 @@ ULS (e.g., in the second decimal of the CFI). To prevent this, use ULS or set a 
 \code{criterion} in \code{\link[=estimate_control]{estimate_control()}}.
 \item \strong{ML} (maximum likelihood) assumes multivariate normality. Except under
 \code{cor_method = "fiml"}, it is the only estimator with \code{se = "information"}. It is the
-most prone to Heywood (improper) cases. \code{start_method} sets its starting values.
+most prone to Heywood (improper) cases. \code{start_method} sets its starting values. ML can
+stop at a local minimum although \code{convergence} is 0, mostly if \code{n_factors} is too large.
+To check this, run \code{\link[stats:factanal]{stats::factanal()}} with \code{covmat = fit$orig_R}, the same number of
+factors, and \code{control = list(nstart = 50)}, and compare its \code{criteria["objective"]} with
+\code{fit$fit_indices$Fm}. If its value is smaller, look at its uniquenesses: the better
+solution is often a Heywood case (a uniqueness of 0.005). Then consider fewer factors.
 \item \strong{ULS} (unweighted least squares; "MINRES" is an alias) minimizes the sum of squared
 correlation residuals. It makes no normality assumption.
 \item \strong{DWLS} (diagonally weighted least squares) is the recommended estimator for ordinal
@@ -582,11 +587,8 @@ tetrachoric correlations, use DWLS, or ML or ULS with \code{se = "sandwich"}. \c
 not know how a correlation matrix in \code{x} was calculated: if you give such a matrix with
 \code{n_obs}, do not interpret the chi-square and these indices.
 \item \strong{DWLS} returns a scaled chi-square (Browne, 1984) and robust CFI, TLI, and RMSEA (see
-below), with or without \code{se = "sandwich"}. It has no unscaled chi-square, because the ML
-discrepancy is not its fit function. The scaled chi-square needs the full covariance of
-the polychoric correlations. Its size increases with the fourth power of the number of
-variables, so a fit with many variables takes longer and needs more memory (for 90
-variables and 1000 cases, about 20 seconds and 1 GB of memory).
+below), with or without \code{se = "sandwich"}. A fit with many variables takes longer and
+needs more memory (for 90 variables and 1000 cases, about 20 seconds and 1 GB of memory).
 \item \strong{\code{cor_method = "fiml"}} returns two-stage corrected statistics (Yuan, Marshall, &
 Bentler, 2002). If the correction is degenerate (typically a small sample, many missing
 values, or near-collinear variables), an uncorrected statistic replaces it with a
@@ -596,16 +598,12 @@ indicative only.
 
 With a scaled chi-square (\code{se = "sandwich"}, DWLS, or \code{cor_method = "fiml"}), CFI, TLI, and RMSEA
 are robust indices (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014).
-If you put a scaled chi-square into the usual formulas, the result changes with the
-non-normality of the data and does not estimate the population value. The robust indices
-use \eqn{N} times the ML discrepancy at the fitted solution, minus its expected value under
-the model. The robust indices use the same statistic for every estimator (Savalei, 2021),
-and the usual cut-offs refer to this ML discrepancy. For ULS and DWLS, a misfitting model
-can have a slightly larger ML discrepancy than at the ML solution. RMSEA uses \eqn{N}, not
-\eqn{N - 1}. Its interval comes from the scaled and shifted form of the same statistic
-(Savalei, 2018). These indices are not the scaled indices of Mplus or the \code{.scaled} indices
-of \pkg{lavaan}. They are \code{NA} if the ML discrepancy is not defined, that is, if the analysed
-or the model-implied correlation matrix is not positive definite. With a scaled chi-square, AIC, BIC, and ECVI are \code{NA} (see \code{fit_indices} in
+For every estimator, they use \eqn{N} times the ML discrepancy at the fitted solution, minus
+its expected value under the model (Savalei, 2021), so they estimate the population values
+also for non-normal data. RMSEA uses \eqn{N}, not \eqn{N - 1}; its interval follows Savalei
+(2018). These indices are not the scaled indices of Mplus or the \code{.scaled} indices of
+\pkg{lavaan}. They are \code{NA} if the analysed or the model-implied correlation matrix is not
+positive definite. With a scaled chi-square, AIC, BIC, and ECVI are \code{NA} (see \code{fit_indices} in
 Value). If \code{se = "sandwich"} or DWLS cannot form the scaled chi-square (e.g., an unusable
 covariance of the correlations), the chi-square and the indices built on it are \code{NA} with a
 warning, except under \code{cor_method = "fiml"} (see above). The normal-theory statistic is not a

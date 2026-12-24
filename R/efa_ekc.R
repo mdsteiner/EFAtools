@@ -48,11 +48,7 @@
 #'   [plot.efa_retention()] for the print and plot methods). Its main fields are:
 #' \item{n_factors}{A numeric vector of length one, named `"BvA2017"`, with the
 #'   suggested number of factors. The factors up to the first observed eigenvalue
-#'   that fails to exceed its reference value are retained. The "all-exceed"
-#'   convention of parallel analysis ([efa_parallel()]), which retains all *J* factors
-#'   when no such crossing is found, cannot be reached here: the reference values are
-#'   never below 1, while the eigenvalues of a correlation matrix sum to *J* and are
-#'   sorted downwards, so the last of them is never above 1.}
+#'   that fails to exceed its reference value are retained.}
 #' \item{results}{A list with one record, holding the eigenvalues, the reference
 #'   eigenvalues, and the retained solution used for printing and plotting.}
 #' \item{settings}{A list with the settings used.}

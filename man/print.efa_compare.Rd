@@ -39,9 +39,6 @@ number of decimals provided, and (for matrices) the number of differing
 indicator-to-factor correspondences, followed (optionally) by the table of
 elementwise differences. \code{format()} assembles the same report and returns it
 as a character vector; \code{print()} is \code{cat(format(x), sep = "\\n")}.
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-\code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
 }
 \details{
 The line reporting the minimum number of decimals provided is shown only when it
@@ -55,17 +52,17 @@ default): a negative cell means the first solution is the lower of the two there
 }
 \examples{
 # A type SPSS EFA to mimick the SPSS implementation
-EFA_SPSS_5 <- efa_fit(IDS2_R, n_factors = 5,
-                      estimate_control = estimate_control(type = "SPSS"),
-                      rotate_control = rotate_control(type = "SPSS"))
+EFA_SPSS <- efa_fit(IDS2_R, n_factors = 3, n_obs = 1991, rotation = "promax",
+                    estimate_control = estimate_control(type = "SPSS"),
+                    rotate_control = rotate_control(type = "SPSS"))
 
 # A type psych EFA to mimick the psych::fa() implementation
-EFA_psych_5 <- efa_fit(IDS2_R, n_factors = 5,
-                       estimate_control = estimate_control(type = "psych"),
-                       rotate_control = rotate_control(type = "psych"))
+EFA_psych <- efa_fit(IDS2_R, n_factors = 3, n_obs = 1991, rotation = "promax",
+                     estimate_control = estimate_control(type = "psych"),
+                     rotate_control = rotate_control(type = "psych"))
 
 # compare the two
-comp <- efa_compare(EFA_SPSS_5$unrot_loadings, EFA_psych_5$unrot_loadings,
+comp <- efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
                     x_labels = c("SPSS", "psych"))
 comp
 

@@ -5,9 +5,7 @@
 #' the explained common variance, and the percent of uncontaminated correlations)
 #' for the general factor and the group factors, for a single group or for each
 #' group. `format()` assembles the same report and returns it as a character
-#' vector; `print()` is `cat(format(x), sep = "\n")`. The lines follow the active
-#' console theme, so they are plain when colours are disabled (for example when
-#' captured into a file or stripped with [cli::ansi_strip()]).
+#' vector; `print()` is `cat(format(x), sep = "\n")`.
 #'
 #' @param x An object of class `OMEGA` (output from [OMEGA()]).
 #' @param digits Integer. The number of decimal places the coefficients are

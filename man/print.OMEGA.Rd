@@ -27,9 +27,7 @@ for multi-factor solutions, omega hierarchical, omega subscale, the H index,
 the explained common variance, and the percent of uncontaminated correlations)
 for the general factor and the group factors, for a single group or for each
 group. \code{format()} assembles the same report and returns it as a character
-vector; \code{print()} is \code{cat(format(x), sep = "\\n")}. The lines follow the active
-console theme, so they are plain when colours are disabled (for example when
-captured into a file or stripped with \code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
+vector; \code{print()} is \code{cat(format(x), sep = "\\n")}.
 }
 \examples{
 efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,

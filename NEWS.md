@@ -1,6 +1,27 @@
 # EFAtools 1.1.0.9000
 
-## Argument names
+## Breaking changes
+
+Code written for version 1.1.0 can give different numbers, stop with an error, or read a changed result element. The section "Condition classes" at the end lists the most important renamed and removed condition classes.
+
+### New defaults
+
+* `efa_fit()`, `efa_group()`, `efa_mi()`, and the recovery fits of `efa_power()` use `rotation = "oblimin"`. `EFA()` and `EFA_POOLED()` keep no rotation.
+* `efa_parallel()`, `efa_kgc()`, and `efa_scree()` use only PCA eigenvalues; use `eigen_type = c("PCA", "SMC", "EFA")` for all three. `PARALLEL()`, `KGC()`, and `SCREE()` keep all three types.
+* `efa_retain()` uses PCA eigenvalues for parallel analysis, the Hull method, the Kaiser-Guttman criterion, and the scree plot, not SMC, which often retains too many factors (Lim & Jahng, 2019). Its Hull method uses only the CAF and the 95th percentile of the parallel analysis (new argument `decision_rule_hull`; Lorenzo-Seva et al., 2011), and `decision_rule` applies only to `PARALLEL`. `efa_hull()` has the same defaults and the ML estimator. `N_FACTORS()` and `HULL()` keep the earlier defaults.
+* `efa_reliability()`: the coefficients describe the sum of the raw scores when the input gives the standard deviations of the variables (`metric = "raw"`). Use `metric = "standardized"` for the earlier values.
+* `efa_screen()` uses `mcd_alpha = 0.75`, not 0.5.
+* `efa_schmid_leiman()` fits the second-order factor with the estimator of the first-order solution, as `psych::schmid()` does (`estimator = NULL`). Before, it always used PAF. With four or more first-order factors from ML or ULS, the general-factor loadings change (up to .05 in the package data). `SL()` and `estimate_control(type = "SPSS")` keep PAF.
+* `rotate_control(type = "psych")`, `EFA(type = "psych")`, and `efa_average(type = "psych")` do not apply a Kaiser normalization to the rotations other than varimax and promax, as in `psych::fa()`. Before, they did, so the rotated loadings did not agree with psych (up to .5 for quartimax in the package data). The new default `normalize = NA` takes the value of the type. Set `normalize = TRUE` for the earlier results. The types `"EFAtools"`, `"SPSS"`, and `"none"` do not change.
+
+### Changed results
+
+* The rotations `"bifactorT"` and `"bifactorQ"` always give the general factor as the first factor (F1). Before, the factors were in the order of their sums of squared loadings, so a strong group factor could come first. The loadings of each factor do not change, but the columns of `rot_loadings`, `Phi`, `Structure`, `rotmat`, and the variances can have another order. The functions that use these rotations change too: `efa_average()`, `efa_group()`, `efa_mi()`, and `EFA()`. If you saved a bifactor solution from an earlier version, compute it again before you print it or give it to `efa_reliability()`. For these rotations, `print()` now says that F1 is the general factor.
+* `efa_fit()`, `efa_average()`, `efa_mi()`, and the fits of `efa_group()`: with `cor_method = "poly"`, `"tetra"`, or `"kendall"` and the estimator PAF, ML, or ULS, the chi-square and the indices built on it (CFI, TLI, RMSEA, AIC, BIC, and ECVI) are `NA`, with the warning `efa_scaled_chisq_unavailable` (no warning in `efa_group()`). The normal-theory chi-square is not valid for these correlations: in a simulation, it rejected a correct model in 100% (tetrachoric), 33% (polychoric, five categories), and 0% (Kendall) of the samples. For polychoric and tetrachoric correlations, use `estimator = "DWLS"`, or ML or ULS with `se = "sandwich"`. `EFA()`, `EFA_AVERAGE()`, and `EFA_POOLED()` change too.
+* Raw data in all functions: SPSS user-missing values (class `haven_labelled_spss`, from `haven::read_sav(user_na = TRUE)`) are missing values. Before, codes such as 99 were analyzed as scores. In `efa_group()`, this also applies to the grouping variable.
+* The numbers also change in these functions; see their sections: `efa_average()`, `efa_cd()`, `efa_fit()` (criterion rotations, fit indices, and standard errors), `efa_group()`, `efa_hull()`, `efa_kgc()`, `efa_mi()`, `efa_nest()`, `efa_parallel()`, `efa_power()`, `efa_reliability()`, `efa_retain()`, `efa_schmid_leiman()`, `efa_scores()`, `efa_screen()`, and `efa_simulate()`.
+
+### Argument names
 
 * The arguments of the `efa_*()` functions now have lower-case names:
     * All functions with the argument `N`: `N` is now `n_obs`.
@@ -14,47 +35,28 @@
 * The superseded uppercase functions (`EFA()`, `PARALLEL()`, `N_FACTORS()`, ...) keep the former names and give no message. Result elements such as `fit$Phi` and `settings$N` also keep their names.
 * Some abbreviated argument names can now match more than one argument, and R then stops with an error. These are `n` and `n_` in `efa_cd()`, `efa_fit()`, `efa_group()`, `efa_nest()`, `efa_power()`, and `efa_retain()`; `n_` in `efa_average()`; `c` in `efa_power()` and `efa_simulate()`; and `m`, `p`, and `s` in `efa_reliability()`. Write the full names. The former names are not in `formals()`: for example, `Vectorize(efa_power, "N")` is now `Vectorize(efa_power, "n_obs")`.
 
-## Breaking changes
+### New errors and changed result elements
 
-Code written for version 1.1.0 can stop with an error or read a changed result element. Many numerical results also change; see the sections below.
-
-New defaults:
-
-* `efa_fit()`, `efa_group()`, `efa_mi()`, and the recovery fits of `efa_power()` use `rotation = "oblimin"`. `EFA()` and `EFA_POOLED()` keep no rotation.
-* `efa_parallel()`, `efa_kgc()`, and `efa_scree()` use only PCA eigenvalues; use `eigen_type = c("PCA", "SMC", "EFA")` for all three. `PARALLEL()`, `KGC()`, and `SCREE()` keep all three types.
-* `efa_retain()` uses PCA eigenvalues for parallel analysis, the Hull method, the Kaiser-Guttman criterion, and the scree plot, not SMC, which often retains too many factors (Lim & Jahng, 2019). Its Hull method uses only the CAF and the 95th percentile of the parallel analysis (new argument `decision_rule_hull`; Lorenzo-Seva et al., 2011), and `decision_rule` applies only to `PARALLEL`. `efa_hull()` has the same defaults and the ML estimator. `N_FACTORS()` and `HULL()` keep the earlier defaults.
-* `efa_reliability()`: the coefficients describe the sum of the raw scores when the input gives the standard deviations of the variables (`metric = "raw"`). Use `metric = "standardized"` for the earlier values.
-* `efa_screen()` uses `mcd_alpha = 0.75`, not 0.5.
-* `efa_schmid_leiman()` fits the second-order factor with the estimator of the first-order solution, as `psych::schmid()` does (`estimator = NULL`). Before, it always used PAF. With four or more first-order factors from ML or ULS, the general-factor loadings change (up to .05 in the package data). `SL()` and `estimate_control(type = "SPSS")` keep PAF.
-* `rotate_control(type = "psych")`, `EFA(type = "psych")`, and `efa_average(type = "psych")` do not apply a Kaiser normalization to the rotations other than varimax and promax, as in `psych::fa()`. Before, they did, so the rotated loadings did not agree with psych (up to .5 for quartimax in the package data). The new default `normalize = NA` takes the value of the type. Set `normalize = TRUE` for the earlier results. The types `"EFAtools"`, `"SPSS"`, and `"none"` do not change.
-
-New errors and changed result elements:
-
-* The rotations `"bifactorT"` and `"bifactorQ"` always give the general factor as the first factor (F1). Before, the factors were in the order of their sums of squared loadings, so a strong group factor could come first. The loadings of each factor do not change, but the columns of `rot_loadings`, `Phi`, `Structure`, `rotmat`, and the variances can have another order. The functions that use these rotations change too: `efa_average()`, `efa_group()`, `efa_mi()`, and `EFA()`. If you saved a bifactor solution from an earlier version, compute it again before you print it or give it to `efa_reliability()`. For these rotations, `print()` now says that F1 is the general factor.
 * `efa_fit()`: `se = "np-boot"` with a correlation matrix gives the error `efa_boot_cormat`. `se = "sandwich"` with `use = "all.obs"` or `"everything"` and missing values gives the error `efa_cor_na`; before, the rows were dropped. A sandwich fit no longer returns `Gamma`. With `se = "np-boot"`, `SE`, `CI`, and `replicates` keep `fit_indices` only for RMSEA, CFI, and TLI, and only under the conditions given in the `efa_fit()` section.
-* `efa_fit()`, `efa_average()`, `efa_mi()`, and the fits of `efa_group()`: with `cor_method = "poly"`, `"tetra"`, or `"kendall"` and the estimator PAF, ML, or ULS, the chi-square and the indices built on it (CFI, TLI, RMSEA, AIC, BIC, and ECVI) are `NA`, with the warning `efa_scaled_chisq_unavailable` (no warning in `efa_group()`). The normal-theory chi-square is not valid for these correlations: in a simulation, it rejected a correct model in 100% (tetrachoric), 33% (polychoric, five categories), and 0% (Kendall) of the samples. For polychoric and tetrachoric correlations, use `estimator = "DWLS"`, or ML or ULS with `se = "sandwich"`. `EFA()`, `EFA_AVERAGE()`, and `EFA_POOLED()` change too.
 * `efa_mi()`: `gam`, `delta`, or `maxit` in `...` gives the error `efa_unused_dots`; give them to `rotate_control()`. In `efa_group()`, `gam` or `maxit` in `...` gives this error (its own `delta` is the flag threshold; set the geomin `delta` with `rotate_control()`). `efa_schmid_leiman()`: any argument in `...` gives this error; give the settings of the second-order EFA in `estimate_control()`.
 * `efa_average()`: if all fits fail, the error is `efa_avg_all_failed`; before, the result was empty.
 * `efa_group()`: without `reference_group`, `$alignment` keeps only `converged`, `iterations`, `loss`, `target`, `aligned_loadings`, `start`, and `procrustes`.
 * `efa_compare()` and `efa_procrustes()`: if both objects have the same item names in a different order, the function stops with the error `efa_item_order`. Before, the rows were compared by position without a message, so the differences and the rotated loadings were wrong. This also applies to the elements of named vectors in `efa_compare()`, except with `reorder = "names"`, which matches them. `COMPARE()` and `PROCRUSTES()` change too.
-* `efa_mi()`: `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, ...), and `D2_chi_asymptotic` was removed. The error `efa_pooled_bad_p` is now `efa_pooled_bad_ci`. `rmsea_ci_level` is ignored (the RMSEA interval is a 90% interval), so `efa_pooled_bad_ci_level` was removed.
+* `efa_mi()`: `mi_diagnostics` has new names (`F`, `df1`, `df2`, `F_null`, ...), and `D2_chi_asymptotic` was removed. `rmsea_ci_level` is ignored (the RMSEA interval is a 90% interval).
 * `efa_power()`: `settings` uses `n_vars` and `n_factors`, and `settings$has_recovery` was removed. An argument of the other mode gives the error `efa_power_wrong_mode`, and `eps0` and `eps1` in the wrong order give `efa_power_wrong_side` (also in `plot()`). In simulation mode, an `n_obs` not larger than the number of variables gives the error `efa_power_input`, and the criterion variants are `KGC_PCA`, `PARALLEL_PCA`, and `HULL_CAF`. `n_factors` not smaller than `n_vars` gives the error `efa_power_bad_df`; before, for example, 5 variables and 20 factors gave a power. A `df` that does not agree with `n_vars` and `n_factors` gives the error `efa_power_overdetermined`; before, `n_vars` and `n_factors` were ignored. With model error, `model_error` keeps only `method`, the targets, `rmsea`, `cfi`, and `df`.
-* `efa_reliability()` refuses a `"bifactorQ"` solution (`efa_reliability_bifactor_oblique`) and raw data in a matrix (`efa_reliability_raw_matrix`). An unrotated solution with two or more factors gives `efa_reliability_not_rotated`, not `efa_reliability_not_oblique`. A `lavaan` fit with a negative path between latent variables in addition to the second-order loadings gives `efa_reliability_higher_order`; before, it was scored. A negative variance of a factor, or a free one estimated at 0, gives `efa_reliability_factor_heywood`, not `efa_reliability_heywood`, which is now a warning. `OMEGA()` changes too.
+* `efa_reliability()` refuses a `"bifactorQ"` solution (`efa_reliability_bifactor_oblique`) and raw data in a matrix (`efa_reliability_raw_matrix`). A `lavaan` fit with a negative path between latent variables in addition to the second-order loadings gives `efa_reliability_higher_order`; before, it was scored. `OMEGA()` changes too.
 * `efa_retain()`: an invalid argument gives an error before any criterion runs; before, it gave a warning.
 * `efa_schmid_leiman()` refuses a `"bifactorQ"` solution, and a `lavaan` solution with more than one second-order factor, other paths between latent variables, or correlated disturbances; before, it ignored these parts. A multiple-group `lavaan` fit gives `efa_sl_multigroup`. `L2` is a plain matrix with the column `"g"`, and `settings` keeps only the second-order EFA settings.
 * `efa_screen()`: `normality$hz` and `settings$seed` were removed.
-* `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`. With `model_error = "CB"`, a target RMSEA that cannot be reached always gives the error `efa_simulate_model_error`; before, `force_pd = TRUE` gave a near-singular population with a smaller RMSEA. `force_pd = TRUE` now needs `marginals = "VM"` or `"empirical"`. `match` is ignored, so the error `efa_simulate_match_conflict` and `settings$match` were removed. A `phi` that is not a correlation matrix (the diagonal is not 1, or an eigenvalue is negative, for example because of a correlation of 1.2) gives the error `efa_simulate_input`, also in `efa_power()`; before, it was used.
+* `efa_simulate()`: with `marginals = "empirical"`, an unattainable correlation gives the error `efa_simulate_unattainable_cor`. With `model_error = "CB"`, a target RMSEA that cannot be reached always gives the error `efa_simulate_model_error`; before, `force_pd = TRUE` gave a near-singular population with a smaller RMSEA. `force_pd = TRUE` now needs `marginals = "VM"` or `"empirical"`. `match` is ignored, so `settings$match` was removed. A `phi` that is not a correlation matrix (the diagonal is not 1, or an eigenvalue is negative, for example because of a correlation of 1.2) gives the error `efa_simulate_input`, also in `efa_power()`; before, it was used.
 * Input errors: a symmetric matrix with a unit diagonal and an entry outside [-1, 1] gives the error `efa_cormat_out_of_range`; before, it was read as raw data. An infinite value in raw data gives the error `efa_cor_uncomputable`. This applies to every `cor_method`, to `efa_reliability()`, and to `efa_item_analysis()`. Before, some of them accepted the value or gave an error with a wrong cause. `efa_cd()` with fewer than two complete rows gives the error `efa_cor_no_complete_cases`; before, it said that every variable was constant.
-* Raw data in all functions: SPSS user-missing values (class `haven_labelled_spss`, from `haven::read_sav(user_na = TRUE)`) are missing values. Before, codes such as 99 were analyzed as scores. In `efa_group()`, this also applies to the grouping variable.
 * `efa_retain()`, `efa_bartlett()`, `efa_ekc()`, `efa_hull()`, `efa_nest()`, `efa_parallel()`, and `efa_smt()`: raw data with missing values and pairwise deletion (the default) give the warning `efa_pairwise_n`. The sample size is the number of rows, which is larger than the number of cases behind the correlations, so the criteria can suggest too many factors, and Bartlett's test can be significant too often. In a simulation with three factors, 15 variables with loadings of .6, 250 cases, and 25% missing values, the hit rate of `efa_nest()` was .42 (.99 without missing values). The results do not change. The warning gives the smallest number of cases; as a check, use it as `n_obs` together with the pairwise correlation matrix. `settings$n_pair` of `efa_retain()` and `efa_screen()` gives the smallest and the largest number of cases. The uppercase functions change too.
 * `efa_retain()`, `efa_ekc()`, `efa_map()`, `efa_nest()`, `efa_smt()`, and `efa_hull()` with the CFI or RMSEA: raw data with `cor_method = "kendall"` give the warning `efa_kendall_reference`, because these criteria can suggest too few factors. They are made for Pearson correlations, but Kendall's tau is closer to 0 and varies less from sample to sample. The results do not change. The uppercase functions change too.
 * `cor_method = "poly"` and `"tetra"`: if one variable of a pair is constant in the cases with values on both (for example, a question asked only after one of the answers to another question), the function stops with the error `efa_cor_na`, as with Pearson correlations. Before, this correlation was about 0 or almost 1, depending on the order of the columns, and no message named the pair. With `se = "np-boot"`, a bootstrap sample with such a pair is dropped.
 * Pearson, Spearman, and Kendall correlations: raw data with missing values and a column that is not numeric, is constant, or has no observed values give the error `efa_cor_uncomputable`, which names the column. Before, the error was `efa_cor_na`, which gave only the missing values as the cause. `efa_cor_na` now names the variable pairs without a correlation.
 * A correlation matrix with row names but no column names keeps its item names. Before, the items were named `V1`, `V2`, and so on.
 * `efa_mi()` and `EFA_POOLED()`: a data set with missing values gives the error `efa_pooled_incomplete_data`, except with `cor_method = "fiml"`. Before, the fit deleted the missing values (pairwise by default).
-* `efa_schmid_leiman()`: an invalid `phi` gives the errors `efa_sl_phi_dim`, `efa_sl_phi_nonfinite`, `efa_sl_phi_names`, `efa_sl_phi_symmetric`, and `efa_sl_phi_correlation`, not `efa_scores_matrix_*`.
 * `efa_item_analysis()` and `efa_reliability()` with raw data: a one-factor fit that fails gives the error `efa_reliability_scale_fit`, which names the scale. The error of `efa_fit()` is its parent.
-* These warnings and messages were removed: `efa_caf_failed`, `efa_cor_from_data`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
 
 ## New functions
 
@@ -64,6 +66,7 @@ New errors and changed result elements:
 
 * The function excludes a solution whose rotation did not converge (column `rot_converged` of `implementations_grid`). Before, it averaged this solution.
 * `rotation = "oblique"` and `"orthogonal"` no longer include the bifactor rotations. A mix of bifactor and other rotations gives the warning `efa_avg_bifactor_mixed`.
+* `rotation = "oblique"` no longer includes quartimin. Quartimin is the same as oblimin with the default `gam = 0`, so this solution was counted twice, and the averages change. You can still give `"quartimin"` by name. `EFA_AVERAGE()` changes too.
 * `se` gives the error `efa_se_unsupported`; before, it was taken as `seed`.
 * New arguments `estimate_control` and `rotate_control` for the settings that are the same in all fits: `fiml_max_iter` and `fiml_tol` for `cor_method = "fiml"`, and `random_starts` and the rotation engine extras `maxit`, `gam`, and `delta`. The settings that change between the fits stay arguments of `efa_average()`. A control object that changes another field gives the error `efa_control_input`. `settings` records `fiml_max_iter`, `fiml_tol`, `random_starts`, and `extra_args`. The abbreviations `est` and `rot` now match two arguments each; write `estimator` and `rotation`.
 
@@ -218,7 +221,6 @@ New errors and changed result elements:
 
 ## Other changes
 
-* Argument errors have the class `efa_invalid_argument`. `rotate_control()` checks `gam`, `delta`, and `maxit` (error `efa_rotation_arg`).
 * Printed output uses fixed notation, a "." decimal mark, and the usual number of decimals, also if `options(scipen)` is negative, `options(OutDec)` is not ".", or `options(digits)` is not 7.
 * The line with Bartlett's test (`efa_screen()`, `efa_retain()`) and the lines with Mardia's tests (`efa_screen()`) wrap on a narrow console. A line break does not occur in a statistic or a p-value. A p-value below .05 that rounds to .05 shows as "< .05".
 * The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
@@ -236,6 +238,19 @@ New errors and changed result elements:
 * Clearer errors: `efa_fit()` with `se = "information"` and Spearman or Kendall correlations tells you to use `se = "np-boot"`, and names `"MINRES"` if you gave it. `efa_scores()` with a fit as the first argument tells you the order of the arguments.
 * If you give an `efa_simulate()` result to a function that needs data, the error tells you to use its `data` or `population` element.
 * psych is no longer a hard dependency (it moved to Suggests). The results do not change, except for PAF with `type = "psych"` on a singular or nearly singular correlation matrix (see the `efa_fit()` section).
+* The help page of `WJIV_ages_3_5` names the variable `PHNPRO` (Phonological Processing). Before, it called this variable `LETPAT`.
+
+## Condition classes
+
+This section is for code that handles errors, warnings, or messages by their class.
+
+* Argument errors have the class `efa_invalid_argument`. `rotate_control()` checks `gam`, `delta`, and `maxit` (error `efa_rotation_arg`).
+* `EFA()`: `criterion = 1` gives the error `efa_control_input`, not `efa_criterion_too_large`.
+* `efa_mi()`: the error `efa_pooled_bad_p` is now `efa_pooled_bad_ci`.
+* `efa_reliability()`: an unrotated solution with two or more factors gives `efa_reliability_not_rotated`, not `efa_reliability_not_oblique`. A negative variance of a factor, or a free one estimated at 0, gives `efa_reliability_factor_heywood`, not `efa_reliability_heywood`, which is now a warning. `OMEGA()` changes too.
+* `efa_schmid_leiman()`: an invalid `phi` gives the errors `efa_sl_phi_dim`, `efa_sl_phi_nonfinite`, `efa_sl_phi_names`, `efa_sl_phi_symmetric`, and `efa_sl_phi_correlation`, not `efa_scores_matrix_*`.
+* These errors were removed, because the arguments are ignored: `efa_pooled_bad_ci_level` and `efa_simulate_match_conflict`.
+* These warnings and messages were removed: `efa_caf_failed`, `efa_cor_from_data`, `efa_cor_sparse_cells`, `efa_group_delta_ambiguous`, `efa_group_oblique_reference`, `efa_hull_min_factors`, `efa_map_truncated`, `efa_pooled_ci_ignored`, `efa_reliability_few_loadings`, `efa_reliability_g_second_order`, `efa_reliability_no_general_factor`, `efa_reliability_single_factor`, `efa_screen_mcd_fallback`, `efa_screen_no_hz`, `efa_sl_phi_specified`, `efa_sl_second_order_loadings`, `efa_suitability_no_n`, and `efa_type_override`.
 
 # EFAtools 1.1.0
 

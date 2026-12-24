@@ -18,7 +18,7 @@ Grieder, S., & Steiner, M. D. (2022). Algorithmic jingle jungle: A comparison
 of implementations of principal axis factoring and promax rotation in R and SPSS.
 Behavior Research Methods, 54, 54–74. doi: 10.3758/s13428-021-01581-x
 
-Grieder, S., & Grob, A. (2019). Exploratory factor analyses of the intelligence and development scales–2: Implications for theory and practice. Assessment. Advance online publication. doi:10.1177/1073191119845051
+Grieder, S., & Grob, A. (2020). Exploratory factor analyses of the intelligence and development scales–2: Implications for theory and practice. Assessment, 27(8), 1853–1869. doi:10.1177/1073191119845051
 
 Grob, A., & Hagmann-von Arx, P. (2018). Intelligence and Development Scales--2 (IDS-2). Intelligenz- und Entwicklungsskalen für Kinder und Jugendliche.
 [Intelligence and Development Scales for Children and Adolescents.]. Bern, Switzerland: Hogrefe.

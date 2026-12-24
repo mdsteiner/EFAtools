@@ -4,9 +4,7 @@
 #' titled section with a verdict on the overall KMO value (and what it implies for
 #' the suitability of the data for factor analysis), the overall value, and the
 #' per-variable KMO values. `format()` assembles the same report and returns it as
-#' a character vector; `print()` is `cat(format(x), sep = "\n")`. The lines follow
-#' the active console theme, so they are plain when colours are disabled (for
-#' example when captured into a file or stripped with [cli::ansi_strip()]).
+#' a character vector; `print()` is `cat(format(x), sep = "\n")`.
 #'
 #' @param x An object of class `efa_kmo` (output from [efa_kmo()]).
 #' @param ... Not used; for consistency with the generic.

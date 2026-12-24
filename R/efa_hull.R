@@ -81,11 +81,9 @@
 #'  solution with the highest goodness of fit is then selected, and a warning says so.
 #'
 #'  As Lorenzo-Seva et al. (2011) suggest, this parallel analysis (Horn, 1965) uses PCA
-#'  eigenvalues and the 95th percentile of the simulated eigenvalues by default. With
-#'  the eigenvalues of the reduced correlation matrix (`"SMC"`), parallel analysis often
-#'  retains too many factors, particularly when the model does not fit the data exactly.
-#'  In Lim and Jahng (2019), parallel analysis with PCA eigenvalues was the most accurate
-#'  in most conditions.
+#'  eigenvalues and the 95th percentile of the simulated eigenvalues by default. In Lim and
+#'  Jahng (2019), PCA eigenvalues were the most accurate in most conditions; `"SMC"` often
+#'  retains too many factors.
 #'
 #'  In the simulation of Lorenzo-Seva et al. (2011), with factor correlations up to .40,
 #'  all Hull variants were more accurate overall than parallel analysis. The Hull method
@@ -98,8 +96,7 @@
 #'    provide example code on how to enable parallel processing.
 #'
 #'   The upper bound *J* comes from [efa_parallel()], which compares against simulated
-#'   data, so the suggested number of factors varies slightly from run to run; a
-#'   criterion-based rotation passed through `...` adds its own random starts. Call
+#'   data, so the suggested number of factors varies slightly from run to run. Call
 #'   [base::set.seed()] beforehand to make a run reproducible; the result is then also
 #'   independent of the parallel plan.
 #'
@@ -112,9 +109,6 @@
 #'   solution is checked for this; if it is inadmissible a warning is raised and the
 #'   retained number of factors should be interpreted with caution.
 #'
-#'   The ML estimation method uses the [psych::fa()]
-#'    starting values. See also the [efa_fit] documentation.
-#'
 #' @returns An object of class `efa_retention` (see [print.efa_retention()] and
 #'   [plot.efa_retention()] for the print and plot methods). Its main fields are:
 #' \item{n_factors}{A named numeric vector with the suggested number of factors
@@ -122,15 +116,12 @@
 #'   `"RMSEA"`).}
 #' \item{results}{A list with one record per goodness-of-fit index, each holding
 #'   the goodness-of-fit values, the degrees of freedom, the hull membership, and
-#'   the retained solution used for printing and plotting. Each record also carries
+#'   the retained solution used for printing and plotting. Each record also has
 #'   `st`, the elbow sharpness of every solution (see details): the retained
-#'   solution has the largest value, and the runner-up shows how close the
-#'   selection was. `st` is `NA` for the solutions where it is undefined, that is
-#'   for those not on the hull and for the two hull endpoints, which have no
-#'   neighbouring hull solution on one side. When fewer than three solutions
-#'   remain on the hull, `st` is undefined throughout and the whole vector is `NA`;
-#'   the retained solution is then the one with the highest goodness of fit, and a
-#'   warning says so.}
+#'   solution has the largest value, and the second largest value shows how close the
+#'   selection was. `st` is `NA` for the solutions that are not on the hull, for the
+#'   first and the last solution on the hull, and for all solutions if fewer than
+#'   three are on the hull.}
 #' \item{settings}{A list of the settings used, including `n_fac_max`, the upper
 #'   bound *J* of the number of factors to extract, and the `decision_rule` and `percent`
 #'   of the parallel analysis that set it (see details). For backwards

@@ -38,28 +38,22 @@
 #' pairwise solutions can also give an intermediate correlation matrix that is not
 #' positive definite, which is rejected unless `force_pd` allows it.
 #'
-#' With `marginals = "VM"` (Vale-Maurelli, 1983) or `"IG"` (the independent-generator
-#' method; Foldnes & Olsson, 2016), the cases reproduce the population correlation
-#' while carrying non-normal marginals with the target `skewness` and (excess)
-#' `kurtosis`. The Vale-Maurelli family does not span every valid non-normal
+#' With `marginals = "VM"` (Vale & Maurelli, 1983, with the cubic of Fleishman, 1978) or
+#' `"IG"` (the independent-generator method; Foldnes & Olsson, 2016), the cases reproduce the
+#' population correlation while carrying non-normal marginals with the target `skewness` and
+#' (excess) `kurtosis`. The Vale-Maurelli family does not span every valid non-normal
 #' distribution (Foldnes & Grønneberg, 2015); `"IG"` covers distributions `"VM"`
 #' cannot. Not every (`skewness`, `kurtosis`) pair is attainable -- every distribution
 #' needs excess kurtosis of at least `skewness^2 - 2`, and either method covers a smaller
 #' region still -- so an unreachable request is rejected, as is a `"VM"` intermediate
 #' correlation matrix that is not positive definite unless `force_pd` allows it.
 #'
-#' With `categories`, the drawn data are discretized into ordered categories (an integer
-#' code `1` to `K`) at the thresholds that reproduce the requested category proportions
-#' (Olsson, 1979): the standard-normal quantiles for `marginals = "normal"`, and for
-#' `marginals = "VM"` those quantiles mapped through the same Fleishman (1978) cubic the
-#' draw uses, so the requested proportions are reproduced on the non-normal scale too. Under
-#' `marginals = "IG"` the thresholds stay on the standard-normal scale while the data do
-#' not, so the achieved proportions depart from the request systematically rather than by
-#' sampling noise, and only the *number* of categories is guaranteed. A warning reports this.
-#' The same holds for a `"VM"` variable whose Fleishman cubic is not increasing over its own
-#' thresholds and the tails beyond them, which keeps the normal-scale thresholds and is
-#' reported with a warning. This is more likely with strong skewness/kurtosis or very
-#' unequal category proportions; the warning names the affected variable.
+#' With `categories`, the drawn data are cut into ordered categories (integer codes `1` to
+#' `K`) at the thresholds that give the requested category proportions (Olsson, 1979). With
+#' `marginals = "IG"`, the thresholds are those of a normal variable, so the proportions are
+#' systematically different from the requested ones. The same can occur with `"VM"` if the
+#' skewness or kurtosis is strong or the proportions are very unequal. A warning reports both
+#' cases, and with `"VM"` it names the variables.
 #' With `marginals = "normal"`, the Pearson correlation of the categorized data is smaller
 #' in magnitude than the population correlation, and their population polychoric correlation
 #' is equal to it. With `"VM"` or `"IG"`, both are different from the population correlation
@@ -67,28 +61,20 @@
 #' categories left by a draw are reported with a warning, as they destabilize the
 #' polychoric correlation and the factor analysis.
 #'
-#' With `missing`, missing values are introduced into the drawn data under a chosen
-#' mechanism (Rubin, 1976), each variable holed at a target expected rate
-#' `missing_prop`. `"MCAR"` draws an independent mask, so missingness is unrelated to
-#' the data. `"MAR"` and `"MNAR"` set each case's missing probability by a logistic
-#' model of a standardized predictor: another variable for `"MAR"` (chosen by
-#' `missing_predictor`) or the variable's own value for `"MNAR"`, with slope
-#' `missing_strength`. The mechanism acts on the drawn (latent) values, so when
-#' `categories` also discretizes the data the missingness is keyed on the underlying
-#' value, not the category code. For `"MAR"` the predictor is evaluated on the complete
-#' drawn values, so whether the mechanism is *ignorably* MAR depends on which variables
-#' carry missing values. By default every variable is holed, which leaves a variable's MAR
-#' predictor itself missing for roughly a `missing_prop` fraction of the cases whose
-#' missingness it drove. This breaks ignorability: the mechanism is then MAR conditional
-#' on the *complete* data but **not** ignorable for an analyst who sees only the observed
-#' data. As a result, estimators that are consistent under ignorable MAR -- `cor_method =
-#' "fiml"` in [efa_fit()], or the multiple imputation behind [efa_mi()] -- keep a residual
-#' bias that grows with `missing_prop` and `missing_strength`. Restricting the holed
-#' variables with `missing_vars` and pointing
-#' `missing_predictor` at variables outside that set makes every predictor fully observed,
-#' which is ignorably MAR and recovers the unbiasedness those estimators are advertised
-#' with. The returned matrix carries the `NA`s, which the correlation estimators handle
-#' downstream.
+#' With `missing`, the drawn data get missing values (Rubin, 1976), with the expected
+#' proportion `missing_prop` in each variable of `missing_vars` (by default, all variables).
+#' With `"MCAR"`, they do not depend on the data. With `"MAR"` and `"MNAR"`, the probability of
+#' a missing value follows a logistic model with the slope `missing_strength`. Its predictor
+#' is another variable for `"MAR"` (see `missing_predictor`) and the variable itself for
+#' `"MNAR"`. The predictor values are those before the data are cut into categories and before
+#' values are removed.
+#'
+#' By default, the predictors of `"MAR"` have missing values too. The mechanism is then
+#' **not** ignorable for an analyst who sees only the observed data: FIML
+#' (`cor_method = "fiml"` in [efa_fit()]) and multiple imputation ([efa_mi()]) keep a bias
+#' that increases with `missing_prop` and `missing_strength`. For ignorable MAR data, give
+#' only some variables in `missing_vars`, and give only other variables in
+#' `missing_predictor`.
 #'
 #' With `model_error`, the population is perturbed away from the exact factor
 #' structure so the `q`-factor model (`q = ncol(lambda)`) fits it only approximately,
@@ -193,10 +179,7 @@
 #'   data: one of `"none"` (the default, complete data), `"MCAR"` (missing completely at
 #'   random), `"MAR"` (missing at random, depending on another variable), or `"MNAR"`
 #'   (missing not at random, depending on the variable's own value). Introduced values
-#'   become `NA`. By default every variable is holed, so under `"MAR"` each variable's
-#'   predictor is itself subject to missingness and the mechanism is MAR given the
-#'   *complete* data rather than ignorably MAR; `missing_vars` and `missing_predictor`
-#'   together give an ignorable design (see Details).
+#'   become `NA`. By default, `"MAR"` data are not ignorably MAR (see Details).
 #' @param missing_prop numeric. Only used when `missing` is not `"none"`, where it is
 #'   required: the target marginal proportion of missing values per variable, a single
 #'   number strictly between 0 and 1. This is the expected rate; the realized rate of a
@@ -207,8 +190,8 @@
 #'   `0` removes the dependence (equivalent to MCAR at the same rate) and large
 #'   magnitudes make missingness nearly deterministic.
 #' @param missing_predictor integer or character. Only used with `missing = "MAR"`:
-#'   which variable drives each holed variable's missingness, as one column index or
-#'   variable name per variable in `missing_vars` (so one per variable by default), in
+#'   which variable drives the missing values of each variable in `missing_vars`, as one
+#'   column index or variable name per variable (so one per variable by default), in
 #'   that order. A variable cannot be its own predictor; if the same predictor is reused
 #'   for several `missing_vars`, it must not itself be one of them. Default is
 #'   `NULL`, in which case each variable's missingness is driven by the next variable
@@ -217,9 +200,8 @@
 #'   why this matters).
 #' @param missing_vars integer or character. Only used when `missing` is not `"none"`:
 #'   which variables carry missing values, as column indices or variable names. Default is
-#'   `NULL`, in which case every variable is holed. Restricting it, together with
-#'   pointing `missing_predictor` at variables outside that set, is how an ignorably
-#'   MAR design is obtained (see Details).
+#'   `NULL`, in which case all variables do. For ignorable MAR data, use it together with
+#'   `missing_predictor` (see Details).
 #' @param n_datasets numeric. The number of datasets to draw. Default is 1. With
 #'   more than one, a list of datasets is returned.
 #' @param seed numeric. Optional seed for reproducible draws. When supplied, the
@@ -346,7 +328,7 @@
 #'                         missing_prop = 0.15, seed = 42)
 #' colMeans(is.na(dat_mar$data))
 #'
-#' # An ignorably MAR design: only the first nine items are holed, each driven by one of
+#' # An ignorably MAR design: only the first nine items get missing values, each driven by one of
 #' # the last nine, which stay complete
 #' dat_ign <- efa_simulate(n_obs = 500, lambda = Lambda, phi = Phi, missing = "MAR",
 #'                         missing_prop = 0.15, missing_vars = 1:9,

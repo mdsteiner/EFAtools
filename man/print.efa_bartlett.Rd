@@ -24,9 +24,6 @@ on whether the test was significant (and what that implies for the suitability
 of the data for factor analysis), followed by the chi-square statistic, its
 degrees of freedom, and the p-value. \code{format()} assembles the same report and
 returns it as a character vector; \code{print()} is \code{cat(format(x), sep = "\\n")}.
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-\code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
 }
 \examples{
 bart <- efa_bartlett(test_models$baseline$cormat, n_obs = 500)

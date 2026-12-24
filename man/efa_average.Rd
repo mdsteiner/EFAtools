@@ -71,8 +71,8 @@ because it needs the asymptotic covariance of polychoric correlations; use
 one or more oblique rotations ("promax", "oblimin", "quartimin", "simplimax",
 "bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and "oblique" select all
 rotations of that kind except the bifactor rotation, which looks for a different
-factor structure. Do not mix orthogonal and oblique rotations. Default is
-"promax".}
+factor structure, and quartimin, which is the same as oblimin with the default
+\code{gam = 0}. Do not mix orthogonal and oblique rotations. Default is "promax".}
 
 \item{type}{character vector. Any combination of "none" (default), "EFAtools",
 "psych", and "SPSS". "none" uses the settings from the arguments below. The other
@@ -258,7 +258,7 @@ Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 5
 Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                              estimator = c("PAF", "ULS", "ML"))
 
-# Different oblique rotations with one implementation of ML (6 EFAs)
+# Different oblique rotations with one implementation of ML (5 EFAs)
 Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                          estimator = "ML", rotation = "oblique", type = "EFAtools",
                          start_method = "psych")

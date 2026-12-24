@@ -5,9 +5,6 @@
 #' of the data for factor analysis), followed by the chi-square statistic, its
 #' degrees of freedom, and the p-value. `format()` assembles the same report and
 #' returns it as a character vector; `print()` is `cat(format(x), sep = "\n")`.
-#' The lines follow the active console theme, so they are plain when colours are
-#' disabled (for example when captured into a file or stripped with
-#' [cli::ansi_strip()]).
 #'
 #' @param x An object of class `efa_bartlett` (output from [efa_bartlett()]).
 #' @param ... Not used; for consistency with the generic.

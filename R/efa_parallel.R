@@ -76,33 +76,20 @@
 #'  Braeken & van Assen, 2017).
 #'
 #'  For Pearson correlations, each simulated correlation matrix comes directly from the
-#'  exact sampling distribution of the correlation matrix of `n_obs` cases of uncorrelated
-#'  normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
-#'  Sec. 7.2).
-#'  No raw data are simulated.
-#'  Rank correlations (`"spearman"`, `"kendall"`) need raw data, so for them the data
-#'  are simulated and then correlated. With `"kendall"` this is slow: 1000 datasets can take
-#'  several minutes, and much longer with many cases or variables. A smaller `n_datasets`
-#'  helps.
+#'  sampling distribution of the correlations of `n_obs` cases of uncorrelated normal
+#'  variables (a Wishart matrix scaled to correlations; Anderson, 2003, Sec. 7.2). Rank
+#'  correlations (`"spearman"`, `"kendall"`) need simulated raw data. With `"kendall"` this is
+#'  slow: 1000 datasets can take several minutes, and much longer with many cases or
+#'  variables. A smaller `n_datasets` helps.
 #'
 #'  The reference eigenvalues are obtained by simulation, so the suggested number
 #'  of factors varies slightly from run to run. Call [base::set.seed()] beforehand to make a
 #'  run reproducible; the result is then also independent of the parallel plan set via
-#'  [future::plan()], so it can be reproduced on a machine with a different number of
-#'  cores. For `"PCA"` and `"SMC"` the simulation is drawn in independently seeded blocks;
-#'  a block that fails -- which happens when a simulated correlation matrix is singular, so
-#'  that no eigenvalues can be taken from it -- is redrawn on its own, leaving the blocks
-#'  that succeeded with the draws they already made. The `"EFA"` series instead redraws the
-#'  single dataset that could not be fitted; if that dataset still cannot be fitted, the
-#'  call stops with an error.
+#'  [future::plan()].
 #'
-#'  When both `"PCA"` and `"SMC"` are requested, the two are read off the *same* simulated
-#'  datasets rather than from two independent simulations: they differ only in the diagonal
-#'  substituted into the simulated correlation matrix, so one set of draws serves both and
-#'  the two reference series are paired dataset by dataset. A draw that cannot be used for
-#'  the SMC series -- a simulated matrix with no inverse, and hence no squared multiple
-#'  correlations -- is discarded for the `"PCA"` series as well, so that the pairing stays
-#'  exact. `"EFA"` fits a model to each simulated dataset and draws its own.
+#'  `"PCA"` and `"SMC"` use the same simulated correlation matrices; `"EFA"` draws its own.
+#'  A draw without a result (for example, a singular matrix) is replaced by a new one. If
+#'  this fails repeatedly, the function stops with an error.
 #'
 #'  The `efa_parallel` function can also be called together with other factor
 #'  retention criteria in the [efa_retain()] function.

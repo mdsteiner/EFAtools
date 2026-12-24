@@ -723,9 +723,7 @@ efa_scores <- function(x, f, phi = NULL, rho = NULL,
 #' `summary()` returns a `summary.efa_scores` object whose print method adds the
 #' full factor-weight matrix, the score validity/univocality matrix, and the score
 #' intercorrelations. `format()` assembles the same report and returns it as a
-#' character vector; `print()` is `cat(format(x), sep = "\n")`. The lines follow
-#' the active console theme, so they are plain when colours are disabled (for
-#' example when captured into a file or stripped with [cli::ansi_strip()]).
+#' character vector; `print()` is `cat(format(x), sep = "\n")`.
 #'
 #' @param x,object An object of class `efa_scores`; for the `summary.efa_scores`
 #'   methods, the object returned by `summary()`.

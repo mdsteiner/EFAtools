@@ -28,17 +28,17 @@ jittered points. Differences above the threshold are highlighted.
 }
 \examples{
 # A type SPSS EFA to mimick the SPSS implementation
-EFA_SPSS_5 <- efa_fit(IDS2_R, n_factors = 5,
-                      estimate_control = estimate_control(type = "SPSS"),
-                      rotate_control = rotate_control(type = "SPSS"))
+EFA_SPSS <- efa_fit(IDS2_R, n_factors = 3, n_obs = 1991, rotation = "promax",
+                    estimate_control = estimate_control(type = "SPSS"),
+                    rotate_control = rotate_control(type = "SPSS"))
 
 # A type psych EFA to mimick the psych::fa() implementation
-EFA_psych_5 <- efa_fit(IDS2_R, n_factors = 5,
-                       estimate_control = estimate_control(type = "psych"),
-                       rotate_control = rotate_control(type = "psych"))
+EFA_psych <- efa_fit(IDS2_R, n_factors = 3, n_obs = 1991, rotation = "promax",
+                     estimate_control = estimate_control(type = "psych"),
+                     rotate_control = rotate_control(type = "psych"))
 
 # compare the two and plot the differences
-comp <- efa_compare(EFA_SPSS_5$unrot_loadings, EFA_psych_5$unrot_loadings,
+comp <- efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
                     x_labels = c("SPSS", "psych"))
 plot(comp)
 }

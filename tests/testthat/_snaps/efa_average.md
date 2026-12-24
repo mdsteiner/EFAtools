@@ -278,7 +278,7 @@
       criterion_type, abs_eigen, max_iter, start_method, rotation, k_promax,
       normalize, p_type, and varimax_type.
       
-      All 181 EFAs were averaged. Admissible (at least two salient loadings on each
+      All 167 EFAs were averaged. Admissible (at least two salient loadings on each
       factor): <n>.
       
       == Indicator-to-Factor Correspondences =========================================

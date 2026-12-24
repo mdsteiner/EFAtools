@@ -10,7 +10,7 @@ and "N" (scalar). The correlation matrix contains the following variables:
 \describe{
 \item{ORLVOC}{(numeric) - Oral Vocabulary.}
 \item{VRBATN}{(numeric) - Verbal Attention.}
-\item{LETPAT}{(numeric) - Phonological Processing.}
+\item{PHNPRO}{(numeric) - Phonological Processing.}
 \item{STYREC}{(numeric) - Story Recall.}
 \item{VISUAL}{(numeric) - Visualization.}
 \item{GENINF}{(numeric) - General Information.}

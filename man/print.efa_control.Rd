@@ -29,8 +29,7 @@ character vector with the report lines.
 \code{print()} shows the chosen \code{type} and each tuning knob, with an unset (\code{NA})
 preset-driven knob marked as resolved from the \code{type} preset. \code{format()}
 assembles the same report and returns it as a character vector; \code{print()} is
-\code{cat(format(x), sep = "\\n")}. The lines follow the active console theme, so they
-are plain when colours are disabled.
+\code{cat(format(x), sep = "\\n")}.
 }
 \examples{
 est <- estimate_control(type = "SPSS")

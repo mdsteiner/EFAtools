@@ -496,7 +496,8 @@
 
 # Grid of one estimator and type for the requested rotations. "oblique" and "orthogonal" select
 # all rotations of that kind except the bifactor rotation, whose general factor gives a
-# different factor structure. The list names prefix the row names of the grid.
+# different factor structure, and quartimin, which is oblimin with gam = 0 and would count that
+# solution twice. The list names prefix the row names of the grid.
 .type_grid <- function(estimator, init_comm, criterion, criterion_type,
                        abs_eigen, max_iter, start_method, rotation, k_promax, normalize,
                        P_type, precision, varimax_type, k_simplimax) {
@@ -533,7 +534,7 @@
       rotation = "none", k_promax = NA, normalize = NA, P_type = NA, precision = NA,
       varimax_type = NA, k_simplimax = NA, stringsAsFactors = FALSE)))
   } else if ("oblique" %in% rotation) {
-    t_grid_list[["blq"]] <- rot(setdiff(.oblq_rotations, "bifactorQ"), "oblq")
+    t_grid_list[["blq"]] <- rot(setdiff(.oblq_rotations, c("bifactorQ", "quartimin")), "oblq")
   } else if ("orthogonal" %in% rotation) {
     t_grid_list[["rth"]] <- rot(setdiff(.orth_rotations, "bifactorT"), "orth")
   } else if (all(rotation %in% .oblq_rotations)) {

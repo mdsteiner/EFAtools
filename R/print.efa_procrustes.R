@@ -3,8 +3,7 @@
 #' `print()` shows the result of [efa_procrustes()]: the alignment method, the target
 #' criterion at the solution, and the aligned loadings. For oblique alignment, it also
 #' shows the convergence and the factor intercorrelations. `format()` assembles the same report and
-#' returns it as a character vector; `print()` is `cat(format(x), sep = "\n")`. The
-#' lines follow the active console theme, so they are plain when colours are disabled.
+#' returns it as a character vector; `print()` is `cat(format(x), sep = "\n")`.
 #'
 #' @param x An object of class `efa_procrustes` (output from [efa_procrustes()]).
 #' @param digits numeric. The number of decimals to show. Default is 3.

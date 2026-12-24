@@ -28,8 +28,7 @@ categories of ordinal data, the missing-data mechanism, and -- when model error 
 injected -- the method with the target and achieved RMSEA and CFI. The simulated data
 themselves live in the \code{data} element and the population correlation matrix in \code{population}.
 \code{format()} returns the same summary as a character vector; \code{print()} is
-\code{cat(format(x), sep = "\\n")}. The lines follow the active console theme, so they are plain
-when colours are disabled.
+\code{cat(format(x), sep = "\\n")}.
 }
 \examples{
 Lambda <- population_models$loadings$baseline

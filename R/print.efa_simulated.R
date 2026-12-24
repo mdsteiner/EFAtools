@@ -6,8 +6,7 @@
 #' injected -- the method with the target and achieved RMSEA and CFI. The simulated data
 #' themselves live in the `data` element and the population correlation matrix in `population`.
 #' `format()` returns the same summary as a character vector; `print()` is
-#' `cat(format(x), sep = "\n")`. The lines follow the active console theme, so they are plain
-#' when colours are disabled.
+#' `cat(format(x), sep = "\n")`.
 #'
 #' @param x An object of class `efa_simulated` (output from [efa_simulate()]).
 #' @param digits Integer. The number of decimal places the reported fit values are rounded to.

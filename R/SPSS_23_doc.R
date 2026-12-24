@@ -6,7 +6,7 @@
 #'
 #' @format A list of 9 containing EFA results for each of the data sets mentioned above. Each of these nine entries is a list of 4, 6, or 8 (see details), of the following structure:
 #' \describe{
-#'   \item{paf_comm}{(vector) - The final communalities obtained with the FACTOR algorithm with PAF and no rotation. For details, see Grieder and Grob (2019).}
+#'   \item{paf_comm}{(vector) - The final communalities obtained with the FACTOR algorithm with PAF and no rotation. For details, see Grieder and Grob (2020).}
 #'   \item{paf_load}{(matrix) - F1 to FN = unrotated factor loadings obtained with the FACTOR algorithm with PAF. Rownames are the abbreviated subtest or item names, and generic variable labels (V1 to VN) for the simulated datasets.}
 #'   \item{paf_iter}{(numeric) - Number of iterations needed for the principal axis factoring to converge.}
 #'   \item{var_load}{(matrix) - F1 to FN = varimax rotated factor loadings obtained with the FACTOR algorithm with PAF. Rownames are the abbreviated subtest or item names, and generic variable labels (V1 to VN) for the simulated datasets.}
@@ -29,7 +29,7 @@
 #' of implementations of principal axis factoring and promax rotation in R and SPSS.
 #' Behavior Research Methods, 54, 54–74. doi: 10.3758/s13428-021-01581-x
 #' @source Wolff, H.G., & Preising, K. (2005). Exploring item and higher order factor structure with the Schmid-Leiman solution: Syntax codes for SPSS and SAS. Behavior Research Methods, 37, 48–58. doi: 10.3758/BF03206397
-#' @source Grieder, S., & Grob, A. (2019). Exploratory factor analyses of the intelligence and development scales–2: Implications for theory and practice. Assessment. Advance online publication. doi:10.1177/1073191119845051
+#' @source Grieder, S., & Grob, A. (2020). Exploratory factor analyses of the intelligence and development scales–2: Implications for theory and practice. Assessment, 27(8), 1853–1869. doi:10.1177/1073191119845051
 #' @source Grob, A., & Hagmann-von Arx, P. (2018). Intelligence and Development Scales--2 (IDS-2). Intelligenz- und Entwicklungsskalen für Kinder und Jugendliche.
 #' \[Intelligence and Development Scales for Children and Adolescents.\]. Bern, Switzerland: Hogrefe.
 #' @source Frey, R., Pedroni, A., Mata, R., Rieskamp, J., & Hertwig, R. (2017). Risk preference shares the psychometric structure of major psychological traits. Science Advances, 3, e1701381.

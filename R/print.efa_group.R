@@ -7,8 +7,7 @@
 #' largest flagged cells (first group minus second group); and, when `invariance = TRUE`,
 #' the similarity verdicts.
 #' `format()` returns the same report as a character vector; `print()` is
-#' `cat(format(x), sep = "\n")`. The lines follow the active console theme, so they are
-#' plain when colours are disabled. `print()` does not draw a plot; use [plot.efa_group()].
+#' `cat(format(x), sep = "\n")`. `print()` does not draw a plot; use [plot.efa_group()].
 #'
 #' @param x An object of class `efa_group` (output from [efa_group()]).
 #' @param digits Integer. The number of decimal places the reported values are rounded to.

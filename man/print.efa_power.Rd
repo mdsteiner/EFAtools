@@ -31,9 +31,6 @@ the degrees of freedom, and the power at the sample size or the required sample 
 For a simulation-mode object, the report shows the population and design, the hit-rate per
 criterion, the structure recovery, the convergence, and an upper bound for the Monte Carlo
 standard error of the rates.
-
-The lines follow the active console theme, so they are plain text when colours are off,
-for example in a file, or after \code{\link[cli:ansi_strip]{cli::ansi_strip()}}.
 }
 \examples{
 pw <- efa_power(df = 100, n_obs = 200)

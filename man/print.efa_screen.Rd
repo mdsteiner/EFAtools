@@ -29,9 +29,7 @@ the per-variable diagnostics, and, when raw data were supplied, multivariate nor
 and multivariate outliers. It closes with a list of recommendations (for example,
 which items to consider dropping, or whether to prefer an ordinal or a robust
 estimator). \code{format()} assembles the same report and returns it as a character
-vector; \code{print()} is \code{cat(format(x), sep = "\\n")}. The lines follow the active console
-theme, so they are plain when colours are disabled (for example when captured into a
-file or stripped with \code{\link[cli:ansi_strip]{cli::ansi_strip()}}). \code{print()} does not draw a plot.
+vector; \code{print()} is \code{cat(format(x), sep = "\\n")}. \code{print()} does not draw a plot.
 }
 \examples{
 # From raw data

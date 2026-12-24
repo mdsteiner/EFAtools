@@ -377,12 +377,14 @@ Which coefficient to report depends on the question being asked. Omega hierarchi
 whether a total score measures a single construct. Omega subscale asks whether a subscale
 carries anything beyond the general factor. The H index asks whether a factor is well defined
 by its indicators. ECV and PUC together ask whether a unidimensional model would be defensible
-at all. Alpha is reported alongside them because it is still widely
-expected, but it assumes essentially tau-equivalent items — equal true-score contributions —
-whereas factor analysis yields congeneric solutions, for which alpha is only a lower bound. For
-a multidimensional scale such as the DOSPERT it is therefore rarely the coefficient to report,
-and the omegas answer the question alpha is usually asked to answer. See `?efa_reliability` for
-the definition of each coefficient and the references behind it.
+at all. Alpha is reported alongside them because it is still widely expected, but it assumes
+essentially tau-equivalent items — equal true-score contributions — whereas factor analysis
+yields congeneric solutions. For these, alpha is a lower bound of the reliability in the
+population if the residuals are uncorrelated. In a sample, alpha can also be larger than omega,
+for example if the model does not fit well. For a multidimensional scale such as the DOSPERT,
+alpha is rarely the coefficient to report; the omegas answer the question alpha is usually
+asked to answer. See `?efa_reliability` for the definition of each coefficient and the
+references behind it.
 
 ## Item Analysis with `efa_item_analysis()`
 

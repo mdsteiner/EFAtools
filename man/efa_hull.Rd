@@ -117,15 +117,12 @@ for each requested goodness-of-fit index (\code{"CAF"}, \code{"CFI"}, and/or
 \code{"RMSEA"}).}
 \item{results}{A list with one record per goodness-of-fit index, each holding
 the goodness-of-fit values, the degrees of freedom, the hull membership, and
-the retained solution used for printing and plotting. Each record also carries
+the retained solution used for printing and plotting. Each record also has
 \code{st}, the elbow sharpness of every solution (see details): the retained
-solution has the largest value, and the runner-up shows how close the
-selection was. \code{st} is \code{NA} for the solutions where it is undefined, that is
-for those not on the hull and for the two hull endpoints, which have no
-neighbouring hull solution on one side. When fewer than three solutions
-remain on the hull, \code{st} is undefined throughout and the whole vector is \code{NA};
-the retained solution is then the one with the highest goodness of fit, and a
-warning says so.}
+solution has the largest value, and the second largest value shows how close the
+selection was. \code{st} is \code{NA} for the solutions that are not on the hull, for the
+first and the last solution on the hull, and for all solutions if fewer than
+three are on the hull.}
 \item{settings}{A list of the settings used, including \code{n_fac_max}, the upper
 bound \emph{J} of the number of factors to extract, and the \code{decision_rule} and \code{percent}
 of the parallel analysis that set it (see details). For backwards
@@ -158,11 +155,9 @@ factors. If fewer than three solutions are on the hull, there is no elbow; the
 solution with the highest goodness of fit is then selected, and a warning says so.
 
 As Lorenzo-Seva et al. (2011) suggest, this parallel analysis (Horn, 1965) uses PCA
-eigenvalues and the 95th percentile of the simulated eigenvalues by default. With
-the eigenvalues of the reduced correlation matrix (\code{"SMC"}), parallel analysis often
-retains too many factors, particularly when the model does not fit the data exactly.
-In Lim and Jahng (2019), parallel analysis with PCA eigenvalues was the most accurate
-in most conditions.
+eigenvalues and the 95th percentile of the simulated eigenvalues by default. In Lim and
+Jahng (2019), PCA eigenvalues were the most accurate in most conditions; \code{"SMC"} often
+retains too many factors.
 
 In the simulation of Lorenzo-Seva et al. (2011), with factor correlations up to .40,
 all Hull variants were more accurate overall than parallel analysis. The Hull method
@@ -175,8 +170,7 @@ by calling the \code{\link[future:plan]{future::plan()}} function. The examples
 provide example code on how to enable parallel processing.
 
 The upper bound \emph{J} comes from \code{\link[=efa_parallel]{efa_parallel()}}, which compares against simulated
-data, so the suggested number of factors varies slightly from run to run; a
-criterion-based rotation passed through \code{...} adds its own random starts. Call
+data, so the suggested number of factors varies slightly from run to run. Call
 \code{\link[base:set.seed]{base::set.seed()}} beforehand to make a run reproducible; the result is then also
 independent of the parallel plan.
 
@@ -188,9 +182,6 @@ The solutions are fitted without inequality constraints, so a solution can be
 inadmissible (a Heywood case, or a fit that did not converge). Only the selected
 solution is checked for this; if it is inadmissible a warning is raised and the
 retained number of factors should be interpreted with caution.
-
-The ML estimation method uses the \code{\link[psych:fa]{psych::fa()}}
-starting values. See also the \link{efa_fit} documentation.
 }
 \examples{
 \donttest{

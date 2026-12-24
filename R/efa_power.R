@@ -773,9 +773,6 @@ efa_power <- function(mode = c("rmsea", "simulation"),
 #' criterion, the structure recovery, the convergence, and an upper bound for the Monte Carlo
 #' standard error of the rates.
 #'
-#' The lines follow the active console theme, so they are plain text when colours are off,
-#' for example in a file, or after [cli::ansi_strip()].
-#'
 #' @param x An object of class `efa_power` (output from [efa_power()]).
 #' @param digits Integer. The number of decimal places. Default is 3.
 #' @param ... Not used; for consistency with the generic.

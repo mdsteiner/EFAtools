@@ -5,8 +5,7 @@
 #' general factor, for one solution or for each group. The number of variables of each sum is
 #' in parentheses. The title tells whether the coefficients describe the sum of the raw scores,
 #' of the standardized scores, or of the latent responses. `format()` returns the same lines as
-#' a character vector. The lines follow the active console theme, and are plain when colours
-#' are disabled.
+#' a character vector.
 #'
 #' @param x An object of class `efa_reliability`.
 #' @param digits Integer. The number of decimal places the coefficients are

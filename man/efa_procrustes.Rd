@@ -98,12 +98,10 @@ a single placeholder row on the orthogonal path.}
 all_iterations}{Multi-start summary of the starts that were fully
 optimized; each has a single entry when no random starts were used.}
 
-The oblique solver additionally returns \code{screen_start_indices} and
-\code{screen_values} (the starts kept by cheap objective screening and their
-criterion values) together with the counts \code{n_random_starts}, \code{n_screened},
-\code{n_triaged}, and \code{n_fully_optimized}. These six components are absent for
-\code{rotation = "orthogonal"} and for one-factor models, which are aligned with the
-orthogonal solution.
+For an oblique alignment of two or more factors, the list also has
+\code{screen_start_indices} and \code{screen_values} (the starts kept by the screening and their
+criterion values) and the counts \code{n_random_starts}, \code{n_screened}, \code{n_triaged}, and
+\code{n_fully_optimized}.
 
 Row and column names are preserved where possible. When
 \code{oblique_normalize = TRUE} the returned \code{loadings} are back-transformed to the

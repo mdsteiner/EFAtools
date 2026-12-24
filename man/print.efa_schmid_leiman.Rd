@@ -25,9 +25,6 @@ model header (when the settings are available), the Schmid-Leiman loading
 matrix, the second-order loadings, and the variances accounted for. \code{format()}
 assembles the same report
 and returns it as a character vector; \code{print()} is \code{cat(format(x), sep = "\\n")}.
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-\code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
 }
 \examples{
 EFA_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,

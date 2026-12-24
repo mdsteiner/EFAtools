@@ -7,9 +7,7 @@
 #' and multivariate outliers. It closes with a list of recommendations (for example,
 #' which items to consider dropping, or whether to prefer an ordinal or a robust
 #' estimator). `format()` assembles the same report and returns it as a character
-#' vector; `print()` is `cat(format(x), sep = "\n")`. The lines follow the active console
-#' theme, so they are plain when colours are disabled (for example when captured into a
-#' file or stripped with [cli::ansi_strip()]). `print()` does not draw a plot.
+#' vector; `print()` is `cat(format(x), sep = "\n")`. `print()` does not draw a plot.
 #'
 #' @param x An object of class `efa_screen` (output from [efa_screen()]).
 #' @param digits Integer. The number of decimal places the reported values are

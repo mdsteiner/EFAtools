@@ -93,7 +93,7 @@
 #' @source Anderson, T. W. (2003). An introduction to multivariate statistical analysis (3rd ed.). Wiley.
 #' @source Brandenburg, N., & Papenberg, M. (2024). Reassessment of innovative methods to determine the number of factors: A simulation-based comparison of exploratory graph analysis and Next Eigenvalue Sufficiency Test. Psychological Methods, 29(1), 21–47. https://doi.org/10.1037/met0000527
 #' @source Caron, P.-O. (2025). A Comparison of the Next Eigenvalue Sufficiency Test to Other Stopping Rules for the Number of Factors in Factor Analysis.
-#' Educational and Psychological Measurement, Online-first publication. https://doi.org/10.1177/00131644241308528
+#' Educational and Psychological Measurement, 85(4), 814–828. https://doi.org/10.1177/00131644241308528
 #'
 #' @family factor retention criteria
 #'

@@ -192,21 +192,15 @@
 
 #' Control objects for estimation and rotation settings
 #'
-#' `estimate_control()` and `rotate_control()` collect the estimation and rotation
-#' *tuning* arguments of a factor analysis into two small, validated objects. They
-#' are a declarative surface over the same settings resolved internally by the
-#' package's estimation and rotation engines, so that a fit's many tuning knobs can
-#' be prepared, inspected, and reused as a single value instead of being passed one
-#' by one.
+#' `estimate_control()` and `rotate_control()` collect the settings of the estimation and the
+#' rotation of a factor analysis in two objects. The settings are checked when you create the
+#' object, and you can use one object for many fits.
 #'
-#' Each argument that governs a `type` preset defaults to `NA`, meaning "leave this
-#' knob to the preset". Setting `type` to one of `"EFAtools"`, `"psych"`, or
-#' `"SPSS"` fills those knobs from the corresponding preset when the fit is run;
-#' setting `type = "none"` requires the relevant knobs to be supplied explicitly.
-#' A knob you set is used as given and takes precedence over the preset. The control
-#' object only records the chosen `type` and the knobs you set: the preset is resolved
-#' when the object is used to fit a model, because which preset applies depends on the
-#' estimator and rotation.
+#' The arguments that a `type` preset sets have the default `NA`: the preset of `"EFAtools"`,
+#' `"psych"`, or `"SPSS"` then gives the value. A value that you set takes precedence over the
+#' preset. With `type = "none"`, you must give the values that the fit needs (`normalize` is
+#' `TRUE` if you do not set it). The preset is applied when the model is fitted, because it
+#' depends on the estimator and the rotation.
 #'
 #' @param type character. One of `"EFAtools"` (default), `"psych"`, `"SPSS"`, or
 #'   `"none"`. Selects the preset that fills the `NA`-defaulted knobs below when the
@@ -240,13 +234,10 @@
 #'   `type`, and unused by every other correlation method. The EM converges linearly and
 #'   needs more iterations the larger the fraction of missing information, so raise it when
 #'   a fit reports that the moments did not converge.
-#' @param fiml_tol numeric. The convergence tolerance of that EM: iteration stops once the
-#'   largest change in the standardized moments (the means minus the available-case means,
-#'   divided by the standard deviations; the log-variances; and the correlations) falls below
-#'   it, so it does not depend on the units or the location of the variables. A single number
-#'   greater than 0 and smaller than 1 (at or above 1 the criterion is met immediately and the
-#'   starting moments would be returned as converged); default `1e-5`.
-#'   Not governed by `type`.
+#' @param fiml_tol numeric. The convergence tolerance of that EM: iteration stops when the
+#'   largest change in the standardized means, the log-variances, and the correlations is
+#'   smaller than this value, so it does not depend on the units of the variables. A single
+#'   number greater than 0 and smaller than 1; default `1e-5`. Not governed by `type`.
 #' @param sandwich_bread character. The information matrix in the outer part ("bread") of
 #'   the sandwich standard errors: `se = "sandwich"`, and both analytic `se` methods with
 #'   `cor_method = "fiml"`. `"observed"` (default) uses the full Hessian of the
@@ -348,9 +339,10 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 #' @param normalize logical. If `TRUE`, a Kaiser normalization is done before the
 #'   rotation. `NA` (default) resolves from `type`: `TRUE` for `"EFAtools"` and
 #'   `"SPSS"`; for `"psych"`, `TRUE` for varimax and promax and `FALSE` for the other
-#'   rotations (as in [psych::fa()]); `TRUE` for `"none"`. Normalized and unnormalized
-#'   rotations give different solutions. To compare with lavaan, which does not
-#'   normalize geomin or oblimin, set `FALSE`.
+#'   rotations; `TRUE` for `"none"`. Normalized and unnormalized rotations give different
+#'   solutions. [psych::fa()] does not normalize with `rotate = "Promax"`: to get its
+#'   solution, set `FALSE` (its `rotate = "promax"` is a different algorithm). To compare
+#'   with lavaan, which does not normalize geomin or oblimin, set `FALSE`.
 #' @param precision numeric. The convergence tolerance of the rotation procedure. A
 #'   single number greater than 0 and at most 1; default `1e-5`. Each rotation stage
 #'   monitors its own quantity, so the same number is not the same tolerance everywhere:
@@ -362,7 +354,11 @@ estimate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 #'   singular values (as in [stats::varimax()]); and the criterion rotations fitted by
 #'   gradient projection stop when the *projected-gradient norm* falls below it. Promax
 #'   inherits whichever of the two varimax tests its `varimax_type` selects, because it
-#'   rotates a varimax base.
+#'   rotates a varimax base. With the default, varimax and promax can stop before they have
+#'   fully converged. The loadings then usually differ from the converged solution only in
+#'   the third decimal, but the difference can be larger if the criterion is flat, mostly
+#'   with many factors (in the WJ IV data, .02 in some fits with five to seven factors and
+#'   .25 in one fit with six). To check a solution, fit it again with `precision = 1e-8`.
 #' @param order_type character. How the factors are ordered: `"eigen"` (by
 #'   descending sum of squared loadings, as in [psych::fa()]) or `"ss_factors"` (by
 #'   descending unweighted sum of squared loadings). `NA` (default) resolves from
@@ -861,8 +857,7 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 #' `print()` shows the chosen `type` and each tuning knob, with an unset (`NA`)
 #' preset-driven knob marked as resolved from the `type` preset. `format()`
 #' assembles the same report and returns it as a character vector; `print()` is
-#' `cat(format(x), sep = "\n")`. The lines follow the active console theme, so they
-#' are plain when colours are disabled.
+#' `cat(format(x), sep = "\n")`.
 #'
 #' @param x A control object from [estimate_control()] or [rotate_control()].
 #' @param ... Not used; for consistency with the generic.

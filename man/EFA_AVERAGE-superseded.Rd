@@ -48,8 +48,8 @@ argument. Default is \code{"PAF"}.}
 one or more oblique rotations ("promax", "oblimin", "quartimin", "simplimax",
 "bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and "oblique" select all
 rotations of that kind except the bifactor rotation, which looks for a different
-factor structure. Do not mix orthogonal and oblique rotations. Default is
-"promax".}
+factor structure, and quartimin, which is the same as oblimin with the default
+\code{gam = 0}. Do not mix orthogonal and oblique rotations. Default is "promax".}
 
 \item{type}{character vector. Any combination of "none" (default), "EFAtools",
 "psych", and "SPSS". "none" uses the settings from the arguments below. The other

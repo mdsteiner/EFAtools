@@ -124,7 +124,7 @@ pooled objects.}
 \value{
 \code{print()} and the print method for \code{summary.efa} objects return their
 argument invisibly. \code{format()} returns a character vector with the report
-lines. \code{summary()} returns an object of class \code{summary.efa}.
+lines (with colour codes if the console shows colours). \code{summary()} returns an object of class \code{summary.efa}.
 }
 \description{
 \code{print()} shows a concise overview of an \code{\link[=efa_fit]{efa_fit()}} or \code{\link[=efa_mi]{efa_mi()}} solution:
@@ -138,9 +138,6 @@ multiple-imputation uncertainty (for pooled objects), and residual diagnostics.
 With \code{se = "np-boot"}, CFI and TLI also show their bootstrap interval where it is
 available (see \emph{Standard errors} in \code{\link[=efa_fit]{efa_fit()}}). \code{format()} assembles the same report and
 returns it as a character vector; \code{print()} is \code{cat(format(x), sep = "\\n")}.
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-\code{\link[cli:ansi_strip]{cli::ansi_strip()}}).
 }
 \details{
 The methods are shared by single-imputation \code{efa} objects and pooled
