@@ -566,6 +566,8 @@ test_that("plot returns a ggplot and guards too-few differences", {
   # so the rendered plot is not reproducible across runs.
   p <- plot(matr)
   expect_s3_class(p, "ggplot")
+  # the tick names the compared objects, so the axis has no title
+  expect_null(p$labels$x)
 
   # plot_red is a drawing setting, overridable per call without recomputing: it
   # decides which differences are flagged and is reported in the subtitle.

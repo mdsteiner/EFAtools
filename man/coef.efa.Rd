@@ -26,6 +26,9 @@ an \code{efa} solution; \code{plot()} gives an error.
 \examples{
 mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 coef(mod)
+
+# A table for a report: the loadings and the communalities
+round(data.frame(coef(mod), h2 = mod$h2), 2)
 }
 \seealso{
 Other factor analysis:

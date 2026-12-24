@@ -9,13 +9,8 @@
 # use it, so a changed value would have no effect. A value equal to the constructor default
 # cannot be told apart from it, so `type` and `start_method` are documented as having no effect.
 .avg_controls <- function(ec, rc, call = rlang::caller_env()) {
-  ok <- c(estimate_control = is.null(ec) || inherits(ec, "efa_estimate_control"),
-          rotate_control = is.null(rc) || inherits(rc, "efa_rotate_control"))
-  if (!all(ok)) {
-    arg <- names(ok)[!ok][1L]
-    cli::cli_abort("{.arg {arg}} must be a control object from {.fn {arg}}.",
-                   class = "efa_control_input", call = call)
-  }
+  .assert_estimate_control(ec, call)
+  .assert_rotate_control(rc, call)
   ec_def <- estimate_control()
   rc_def <- rotate_control()
   # A control object saved by an earlier version can lack a setting, which gets its default here.

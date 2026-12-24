@@ -3,7 +3,8 @@
 \name{print.efa_loadings}
 \alias{print.efa_loadings}
 \alias{format.efa_loadings}
-\title{Print a loading matrix}
+\alias{as.data.frame.efa_loadings}
+\title{Print a loading matrix or convert it to a data frame}
 \usage{
 \method{print}{efa_loadings}(x, ...)
 
@@ -22,11 +23,14 @@
   heywood = NULL,
   ...
 )
+
+\method{as.data.frame}{efa_loadings}(x, ...)
 }
 \arguments{
 \item{x}{a loading matrix of class \code{efa_loadings} (or the legacy \code{LOADINGS}).}
 
-\item{...}{additional arguments passed to print or format}
+\item{...}{additional arguments passed to print or format, or to the matrix method of
+\code{\link[base:as.data.frame]{base::as.data.frame()}}}
 
 \item{cutoff}{numeric. The value at or above which loadings are emphasized;
 default is .3. The emphasis is a console style: in plain output (for example,
@@ -81,10 +85,11 @@ also when \code{h2} is below 1. It has no effect without \code{h2}.}
 \code{print()} returns its argument \code{x} invisibly; it is
 \code{cat(format(x, ...), sep = "\\n")} followed by a blank line for console
 spacing. \code{format()} returns a character vector with the table lines (styled
-to the active console theme; plain when colours are disabled).
+to the active console theme; plain when colours are disabled). \code{as.data.frame()}
+returns a data frame with the variables in the rows and the factors in the columns.
 }
 \description{
-Print a loading matrix
+Print a loading matrix or convert it to a data frame
 }
 \details{
 The method prints a loading matrix in a compact, console-oriented table.
@@ -98,6 +103,8 @@ readable in narrower consoles.
 If \code{h2} is named and \code{x} has row names, \code{h2} is matched to the row names of
 \code{x} before any optional row sorting is applied. If \code{x} has no row names, a
 named \code{h2} vector is used in the supplied order.
+
+\code{as.data.frame()} gives one column per factor, for example to export the loadings.
 }
 \examples{
 EFAtools_PAF <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
@@ -106,5 +113,8 @@ EFAtools_PAF
 
 # format() returns the same lines as a character vector:
 writeLines(format(EFAtools_PAF$rot_loadings))
+
+# A data frame with one column per factor:
+as.data.frame(EFAtools_PAF$rot_loadings)
 
 }

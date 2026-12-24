@@ -67,6 +67,31 @@ test_that("NEST plots its empirical eigenvalues against the reference series", {
   expect_equal(rec$highlight, nest$n_factors[["NEST"]])
 })
 
+test_that("eigen plots label the factors without overlap and name the percentile", {
+  eigen_plot <- function(p, panels, percent = 95) {
+    refs <- stats::setNames(list(rep(1, p), rep(1.1, p)), c("Means", paste(percent, "Percentile")))
+    rec <- function(id) list(name = id, label = id, n_factors = 1, plot_type = "eigen",
+                             x = seq_len(p), y = p:1 / 2, references = refs, highlight = 1)
+    plot(.new_efa_retention("PARALLEL", results = lapply(LETTERS[seq_len(panels)], rec),
+                            settings = list()))
+  }
+  breaks <- function(...) eigen_plot(...)$scales$get_scales("x")$breaks
+  expect_equal(breaks(20, 1), 1:20)
+  expect_equal(breaks(6, 3), 1:6)
+  # only existing factors get a label
+  expect_equal(breaks(30, 1), seq(5, 30, 5))
+  expect_equal(breaks(18, 3), c(5, 10, 15))
+
+  series <- function(percent) {
+    levels(ggplot2::ggplot_build(eigen_plot(6, 1, percent))$plot$layers[[4]]$data$series)
+  }
+  expect_identical(series(95), c("Means", "95th percentile"))
+  expect_identical(series(97.5), c("Means", "97.5th percentile"))
+  expect_identical(.percentile_label(paste(c(1, 11, 12, 13, 91, 92, 93, 100), "Percentile")),
+                   paste(c("1st", "11th", "12th", "13th", "91st", "92nd", "93rd", "100th"),
+                         "percentile"))
+})
+
 test_that("eigen plot of an empty record returns NULL with a message", {
   # e.g. CD on a tiny dataset that suggests 0 factors -> empty x/y record
   obj <- .new_efa_retention(

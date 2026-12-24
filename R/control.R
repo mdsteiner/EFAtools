@@ -719,11 +719,25 @@ rotate_control <- function(type = c("EFAtools", "psych", "SPSS", "none"),
 # Validate an estimation control (NULL means "the efa_fit() default"). Shared by efa_fit() and by
 # the functions that only pass the control on to a fit, so a bogus object is rejected even when
 # the call ends up running no fit at all (e.g. efa_kgc() with eigen_type = "PCA").
-.assert_estimate_control <- function(x) {
+.assert_estimate_control <- function(x, call = rlang::caller_env()) {
   if (is.null(x) || inherits(x, "efa_estimate_control")) return(invisible(NULL))
   cli::cli_abort(
     "{.arg estimate_control} must be a control object from {.fn estimate_control}.",
-    class = "efa_control_input"
+    class = "efa_control_input", call = call
+  )
+}
+
+# The same for a rotation control. R completes the name `rotate` (as in psych::fa()) to
+# `rotate_control`, so a text value there is usually the name of a rotation, unless it is the
+# name of a preset.
+.assert_rotate_control <- function(x, call = rlang::caller_env()) {
+  if (is.null(x) || inherits(x, "efa_rotate_control")) return(invisible(NULL))
+  cli::cli_abort(
+    c("{.arg rotate_control} must be a control object from {.fn rotate_control}.",
+      "i" = if (is.character(x) && !any(x %in% eval(formals(rotate_control)$type))) {
+        "To select the rotation, use {.arg rotation}, for example {.code rotation = \"oblimin\"}."
+      }),
+    class = "efa_control_input", call = call
   )
 }
 

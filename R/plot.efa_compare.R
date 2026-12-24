@@ -73,7 +73,7 @@ plot.efa_compare <- function(x, plot_red = NULL, ...) {
                                            "large difference" = "red")) +
     ggplot2::labs(
       subtitle = paste("Threshold for difference coloring:", plot_red),
-      x = "Compared Variables",
+      x = NULL,
       y = "Absolute Difference"
     ) +
     .gg_theme() +

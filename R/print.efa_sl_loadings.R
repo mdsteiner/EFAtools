@@ -1,4 +1,4 @@
-#' Print an efa_sl_loadings object
+#' Print a Schmid-Leiman loading matrix or convert it to a data frame
 #'
 #' @details
 #' Prints a Schmid-Leiman loading matrix (general factor, group factors, and the
@@ -7,6 +7,8 @@
 #' de-emphasised, and Heywood-relevant cells (a communality above 1, or a negative
 #' uniqueness) are highlighted. If the matrix has many columns or the console is
 #' narrow, the table is split into stacked column blocks so the output stays readable.
+#'
+#' `as.data.frame()` gives the same columns as a data frame, for example to export them.
 #'
 #' @param x class efa_sl_loadings matrix.
 #' @param cutoff numeric. The value at or above which loadings are emphasized
@@ -33,12 +35,14 @@
 #'  loading: the general factor is left out of the comparison, since it is the
 #'  largest loading of almost every item and sorting on it would leave the order
 #'  untouched.
-#' @param ... additional arguments passed to print or format.
+#' @param ... additional arguments passed to print or format, or to the matrix method of
+#'  [base::as.data.frame()].
 #'
 #' @returns `print()` returns its argument `x` invisibly; it is
 #'   `cat(format(x, ...), sep = "\n")` followed by a blank line for console
 #'   spacing. `format()` returns a character vector with the table lines (styled
-#'   to the active console theme; plain when colours are disabled).
+#'   to the active console theme; plain when colours are disabled). `as.data.frame()`
+#'   returns a data frame with the variables in the rows.
 #'
 #' @method print efa_sl_loadings
 #' @export
@@ -153,4 +157,12 @@ format.efa_sl_loadings <- function(x, cutoff = .2, digits = 3, max_name_length =
       }
     }
   })
+}
+
+#' @rdname print.efa_sl_loadings
+#' @method as.data.frame efa_sl_loadings
+#' @export
+as.data.frame.efa_sl_loadings <- function(x, ...) {
+  .local_fixed_notation()
+  as.data.frame(unclass(x), ...)
 }

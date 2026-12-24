@@ -245,6 +245,30 @@ test_that("efa_fit() forwards to .efa_fit() with the same formals and its own er
   expect_error(wrap(GRiPS_raw), class = "efa_missing_n_factors")
 })
 
+test_that("argument names of psych::fa() give an error that names the cause", {
+  # The class is that of the general error, so check the arguments that the text names.
+  cnd <- expect_error(efa_fit(GRiPS_raw, nfactors = 1), class = "efa_missing_n_factors")
+  expect_match(conditionMessage(cnd), "nfactors", fixed = TRUE)
+  # a rotation extra is an accepted argument, so it is not named
+  cnd <- expect_error(efa_fit(GRiPS_raw, gam = 0), class = "efa_missing_n_factors")
+  expect_no_match(conditionMessage(cnd), "gam", fixed = TRUE)
+
+  hint <- "rotation = \"oblimin\""
+  cnd <- expect_error(efa_fit(DOSPERT_raw, 3, rotate = "oblimin"), class = "efa_control_input")
+  expect_match(conditionMessage(cnd), hint, fixed = TRUE)
+  expect_identical(rlang::call_name(cnd$call), "efa_fit")
+  cnd <- expect_error(efa_average(DOSPERT_raw, 3, rotate = "oblimin"),
+                      class = "efa_control_input")
+  expect_match(conditionMessage(cnd), hint, fixed = TRUE)
+  expect_identical(rlang::call_name(cnd$call), "efa_average")
+  # another wrong value, or the name of a preset, is not a rotation name
+  for (value in list(list(), "SPSS")) {
+    cnd <- expect_error(efa_fit(DOSPERT_raw, 3, rotate_control = value),
+                        class = "efa_control_input")
+    expect_no_match(conditionMessage(cnd), hint, fixed = TRUE)
+  }
+})
+
 test_that("an unusable N is rejected or reported, and never left silent", {
   withr::local_seed(1)
   R <- test_models$baseline$cormat

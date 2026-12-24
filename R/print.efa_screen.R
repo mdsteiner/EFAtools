@@ -262,7 +262,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
   if (is.null(p) || is.na(p)) return("\u00a0=\u00a0NA")
   if (p < .001) return("\u00a0<\u00a0.001")
   if (p < .05 && round(p, 3) >= .05) return("\u00a0<\u00a0.05")
-  paste0("\u00a0=\u00a0", round(p, 3))
+  paste0("\u00a0=\u00a0", .efa_num(p, digits = 3, pad = FALSE))
 }
 
 # A test statistic and its p-value, "label = value, p < .001". The statistic part has

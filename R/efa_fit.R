@@ -670,8 +670,13 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   x <- .assert_cor_input(x)
 
   if (missing(n_factors)) {
+    # e.g. `nfactors`, the name in psych::fa()
+    unknown <- setdiff(...names(), c("", .rotation_extra_union))
     cli::cli_abort(
       c("{.arg n_factors} is required.",
+        "x" = if (length(unknown) > 0L) {
+          "{.arg {unknown}} {?is/are} not {?an argument/arguments} of {.fn efa_fit}."
+        },
         "i" = "Use {.fn efa_retain} to decide how many factors to extract."),
       class = "efa_missing_n_factors"
     )
@@ -702,12 +707,7 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   cor_method <- .match_arg_ci(cor_method)
 
   .assert_estimate_control(estimate_control)
-  if (!inherits(rotate_control, "efa_rotate_control")) {
-    cli::cli_abort(
-      "{.arg rotate_control} must be a control object from {.fn rotate_control}.",
-      class = "efa_control_input"
-    )
-  }
+  .assert_rotate_control(rotate_control)
   ec <- estimate_control
   rc <- rotate_control
   # Deprecated: the rotation-engine extras in `...` are forwarded to rotate_control() with a

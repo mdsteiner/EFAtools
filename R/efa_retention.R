@@ -324,6 +324,15 @@ plot.efa_retention <- function(x, ...) {
 
 }
 
+# The name of a percentile series as a plot label: "95 Percentile" gives "95th percentile".
+.percentile_label <- function(x) {
+  for (s in c("1st", "2nd", "3rd")) {
+    x <- sub(paste0("(?<!1)", substr(s, 1L, 1L), " Percentile$"), paste(s, "percentile"), x,
+             perl = TRUE)
+  }
+  sub(" Percentile$", "th percentile", x)
+}
+
 # Eigenvalue plot (factor index on x, eigenvalues on y) with an optional dashed
 # reference series, an optional horizontal threshold, and an optional highlighted
 # retained point. Covers the EKC/KGC/PARALLEL/SCREE/CD plots. Returns a ggplot.
@@ -391,7 +400,7 @@ plot.efa_retention <- function(x, ...) {
     ref_dat <- do.call(rbind, lapply(ref_records, function(r) {
       data.frame(variant = r$label,
                  factor = rep(r$x, length(r$references)),
-                 series = rep(names(r$references), each = length(r$x)),
+                 series = rep(.percentile_label(names(r$references)), each = length(r$x)),
                  value = unlist(r$references, use.names = FALSE),
                  stringsAsFactors = FALSE)
     }))
@@ -434,8 +443,13 @@ plot.efa_retention <- function(x, ...) {
   y_label <- records[[1]]$y_label
   if (is.null(y_label)) y_label <- "Eigenvalues"
 
+  # Label each factor, or only some if the labels of all panels together would overlap.
+  n_max <- max(dat$factor)
+  breaks <- seq_len(n_max)
+  if (n_max * length(variant_levels) > 20) breaks <- intersect(pretty(breaks), breaks)
+
   p +
-    ggplot2::scale_x_continuous(breaks = seq_len(max(dat$factor))) +
+    ggplot2::scale_x_continuous(breaks = breaks) +
     ggplot2::labs(x = "Factor", y = y_label, title = x$criterion[["label"]]) +
     .gg_theme()
 

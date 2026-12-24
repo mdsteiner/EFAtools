@@ -3,7 +3,8 @@
 \name{print.efa_sl_loadings}
 \alias{print.efa_sl_loadings}
 \alias{format.efa_sl_loadings}
-\title{Print an efa_sl_loadings object}
+\alias{as.data.frame.efa_sl_loadings}
+\title{Print a Schmid-Leiman loading matrix or convert it to a data frame}
 \usage{
 \method{print}{efa_sl_loadings}(x, ...)
 
@@ -18,11 +19,14 @@
   sort_loadings = c("none", "primary", "clustered"),
   ...
 )
+
+\method{as.data.frame}{efa_sl_loadings}(x, ...)
 }
 \arguments{
 \item{x}{class efa_sl_loadings matrix.}
 
-\item{...}{additional arguments passed to print or format.}
+\item{...}{additional arguments passed to print or format, or to the matrix method of
+\code{\link[base:as.data.frame]{base::as.data.frame()}}.}
 
 \item{cutoff}{numeric. The value at or above which loadings are emphasized
 (default is .2). The emphasis is a console style: in plain output (for example,
@@ -59,10 +63,11 @@ untouched.}
 \code{print()} returns its argument \code{x} invisibly; it is
 \code{cat(format(x, ...), sep = "\\n")} followed by a blank line for console
 spacing. \code{format()} returns a character vector with the table lines (styled
-to the active console theme; plain when colours are disabled).
+to the active console theme; plain when colours are disabled). \code{as.data.frame()}
+returns a data frame with the variables in the rows.
 }
 \description{
-Print an efa_sl_loadings object
+Print a Schmid-Leiman loading matrix or convert it to a data frame
 }
 \details{
 Prints a Schmid-Leiman loading matrix (general factor, group factors, and the
@@ -71,6 +76,8 @@ absolute value greater than or equal to \code{cutoff} are emphasised, smaller lo
 de-emphasised, and Heywood-relevant cells (a communality above 1, or a negative
 uniqueness) are highlighted. If the matrix has many columns or the console is
 narrow, the table is split into stacked column blocks so the output stays readable.
+
+\code{as.data.frame()} gives the same columns as a data frame, for example to export them.
 }
 \examples{
 EFA_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,

@@ -438,13 +438,53 @@ test_that(".efa_wrap_chunks packs to the width and never splits a chunk", {
 })
 
 test_that("repairing a collision never warns about non-ASCII names", {
-  # abbreviate() warns on non-ASCII input, so the automatic repair cannot route through it
-  # there: a print method must not raise a warning of its own accord.
+  # abbreviate() warns on non-ASCII input, but a print method must not raise a warning of its
+  # own accord.
   nms <- paste0("Impulsivit\u00e4t_pers\u00f6nlich_", 1:3)
   expect_no_warning(
     out <- .shorten_loadings_names(nms, max_length = 10, name_style = "truncate"))
   expect_length(unique(out), 3L)
   expect_true(all(nchar(out) <= 10))
+
+  # Such names are abbreviated like ASCII names, so that the end of the name stays visible.
+  nms <- paste0("ProblematicInternetUse_Subsc\u00e4le_K_I", 1:12)
+  out <- .shorten_loadings_names(nms, max_length = 26, name_style = "truncate")
+  expect_identical(out, .shorten_loadings_names(sub("\u00e4", "a", nms), max_length = 26,
+                                                name_style = "truncate"))
+  expect_true(all(endsWith(out, paste0("_I", 1:12))))
+  expect_no_warning(
+    out <- .shorten_loadings_names(nms, max_length = 26, name_style = "abbreviate"))
+  expect_true(all(endsWith(out, paste0("_I", 1:12))))
+
+  # abbreviate() can cut an emoji in half on Windows
+  nms <- paste("I feel happy", intToUtf8(0x1F600), "at work when my boss is kind", 1:12)
+  for (style in c("truncate", "abbreviate")) {
+    expect_true(all(validEnc(.shorten_loadings_names(nms, max_length = 10, name_style = style))))
+  }
+})
+
+test_that("names with many words keep the width", {
+  # abbreviate() keeps the first letter of each word, here more than 10 characters
+  for (word in c("fuehle", "f\u00fchle", intToUtf8(0x1F600))) {
+    nms <- paste("Ich", word, "mich bei der Arbeit wohl wenn mein Chef nett ist", 1:12)
+    out <- .shorten_loadings_names(nms, max_length = 10, name_style = "truncate")
+    expect_identical(anyDuplicated(out), 0L)
+    expect_true(all(nchar(out) <= 10))
+  }
+})
+
+test_that("as.data.frame() gives one column per matrix column", {
+  fit <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500)
+  sl <- efa_schmid_leiman(fit)
+  for (L in list(fit$rot_loadings, fit$unrot_loadings, sl$sl)) {
+    d <- as.data.frame(L)
+    expect_identical(as.matrix(d), unclass(L))
+    # data.frame() and write.csv() use the method
+    expect_identical(names(data.frame(item = rownames(L), L)), c("item", colnames(L)))
+    f <- withr::local_tempfile(fileext = ".csv")
+    utils::write.csv(d, f)
+    expect_equal(as.matrix(utils::read.csv(f, row.names = 1)), unclass(L))
+  }
 })
 
 test_that("max_name_length = NULL uses a third of the console width, at least 10", {

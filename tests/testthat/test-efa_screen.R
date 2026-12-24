@@ -1222,5 +1222,11 @@ test_that("the report tracks a narrow console", {
   expect_length(grep("p = [0-9.]+\\)", out), 1L)
 })
 
+test_that("p-values have three decimals and no leading zero, as in the other reports", {
+  p_str <- function(p) gsub("\u00a0", " ", .screen_p_str(p), fixed = TRUE)
+  expect_identical(vapply(c(.813, .0501, .04996, .9996, .001, .0005, NA), p_str, character(1)),
+                   c(" = .813", " = .050", " < .05", " = 1.000", " = .001", " < .001", " = NA"))
+})
+
 rm(scr_cor, scr_raw, scr_iris, scr_nona, scr_non, dat_nonames, scr_out, X_out, Sig_out,
    n_out, p_out, inj)

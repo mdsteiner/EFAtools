@@ -126,6 +126,9 @@ print.efa_mi <- function(x, ...) {
 #' @examples
 #' mod <- efa_fit(DOSPERT_raw[, 1:12], n_factors = 3)
 #' coef(mod)
+#'
+#' # A table for a report: the loadings and the communalities
+#' round(data.frame(coef(mod), h2 = mod$h2), 2)
 coef.efa <- function(object, ...) {
   .local_fixed_notation()
   .efa_loadings_of(object)$Lambda

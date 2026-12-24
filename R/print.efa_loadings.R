@@ -1,4 +1,4 @@
-#' Print a loading matrix
+#' Print a loading matrix or convert it to a data frame
 #'
 #' @details
 #' The method prints a loading matrix in a compact, console-oriented table.
@@ -12,6 +12,8 @@
 #' If `h2` is named and `x` has row names, `h2` is matched to the row names of
 #' `x` before any optional row sorting is applied. If `x` has no row names, a
 #' named `h2` vector is used in the supplied order.
+#'
+#' `as.data.frame()` gives one column per factor, for example to export the loadings.
 #'
 #' @param x a loading matrix of class `efa_loadings` (or the legacy `LOADINGS`).
 #' @param cutoff numeric. The value at or above which loadings are emphasized;
@@ -52,12 +54,14 @@
 #'  `x` with a Heywood case, as positions before sorting or as row names, for
 #'  example the `heywood` element of [efa_fit()]. Their `h2` and `u2` are red,
 #'  also when `h2` is below 1. It has no effect without `h2`.
-#' @param ... additional arguments passed to print or format
+#' @param ... additional arguments passed to print or format, or to the matrix method of
+#'  [base::as.data.frame()]
 #'
 #' @returns `print()` returns its argument `x` invisibly; it is
 #'   `cat(format(x, ...), sep = "\n")` followed by a blank line for console
 #'   spacing. `format()` returns a character vector with the table lines (styled
-#'   to the active console theme; plain when colours are disabled).
+#'   to the active console theme; plain when colours are disabled). `as.data.frame()`
+#'   returns a data frame with the variables in the rows and the factors in the columns.
 #'
 #' @method print efa_loadings
 #' @export
@@ -69,6 +73,9 @@
 #'
 #' # format() returns the same lines as a character vector:
 #' writeLines(format(EFAtools_PAF$rot_loadings))
+#'
+#' # A data frame with one column per factor:
+#' as.data.frame(EFAtools_PAF$rot_loadings)
 #'
 print.efa_loadings <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
@@ -141,6 +148,14 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = NU
       cli::cli_verbatim(.efa_loadings_legend(cutoff, spec$has_h2, digits, color))
     }
   })
+}
+
+#' @rdname print.efa_loadings
+#' @method as.data.frame efa_loadings
+#' @export
+as.data.frame.efa_loadings <- function(x, ...) {
+  .local_fixed_notation()
+  as.data.frame(unclass(x), ...)
 }
 
 .validate_loadings_print_args <- function(x, cutoff, digits, max_name_length,
@@ -311,30 +326,26 @@ format.efa_loadings <- function(x, cutoff = .3, digits = 3, max_name_length = NU
     return(out)
   }
 
-  # `abbreviate()` warns on non-ASCII input, and a table repairing its own row labels must
-  # not raise a warning for doing so; such names go straight to the numbering below. The
-  # test is `abbreviate()`'s own, so the two agree on what counts as non-ASCII.
-  if (all(nchar(x, type = "bytes") == nchar(x, type = "chars"))) {
-    abbreviated <- .abbreviate_loadings_names(x, max_length)
-    if (anyDuplicated(abbreviated) < 1L) {
-      return(abbreviated)
-    }
-    out <- abbreviated
-  }
-
-  .disambiguate_loadings_names(out, max_length)
+  abbreviated <- .abbreviate_loadings_names(x, max_length)
+  if (all(nchar(abbreviated) <= max_length)) out <- abbreviated
+  if (anyDuplicated(out) < 1L) out else .disambiguate_loadings_names(out, max_length)
 }
 
-# `abbreviate()` with `strict = TRUE` never exceeds `minlength`, so the result still respects
-# the requested width; `method = "both.sides"` also drops characters from a shared prefix,
-# which is what separates names that differ only near their end.
+# `abbreviate()` with `strict = TRUE` keeps the first letter of each word, so only a name with
+# many words can be wider than `minlength`; `method = "both.sides"` also drops characters from a
+# shared prefix, which is what separates names that differ only near their end. Its warning
+# about non-ASCII names (e.g. with umlauts) is suppressed. On Windows it can cut an emoji in
+# half, which gives an invalid string; such a name is cut at the end instead.
 .abbreviate_loadings_names <- function(x, max_length) {
-  as.character(abbreviate(
+  out <- as.character(suppressWarnings(abbreviate(
     x,
     minlength = max_length,
     strict = TRUE,
     method = "both.sides"
-  ))
+  )))
+  invalid <- !validEnc(out)
+  out[invalid] <- substr(x[invalid], 1L, max_length)
+  out
 }
 
 # Last-resort disambiguation of labels that are still duplicated: the numeric suffix
