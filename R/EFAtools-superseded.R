@@ -42,6 +42,8 @@
 #     criteria. Under poly/tetra, its CD and Bartlett's test use Pearson correlations, its
 #     skip and failure warnings are aggregated, and an invalid argument aborts before any
 #     criterion runs.
+#   * Let through: the retention wrappers give the warnings on `cor_method` (for example
+#     `efa_poly_reference`). The results do not change.
 #   * Let through: `EKC(type)` and `N_FACTORS(ekc_type)` warn (deprecated on the
 #     successors) and can give a different number of factors; `EKC(...)$settings$type` is
 #     NULL. A silent change of the result would be the one outcome a caller cannot detect,

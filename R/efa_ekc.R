@@ -13,8 +13,8 @@
 #'   (a two-step estimator). Default is `"pearson"`. Note that the EKC reference
 #'   values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 #'   correlation matrix of independent variables, which assumes the sampling
-#'   behaviour of product-moment correlations; with `"poly"` / `"tetra"` (and, to a
-#'   lesser degree, `"spearman"`) the reference series is therefore an approximation.
+#'   behaviour of product-moment correlations. With `"poly"` / `"tetra"`, the EKC can
+#'   suggest too many factors and gives a warning (see the details of [efa_ekc()]).
 #'   With `"kendall"`, the EKC can suggest too few factors and gives a warning, because
 #'   Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
 #'   correlation.
@@ -43,6 +43,31 @@
 #'  case of oblique factors, particularly whenever factor intercorrelation is
 #'  moderate to high and the number of variables per factor is small, which is
 #'  characteristic of many applications these days" (p.463-464).
+#'
+#'  Polychoric and tetrachoric correlations vary more from sample to sample than Pearson
+#'  correlations. The reference values are therefore too low for them, and the EKC can suggest
+#'  too many factors. The effect is large with few categories, and larger if the items are also
+#'  skewed. Some results from simulations:
+#'  \itemize{
+#'   \item No common factor, 15 items, 500 cases: the EKC correctly suggested 0 factors in 0% of
+#'     the samples for binary items with 15% of the answers in one category (7 factors on
+#'     average), and in 85% for five symmetric categories. With Pearson correlations, it did so
+#'     in 88% and 93%.
+#'   \item Three factors (correlations of .3) with five items each: for such binary items, skewed
+#'     in opposite directions, with loadings of .6 and 300 cases, the EKC suggested 5.3 factors
+#'     on average. For four skewed categories, loadings of .7, and 500 cases, it was always
+#'     correct.
+#' }
+#'
+#'  Thus, compare the EKC with [efa_map()] for the same `cor_method` and with [efa_cd()], which
+#'  uses Pearson correlations; [efa_retain()] runs all three. MAP and comparison data can suggest
+#'  too few factors, for example with moderate loadings, small samples, or highly correlated
+#'  factors. Comparison data always suggest at least one factor. The EKC with Pearson correlations
+#'  is not a general solution. It can also suggest too many factors if some items are skewed in
+#'  one direction and others in the opposite direction.
+#'
+#'  There is no warning if `x` is a correlation matrix, because `cor_method` applies only to raw
+#'  data. For a matrix of polychoric or tetrachoric correlations, the EKC has the same problem.
 #'
 #' @returns An object of class `efa_retention` (see [print.efa_retention()] and
 #'   [plot.efa_retention()] for the print and plot methods). Its main fields are:
@@ -105,7 +130,7 @@ efa_ekc <- function(x, n_obs = NA,
   .warn_pairwise_n(prep, if (cor_method != "kendall") {
     "With this sample size, the EKC can suggest too many factors."
   })
-  .warn_kendall_reference(prep, cor_method, "EKC")
+  .warn_pearson_reference(prep, cor_method, "EKC")
 
   # eigenvalues of the correlation matrix
   lambda <- eigen(R, symmetric = TRUE, only.values = TRUE)$values

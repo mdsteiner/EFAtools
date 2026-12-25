@@ -966,7 +966,7 @@
 # (Marsh, 1998). `prep` comes from .prepare_cor_input(). `effect` (one or more, or NULL) and
 # `hint` are cli templates: what the N distorts, and what to do. For Kendall correlations, tests
 # with a Pearson reference have no `effect`, because they are too conservative (see
-# .warn_kendall_reference()). The default hint needs more cases than variables.
+# .warn_pearson_reference()). The default hint needs more cases than variables.
 .warn_pairwise_n <- function(prep, effect, hint = if (length(effect) > 0L && prep$n_pair[1] > ncol(prep$R)) {
                                "As a check, run it again with the pairwise correlation matrix as {.arg x}, the same {.arg cor_method}, and {.code n_obs = {prep$n_pair[1]}}, the smallest number of cases."
                              }) {
@@ -989,17 +989,37 @@
 # 4/9 of that of a Pearson correlation. Criteria that compare the correlations with a Pearson
 # reference, or that stop when the remaining correlations are small (MAP), therefore retain too
 # few factors. `criteria` names them.
-.warn_kendall_reference <- function(prep, cor_method, criteria) {
-  if (prep$is_cormat || cor_method != "kendall" || length(criteria) == 0L) {
+# Polychoric and tetrachoric correlations are on the scale of rho, but vary more than Pearson
+# correlations, so the sample eigenvalues exceed the reference values of the EKC too often. Of
+# `criteria`, only the EKC is affected: MAP has no reference values, and the other criteria do not
+# accept these correlations.
+.warn_pearson_reference <- function(prep, cor_method, criteria) {
+  poly <- .is_poly_cor(cor_method)
+  if (poly) criteria <- intersect(criteria, "EKC")
+  if (prep$is_cormat || length(criteria) == 0L || !(poly || cor_method == "kendall")) {
     return(invisible(NULL))
   }
-  cli::cli_warn(
-    c("With Kendall correlations, {criteria} can suggest too few factors.",
-      "i" = "The criteria are made for Pearson correlations. Kendall's tau is closer to 0 and
-             varies less from sample to sample.",
-      "i" = "Use {.val pearson} or {.val spearman}."),
-    class = "efa_kendall_reference"
-  )
+  if (poly) {
+    type <- if (cor_method == "tetra") "tetrachoric" else "polychoric"
+    cli::cli_warn(
+      c("With {type} correlations, EKC can suggest too many factors.",
+        "i" = "Its reference values are made for Pearson correlations, but {type} correlations vary
+               more from sample to sample, mainly with few categories, and more so with skewed
+               items.",
+        "i" = "Compare it with MAP for the same correlations ({.fn efa_map}) and with comparison
+               data ({.fn efa_cd}). These two can suggest too few factors. Comparison data always
+               suggest at least one factor."),
+      class = "efa_poly_reference"
+    )
+  } else {
+    cli::cli_warn(
+      c("With Kendall correlations, {criteria} can suggest too few factors.",
+        "i" = "The criteria are made for Pearson correlations. Kendall's tau is closer to 0 and
+               varies less from sample to sample.",
+        "i" = "Use {.val pearson} or {.val spearman}."),
+      class = "efa_kendall_reference"
+    )
+  }
 }
 
 # Polychoric/tetrachoric correlations describe the observed data only. Criteria that cannot

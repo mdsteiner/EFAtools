@@ -111,7 +111,7 @@ efa_map <- function(x,
   # Detect or compute the correlation matrix, check it, and smooth it if needed
   prep <- .prepare_cor_input(x, use = use, cor_method = cor_method,
                              N_policy = "none")
-  .warn_kendall_reference(prep, cor_method, "MAP")
+  .warn_pearson_reference(prep, cor_method, "MAP")
   R <- prep$R
 
   p <- ncol(R)

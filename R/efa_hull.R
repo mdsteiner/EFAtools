@@ -268,7 +268,7 @@ efa_hull <- function(x, n_obs = NA, n_fac_theor = NA,
   .warn_pairwise_n(prep, if (!too_few) {
     "With this sample size, the Hull method can suggest too many factors."
   })
-  if (too_few) .warn_kendall_reference(prep, cor_method, "the Hull method with CFI or RMSEA")
+  if (too_few) .warn_pearson_reference(prep, cor_method, "the Hull method with CFI or RMSEA")
 
   m <- ncol(R)
 

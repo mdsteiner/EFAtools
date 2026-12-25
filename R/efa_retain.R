@@ -28,7 +28,8 @@
 #'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` / `"tetra"`
 #'   for polychoric / tetrachoric correlations (a two-step estimator). With `"poly"` /
 #'   `"tetra"`, `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"` are skipped, and `"CD"` and
-#'   Bartlett's test use the Pearson correlations of the raw data (see details). With
+#'   Bartlett's test use the Pearson correlations of the raw data (see details). `"EKC"` can
+#'   then suggest too many factors and gives a warning (see [efa_ekc()]). With
 #'   `"kendall"`, `"EKC"`, `"MAP"`, `"NEST"`, `"SMT"`, and `"HULL"` with the CFI or RMSEA can
 #'   suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
 #'   Pearson correlation. The parallel analysis is then slow (see [efa_parallel()]). Default is `"pearson"`.
@@ -450,10 +451,10 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   bartlett_ran <- !is.null(suitability_out$bartlett)
   if (!bartlett_ran && length(needs_n) == 0) prep$n_pair <- NULL
   kendall <- cor_method == "kendall"
-  # with the CAF, the Hull method is not affected
+  # the criteria that are made for Pearson correlations (not the Hull method with the CAF)
   hull_fit <- any(outputs[["HULL"]]$settings$gof != "CAF")
-  too_few <- intersect(names(outputs), c("EKC", if (hull_fit) "HULL", "MAP", "NEST", "SMT"))
-  too_many <- if (kendall) setdiff(needs_n, too_few) else needs_n
+  pearson_ref <- intersect(names(outputs), c("EKC", if (hull_fit) "HULL", "MAP", "NEST", "SMT"))
+  too_many <- if (kendall) setdiff(needs_n, pearson_ref) else needs_n
   .warn_pairwise_n(prep, c(
     if (bartlett_ran && !kendall) {
       "With this sample size, Bartlett's test can be significant too often."
@@ -462,8 +463,8 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
       paste0("With this sample size, ", .screen_and_list(too_many),
              " can suggest too many factors.")
     }))
-  .warn_kendall_reference(prep, cor_method,
-                          sub("HULL", "HULL with CFI or RMSEA", too_few, fixed = TRUE))
+  .warn_pearson_reference(prep, cor_method,
+                          sub("HULL", "HULL with CFI or RMSEA", pearson_ref, fixed = TRUE))
 
   settings <- list(criteria = criteria,
                    suitability = suitability,

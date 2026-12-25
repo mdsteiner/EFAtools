@@ -83,7 +83,8 @@ the incomplete rows with a warning.}
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"}
 for polychoric / tetrachoric correlations (a two-step estimator). With \code{"poly"} /
 \code{"tetra"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} are skipped, and \code{"CD"} and
-Bartlett's test use the Pearson correlations of the raw data (see details). With
+Bartlett's test use the Pearson correlations of the raw data (see details). \code{"EKC"} can
+then suggest too many factors and gives a warning (see \code{\link[=efa_ekc]{efa_ekc()}}). With
 \code{"kendall"}, \code{"EKC"}, \code{"MAP"}, \code{"NEST"}, \code{"SMT"}, and \code{"HULL"} with the CFI or RMSEA can
 suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
 Pearson correlation. The parallel analysis is then slow (see \code{\link[=efa_parallel]{efa_parallel()}}). Default is \code{"pearson"}.}

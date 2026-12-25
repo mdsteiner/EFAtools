@@ -263,10 +263,13 @@ test_that("default criteria that cannot use the input are skipped without a warn
 test_that("with polychoric correlations, CD and Bartlett's test use Pearson correlations", {
   # HULL, NEST, and PARALLEL compare against continuous reference data and are skipped
   # without a warning; CD resamples the observed values, so it runs on the Pearson
-  # correlations of the same data, as in the original method (Ruscio & Roche, 2012)
+  # correlations of the same data, as in the original method (Ruscio & Roche, 2012). The EKC
+  # runs on the polychoric correlations and gives its warning once.
   set.seed(1)
-  expect_length(warning_classes(
-    nf <- efa_retain(GRiPS_raw, cor_method = "poly", n_pop = 500, n_samples = 20)), 0L)
+  expect_identical(
+    warning_classes(
+      nf <- efa_retain(GRiPS_raw, cor_method = "poly", n_pop = 500, n_samples = 20)),
+    "efa_poly_reference")
   expect_named(nf$outputs, c("CD", "EKC", "MAP"))
   expect_named(nf$not_run, c("HULL", "NEST", "PARALLEL"))
   expect_identical(nf$outputs$CD$settings$cor_method, "pearson")

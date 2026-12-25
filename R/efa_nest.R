@@ -150,7 +150,7 @@ efa_nest <- function(x, n_obs = NA,
   .warn_pairwise_n(prep, if (cor_method != "kendall") {
     "With this sample size, NEST can suggest too many factors."
   })
-  .warn_kendall_reference(prep, cor_method, "NEST")
+  .warn_pearson_reference(prep, cor_method, "NEST")
 
   emp_eigen <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
   nvar <- ncol(R)

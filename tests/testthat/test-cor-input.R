@@ -837,3 +837,18 @@ test_that("Kendall correlations of raw data warn where the reference is for Pear
   expect_no_warning(n_functions$hull(x, cor_method = "kendall"),
                     class = "efa_kendall_reference")
 })
+
+test_that("polychoric correlations of raw data warn only for the EKC", {
+  x <- GRiPS_raw[1:300, ]
+  expect_warning(efa_ekc(x, cor_method = "poly"), class = "efa_poly_reference")
+  expect_warning(efa_ekc((x > 2) + 0, cor_method = "tetra"), class = "efa_poly_reference")
+  for (m in c("pearson", "spearman")) {
+    expect_no_warning(efa_ekc(x, cor_method = m), class = "efa_poly_reference")
+  }
+  # `cor_method` applies only to raw data
+  expect_no_warning(efa_ekc(.polychoric(x)$R, n_obs = 300, cor_method = "poly"),
+                    class = "efa_poly_reference")
+  for (f in list(efa_map, efa_kgc, efa_scree)) {
+    expect_no_warning(f(x, cor_method = "poly"), class = "efa_poly_reference")
+  }
+})

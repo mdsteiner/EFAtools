@@ -30,8 +30,8 @@ of returning \code{NA} correlations. Default is \code{"pairwise.complete.obs"}.}
 (a two-step estimator). Default is \code{"pearson"}. Note that the EKC reference
 values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 correlation matrix of independent variables, which assumes the sampling
-behaviour of product-moment correlations; with \code{"poly"} / \code{"tetra"} (and, to a
-lesser degree, \code{"spearman"}) the reference series is therefore an approximation.
+behaviour of product-moment correlations. With \code{"poly"} / \code{"tetra"}, the EKC can
+suggest too many factors and gives a warning (see the details of \code{\link[=efa_ekc]{efa_ekc()}}).
 With \code{"kendall"}, the EKC can suggest too few factors and gives a warning, because
 Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
 correlation.}

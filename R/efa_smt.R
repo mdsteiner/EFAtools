@@ -147,7 +147,7 @@ efa_smt <- function(x, n_obs = NA, use = c("pairwise.complete.obs", "all.obs",
   .warn_pairwise_n(prep, if (cor_method != "kendall") {
     "With this sample size, the sequential model tests can suggest too many factors."
   })
-  .warn_kendall_reference(prep, cor_method, "SMT")
+  .warn_pearson_reference(prep, cor_method, "SMT")
 
   # Prepare objects for sequential tests
   max_fac <- .det_max_factors(ncol(R))

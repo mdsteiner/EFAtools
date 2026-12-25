@@ -108,7 +108,9 @@ test_that("print.efa_retain reports sampling adequacy and sphericity", {
   expect_snapshot(print(nf_no_n), transform = scrub_num)
 
   # with polychoric correlations, Bartlett's test uses the Pearson correlations
-  nf_poly <- efa_retain(GRiPS_raw, cor_method = "poly", criteria = c("EKC", "MAP"))
+  expect_warning(
+    nf_poly <- efa_retain(GRiPS_raw, cor_method = "poly", criteria = c("EKC", "MAP")),
+    class = "efa_poly_reference")
   expect_snapshot(print(nf_poly), transform = scrub_num)
 })
 
