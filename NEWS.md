@@ -63,7 +63,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 
 ## New functions
 
-* `efa_item_analysis()` gives the reliability of scale scores and the item statistics from raw item data. It fits a one-factor ML model to each scale and gives omega and alpha of the sum score, and for each item omega and alpha if the item is deleted (Raykov, 2007). The scales come from `scales` or from an `efa_fit()` solution. Missing values are handled with two-stage FIML by default.
+* `efa_item_analysis()` gives the reliability of scale scores and the item statistics from raw item data. It fits a one-factor ML model to each scale and gives omega and alpha of the sum score, and for each item omega and alpha if the item is deleted (Raykov, 2007). With `b_boot`, omega and alpha of each scale get bootstrap confidence intervals. The scales come from `scales` or from an `efa_fit()` solution. Missing values are handled with two-stage FIML by default.
 
 ## efa_average()
 
@@ -168,7 +168,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 ## efa_reliability()
 
 * With `metric = "raw"`, omega uses the loadings multiplied by the standard deviations, and alpha is the raw alpha. This changes the results for raw-data `efa_fit()` and `efa_schmid_leiman()` solutions with `item_sd`, and for `lavaan` fits of continuous variables. `OMEGA()` does not change.
-* Raw item data in a data frame are accepted, as in `efa_item_analysis()` (new arguments `scales` and `missing`).
+* Raw item data in a data frame are accepted, as in `efa_item_analysis()` (new arguments `scales` and `missing`). With the new argument `b_boot`, omega total and alpha of raw data get bootstrap confidence intervals of the level `ci`.
 * Orthogonal and `"bifactorT"` solutions of `efa_fit()` are accepted.
 * The warning about reversed variables (`efa_reliability_mixed_keying`) also applies to the variables of each group factor, and it names the group factor and the variables. Before, one reversed variable in a subscale often gave no warning, although it can decrease the omega of the subscale from .81 to .59. `OMEGA()` changes too.
 * For an `efa_fit()` solution with `cor_method = "poly"` or `"tetra"`, a Schmid-Leiman solution of it, and a `lavaan` fit with ordered items, the printed title is "sum of latent responses", and `settings$metric` is `"latent"`. Before, the title said that the coefficients describe the sum of the standardized scores.

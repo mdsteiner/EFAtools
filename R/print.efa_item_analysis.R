@@ -85,7 +85,10 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
       items <- x$items[x$items$scale == lab, , drop = FALSE]
       fit <- x$fit[[lab]]
       rel <- x$reliability[x$reliability$factor == lab, , drop = FALSE]
-      coef <- stats::setNames(rel$value, rel$coefficient)
+      coef <- stats::setNames(paste0(num_rel(rel$value),
+                                     .rel_ci_text(rel$ci_lower, rel$ci_upper, digits + 1L)),
+                              rel$coefficient)
+      ci_label <- .rel_ci_label(rel, attr(x$reliability, "settings"))
       k <- info$n_items
 
       single <- nrow(x$scales) == 1L && lab == "scale"
@@ -113,12 +116,15 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
       }
       lines <- c(lines, "")
 
-      rel_line <- paste0("Reliability of the sum of raw scores: ",
-                         if (!is.na(coef["omega_total"])) {
-                           paste0("omega ", num_rel(coef[["omega_total"]]), ", ")
+      rel_line <- paste0(if (!is.na(coef["omega_total"])) {
+                           paste0("omega ", coef[["omega_total"]], ", ")
                          },
-                         "alpha ", num_rel(coef[["alpha"]]))
-      lines <- c(lines, rel_line)
+                         "alpha ", coef[["alpha"]])
+      lines <- c(lines, if (is.null(ci_label)) {
+        paste0("Reliability of the sum of raw scores: ", rel_line)
+      } else {
+        c(paste0("Reliability of the sum of raw scores, with ", ci_label, ":"), rel_line)
+      })
       if (full) {
         lines <- c(lines, paste0("Alpha of the sum of standardized scores: ",
                                  num_rel(info$alpha_standardized)))

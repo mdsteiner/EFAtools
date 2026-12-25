@@ -173,3 +173,52 @@
       
       omega_del, alpha_del: omega and alpha of the scale without the item.
 
+---
+
+    Code
+      print(ib)
+    Output
+      
+      -- Item analysis: long ---------------------------------------------------------
+      
+      5 items, N = 400. No missing values.
+      One-factor model (ML): CFI <num>, RMSEA <num>, SRMR <num>.
+      
+      Reliability of the sum of raw scores, with 90% bootstrap intervals:
+      omega <num> [ <num>, <num>], alpha <num> [ <num>, <num>]
+      
+          mean   sd   loading  item-rest  omega_del  alpha_del
+      i1 <num> <num> <num> <num> <num> <num>
+      i2 <num> <num> <num> <num> <num> <num>
+      i3 <num> <num> <num> <num> <num> <num>
+      i4 <num> <num> <num> <num> <num> <num>
+      i5 <num> <num> <num> <num> <num> <num>
+      
+      omega_del, alpha_del: omega and alpha of the scale without the item.
+      
+      -- Item analysis: short --------------------------------------------------------
+      
+      2 items, N = 400. No missing values.
+      Two items: a one-factor model is not identified, so omega is not given.
+      
+      Reliability of the sum of raw scores, with 90% bootstrap intervals:
+      alpha <num> [ <num>, <num>]
+      
+          mean   sd   item-rest
+      i1 <num> <num> <num>
+      i2 <num> <num> <num>
+
+---
+
+    Code
+      print(ib$reliability)
+    Output
+      
+      -- Reliability coefficients: sum of raw scores ---------------------------------
+      
+                        tot               alpha          H
+      long (5) <num> [ <num>, <num>] <num> [ <num>, <num>] <num>
+      short (2) <num> [ <num>, <num>]
+      
+      tot = omega total, (n) = number of variables, [ ] = 90% bootstrap intervals.
+

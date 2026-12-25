@@ -3,7 +3,8 @@
 #' `print()` shows the reliability coefficients (omega total, hierarchical, and subscale,
 #' alpha, and the H index) of each factor and the common-variance indices (ECV and PUC) of the
 #' general factor, for one solution or for each group. The number of variables of each sum is
-#' in parentheses. The title tells whether the coefficients describe the sum of the raw scores,
+#' in parentheses. With `b_boot`, the confidence interval is next to its coefficient. The title
+#' tells whether the coefficients describe the sum of the raw scores,
 #' of the standardized scores, or of the latent responses. `format()` returns the same lines as
 #' a character vector.
 #'
@@ -65,11 +66,16 @@ format.efa_reliability <- function(x, digits = 3, ...) {
     if (kind_sel == "reliability" && !is.null(sk$n_items)) {
       facs <- paste0(facs, " (", sk$n_items[first], ")")
     }
-    mat <- matrix(NA_real_, length(rows), nrow(keep),
+    # With intervals, the cells are text: the value and its interval.
+    vals <- if (is.null(sk$ci_lower)) sk$value else {
+      paste0(.efa_num(sk$value, digits, pad = FALSE),
+             .rel_ci_text(sk$ci_lower, sk$ci_upper, digits))
+    }
+    mat <- matrix(if (is.character(vals)) "" else NA_real_, length(rows), nrow(keep),
                   dimnames = list(facs, keep$label))
     for (i in seq_len(nrow(keep))) {
       hit <- sk$coefficient == keep$coefficient[i]
-      mat[match(key[hit], rows), keep$label[i]] <- sk$value[hit]
+      mat[match(key[hit], rows), keep$label[i]] <- vals[hit]
     }
     mat
   }
@@ -88,7 +94,11 @@ format.efa_reliability <- function(x, digits = 3, ...) {
       rel <- build_mat(sub, "reliability")
       if (!is.null(rel)) {
         .print_efa_rule(rel_title)
-        .efa_emit_lines(.efa_corr_lines(rel, digits = digits, na = ""))
+        .efa_emit_lines(if (is.character(rel)) {
+          .efa_group_table(rownames(rel), colnames(rel), rel)
+        } else {
+          .efa_corr_lines(rel, digits = digits, na = "")
+        })
       }
 
       cv <- build_mat(sub, "common_variance")
@@ -101,8 +111,10 @@ format.efa_reliability <- function(x, digits = 3, ...) {
     omegas <- c(omega_total = "tot = omega total", omega_hierarchical = "hier = omega hierarchical",
                 omega_subscale = "sub = omega subscale")
     has_rel <- any(x$coefficient %in% reg$coefficient[reg$kind == "reliability"])
+    ci_label <- .rel_ci_label(x, attr(x, "settings"))
     legend <- c(omegas[names(omegas) %in% x$coefficient],
-                if (!is.null(x$n_items) && has_rel) "(n) = number of variables")
+                if (!is.null(x$n_items) && has_rel) "(n) = number of variables",
+                if (!is.null(ci_label)) paste("[ ] =", ci_label))
     if (length(legend) > 0L) {
       cli::cli_text("")
       cli::cli_text(paste0(paste(legend, collapse = ", "), "."))
@@ -113,4 +125,25 @@ format.efa_reliability <- function(x, digits = 3, ...) {
     }
 
   })
+}
+
+# The interval next to a coefficient (" [.780, .841]"); empty where there is none.
+.rel_ci_text <- function(lower, upper, digits) {
+  if (is.null(lower)) return("")
+  num <- function(v) .efa_num(v, digits = digits, pad = FALSE)
+  ifelse(is.na(lower), "", paste0(" [", num(lower), ", ", num(upper), "]"))
+}
+
+# The name of the intervals of the coefficient table `rel` in the printouts, for example "95%
+# bootstrap intervals"; NULL if it has none. If some resamples were dropped, it also gives the
+# smallest number that an interval uses.
+.rel_ci_label <- function(rel, settings) {
+  has_ci <- !is.na(rel$ci_lower)
+  if (!any(has_ci)) return(NULL)
+  used <- min(rel$valid_replicates[has_ci])
+  paste0(if (!is.null(settings$ci)) paste0(format(100 * settings$ci, digits = 4), "% "),
+         "bootstrap intervals",
+         if (isTRUE(used < settings$b_boot)) {
+           paste0(" (at least ", used, " of ", settings$b_boot, " resamples used)")
+         })
 }

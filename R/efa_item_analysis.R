@@ -12,7 +12,8 @@
 #' The function fits a one-factor model to each scale with maximum likelihood ([efa_fit()]
 #' with `estimator = "ML"`). Omega is the share of the variance of the sum score that the
 #' factor explains (McDonald, 1999). Its denominator is the observed variance of the sum score
-#' (Kelley & Pornprasertmanit, 2016). Alpha (Cronbach, 1951) is given for comparison. Alpha
+#' (Kelley & Pornprasertmanit, 2016, call this coefficient "hierarchical omega"; it is not the
+#' `omega_hierarchical` of [efa_reliability()]). Alpha (Cronbach, 1951) is given for comparison. Alpha
 #' assumes that all items have the same loading in raw units (essential tau-equivalence). If
 #' this is not true, alpha is lower than omega in the population. In a sample, alpha can be
 #' higher, for example when the model does not fit. Both coefficients describe the sum of the raw item
@@ -50,6 +51,40 @@
 #' function uses only the cases with values on all items of the scale. All statistics of a
 #' scale come from the same covariance matrix and means. Cases without a value on any item of
 #' a scale are not used for that scale.
+#'
+#' ## Confidence intervals
+#'
+#' With `b_boot`, omega and alpha of each scale get a bootstrap confidence interval. The
+#' function resamples the cases and computes the coefficients of all scales from each
+#' resample, in the same way as in the sample. The interval is the estimate +/- z * SE on the
+#' logit scale, where the SE is the standard deviation of the logits of the bootstrap values
+#' (Kelley & Pornprasertmanit, 2016). Thus, its ends are always between 0 and 1. In a
+#' simulation with 6 and 10 items and 100 to 500 cases, these 95% intervals covered the
+#' population value in 95% of the samples on average (at least 90% in each condition), also
+#' for skewed and five-category items. The percentile intervals covered it less often.
+#'
+#' Before you use an interval, note:
+#'
+#' - It shows only the sampling error of the coefficient of the one-factor model. If the model
+#'   does not fit, omega can be far from the reliability of the sum score, and the interval
+#'   does not show this. Look at the model fit first.
+#' - With three items, the sample omega is on average too high, so the 95% interval of omega
+#'   covers less, and most of the intervals that miss the population value are above it. In the
+#'   simulation, the coverage was 94% on average with loadings from .4 to .8, but only 88% with
+#'   loadings from .3 to .5.
+#' - If the scales come from a factor solution, the interval takes the scales as given. It does
+#'   not include the uncertainty about which item belongs to which scale.
+#' - There is no interval (`NA`) if the coefficient is not between 0 and 1. There are no
+#'   intervals for omega and alpha if an item is deleted.
+#'
+#' A resample that cannot be analysed (for example, because an item has only one value) is not
+#' used, and a warning gives the number. If this occurs often, do not trust the interval. The
+#' column `valid_replicates` of `reliability` gives the number of resamples used. A resample in
+#' which the EM algorithm or the one-factor model does not converge is used, and a warning
+#' gives the number. With `missing = "fiml"`, each resample runs the EM algorithm again, which
+#' can take minutes. The resamples are analysed in the `future` framework; register a plan with
+#' [future::plan()] to run them in parallel. With `seed`, the result is the same for any number
+#' of workers.
 #'
 #' ## Item statistics
 #'
@@ -92,10 +127,17 @@
 #' @param missing character. How to handle missing values: `"fiml"` (default) for
 #'   full-information maximum likelihood, or `"listwise"` to use only the complete cases. Data
 #'   without missing values give the same results with both.
+#' @param b_boot numeric. The number of bootstrap samples for the confidence intervals of omega
+#'   and alpha, at least 2; 1000 is a usual value. If `NULL` (default), there are no intervals.
+#' @param ci numeric. The level of the confidence intervals, greater than 0 and smaller than 1.
+#'   Default is .95. Used only with `b_boot`.
+#' @param seed numeric. An optional seed for the random-number generator. Used only with
+#'   `b_boot`.
 #'
 #' @returns An object of class `efa_item_analysis`, a list with:
 #'   \item{reliability}{The reliability coefficients of each scale, an [efa_reliability()]
-#'     object.}
+#'     object. With `b_boot`, it has the columns `ci_lower`, `ci_upper`, and
+#'     `valid_replicates`.}
 #'   \item{items}{A data frame with one row per item and scale: `scale`, `item`, `n` (the
 #'     number of values of the item; with `missing = "listwise"`, the number of complete
 #'     cases), `mean`, `sd`, `missing` (the share of missing values among the cases with a
@@ -140,6 +182,9 @@
 #' ## One scale: the six ethical items.
 #' efa_item_analysis(dospert[, 1:6])
 #'
+#' ## With 95% bootstrap intervals for omega and alpha.
+#' efa_item_analysis(dospert[, 1:6], b_boot = 200, seed = 1)
+#'
 #' ## Two scales, given by hand. The financial items do not measure one factor, so the
 #' ## printout shows a poor fit.
 #' efa_item_analysis(dospert, scales = list(ethical = paste0("ethR_", 1:6),
@@ -159,9 +204,11 @@
 #' efa_item_analysis(ethical)
 #'
 efa_item_analysis <- function(x, data = NULL, scales = NULL,
-                              missing = c("fiml", "listwise")) {
+                              missing = c("fiml", "listwise"), b_boot = NULL, ci = .95,
+                              seed = NULL) {
   .local_fixed_notation()
   missing <- .match_arg_ci(missing)
+  .assert_boot_args(b_boot, ci, seed)
   arg <- "x"
 
   if (inherits(x, "EFA")) {
@@ -218,6 +265,10 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
   reliability <- withCallingHandlers(
     .rel_raw_result(raw, variance = "correlation", metric = "raw"),
     efa_reliability_two_items = function(m) invokeRestart("muffleMessage"))
+  if (!is.null(b_boot)) {
+    .set_local_seed(seed)
+    reliability <- .rel_raw_ci(reliability, raw, b_boot = b_boot, ci = ci)
+  }
 
   items <- do.call(rbind, lapply(raw, .ia_item_stats))
   rownames(items) <- NULL
@@ -294,7 +345,8 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 
 # Read raw item data for efa_reliability() and efa_item_analysis(). Check the items; then, for
 # each scale, estimate the covariance matrix and the means (EM, or the complete cases) and fit
-# a one-factor ML model (none for two items). Returns one list per scale.
+# a one-factor ML model (none for two items). Returns one list per scale, with the checked items
+# of all cases in the attribute "data".
 .rel_raw_scales <- function(x, scales = NULL, missing = "fiml",
                             arg = "x", error_call = rlang::caller_env()) {
 
@@ -354,7 +406,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 
   ec <- estimate_control()
 
-  lapply(names(scales), function(label) {
+  raw <- lapply(names(scales), function(label) {
 
     items <- scales[[label]]
     k <- length(items)
@@ -432,6 +484,8 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
          n_complete = as.numeric(sum(complete)), n_obs = n_obs, prop_missing = prop_missing,
          method = method, fit = fit)
   })
+  attr(raw, "data") <- data
+  raw
 }
 
 
@@ -565,6 +619,144 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
   .new_efa_reliability(out,
                        settings = list(variance = variance, no_general = FALSE, metric = metric),
                        kind = stats::setNames(reg$kind, reg$coefficient)[unique(out$coefficient)])
+}
+
+
+# Add the bootstrap intervals of omega and alpha to `res`, the result of .rel_raw_result(); the
+# other coefficients get NA. The resamples are drawn here from all cases of the data, so a scale
+# gets the same interval alone and together with other scales. The interval is normal on the logit
+# scale (Kelley & Pornprasertmanit, 2016, eqs. 31-33). In a simulation (3 to 10 items,
+# N 100-500, normal, skewed, and categorical items), it covered better than the percentile and
+# the BCa interval, which were too low most of all for alpha.
+.rel_raw_ci <- function(res, raw, b_boot, ci) {
+
+  settings <- attr(res, "settings")
+  cols <- c("omega_total", "alpha", "nonconverged")
+  rows <- which(res$coefficient %in% cols)
+  if (length(rows) == 0L) {
+    cli::cli_warn(
+      c("{.arg b_boot} is not used for these {.arg coefficients}.",
+        "i" = "Only omega total and alpha get intervals."),
+      class = "efa_reliability_args_ignored"
+    )
+    return(res)
+  }
+
+  data <- attr(raw, "data")
+  n <- nrow(data)
+  boot_idx <- lapply(seq_len(b_boot), function(i) sample.int(n, replace = TRUE))
+  # The replicates draw no random numbers, so they need no seed of their own.
+  reps <- future.apply::future_lapply(
+    boot_idx, .rel_raw_rep, data = data, scales = lapply(raw, `[`, c("items", "method")),
+    variance = settings$variance, metric = settings$metric, ec = estimate_control(),
+    future.seed = FALSE)
+  labels <- vapply(raw, `[[`, character(1), "label")
+  reps <- array(unlist(reps), c(length(cols), length(raw), b_boot), list(cols, labels, NULL))
+
+  limits <- data.frame(ci_lower = rep(NA_real_, nrow(res)), ci_upper = NA_real_,
+                       valid_replicates = NA_integer_)
+  undefined <- dropped <- character(0)
+  for (i in rows) {
+    est <- res$value[i]
+    what <- paste0(if (res$coefficient[i] == "alpha") "alpha" else "omega",
+                   if (length(raw) > 1L) paste0(" of the scale \"", res$factor[i], "\""))
+    if (!isTRUE(est > 0 && est < 1)) {
+      undefined <- c(undefined, what)
+      next
+    }
+    b <- reps[res$coefficient[i], res$factor[i], ]
+    b <- b[is.finite(b) & b > 0 & b < 1]
+    limits$valid_replicates[i] <- length(b)
+    if (length(b) < b_boot) dropped <- c(dropped, paste0(what, ": ", b_boot - length(b)))
+    if (length(b) >= 2L) {
+      limits[i, c("ci_lower", "ci_upper")] <- stats::plogis(
+        stats::qlogis(est) +
+          c(-1, 1) * stats::qnorm((1 + ci) / 2) * stats::sd(stats::qlogis(b)))
+    }
+  }
+
+  if (length(undefined) > 0L) {
+    cli::cli_warn(
+      c("No interval for {undefined}: the value is not between 0 and 1.",
+        "i" = "Check the scale for reverse-keyed items and for items that do not belong to it."),
+      class = "efa_reliability_ci_undefined"
+    )
+  }
+  if (length(dropped) > 0L) {
+    cli::cli_warn(
+      c("Some of the {b_boot} bootstrap replicates are not used for the intervals.",
+        stats::setNames(gsub("([{}])", "\\1\\1", dropped), rep("*", length(dropped))),
+        "i" = "The resample could not be analysed (for example, an item had only one value), or
+               the value was not between 0 and 1. If this occurs often, do not trust the
+               interval."),
+      class = "efa_boot_replicate_failed"
+    )
+  }
+  n_analyses <- b_boot * length(raw)
+  n_nonconverged <- sum(reps["nonconverged", , ], na.rm = TRUE)
+  if (n_nonconverged > 0L) {
+    cli::cli_warn(
+      c("In {n_nonconverged} of {n_analyses} scale analyses of the bootstrap replicates, the EM
+         algorithm for missing values or the one-factor model did not converge.",
+        "i" = "If this occurs often, the intervals can be wrong."),
+      class = "efa_boot_nonconvergence"
+    )
+  }
+
+  # The new columns follow the value.
+  at <- seq_len(match("value", names(res)))
+  .new_efa_reliability(data.frame(unclass(res)[at], limits, unclass(res)[-at]),
+                       settings = c(settings, list(b_boot = b_boot, ci = ci)),
+                       kind = attr(res, "kind"))
+}
+
+# One bootstrap replicate for .rel_raw_ci(): omega, alpha, and non-convergence of each scale from
+# the cases `ind`; NA for a scale that cannot be analysed. A top-level function, so the parallel
+# workers get the data only once.
+.rel_raw_rep <- function(ind, data, scales, variance, metric, ec) {
+  data <- data[ind, , drop = FALSE]
+  vapply(scales, function(s) {
+    tryCatch(
+      suppressMessages(suppressWarnings(
+        .rel_raw_coef(data[, s$items, drop = FALSE], s$method, variance, metric, ec))),
+      error = function(e) rep(NA_real_, 3L))
+  }, numeric(3L))
+}
+
+# Omega, alpha, and non-convergence (0 or 1; of the EM algorithm or the fit) of the items `m`,
+# computed as in .rel_raw_scales() and efa_reliability(), without the parts that a replicate does
+# not need. NA where these functions refuse the data; omega is NA for two items.
+.rel_raw_coef <- function(m, method, variance, metric, ec) {
+  m <- m[rowSums(!is.na(m)) > 0, , drop = FALSE]
+  if (method == "listwise") m <- m[stats::complete.cases(m), , drop = FALSE]
+  k <- ncol(m)
+  constant <- apply(m, 2L, function(v) {
+    v <- v[!is.na(v)]
+    all(v == v[1L])
+  })
+  if (nrow(m) <= k || any(constant)) return(rep(NA_real_, 3L))
+
+  em <- if (method == "fiml") {
+    .fiml_em_moments(m, max_iter = ec$fiml_max_iter, tol = ec$fiml_tol)
+  }
+  em_failed <- isFALSE(em$converged)
+  S <- if (is.null(em)) stats::cov(m) else em$sigma
+  sds <- sqrt(diag(S))
+  R <- stats::cov2cor(S)
+  if (metric == "standardized") {
+    S <- R
+    sds[] <- 1
+  }
+  if (k == 2L) return(c(NA_real_, .alpha_coef(S), as.numeric(em_failed)))
+
+  screened <- .screen_cor(R)
+  if (screened$status == "singular") return(rep(NA_real_, 3L))
+  fit <- .estimate_from_control(screened$R, ec, method = "ML", n_factors = 1, N = nrow(m),
+                                lean = TRUE, gof = FALSE)
+  lam <- fit$unrot_loadings[, 1L]
+  common <- sum(lam * sds)^2
+  total <- if (variance == "correlation") sum(S) else common + sum((1 - lam^2) * sds^2)
+  c(common / total, .alpha_coef(S), as.numeric(em_failed || fit$convergence != 0))
 }
 
 

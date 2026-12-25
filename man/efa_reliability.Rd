@@ -88,6 +88,9 @@ efa_reliability(
   metric = c("raw", "standardized"),
   scales = NULL,
   missing = c("fiml", "listwise"),
+  b_boot = NULL,
+  ci = 0.95,
+  seed = NULL,
   ...
 )
 }
@@ -148,6 +151,16 @@ vectors of column names. If \code{NULL} (default), all columns are one scale. Se
 maximum likelihood, or \code{"listwise"} to use only the complete cases. See
 \code{\link[=efa_item_analysis]{efa_item_analysis()}}.}
 
+\item{b_boot}{numeric. For raw data only: the number of bootstrap samples for the confidence
+intervals of omega total and alpha, at least 2; 1000 is a usual value. If \code{NULL}
+(default), there are no intervals.}
+
+\item{ci}{numeric. The level of the confidence intervals, greater than 0 and smaller than 1.
+Default is .95. Used only with \code{b_boot}.}
+
+\item{seed}{numeric. An optional seed for the random-number generator. Used only with
+\code{b_boot}.}
+
 \item{...}{Only for the former argument name \code{Phi},
 which still works. Any other argument is an error.}
 }
@@ -162,10 +175,15 @@ solution), \code{"total"} for the whole scale of a correlated-factors solution, 
 scale of a correlated-factors solution.}
 \item{group}{the group of a \code{lavaan} multiple-group fit, else \code{NA}.}
 \item{value}{the coefficient value.}
+\item{ci_lower, ci_upper}{only with \code{b_boot}: the limits of the confidence interval of
+omega total and alpha; \code{NA} for the H index.}
+\item{valid_replicates}{only with \code{b_boot}: the number of bootstrap samples used for the
+interval.}
 \item{n_items}{the number of variables in the sum that the row describes.}
 Coefficients that the solution does not define are omitted. The attributes are
-\code{settings} (the variance used, whether the solution has no general factor, and the
-\code{metric}: \code{"raw"}, \code{"standardized"}, or \code{"latent"}), \code{kind}
+\code{settings} (the variance used, whether the solution has no general factor, the
+\code{metric}: \code{"raw"}, \code{"standardized"}, or \code{"latent"}, and, with intervals, \code{b_boot} and
+\code{ci}), \code{kind}
 (reliability coefficient or common-variance index), and \code{factor_map} (the assignment of
 the variables to the group factors that was used: a logical matrix, a list of them for a
 multiple-group fit, or \code{NULL} for a single factor).
@@ -279,7 +297,9 @@ coefficients also describe the latent responses.
 with maximum likelihood, as \code{\link[=efa_item_analysis]{efa_item_analysis()}} does. \code{\link[=efa_item_analysis]{efa_item_analysis()}} also gives
 the item statistics. \code{scales} names the items of each scale. \code{missing} sets the handling
 of missing values. With two items, the one-factor model is not identified, so the
-function gives only alpha.
+function gives only alpha. \code{b_boot} gives confidence intervals for omega total and alpha;
+see \code{\link[=efa_item_analysis]{efa_item_analysis()}} for the method and for what the intervals do not show. The
+other inputs get no intervals.
 \item \strong{An \code{\link[=efa_fit]{efa_fit()}} solution.} An oblique solution is a correlated-factors solution. An
 orthogonal solution is scored in the same way, with factor correlations of 0. A
 \code{"bifactorT"} solution is a bifactor solution, whose first factor is the general factor. A
@@ -312,6 +332,9 @@ largest loading.
 \examples{
 ## From raw item data: one line for each scale score.
 efa_reliability(GRiPS_raw)
+
+## With 95\% bootstrap intervals for omega total and alpha.
+efa_reliability(GRiPS_raw, b_boot = 200, seed = 1)
 
 ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 ## factor with its largest loading.

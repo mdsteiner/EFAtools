@@ -34,7 +34,10 @@ efa_item_analysis(
   x,
   data = NULL,
   scales = NULL,
-  missing = c("fiml", "listwise")
+  missing = c("fiml", "listwise"),
+  b_boot = NULL,
+  ci = 0.95,
+  seed = NULL
 )
 }
 \arguments{
@@ -56,11 +59,21 @@ solution.}
 \item{missing}{character. How to handle missing values: \code{"fiml"} (default) for
 full-information maximum likelihood, or \code{"listwise"} to use only the complete cases. Data
 without missing values give the same results with both.}
+
+\item{b_boot}{numeric. The number of bootstrap samples for the confidence intervals of omega
+and alpha, at least 2; 1000 is a usual value. If \code{NULL} (default), there are no intervals.}
+
+\item{ci}{numeric. The level of the confidence intervals, greater than 0 and smaller than 1.
+Default is .95. Used only with \code{b_boot}.}
+
+\item{seed}{numeric. An optional seed for the random-number generator. Used only with
+\code{b_boot}.}
 }
 \value{
 An object of class \code{efa_item_analysis}, a list with:
 \item{reliability}{The reliability coefficients of each scale, an \code{\link[=efa_reliability]{efa_reliability()}}
-object.}
+object. With \code{b_boot}, it has the columns \code{ci_lower}, \code{ci_upper}, and
+\code{valid_replicates}.}
 \item{items}{A data frame with one row per item and scale: \code{scale}, \code{item}, \code{n} (the
 number of values of the item; with \code{missing = "listwise"}, the number of complete
 cases), \code{mean}, \code{sd}, \code{missing} (the share of missing values among the cases with a
@@ -87,7 +100,8 @@ the largest residual correlation, and the share of missing values of each item.
 The function fits a one-factor model to each scale with maximum likelihood (\code{\link[=efa_fit]{efa_fit()}}
 with \code{estimator = "ML"}). Omega is the share of the variance of the sum score that the
 factor explains (McDonald, 1999). Its denominator is the observed variance of the sum score
-(Kelley & Pornprasertmanit, 2016). Alpha (Cronbach, 1951) is given for comparison. Alpha
+(Kelley & Pornprasertmanit, 2016, call this coefficient "hierarchical omega"; it is not the
+\code{omega_hierarchical} of \code{\link[=efa_reliability]{efa_reliability()}}). Alpha (Cronbach, 1951) is given for comparison. Alpha
 assumes that all items have the same loading in raw units (essential tau-equivalence). If
 this is not true, alpha is lower than omega in the population. In a sample, alpha can be
 higher, for example when the model does not fit. Both coefficients describe the sum of the raw item
@@ -130,6 +144,42 @@ scale come from the same covariance matrix and means. Cases without a value on a
 a scale are not used for that scale.
 }
 
+\subsection{Confidence intervals}{
+
+With \code{b_boot}, omega and alpha of each scale get a bootstrap confidence interval. The
+function resamples the cases and computes the coefficients of all scales from each
+resample, in the same way as in the sample. The interval is the estimate +/- z * SE on the
+logit scale, where the SE is the standard deviation of the logits of the bootstrap values
+(Kelley & Pornprasertmanit, 2016). Thus, its ends are always between 0 and 1. In a
+simulation with 6 and 10 items and 100 to 500 cases, these 95\% intervals covered the
+population value in 95\% of the samples on average (at least 90\% in each condition), also
+for skewed and five-category items. The percentile intervals covered it less often.
+
+Before you use an interval, note:
+\itemize{
+\item It shows only the sampling error of the coefficient of the one-factor model. If the model
+does not fit, omega can be far from the reliability of the sum score, and the interval
+does not show this. Look at the model fit first.
+\item With three items, the sample omega is on average too high, so the 95\% interval of omega
+covers less, and most of the intervals that miss the population value are above it. In the
+simulation, the coverage was 94\% on average with loadings from .4 to .8, but only 88\% with
+loadings from .3 to .5.
+\item If the scales come from a factor solution, the interval takes the scales as given. It does
+not include the uncertainty about which item belongs to which scale.
+\item There is no interval (\code{NA}) if the coefficient is not between 0 and 1. There are no
+intervals for omega and alpha if an item is deleted.
+}
+
+A resample that cannot be analysed (for example, because an item has only one value) is not
+used, and a warning gives the number. If this occurs often, do not trust the interval. The
+column \code{valid_replicates} of \code{reliability} gives the number of resamples used. A resample in
+which the EM algorithm or the one-factor model does not converge is used, and a warning
+gives the number. With \code{missing = "fiml"}, each resample runs the EM algorithm again, which
+can take minutes. The resamples are analysed in the \code{future} framework; register a plan with
+\code{\link[future:plan]{future::plan()}} to run them in parallel. With \code{seed}, the result is the same for any number
+of workers.
+}
+
 \subsection{Item statistics}{
 \itemize{
 \item \strong{Item-rest correlation} (\code{item-rest}): the correlation of the item with the sum of the
@@ -164,6 +214,9 @@ dospert <- DOSPERT_raw[, 1:12]
 
 ## One scale: the six ethical items.
 efa_item_analysis(dospert[, 1:6])
+
+## With 95\% bootstrap intervals for omega and alpha.
+efa_item_analysis(dospert[, 1:6], b_boot = 200, seed = 1)
 
 ## Two scales, given by hand. The financial items do not measure one factor, so the
 ## printout shows a poor fit.

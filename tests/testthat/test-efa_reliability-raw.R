@@ -134,6 +134,10 @@ test_that("arguments that raw data do not use are reported", {
   fit <- efa_fit(x, n_factors = 1)
   expect_warning(efa_reliability(fit, scales = list(a = c("V1", "V2"))),
                  class = "efa_reliability_args_ignored")
+  # a fitted solution does not have the cases that the bootstrap needs
+  expect_warning(res <- efa_reliability(fit, b_boot = 10),
+                 class = "efa_reliability_args_ignored")
+  expect_null(res$ci_lower)
 })
 
 test_that("a coefficient that a scale does not define is reported for that scale", {

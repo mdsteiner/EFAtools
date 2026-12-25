@@ -756,30 +756,8 @@ efa_fit <- function(x, n_factors, n_obs = NA,
     checkmate::assert_count(n_factors)
     # 0 is an impossible sample size, not an unknown one; NA means "unknown".
     checkmate::assert_count(n_obs, positive = TRUE, na.ok = TRUE)
-    checkmate::assert_integerish(b_boot, len = 1, any.missing = FALSE)
-    checkmate::assert_number(ci)
-    checkmate::assert_int(seed, null.ok = TRUE)
   })
-  # A bootstrap standard error is the spread across replicates, so it needs two of them.
-  if (b_boot < 2) {
-    cli::cli_abort(
-      c("{.arg b_boot} must be at least 2.",
-        "x" = "You supplied {.arg b_boot} = {b_boot}.",
-        "i" = "A bootstrap standard error is the spread across replicates and is undefined below
-               two of them. The default is {.val {1000}}."),
-      class = "efa_b_boot_too_small"
-    )
-  }
-  # At ci = 1 every Wald bound is infinite, and at ci = 0 every interval has zero width.
-  if (ci <= 0 || ci >= 1) {
-    cli::cli_abort(
-      c("{.arg ci} must be greater than 0 and smaller than 1.",
-        "x" = "You supplied {.arg ci} = {ci}.",
-        "i" = "At 1 every analytic bound is infinite, and at 0 every interval has zero width.
-               The default is {.val {0.95}}."),
-      class = "efa_ci_out_of_bounds"
-    )
-  }
+  .assert_boot_args(b_boot, ci, seed, null_ok = FALSE)
 
   # The common factor model needs at least one factor and fewer factors than variables. Check
   # both here, so that the bound checks of the compiled fitters are never the user-facing error.
@@ -1359,6 +1337,36 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 }
 
 
+
+# Check the bootstrap arguments that efa_fit(), efa_reliability(), and efa_item_analysis() share.
+# In the last two, `b_boot = NULL` means no bootstrap.
+.assert_boot_args <- function(b_boot, ci, seed, null_ok = TRUE, call = rlang::caller_env()) {
+  .assert_args({
+    checkmate::assert_integerish(b_boot, len = 1, any.missing = FALSE, null.ok = null_ok)
+    checkmate::assert_number(ci)
+    checkmate::assert_int(seed, null.ok = TRUE)
+  }, call = call)
+  # A bootstrap standard error is the spread across replicates, so it needs two of them.
+  if (!is.null(b_boot) && b_boot < 2) {
+    cli::cli_abort(
+      c("{.arg b_boot} must be at least 2.",
+        "x" = "You supplied {.arg b_boot} = {b_boot}.",
+        "i" = "A bootstrap standard error is the spread across replicates and is undefined below
+               two of them. A usual value is {.val {1000}}."),
+      class = "efa_b_boot_too_small", call = call
+    )
+  }
+  # At ci = 1 every Wald bound is infinite, and at ci = 0 every interval has zero width.
+  if (ci <= 0 || ci >= 1) {
+    cli::cli_abort(
+      c("{.arg ci} must be greater than 0 and smaller than 1.",
+        "x" = "You supplied {.arg ci} = {ci}.",
+        "i" = "At 1 every analytic bound is infinite, and at 0 every interval has zero width.
+               The default is {.val {0.95}}."),
+      class = "efa_ci_out_of_bounds", call = call
+    )
+  }
+}
 
 # Build the per-replicate input of the case bootstrap: a function of the resample's row indices
 # that computes its correlation matrix (plus the DWLS weights). It runs inside

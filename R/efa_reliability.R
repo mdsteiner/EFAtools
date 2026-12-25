@@ -101,7 +101,9 @@
 #'   with maximum likelihood, as [efa_item_analysis()] does. [efa_item_analysis()] also gives
 #'   the item statistics. `scales` names the items of each scale. `missing` sets the handling
 #'   of missing values. With two items, the one-factor model is not identified, so the
-#'   function gives only alpha.
+#'   function gives only alpha. `b_boot` gives confidence intervals for omega total and alpha;
+#'   see [efa_item_analysis()] for the method and for what the intervals do not show. The
+#'   other inputs get no intervals.
 #' - **An [efa_fit()] solution.** An oblique solution is a correlated-factors solution. An
 #'   orthogonal solution is scored in the same way, with factor correlations of 0. A
 #'   `"bifactorT"` solution is a bifactor solution, whose first factor is the general factor. A
@@ -171,6 +173,13 @@
 #' @param missing character. For raw data only: `"fiml"` (default) for full-information
 #'   maximum likelihood, or `"listwise"` to use only the complete cases. See
 #'   [efa_item_analysis()].
+#' @param b_boot numeric. For raw data only: the number of bootstrap samples for the confidence
+#'   intervals of omega total and alpha, at least 2; 1000 is a usual value. If `NULL`
+#'   (default), there are no intervals.
+#' @param ci numeric. The level of the confidence intervals, greater than 0 and smaller than 1.
+#'   Default is .95. Used only with `b_boot`.
+#' @param seed numeric. An optional seed for the random-number generator. Used only with
+#'   `b_boot`.
 #' @param ... Only for the former argument name `Phi`,
 #'   which still works. Any other argument is an error.
 #'
@@ -184,10 +193,15 @@
 #'     scale of a correlated-factors solution.}
 #'   \item{group}{the group of a `lavaan` multiple-group fit, else `NA`.}
 #'   \item{value}{the coefficient value.}
+#'   \item{ci_lower, ci_upper}{only with `b_boot`: the limits of the confidence interval of
+#'     omega total and alpha; `NA` for the H index.}
+#'   \item{valid_replicates}{only with `b_boot`: the number of bootstrap samples used for the
+#'     interval.}
 #'   \item{n_items}{the number of variables in the sum that the row describes.}
 #'   Coefficients that the solution does not define are omitted. The attributes are
-#'   `settings` (the variance used, whether the solution has no general factor, and the
-#'   `metric`: `"raw"`, `"standardized"`, or `"latent"`), `kind`
+#'   `settings` (the variance used, whether the solution has no general factor, the
+#'   `metric`: `"raw"`, `"standardized"`, or `"latent"`, and, with intervals, `b_boot` and
+#'   `ci`), `kind`
 #'   (reliability coefficient or common-variance index), and `factor_map` (the assignment of
 #'   the variables to the group factors that was used: a logical matrix, a list of them for a
 #'   multiple-group fit, or `NULL` for a single factor).
@@ -254,6 +268,9 @@
 #' ## From raw item data: one line for each scale score.
 #' efa_reliability(GRiPS_raw)
 #'
+#' ## With 95% bootstrap intervals for omega total and alpha.
+#' efa_reliability(GRiPS_raw, b_boot = 200, seed = 1)
+#'
 #' ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 #' ## factor with its largest loading.
 #' efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
@@ -311,6 +328,9 @@ efa_reliability <- function(model = NULL,
                             metric = c("raw", "standardized"),
                             scales = NULL,
                             missing = c("fiml", "listwise"),
+                            b_boot = NULL,
+                            ci = .95,
+                            seed = NULL,
                             ...) {
   .local_fixed_notation()
   if (.has_former_arg(...names(), "efa_reliability")) return(.recall_renamed("efa_reliability"))
@@ -327,6 +347,7 @@ efa_reliability <- function(model = NULL,
     checkmate::assert_string(g_name)
     checkmate::assert_character(group_names, null.ok = TRUE)
   })
+  .assert_boot_args(b_boot, ci, seed)
 
   menu <- .reliability_registry()$coefficient
   if (!is.null(coefficients)) {
@@ -381,17 +402,21 @@ efa_reliability <- function(model = NULL,
     unused <- c("g_load", "s_load", "var_names", "pattern")
     if (!is.matrix(model)) unused <- c(unused, "phi", "u2")
     if (lavaan_fit || raw_data) unused <- c(unused, "cormat", "factor_map", "fac_names")
-    if (!raw_data) unused <- c(unused, "scales", if (missing_given) "missing")
+    if (!raw_data) unused <- c(unused, "scales", if (missing_given) "missing", "b_boot")
     given <- unused[!vapply(mget(unused), is.null, logical(1))]
     if (length(given) > 0) {
+      raw_only <- intersect(given, c("scales", "missing", "b_boot"))
       cli::cli_warn(
         c("{.arg {given}} {?is/are} not used for this input.",
-          "i" = if (lavaan_fit) {
+          "i" = if (length(raw_only) > 0L) {
+            "{.arg {raw_only}} {?needs/need} raw data in a data frame."
+          },
+          "i" = if (length(raw_only) == length(given)) {
+            NULL
+          } else if (lavaan_fit) {
             "A {.cls lavaan} fit is scored from its own estimates, and its factor labels come from the model syntax."
           } else if (raw_data) {
             "Raw data are scored with a one-factor model for each scale; {.arg scales} names the scales."
-          } else if (identical(given, "scales")) {
-            "{.arg scales} is used only for raw data in a data frame."
           } else {
             "{.arg model} carries its own loadings, uniquenesses, and factor correlations."
           }),
@@ -420,6 +445,10 @@ efa_reliability <- function(model = NULL,
         .rel_select_defined(res[res$factor == lab, , drop = FALSE], coefficients)
       }
       res <- .reliability_select(res, coefficients)
+    }
+    if (!is.null(b_boot)) {
+      .set_local_seed(seed)
+      res <- .rel_raw_ci(res, raw, b_boot = b_boot, ci = ci)
     }
     return(res)
   }

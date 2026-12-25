@@ -335,6 +335,170 @@ test_that("logical items are accepted", {
                ia_alpha(stats::cov(x * 1)))
 })
 
+# The logit interval of the coefficient `est` from its bootstrap values.
+ia_logit <- function(est, reps, ci = .95) {
+  z <- stats::qnorm(1 - (1 - ci) / 2)
+  stats::plogis(stats::qlogis(est) + c(-1, 1) * z * stats::sd(stats::qlogis(reps)))
+}
+
+test_that("the bootstrap intervals follow from refits of the resamples", {
+  skip_on_cran()
+  complete <- ia_data(n = 150)
+  holes <- ia_holes(complete)
+  scales <- list(a = c("i1", "i2", "i3", "i4"), b = c("i4", "i5"))
+  settings <- list(
+    list(x = complete, missing = "fiml", variance = "correlation", metric = "raw"),
+    list(x = complete, missing = "fiml", variance = "sums_load", metric = "standardized"),
+    list(x = holes, missing = "fiml", variance = "sums_load", metric = "raw"),
+    list(x = holes, missing = "listwise", variance = "correlation", metric = "standardized"))
+  for (s in settings) {
+    # Some of the resamples are Heywood cases.
+    score <- function(data, ...) {
+      suppressWarnings(suppressMessages(
+        efa_reliability(data, scales = scales, missing = s$missing, variance = s$variance,
+                        metric = s$metric, ...)), classes = "efa_heywood")
+    }
+    res <- score(s$x, b_boot = 8, ci = .9, seed = 5)
+    ref <- score(s$x)
+    expect_equal(res$value, ref$value)
+
+    # The whole package route on each resample of the cases.
+    idx <- withr::with_seed(5, lapply(1:8, function(i) sample.int(150, replace = TRUE)))
+    reps <- vapply(idx, function(i) {
+      d <- s$x[i, ]
+      rownames(d) <- NULL
+      score(d)$value
+    }, numeric(nrow(ref)))
+    for (i in which(res$coefficient != "H")) {
+      expect_equal(c(res$ci_lower[i], res$ci_upper[i]),
+                   ia_logit(ref$value[i], reps[i, ], ci = .9))
+    }
+    expect_true(all(is.na(res$ci_lower[res$coefficient == "H"])))
+  }
+})
+
+test_that("the intervals are optional and are the same in both functions", {
+  x <- ia_data(n = 150)
+  plain <- efa_item_analysis(x)
+  expect_null(plain$reliability$ci_lower)
+
+  set.seed(9)
+  before <- .Random.seed
+  ia <- efa_item_analysis(x, b_boot = 20, seed = 1)
+  expect_identical(.Random.seed, before)
+  expect_identical(ia$items, plain$items)
+  expect_equal(ia$reliability, efa_reliability(x, b_boot = 20, seed = 1))
+  expect_identical(attr(ia$reliability, "settings")[c("b_boot", "ci")],
+                   list(b_boot = 20, ci = .95))
+
+  # The interval of a scale does not depend on the other scales.
+  one <- c("i1", "i2", "i3")
+  two <- efa_item_analysis(x, scales = list(b = c("i4", "i5"), a = one), b_boot = 20, seed = 1)
+  alone <- efa_item_analysis(x, scales = list(a = one), b_boot = 20, seed = 1)
+  expect_equal(two$reliability$ci_lower[two$reliability$factor == "a"],
+               alone$reliability$ci_lower)
+
+  # A selection of the coefficients keeps the limits.
+  expect_equal(efa_reliability(x, coefficients = "alpha", b_boot = 20, seed = 1)$ci_upper,
+               ia$reliability$ci_upper[ia$reliability$coefficient == "alpha"])
+  expect_warning(h <- efa_reliability(x, coefficients = "H", b_boot = 20),
+                 class = "efa_reliability_args_ignored")
+  expect_null(h$ci_lower)
+})
+
+test_that("a resample that cannot be analysed is dropped with a warning", {
+  # Item i5 has a second value in two cases only, so some resamples have a constant item.
+  x <- ia_data(n = 60)
+  x$i5 <- 1
+  x$i5[order(-x$i1)[1:2]] <- 2
+  expect_warning(ia <- efa_item_analysis(x, b_boot = 40, seed = 2),
+                 class = "efa_boot_replicate_failed")
+  rel <- ia$reliability[ia$reliability$coefficient != "H", ]
+  expect_false(anyNA(rel$ci_lower))
+  expect_true(all(rel$valid_replicates < 40))
+  # The printout gives the number of resamples used.
+  expect_match(paste(format(ia), collapse = " "),
+               paste(min(rel$valid_replicates), "of 40 resamples used"), fixed = TRUE)
+  ec <- estimate_control()
+  same <- data.matrix(x[rep(which(x$i5 == 1), length.out = 60), ])
+  for (method in c("none", "fiml", "listwise")) {
+    expect_identical(.rel_raw_coef(same, method, "correlation", "raw", ec), rep(NA_real_, 3))
+  }
+  # Two items with the same values make the correlation matrix singular.
+  twin <- data.matrix(ia_data(n = 60))[, c(1, 2, 3, 3)]
+  expect_identical(.rel_raw_coef(twin, "none", "correlation", "raw", ec), rep(NA_real_, 3))
+
+  # With one usable replicate, the interval is not defined.
+  local_mocked_bindings(.rel_raw_rep = function(ind, ...) {
+    n_rep <<- n_rep + 1L
+    matrix(if (n_rep == 1L) c(.7, .7, 0) else rep(NA_real_, 3), 3, 1)
+  })
+  n_rep <- 0L
+  expect_warning(ia <- efa_item_analysis(ia_data(n = 60), b_boot = 5),
+                 class = "efa_boot_replicate_failed")
+  expect_true(all(is.na(ia$reliability$ci_lower)))
+  expect_false(any(grepl("bootstrap", format(ia), fixed = TRUE)))
+})
+
+test_that("a replicate that does not converge gives a warning and is kept", {
+  # The third value is the flag. The EM algorithm needs more than two iterations here.
+  holes <- data.matrix(ia_holes(ia_data(n = 150)))
+  short <- estimate_control(fiml_max_iter = 2)
+  for (items in list(1:4, 1:2)) {
+    coefs <- function(ec) {
+      suppressWarnings(.rel_raw_coef(holes[, items], "fiml", "correlation", "raw", ec),
+                       classes = "efa_fiml_em_nonconvergence")
+    }
+    expect_identical(coefs(short)[3], 1)
+    expect_identical(coefs(estimate_control())[3], 0)
+    expect_false(is.na(coefs(short)[2]))
+  }
+
+  local_mocked_bindings(.rel_raw_rep = function(ind, ...) {
+    n_rep <<- n_rep + 1L
+    matrix(c(.6 + n_rep / 100, .7, as.numeric(n_rep == 2L)), 3, 1)
+  })
+  n_rep <- 0L
+  x <- ia_data(n = 60)
+  expect_warning(ia <- efa_item_analysis(x, b_boot = 5), class = "efa_boot_nonconvergence")
+  rel <- ia$reliability
+  expect_equal(unlist(rel[1, c("ci_lower", "ci_upper")], use.names = FALSE),
+               ia_logit(rel$value[1], .6 + 1:5 / 100))
+})
+
+test_that("a Heywood case and a reverse-keyed item are bootstrapped", {
+  # The correlations .8, .8, and .5 need a loading above 1, so the uniqueness of the first item
+  # is at its bound.
+  R <- matrix(c(1, .8, .8, .8, 1, .5, .8, .5, 1), 3)
+  x <- withr::with_seed(7, scale(matrix(stats::rnorm(240), 80)))
+  x <- as.data.frame(x %*% solve(chol(stats::cor(x))) %*% chol(R))
+  ia <- suppressWarnings(efa_item_analysis(x, b_boot = 20, seed = 1))
+  expect_length(ia$fit$scale$heywood, 1L)
+  rel <- ia$reliability[ia$reliability$coefficient != "H", ]
+  expect_true(all(rel$ci_lower < rel$value & rel$value < rel$ci_upper))
+
+  # Alpha is negative here, so its logit is not defined.
+  x <- ia_data(n = 200, lambda = c(.8, .8, .3), sds = rep(1, 3), flip = 2)
+  suppressWarnings(
+    expect_warning(ia <- efa_item_analysis(x, b_boot = 20, seed = 1),
+                   class = "efa_reliability_ci_undefined"),
+    classes = c("efa_reliability_mixed_keying", "efa_boot_replicate_failed"))
+  rel <- ia$reliability
+  expect_lt(rel$value[rel$coefficient == "alpha"], 0)
+  expect_true(is.na(rel$ci_lower[rel$coefficient == "alpha"]))
+})
+
+test_that("invalid bootstrap arguments are refused", {
+  x <- ia_data(n = 60)
+  for (fun in list(efa_item_analysis, efa_reliability)) {
+    expect_error(fun(x, b_boot = 1), class = "efa_b_boot_too_small")
+    expect_error(fun(x, b_boot = "a"), class = "efa_invalid_argument")
+    expect_error(fun(x, b_boot = 10, ci = 95), class = "efa_ci_out_of_bounds")
+    # also without the bootstrap, as in efa_fit()
+    expect_error(fun(x, ci = 95), class = "efa_ci_out_of_bounds")
+  }
+})
+
 test_that("print and summary output is stable", {
   x <- ia_holes(ia_data(flip = 5))
   x$i5 <- 6 - x$i5
@@ -373,4 +537,10 @@ test_that("print and summary output is stable", {
     as.data.frame(x)
   })
   expect_snapshot(print(efa_item_analysis(two)), transform = scrub_num)
+
+  # The bootstrap intervals are next to their coefficients.
+  ib <- efa_item_analysis(ia_data(), scales = list(long = paste0("i", 1:5), short = c("i1", "i2")),
+                          b_boot = 20, ci = .9, seed = 1)
+  expect_snapshot(print(ib), transform = scrub_num)
+  expect_snapshot(print(ib$reliability), transform = scrub_num)
 })
