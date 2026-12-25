@@ -11,10 +11,7 @@ followed (optionally) by the table of elementwise differences.
 [`format()`](https://rdrr.io/r/base/format.html) assembles the same
 report and returns it as a character vector;
 [`print()`](https://rdrr.io/r/base/print.html) is
-`cat(format(x), sep = "\n")`. The lines follow the active console theme,
-so they are plain when colours are disabled (for example when captured
-into a file or stripped with
-[`cli::ansi_strip()`](https://cli.r-lib.org/reference/ansi_strip.html)).
+`cat(format(x), sep = "\n")`.
 
 ## Usage
 
@@ -81,35 +78,26 @@ is the lower of the two there.
 
 ``` r
 # A type SPSS EFA to mimick the SPSS implementation
-EFA_SPSS_5 <- efa_fit(IDS2_R, n_factors = 5,
-                      estimate_control = estimate_control(type = "SPSS"),
-                      rotate_control = rotate_control(type = "SPSS"))
-#> Warning: The sample size is "NA"; not all fit indices could be computed.
-#> ℹ Provide the sample size (`n_obs`) or raw data to compute all fit indices.
-#> Warning: Reached the maximum number of iterations without convergence; results may not
-#> be interpretable.
-#> Warning: Only the "promax" and "varimax" rotations are validated against the SPSS
-#> implementation.
-#> ℹ "oblimin" results may differ from those returned by SPSS.
+EFA_SPSS <- efa_fit(IDS2_R, n_factors = 3, n_obs = 1991, rotation = "promax",
+                    estimate_control = estimate_control(type = "SPSS"),
+                    rotate_control = rotate_control(type = "SPSS"))
 
 # A type psych EFA to mimick the psych::fa() implementation
-EFA_psych_5 <- efa_fit(IDS2_R, n_factors = 5,
-                       estimate_control = estimate_control(type = "psych"),
-                       rotate_control = rotate_control(type = "psych"))
-#> Warning: The sample size is "NA"; not all fit indices could be computed.
-#> ℹ Provide the sample size (`n_obs`) or raw data to compute all fit indices.
+EFA_psych <- efa_fit(IDS2_R, n_factors = 3, n_obs = 1991, rotation = "promax",
+                     estimate_control = estimate_control(type = "psych"),
+                     rotate_control = rotate_control(type = "psych"))
 
 # compare the two
-comp <- efa_compare(EFA_SPSS_5$unrot_loadings, EFA_psych_5$unrot_loadings,
+comp <- efa_compare(EFA_SPSS$rot_loadings, EFA_psych$rot_loadings,
                     x_labels = c("SPSS", "psych"))
 comp
 #> 
 #> ── Summary statistics ──────────────────────────────────────────────────────────
 #> 
-#> Mean [min, max] absolute difference:  .0017 [ .0000,  .0090]
-#> Median absolute difference:  .0009
-#> Root mean squared distance (RMSE):  .0025
-#> Max decimals where all numbers agree in absolute value: 1
+#> Mean [min, max] absolute difference:  .0329 [ .0050,  .1043]
+#> Median absolute difference:  .0191
+#> Root mean squared distance (RMSE):  .0442
+#> Max decimals where all numbers agree in absolute value: 0
 #> Differing indicator-to-factor correspondences: 0 (highest loading),
 #>   0 (all |loadings| >= 0.3)
 #> 
@@ -117,31 +105,31 @@ comp
 #> 
 #> Differences: SPSS - psych.
 #> 
-#>        F1      F2      F3      F4      F5
-#> GS    .0004   .0002  -.0002   .0002  -.0034
-#> PL    .0000   .0001   .0007  -.0003   .0001
-#> TC    .0007   .0021  -.0058   .0001   .0024
-#> CB   -.0007  -.0039  -.0005   .0043  -.0024
-#> NL    .0020  -.0090  -.0056   .0032   .0016
-#> NLM  -.0018   .0069   .0082   .0034  -.0011
-#> GF   -.0002   .0003   .0036  -.0021  -.0003
-#> RGF   .0004   .0011   .0049   .0020   .0011
-#> CM   -.0001  -.0001   .0004  -.0009   .0011
-#> EP   -.0001  -.0001   .0003  -.0010   .0009
-#> CA   -.0001   .0006  -.0020  -.0027   .0009
-#> OP   -.0001   .0007  -.0016  -.0025   .0008
-#> RS   -.0001   .0012  -.0013  -.0032  -.0010
-#> DP   -.0001   .0009   .0004  -.0024  -.0009
+#>        F1      F2      F3
+#> GS   -.0273   .0357  .0122
+#> PL   -.0199   .0260  .0094
+#> TC   -.0754   .0843  .0126
+#> CB   -.0941   .1043  .0132
+#> NL    .0165  -.0337  .0128
+#> NLM   .0242  -.0402  .0107
+#> GF   -.0142   .0190  .0098
+#> RGF  -.0186   .0245  .0113
+#> CM   -.0230   .0325  .0126
+#> EP   -.0050   .0129  .0109
+#> CA    .0893  -.0769  .0107
+#> OP    .0952  -.0838  .0109
+#> RS    .0673  -.0545  .0106
+#> DP    .0191  -.0093  .0077
 
 # format() returns the same lines as a character vector:
 writeLines(format(comp))
 #> 
 #> ── Summary statistics ──────────────────────────────────────────────────────────
 #> 
-#> Mean [min, max] absolute difference:  .0017 [ .0000,  .0090]
-#> Median absolute difference:  .0009
-#> Root mean squared distance (RMSE):  .0025
-#> Max decimals where all numbers agree in absolute value: 1
+#> Mean [min, max] absolute difference:  .0329 [ .0050,  .1043]
+#> Median absolute difference:  .0191
+#> Root mean squared distance (RMSE):  .0442
+#> Max decimals where all numbers agree in absolute value: 0
 #> Differing indicator-to-factor correspondences: 0 (highest loading),
 #>   0 (all |loadings| >= 0.3)
 #> 
@@ -149,31 +137,31 @@ writeLines(format(comp))
 #> 
 #> Differences: SPSS - psych.
 #> 
-#>        F1      F2      F3      F4      F5
-#> GS    .0004   .0002  -.0002   .0002  -.0034
-#> PL    .0000   .0001   .0007  -.0003   .0001
-#> TC    .0007   .0021  -.0058   .0001   .0024
-#> CB   -.0007  -.0039  -.0005   .0043  -.0024
-#> NL    .0020  -.0090  -.0056   .0032   .0016
-#> NLM  -.0018   .0069   .0082   .0034  -.0011
-#> GF   -.0002   .0003   .0036  -.0021  -.0003
-#> RGF   .0004   .0011   .0049   .0020   .0011
-#> CM   -.0001  -.0001   .0004  -.0009   .0011
-#> EP   -.0001  -.0001   .0003  -.0010   .0009
-#> CA   -.0001   .0006  -.0020  -.0027   .0009
-#> OP   -.0001   .0007  -.0016  -.0025   .0008
-#> RS   -.0001   .0012  -.0013  -.0032  -.0010
-#> DP   -.0001   .0009   .0004  -.0024  -.0009
+#>        F1      F2      F3
+#> GS   -.0273   .0357  .0122
+#> PL   -.0199   .0260  .0094
+#> TC   -.0754   .0843  .0126
+#> CB   -.0941   .1043  .0132
+#> NL    .0165  -.0337  .0128
+#> NLM   .0242  -.0402  .0107
+#> GF   -.0142   .0190  .0098
+#> RGF  -.0186   .0245  .0113
+#> CM   -.0230   .0325  .0126
+#> EP   -.0050   .0129  .0109
+#> CA    .0893  -.0769  .0107
+#> OP    .0952  -.0838  .0109
+#> RS    .0673  -.0545  .0106
+#> DP    .0191  -.0093  .0077
 
 # the display settings can be changed without recomputing the comparison:
 print(comp, digits = 2, print_diff = FALSE)
 #> 
 #> ── Summary statistics ──────────────────────────────────────────────────────────
 #> 
-#> Mean [min, max] absolute difference:  .00 [ .00,  .01]
-#> Median absolute difference:  .00
-#> Root mean squared distance (RMSE):  .00
-#> Max decimals where all numbers agree in absolute value: 1
+#> Mean [min, max] absolute difference:  .03 [ .00,  .10]
+#> Median absolute difference:  .02
+#> Root mean squared distance (RMSE):  .04
+#> Max decimals where all numbers agree in absolute value: 0
 #> Differing indicator-to-factor correspondences: 0 (highest loading),
 #>   0 (all |loadings| >= 0.3)
 ```

@@ -26,7 +26,7 @@ following variables:
 
   (numeric) - Verbal Attention.
 
-- LETPAT:
+- PHNPRO:
 
   (numeric) - Phonological Processing.
 

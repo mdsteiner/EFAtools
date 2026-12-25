@@ -98,7 +98,7 @@ efa_power(
   numeric. The model degrees of freedom. Give `df`, or `n_vars` and
   `n_factors`, which give
   `df = group * ((n_vars - n_factors)^2 - (n_vars + n_factors)) / 2` (a
-  separate EFA in each group).
+  separate EFA in each group). If all three are given, they must agree.
 
 - alpha:
 
@@ -137,7 +137,8 @@ efa_power(
 - psi:
 
   numeric or matrix. Simulation mode. The population unique variances.
-  Only used with `lambda`. See
+  Only used with `lambda`. If the variances of the variables are then
+  not 1, recovery compares with the standardized loadings. See
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md).
 
 - cormat:
@@ -285,7 +286,8 @@ For `mode = "simulation"`, a list with:
   The per-replicate values: the suggested numbers of factors (`n_hat`),
   the matched congruences (`rec_min`, `rec_mean`), the flags
   `converged`, `heywood`, and `fit_ok`, and `fit_error`, the error
-  message of a failed fit (`NA` otherwise).
+  message of a failed fit (`NA` otherwise). With model error, also the
+  RMSEA and the CFI of each population (`pop_rmsea`, `pop_cfi`).
 
 - k_true:
 
@@ -293,9 +295,11 @@ For `mode = "simulation"`, a list with:
 
 - model_error:
 
-  The
-  [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md)
-  model-error record, or `NULL`.
+  `NULL`, or, with model error, a list of the `method`, the targets
+  (`target_rmsea`, `target_cfi`), the means of the RMSEA and the CFI
+  over the populations (`rmsea`, `cfi`), and the model degrees of
+  freedom (`df`). See
+  [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md).
 
 - settings:
 
@@ -343,6 +347,18 @@ factor-model population fits the model exactly, which gives optimistic
 results. A misfit target makes the population more realistic (MacCallum,
 2003).
 
+With a misfit target, each sample comes from its own population: the
+model error is drawn again for each sample. The rates are thus averages
+over the possible model errors, not the rates of one population. The
+populations are drawn before the analysis. This takes less than a second
+for each population in most cases. With 60 or more variables, or with
+both `target_rmsea` and `target_cfi`, it takes some seconds, so 500
+samples can take an hour or more on one core. A parallel plan (see
+below) makes it faster. For the hit-rate in one fixed population with
+model error, draw it with
+`efa_simulate(..., model_error = "TKL", return_pop = TRUE)`. Then give
+its `population` as `cormat`, together with `n_factors`.
+
 The hit-rate and the recovery rates are proportions of all `n_datasets`
 replicates:
 
@@ -367,8 +383,8 @@ convergence and Heywood rates are proportions of the fits that
 completed. If fits fail, a warning gives their number and the first
 cause.
 
-The replicates are analysed in parallel with future.apply; set a
-parallel plan with
+The replicates are drawn and analysed in parallel with future.apply; set
+a parallel plan with
 [`future::plan()`](https://future.futureverse.org/reference/plan.html).
 With a fixed `seed`, the result does not depend on the number of
 workers, and your random-number stream does not change.
@@ -480,5 +496,19 @@ efa_power("simulation", lambda = population_models$loadings$baseline,
 #> Convergence: all 50 fits converged, without Heywood cases.
 #> 
 #> Monte Carlo standard error of each rate: .071 or less.
+
+# Plan a sample size: compare the rates at some sample sizes. In a real study, use more
+# datasets, and add misfit, for example with target_rmsea = 0.05 (slower).
+sapply(c("N = 75" = 75, "N = 150" = 150, "N = 300" = 300), function(n) {
+  pw <- efa_power("simulation", lambda = population_models$loadings$baseline,
+                  phi = population_models$phis_3$moderate, n_obs = n,
+                  n_datasets = 20, seed = 42)
+  c(pw$hit_rate, recovery = pw$recovery$min_rate)
+})
+#>             N = 75 N = 150 N = 300
+#> EKC_BvA2017   1.00       1    0.95
+#> MAP_TR2       0.90       1    1.00
+#> MAP_TR4       0.95       1    1.00
+#> recovery      0.25       1    1.00
 # }
 ```

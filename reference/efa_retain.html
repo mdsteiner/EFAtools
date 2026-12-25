@@ -81,7 +81,7 @@ also check whether the data are suitable for factor analysis.</p>
 <span>  n_factors <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  n_datasets <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  percent <span class="op">=</span> <span class="fl">95</span>,</span>
-<span>  decision_rule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"means"</span>, <span class="st">"percentile"</span>, <span class="st">"crawford"</span><span class="op">)</span>,</span>
+<span>  decision_rule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"crawford"</span>, <span class="st">"means"</span>, <span class="st">"percentile"</span><span class="op">)</span>,</span>
 <span>  ekc_type <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  n_datasets_nest <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  alpha_nest <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -96,6 +96,10 @@ also check whether the data are suitable for factor analysis.</p>
 factors to retain in exploratory factor analysis: A comparison of extraction
 methods under realistic conditions. Psychological Methods, 24(4), 468–491.
 https://doi.org/10.1037/met0000200</p>
+<p>Crawford, A. V., Green, S. B., Levy, R., Lo, W. J., Scott, L.,
+Svetina, D., &amp; Thompson, M. S. (2010). Evaluation of parallel analysis methods
+for determining the number of factors. Educational and Psychological
+Measurement, 70(6), 885-901.</p>
 <p>Lim, S., &amp; Jahng, S. (2019). Determining the number of factors using
 parallel analysis and its recent variants. Psychological Methods, 24(4), 452–467.
 https://doi.org/10.1037/met0000230</p>
@@ -113,7 +117,8 @@ https://doi.org/10.1037/a0025697</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>data.frame or matrix. Raw data, or a correlation matrix. <code>"CD"</code> needs raw
-data.</p></dd>
+data. SPSS user-missing values (from <code>haven::read_sav(user_na = TRUE)</code>) are taken as
+missing values.</p></dd>
 
 
 <dt id="arg-criteria">criteria<a class="anchor" aria-label="anchor" href="#arg-criteria"></a></dt>
@@ -136,7 +141,11 @@ correlation matrix.</p></dd>
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
 <dd><p>character. Passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> if raw data is given as input. Default
-is <code>"pairwise.complete.obs"</code>. <code>"CD"</code> always uses only the complete cases: it removes
+is <code>"pairwise.complete.obs"</code>. With missing values, the sample size is then the number of
+rows, which is larger than the number of cases behind the correlations. Bartlett's test
+can therefore be significant too often, and <code>"EKC"</code>, <code>"HULL"</code>, <code>"NEST"</code>, <code>"PARALLEL"</code>,
+and <code>"SMT"</code> can suggest too many factors. A warning and the printed result give the
+numbers. <code>"CD"</code> always uses only the complete cases: it removes
 the incomplete rows with a warning.</p></dd>
 
 
@@ -144,9 +153,13 @@ the incomplete rows with a warning.</p></dd>
 <dd><p>character. Correlation computed from raw data: <code>"pearson"</code>,
 <code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> / <code>"tetra"</code>
 for polychoric / tetrachoric correlations (a two-step estimator). With <code>"poly"</code> /
-<code>"tetra"</code>, <code>"HULL"</code>, <code>"NEST"</code>, <code>"PARALLEL"</code>, and <code>"SMT"</code> are skipped, and <code>"CD"</code> and
-Bartlett's test use the Pearson correlations of the raw data (see details). Default
-is <code>"pearson"</code>.</p></dd>
+<code>"tetra"</code>, <code>"HULL"</code>, <code>"NEST"</code>, and <code>"SMT"</code> are skipped, <code>"PARALLEL"</code> needs raw data, and
+<code>"CD"</code> and Bartlett's test use the Pearson correlations of the raw data (see details).
+<code>"EKC"</code> can then suggest too many factors and gives a warning (see <code><a href="efa_ekc.html">efa_ekc()</a></code>), so
+<code>efa_retain()</code> does not run it by default. With
+<code>"kendall"</code>, <code>"EKC"</code>, <code>"MAP"</code>, <code>"NEST"</code>, <code>"SMT"</code>, and <code>"HULL"</code> with the CFI or RMSEA can
+suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
+Pearson correlation. The parallel analysis is then slow (see <code><a href="efa_parallel.html">efa_parallel()</a></code>). Default is <code>"pearson"</code>.</p></dd>
 
 
 <dt id="arg-n-factors-max">n_factors_max<a class="anchor" aria-label="anchor" href="#arg-n-factors-max"></a></dt>
@@ -246,17 +259,17 @@ factors to extract if <code>"EFA"</code> is one of the eigenvalue types. Default
 
 <dt id="arg-percent">percent<a class="anchor" aria-label="anchor" href="#arg-percent"></a></dt>
 <dd><p>numeric. Passed to <code><a href="efa_parallel.html">efa_parallel()</a></code> (also within
-<code><a href="efa_hull.html">efa_hull()</a></code>). The percentile to take from the simulated eigenvalues.
-Default is 95.</p></dd>
+<code><a href="efa_hull.html">efa_hull()</a></code>). The percentile to take from the simulated eigenvalues for the rule
+<code>"percentile"</code>. Default is 95.</p></dd>
 
 
 <dt id="arg-decision-rule">decision_rule<a class="anchor" aria-label="anchor" href="#arg-decision-rule"></a></dt>
 <dd><p>character. Passed to <code><a href="efa_parallel.html">efa_parallel()</a></code> for the <code>"PARALLEL"</code>
 criterion only (the Hull method uses <code>decision_rule_hull</code>). Which rule to use to
-determine the number of factors to retain. Default is <code>"means"</code>, which uses the
-average simulated eigenvalues. <code>"percentile"</code> uses the percentiles specified in
-<code>percent</code>. <code>"crawford"</code> uses the 95th percentile for the first factor and the mean
-afterwards (based on Crawford et al., 2010).</p></dd>
+determine the number of factors to retain. <code>"crawford"</code> (default) uses the 95th
+percentile of the simulated eigenvalues for the first factor and their mean for the
+later factors (based on Crawford et al., 2010). <code>"means"</code> uses the mean, and
+<code>"percentile"</code> the percentile specified in <code>percent</code>, for all factors.</p></dd>
 
 
 <dt id="arg-ekc-type">ekc_type<a class="anchor" aria-label="anchor" href="#arg-ekc-type"></a></dt>
@@ -313,7 +326,9 @@ or failed and the reason, or <code>NULL</code> if all requested criteria ran.</p
 
 <dt>settings</dt>
 <dd><p>A list of the settings used. <code>gof_used</code> records the Hull goodness of
-fit indices that were computed (<code>NA</code> if the Hull method did not run).</p></dd>
+fit indices that were computed (<code>NA</code> if the Hull method did not run). <code>n_pair</code> gives the
+smallest and the largest number of cases behind a correlation if missing values were
+deleted pairwise and a criterion or Bartlett's test uses <code>N</code>, and is <code>NULL</code> otherwise.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -342,20 +357,27 @@ respective documentation for details):</p><ul><li><p>Comparison data (see <code>
 Hull method, MAP, NEST, and parallel analysis. No single criterion is the most
 accurate in all conditions. <code>efa_retain()</code> therefore runs several criteria
 together, and the printed summary gives the range of their suggestions and the
-most common one (one vote per criterion). Auerswald and Moshagen (2019) compare the
-criteria and give guidance on the selection.</p>
+most common one (one vote per criterion). Auerswald and Moshagen (2019) compare most of
+the criteria and give guidance on the selection. They did not study MAP and NEST (see
+<code><a href="efa_map.html">efa_map()</a></code> and <code><a href="efa_nest.html">efa_nest()</a></code> for studies of these).</p>
 <p>Parallel analysis, also in the Hull method, uses PCA eigenvalues by default. With
 the eigenvalues of the reduced correlation matrix (<code>"SMC"</code>), parallel analysis often
 retains too many factors, particularly when the model does not fit the data exactly.
 In Lim and Jahng (2019), parallel analysis with PCA eigenvalues was the most accurate
-in most conditions. The <code>"PARALLEL"</code> criterion compares the observed eigenvalues with
-the mean simulated eigenvalues by default. To set the upper bound of the Hull method,
-parallel analysis uses the 95th percentile instead, as Lorenzo-Seva et al. (2011)
+in most conditions. The <code>"PARALLEL"</code> criterion compares the first observed eigenvalue
+with the 95th percentile of the simulated eigenvalues, and the later ones with the mean,
+by default. It can suggest 0 factors if the sample is small and the factors are weak (see
+<code><a href="efa_parallel.html">efa_parallel()</a></code>). To set the upper bound of the Hull method,
+parallel analysis uses the 95th percentile for all factors, as Lorenzo-Seva et al. (2011)
 suggest. This helps to prevent overfactoring (see <code><a href="efa_hull.html">efa_hull()</a></code>). The Hull method uses
 the CAF by default (see <code>gof</code>).</p>
+<p>With <code>cor_method = "poly"</code> or <code>"tetra"</code> and raw data, the default criteria that run are
+comparison data, MAP, and parallel analysis. Parallel analysis compares the data with
+permuted data and can then take a minute or more with many variables (see <code><a href="efa_parallel.html">efa_parallel()</a></code>
+also for the conditions in which Pearson correlations are the better choice).</p>
 <p>A criterion that cannot use the input is skipped: <code>"CD"</code> with a correlation matrix,
-and <code>"HULL"</code>, <code>"NEST"</code>, <code>"PARALLEL"</code>, and <code>"SMT"</code> with <code>cor_method = "poly"</code> or
-<code>"tetra"</code>. If you do not set <code>criteria</code>, this occurs without a warning. With a
+<code>"HULL"</code>, <code>"NEST"</code>, and <code>"SMT"</code> with <code>cor_method = "poly"</code> or <code>"tetra"</code>, and <code>"PARALLEL"</code>
+with both. If you do not set <code>criteria</code>, this occurs without a warning. With a
 correlation matrix and no <code>n_obs</code>, the criteria that need <code>n_obs</code> (<code>"EKC"</code>, <code>"HULL"</code>,
 <code>"NEST"</code>, <code>"PARALLEL"</code>, and <code>"SMT"</code>) are skipped with a warning. The printed result
 shows all criteria that did not run. With <code>cor_method = "poly"</code> or <code>"tetra"</code>,
@@ -421,6 +443,7 @@ the chosen number of factors.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Parallel analysis</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Eigenvalues found using PCA; 100 simulated datasets.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • PCA: 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "crawford" decision rule.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Correlation matrix: the default criteria except "CD", which needs raw data</span></span></span>
 <span class="r-in"><span><span class="fu">efa_retain</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span></span>
@@ -451,6 +474,7 @@ the chosen number of factors.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Parallel analysis</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Eigenvalues found using PCA; 100 simulated datasets.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • PCA: 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "crawford" decision rule.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── Criteria not run ────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

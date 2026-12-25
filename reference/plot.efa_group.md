@@ -43,8 +43,8 @@ object.
   a glance.
 
 - `"differences"` draws a heatmap of the signed cross-group loading
-  differences (item by factor, one panel per group pair). The flagged
-  cells (see
+  differences (first group minus second group; item by factor, one panel
+  per group pair). The flagged cells (see
   [`efa_group()`](https://mdsteiner.github.io/EFAtools/reference/efa_group.md))
   are outlined.
 

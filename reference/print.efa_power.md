@@ -49,10 +49,6 @@ design, the hit-rate per criterion, the structure recovery, the
 convergence, and an upper bound for the Monte Carlo standard error of
 the rates.
 
-The lines follow the active console theme, so they are plain text when
-colours are off, for example in a file, or after
-[`cli::ansi_strip()`](https://cli.r-lib.org/reference/ansi_strip.html).
-
 ## See also
 
 Other power analysis:

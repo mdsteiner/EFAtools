@@ -50,7 +50,12 @@ https://doi.org/10.1080/00273171.2011.564527
 - n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
-  correlation matrix. Must be larger than the number of variables.
+  correlation matrix. Must be larger than the number of variables. For
+  raw data, it is the number of rows, or of complete rows if `use`
+  removes the incomplete ones. With missing values and pairwise deletion
+  (see `use`), the number of rows is larger than the number of cases
+  behind the correlations, so the function can suggest too many factors.
+  A warning gives the numbers.
 
 - n_fac_theor:
 
@@ -99,7 +104,13 @@ https://doi.org/10.1080/00273171.2011.564527
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
   `"pearson"`. `"poly"` and `"tetra"` are not supported because the Hull
   method takes its factor-search bound from a parallel analysis against
-  continuous reference data.
+  continuous reference data. That parallel analysis uses the same
+  correlations for its reference data. With `"kendall"` this is slow
+  (see
+  [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md));
+  a smaller `n_datasets` helps. The CFI and RMSEA can then suggest too
+  few factors and give a warning, because their chi-square holds for
+  Pearson correlations; use the CAF.
 
 - n_datasets:
 
@@ -109,8 +120,8 @@ https://doi.org/10.1080/00273171.2011.564527
 
 - percent:
 
-  numeric. The percentile to take from the simulated eigenvalues.
-  Default is 95. This is passed to
+  numeric. The percentile to take from the simulated eigenvalues for the
+  rule `"percentile"`. Default is 95. This is passed to
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md).
 
 - decision_rule:
@@ -175,15 +186,12 @@ for the print and plot methods). Its main fields are:
   A list with one record per goodness-of-fit index, each holding the
   goodness-of-fit values, the degrees of freedom, the hull membership,
   and the retained solution used for printing and plotting. Each record
-  also carries `st`, the elbow sharpness of every solution (see
-  details): the retained solution has the largest value, and the
-  runner-up shows how close the selection was. `st` is `NA` for the
-  solutions where it is undefined, that is for those not on the hull and
-  for the two hull endpoints, which have no neighbouring hull solution
-  on one side. When fewer than three solutions remain on the hull, `st`
-  is undefined throughout and the whole vector is `NA`; the retained
-  solution is then the one with the highest goodness of fit, and a
-  warning says so.
+  also has `st`, the elbow sharpness of every solution (see details):
+  the retained solution has the largest value, and the second largest
+  value shows how close the selection was. `st` is `NA` for the
+  solutions that are not on the hull, for the first and the last
+  solution on the hull, and for all solutions if fewer than three are on
+  the hull.
 
 - settings:
 
@@ -219,11 +227,9 @@ fit is then selected, and a warning says so.
 
 As Lorenzo-Seva et al. (2011) suggest, this parallel analysis (Horn,
 1965) uses PCA eigenvalues and the 95th percentile of the simulated
-eigenvalues by default. With the eigenvalues of the reduced correlation
-matrix (`"SMC"`), parallel analysis often retains too many factors,
-particularly when the model does not fit the data exactly. In Lim and
-Jahng (2019), parallel analysis with PCA eigenvalues was the most
-accurate in most conditions.
+eigenvalues by default. In Lim and Jahng (2019), PCA eigenvalues were
+the most accurate in most conditions; `"SMC"` often retains too many
+factors.
 
 In the simulation of Lorenzo-Seva et al. (2011), with factor
 correlations up to .40, all Hull variants were more accurate overall
@@ -242,8 +248,7 @@ processing.
 The upper bound *J* comes from
 [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md),
 which compares against simulated data, so the suggested number of
-factors varies slightly from run to run; a criterion-based rotation
-passed through `...` adds its own random starts. Call
+factors varies slightly from run to run. Call
 [`base::set.seed()`](https://rdrr.io/r/base/Random.html) beforehand to
 make a run reproducible; the result is then also independent of the
 parallel plan.
@@ -257,12 +262,6 @@ can be inadmissible (a Heywood case, or a fit that did not converge).
 Only the selected solution is checked for this; if it is inadmissible a
 warning is raised and the retained number of factors should be
 interpreted with caution.
-
-The ML estimation method uses the
-[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) starting values.
-See also the
-[efa_fit](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-documentation.
 
 ## See also
 

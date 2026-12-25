@@ -31,7 +31,7 @@ efa_retain(
   n_factors = 1,
   n_datasets = 1000,
   percent = 95,
-  decision_rule = c("means", "percentile", "crawford"),
+  decision_rule = c("crawford", "means", "percentile"),
   ekc_type = lifecycle::deprecated(),
   n_datasets_nest = 1000,
   alpha_nest = 0.05,
@@ -46,6 +46,11 @@ Auerswald, M., & Moshagen, M. (2019). How to determine the number of
 factors to retain in exploratory factor analysis: A comparison of
 extraction methods under realistic conditions. Psychological Methods,
 24(4), 468–491. https://doi.org/10.1037/met0000200
+
+Crawford, A. V., Green, S. B., Levy, R., Lo, W. J., Scott, L., Svetina,
+D., & Thompson, M. S. (2010). Evaluation of parallel analysis methods
+for determining the number of factors. Educational and Psychological
+Measurement, 70(6), 885-901.
 
 Lim, S., & Jahng, S. (2019). Determining the number of factors using
 parallel analysis and its recent variants. Psychological Methods, 24(4),
@@ -66,7 +71,8 @@ https://doi.org/10.1037/a0025697
 - x:
 
   data.frame or matrix. Raw data, or a correlation matrix. `"CD"` needs
-  raw data.
+  raw data. SPSS user-missing values (from
+  `haven::read_sav(user_na = TRUE)`) are taken as missing values.
 
 - criteria:
 
@@ -90,9 +96,13 @@ https://doi.org/10.1037/a0025697
 
   character. Passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is `"pairwise.complete.obs"`. `"CD"` always
-  uses only the complete cases: it removes the incomplete rows with a
-  warning.
+  given as input. Default is `"pairwise.complete.obs"`. With missing
+  values, the sample size is then the number of rows, which is larger
+  than the number of cases behind the correlations. Bartlett's test can
+  therefore be significant too often, and `"EKC"`, `"HULL"`, `"NEST"`,
+  `"PARALLEL"`, and `"SMT"` can suggest too many factors. A warning and
+  the printed result give the numbers. `"CD"` always uses only the
+  complete cases: it removes the incomplete rows with a warning.
 
 - cor_method:
 
@@ -100,10 +110,18 @@ https://doi.org/10.1037/a0025697
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations (a two-step
-  estimator). With `"poly"` / `"tetra"`, `"HULL"`, `"NEST"`,
-  `"PARALLEL"`, and `"SMT"` are skipped, and `"CD"` and Bartlett's test
-  use the Pearson correlations of the raw data (see details). Default is
-  `"pearson"`.
+  estimator). With `"poly"` / `"tetra"`, `"HULL"`, `"NEST"`, and `"SMT"`
+  are skipped, `"PARALLEL"` needs raw data, and `"CD"` and Bartlett's
+  test use the Pearson correlations of the raw data (see details).
+  `"EKC"` can then suggest too many factors and gives a warning (see
+  [`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md)),
+  so `efa_retain()` does not run it by default. With `"kendall"`,
+  `"EKC"`, `"MAP"`, `"NEST"`, `"SMT"`, and `"HULL"` with the CFI or
+  RMSEA can suggest too few factors and give a warning, because
+  Kendall's tau is closer to 0 than a Pearson correlation. The parallel
+  analysis is then slow (see
+  [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)).
+  Default is `"pearson"`.
 
 - n_factors_max:
 
@@ -247,7 +265,8 @@ https://doi.org/10.1037/a0025697
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
   (also within
   [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)).
-  The percentile to take from the simulated eigenvalues. Default is 95.
+  The percentile to take from the simulated eigenvalues for the rule
+  `"percentile"`. Default is 95.
 
 - decision_rule:
 
@@ -255,10 +274,11 @@ https://doi.org/10.1037/a0025697
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
   for the `"PARALLEL"` criterion only (the Hull method uses
   `decision_rule_hull`). Which rule to use to determine the number of
-  factors to retain. Default is `"means"`, which uses the average
-  simulated eigenvalues. `"percentile"` uses the percentiles specified
-  in `percent`. `"crawford"` uses the 95th percentile for the first
-  factor and the mean afterwards (based on Crawford et al., 2010).
+  factors to retain. `"crawford"` (default) uses the 95th percentile of
+  the simulated eigenvalues for the first factor and their mean for the
+  later factors (based on Crawford et al., 2010). `"means"` uses the
+  mean, and `"percentile"` the percentile specified in `percent`, for
+  all factors.
 
 - ekc_type:
 
@@ -340,6 +360,9 @@ superseded name. It contains
 
   A list of the settings used. `gof_used` records the Hull goodness of
   fit indices that were computed (`NA` if the Hull method did not run).
+  `n_pair` gives the smallest and the largest number of cases behind a
+  correlation if missing values were deleted pairwise and a criterion or
+  Bartlett's test uses `N`, and is `NULL` otherwise.
 
 ## Details
 
@@ -392,8 +415,12 @@ criterion, the Hull method, MAP, NEST, and parallel analysis. No single
 criterion is the most accurate in all conditions. `efa_retain()`
 therefore runs several criteria together, and the printed summary gives
 the range of their suggestions and the most common one (one vote per
-criterion). Auerswald and Moshagen (2019) compare the criteria and give
-guidance on the selection.
+criterion). Auerswald and Moshagen (2019) compare most of the criteria
+and give guidance on the selection. They did not study MAP and NEST (see
+[`efa_map()`](https://mdsteiner.github.io/EFAtools/reference/efa_map.md)
+and
+[`efa_nest()`](https://mdsteiner.github.io/EFAtools/reference/efa_nest.md)
+for studies of these).
 
 Parallel analysis, also in the Hull method, uses PCA eigenvalues by
 default. With the eigenvalues of the reduced correlation matrix
@@ -401,22 +428,33 @@ default. With the eigenvalues of the reduced correlation matrix
 particularly when the model does not fit the data exactly. In Lim and
 Jahng (2019), parallel analysis with PCA eigenvalues was the most
 accurate in most conditions. The `"PARALLEL"` criterion compares the
-observed eigenvalues with the mean simulated eigenvalues by default. To
-set the upper bound of the Hull method, parallel analysis uses the 95th
-percentile instead, as Lorenzo-Seva et al. (2011) suggest. This helps to
-prevent overfactoring (see
+first observed eigenvalue with the 95th percentile of the simulated
+eigenvalues, and the later ones with the mean, by default. It can
+suggest 0 factors if the sample is small and the factors are weak (see
+[`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)).
+To set the upper bound of the Hull method, parallel analysis uses the
+95th percentile for all factors, as Lorenzo-Seva et al. (2011) suggest.
+This helps to prevent overfactoring (see
 [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)).
 The Hull method uses the CAF by default (see `gof`).
 
+With `cor_method = "poly"` or `"tetra"` and raw data, the default
+criteria that run are comparison data, MAP, and parallel analysis.
+Parallel analysis compares the data with permuted data and can then take
+a minute or more with many variables (see
+[`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
+also for the conditions in which Pearson correlations are the better
+choice).
+
 A criterion that cannot use the input is skipped: `"CD"` with a
-correlation matrix, and `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"`
-with `cor_method = "poly"` or `"tetra"`. If you do not set `criteria`,
-this occurs without a warning. With a correlation matrix and no `n_obs`,
-the criteria that need `n_obs` (`"EKC"`, `"HULL"`, `"NEST"`,
-`"PARALLEL"`, and `"SMT"`) are skipped with a warning. The printed
-result shows all criteria that did not run. With `cor_method = "poly"`
-or `"tetra"`, comparison data use the Pearson correlations of the raw
-data (see
+correlation matrix, `"HULL"`, `"NEST"`, and `"SMT"` with
+`cor_method = "poly"` or `"tetra"`, and `"PARALLEL"` with both. If you
+do not set `criteria`, this occurs without a warning. With a correlation
+matrix and no `n_obs`, the criteria that need `n_obs` (`"EKC"`,
+`"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"`) are skipped with a
+warning. The printed result shows all criteria that did not run. With
+`cor_method = "poly"` or `"tetra"`, comparison data use the Pearson
+correlations of the raw data (see
 [`efa_cd()`](https://mdsteiner.github.io/EFAtools/reference/efa_cd.md)).
 
 Comparison data, parallel analysis, NEST, and the Hull method use
@@ -485,6 +523,7 @@ efa_retain(GRiPS_raw, n_pop = 500, n_samples = 20, n_datasets = 100,
 #> Parallel analysis
 #> Eigenvalues found using PCA; 100 simulated datasets.
 #> • PCA: 1
+#> ℹ Number of factors retained using the "crawford" decision rule.
 
 # Correlation matrix: the default criteria except "CD", which needs raw data
 efa_retain(test_models$baseline$cormat, n_obs = 500, n_datasets = 100,
@@ -515,6 +554,7 @@ efa_retain(test_models$baseline$cormat, n_obs = 500, n_datasets = 100,
 #> Parallel analysis
 #> Eigenvalues found using PCA; 100 simulated datasets.
 #> • PCA: 3
+#> ℹ Number of factors retained using the "crawford" decision rule.
 #> 
 #> ── Criteria not run ────────────────────────────────────────────────────────────
 #> 

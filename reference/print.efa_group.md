@@ -6,12 +6,11 @@ result as a report in sections: a header with the groups, the common
 number of factors, the estimator, the rotation, and the alignment; the
 matched Tucker congruences per group pair (with bootstrap confidence
 intervals when a bootstrap was run); a per-pair summary of the loading
-differences and the largest flagged cells; and, when
-`invariance = TRUE`, the similarity verdicts.
+differences and the largest flagged cells (first group minus second
+group); and, when `invariance = TRUE`, the similarity verdicts.
 [`format()`](https://rdrr.io/r/base/format.html) returns the same report
 as a character vector; [`print()`](https://rdrr.io/r/base/print.html) is
-`cat(format(x), sep = "\n")`. The lines follow the active console theme,
-so they are plain when colours are disabled.
+`cat(format(x), sep = "\n")`.
 [`print()`](https://rdrr.io/r/base/print.html) does not draw a plot; use
 [`plot.efa_group()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_group.md).
 

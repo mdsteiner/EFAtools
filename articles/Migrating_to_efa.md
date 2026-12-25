@@ -94,7 +94,17 @@ which keeps its own defaults. In the same way,
 uses ML, the CAF, and PCA eigenvalues with the 95th percentile by
 default, but
 [`HULL()`](https://mdsteiner.github.io/EFAtools/reference/HULL.md) keeps
-PAF, all three indices, and SMC eigenvalues with the mean rule.
+PAF, all three indices, and SMC eigenvalues with the mean rule. The
+parallel analysis in
+[`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
+and
+[`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
+compares the first eigenvalue with the 95th percentile and the later
+ones with the mean (`decision_rule = "crawford"`), but
+[`PARALLEL()`](https://mdsteiner.github.io/EFAtools/reference/PARALLEL.md)
+and
+[`N_FACTORS()`](https://mdsteiner.github.io/EFAtools/reference/N_FACTORS.md)
+keep the mean rule.
 [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
 fits the second-order factor with the estimator of the first-order
 solution, but

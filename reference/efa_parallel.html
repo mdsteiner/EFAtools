@@ -68,7 +68,7 @@ be selected. To do so, register a plan with <code><a href="https://future.future
 <span>  use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise.complete.obs"</span>, <span class="st">"all.obs"</span>, <span class="st">"complete.obs"</span>, <span class="st">"everything"</span>,</span>
 <span>    <span class="st">"na.or.complete"</span><span class="op">)</span>,</span>
 <span>  cor_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"spearman"</span>, <span class="st">"kendall"</span>, <span class="st">"poly"</span>, <span class="st">"tetra"</span><span class="op">)</span>,</span>
-<span>  decision_rule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"means"</span>, <span class="st">"percentile"</span>, <span class="st">"crawford"</span><span class="op">)</span>,</span>
+<span>  decision_rule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"crawford"</span>, <span class="st">"means"</span>, <span class="st">"percentile"</span><span class="op">)</span>,</span>
 <span>  n_factors <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  estimate_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -85,11 +85,17 @@ Psychological Methods, 22, 450–466. https://doi.org/10.1037/met0000074</p>
 Svetina, D., &amp; Thompson, M. S. (2010). Evaluation of parallel analysis methods
 for determining the number of factors. Educational and Psychological
 Measurement, 70(6), 885-901.</p>
+<p>Garrido, L. E., Abad, F. J., &amp; Ponsoda, V. (2013). A new look at Horn's parallel
+analysis with ordinal variables. Psychological Methods, 18(4), 454–474.
+https://doi.org/10.1037/a0030005</p>
 <p>Glorfeld, L. W. (1995). An improvement on Horn's parallel analysis
 methodology for selecting the correct number of factors to retain. Educational
 and Psychological Measurement, 55(3), 377-393.</p>
 <p>Horn, J. L. (1965). A rationale and test for the number of factors in
 factor analysis. Psychometrika, 30(2), 179–185. https://doi.org/10.1007/BF02289447</p>
+<p>Timmerman, M. E., &amp; Lorenzo-Seva, U. (2011). Dimensionality assessment of ordered
+polytomous items with parallel analysis. Psychological Methods, 16(2), 209–220.
+https://doi.org/10.1037/a0023353</p>
     </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -97,15 +103,18 @@ factor analysis. Psychometrika, 30(2), 179–185. https://doi.org/10.1007/BF0228
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>matrix or data.frame. The real data to compare the simulated eigenvalues
-against. Must not contain variables of classes other than numeric. Can be a
-correlation matrix or raw data.</p></dd>
+against. Must not contain variables of classes other than numeric (or ordered factors
+with <code>"poly"</code> / <code>"tetra"</code>). Can be a correlation matrix or raw data.</p></dd>
 
 
 <dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of cases / observations to simulate. Only has to
 be specified if <code>x</code> is either a correlation matrix or <code>NULL</code>. If
 x contains raw data, <code>n_obs</code> is found from the dimensions of <code>x</code>. Must be larger
-than the number of variables.</p></dd>
+than the number of variables. With missing values and pairwise deletion (see <code>use</code>),
+<code>n_obs</code> is larger than the number of cases behind the correlations, so the function can
+suggest too many factors. A warning gives the numbers. This does not apply to <code>"poly"</code> and
+<code>"tetra"</code> (see details).</p></dd>
 
 
 <dt id="arg-n-vars">n_vars<a class="anchor" aria-label="anchor" href="#arg-n-vars"></a></dt>
@@ -120,8 +129,9 @@ Must be at least 1. Default is 1000.</p></dd>
 
 
 <dt id="arg-percent">percent<a class="anchor" aria-label="anchor" href="#arg-percent"></a></dt>
-<dd><p>numeric. The percentile to take from the simulated eigenvalues.
-Default is 95.</p></dd>
+<dd><p>numeric. The percentile to take from the simulated eigenvalues for the
+rule <code>"percentile"</code> and for the plot. Default is 95. The rule <code>"crawford"</code> always uses
+the 95th percentile.</p></dd>
 
 
 <dt id="arg-eigen-type">eigen_type<a class="anchor" aria-label="anchor" href="#arg-eigen-type"></a></dt>
@@ -140,23 +150,22 @@ them; default is <code>"PCA"</code>. <code>"EFA"</code> fits an EFA to every sim
 
 
 <dt id="arg-cor-method">cor_method<a class="anchor" aria-label="anchor" href="#arg-cor-method"></a></dt>
-<dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
-passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
-supported because parallel analysis compares the data against simulated continuous
-reference data.</p></dd>
+<dd><p>character. Correlation computed from raw data: <code>"pearson"</code> (default),
+<code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> / <code>"tetra"</code> for
+polychoric / tetrachoric correlations of ordinal / binary data. The reference data use the
+same correlation. <code>"poly"</code> and <code>"tetra"</code> need raw data, because their reference data are
+the observed data with permuted values (see details).</p></dd>
 
 
 <dt id="arg-decision-rule">decision_rule<a class="anchor" aria-label="anchor" href="#arg-decision-rule"></a></dt>
 <dd><p>character. Which rule to use to determine the number of
-factors to retain. Default is <code>"means"</code>, which will use the average
-simulated eigenvalues. <code>"percentile"</code>, uses the percentiles specified
-in percent. <code>"crawford"</code> uses the 95th percentile for the first factor
-and the mean afterwards (based on Crawford et al, 2010). All three rules retain
+factors to retain. <code>"crawford"</code> (default) uses the 95th percentile of the simulated
+eigenvalues for the first factor and their mean for the later factors (based on
+Crawford et al., 2010). <code>"means"</code> uses the mean, and <code>"percentile"</code> the percentile
+specified in <code>percent</code>, for all factors. All three rules retain
 the factors up to the first observed eigenvalue that fails to exceed its
 reference value; an eigenvalue further down the series that rises above its own
-reference again therefore adds no factor. Because the average simulated
-eigenvalue is a lower reference than the percentile, <code>"means"</code> tends to retain
-more factors than the more conservative <code>"percentile"</code> rule (Glorfeld, 1995).</p></dd>
+reference again therefore adds no factor. See details for the differences.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
@@ -219,30 +228,47 @@ eigenvalue will be much larger compared to the following ones, as
 later eigenvalues are conditional on the earlier ones in the sequence and thus
 the shared variance is already accounted in the first eigenvalue (e.g.,
 Braeken &amp; van Assen, 2017).</p>
+<p>The mean is a lower reference value than the 95th percentile, so <code>"means"</code> tends to
+retain more factors than the more conservative <code>"percentile"</code> rule (Glorfeld, 1995). If
+the variables have no common factor, <code>"means"</code> suggests one or more factors in about half
+of the samples, but <code>"crawford"</code> in only about 5% (Crawford et al., 2010). After the
+first factor, <code>"crawford"</code> is the same as <code>"means"</code>. The disadvantage of <code>"crawford"</code> and
+<code>"percentile"</code> is that they can suggest 0 factors if the sample is small and the factors
+are weak, for example with 100 cases and three variables with loadings of .3. <code>"means"</code>
+finds such a factor more often.</p>
 <p>For Pearson correlations, each simulated correlation matrix comes directly from the
-exact sampling distribution of the correlation matrix of <code>n_obs</code> cases of uncorrelated
-normal variables. It is a Wishart matrix scaled to correlations (Anderson, 2003,
-Sec. 7.2).
-No raw data are simulated.
-Rank correlations (<code>"spearman"</code>, <code>"kendall"</code>) need raw data, so for them the data
-are simulated and then correlated.</p>
+sampling distribution of the correlations of <code>n_obs</code> cases of uncorrelated normal
+variables (a Wishart matrix scaled to correlations; Anderson, 2003, Sec. 7.2). Rank
+correlations (<code>"spearman"</code>, <code>"kendall"</code>) need simulated raw data. With <code>"kendall"</code> this is
+slow: 1000 datasets can take several minutes, and much longer with many cases or
+variables. A smaller <code>n_datasets</code> helps.</p>
+<p>For polychoric and tetrachoric correlations, the reference data are the observed data with
+the values of each variable in a random order (Garrido et al., 2013; Timmerman &amp;
+Lorenzo-Seva, 2011). This removes the associations but keeps the response distribution of
+each variable. Missing values stay where they are, so with pairwise deletion each reference
+correlation has as many cases as the observed one. The choice between polychoric and Pearson
+correlations matters most for skewed items. In a simulation with 2 to 5 categories and 200
+to 1000 cases (default settings), the suggested number of factors was correct in these
+percentages of the samples, averaged over the numbers of cases and categories, and loadings
+of .5 and .7:</p><ul><li><p>One factor, half of the items skewed in the opposite direction: 99% with polychoric
+and 78% with Pearson correlations, which often suggested too many factors.</p></li>
+<li><p>Three factors with correlations of .6, all items skewed in the same direction: 45%
+with polychoric and 63% with Pearson correlations. A wrong number was mostly too small.</p></li>
+<li><p>In the other conditions, these averages differed by 3 percentage points or less. For
+single combinations, mainly with very skewed binary items, the difference was much larger,
+in both directions.</p></li>
+</ul><p>Each reference matrix takes about 5 to 15 milliseconds with 12 variables, and about 25 to 150
+milliseconds with 40 variables (more with more categories), so 1000 datasets can take a
+minute or more.</p>
 <p>The reference eigenvalues are obtained by simulation, so the suggested number
 of factors varies slightly from run to run. Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">base::set.seed()</a></code> beforehand to make a
 run reproducible; the result is then also independent of the parallel plan set via
-<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>, so it can be reproduced on a machine with a different number of
-cores. For <code>"PCA"</code> and <code>"SMC"</code> the simulation is drawn in independently seeded blocks;
-a block that fails – which happens when a simulated correlation matrix is singular, so
-that no eigenvalues can be taken from it – is redrawn on its own, leaving the blocks
-that succeeded with the draws they already made. The <code>"EFA"</code> series instead redraws the
-single dataset that could not be fitted; if that dataset still cannot be fitted, the
-call stops with an error.</p>
-<p>When both <code>"PCA"</code> and <code>"SMC"</code> are requested, the two are read off the <em>same</em> simulated
-datasets rather than from two independent simulations: they differ only in the diagonal
-substituted into the simulated correlation matrix, so one set of draws serves both and
-the two reference series are paired dataset by dataset. A draw that cannot be used for
-the SMC series – a simulated matrix with no inverse, and hence no squared multiple
-correlations – is discarded for the <code>"PCA"</code> series as well, so that the pairing stays
-exact. <code>"EFA"</code> fits a model to each simulated dataset and draws its own.</p>
+<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p>
+<p><code>"PCA"</code> and <code>"SMC"</code> use the same simulated correlation matrices; <code>"EFA"</code> draws its own.
+A draw without a result (for example, a singular matrix) is replaced by a new one. If
+this fails repeatedly, the function stops with an error. With polychoric or tetrachoric
+correlations and missing values, a warning is given if more than 5% of the draws have no
+correlation matrix, because the reference eigenvalues can then be wrong.</p>
 <p>The <code>efa_parallel</code> function can also be called together with other factor
 retention criteria in the <code><a href="efa_retain.html">efa_retain()</a></code> function.</p>
     </div>
@@ -272,6 +298,9 @@ retention criteria.</p>
 <span class="r-in"><span><span class="co"># example with correlation matrix with all eigen_types and ML estimation</span></span></span>
 <span class="r-in"><span><span class="va">pa_ml</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">case_11b</span><span class="op">$</span><span class="va">cormat</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>,</span></span>
 <span class="r-in"><span>                      n_datasets <span class="op">=</span> <span class="fl">100</span>, eigen_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PCA"</span>, <span class="st">"SMC"</span>, <span class="st">"EFA"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># example with ordinal data and polychoric correlations</span></span></span>
+<span class="r-in"><span><span class="va">pa_poly</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span><span class="va">GRiPS_raw</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># example without real data</span></span></span>
 <span class="r-in"><span><span class="va">pa_unreal</span> <span class="op">&lt;-</span> <span class="fu">efa_parallel</span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">500</span>, n_vars <span class="op">=</span> <span class="fl">10</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>

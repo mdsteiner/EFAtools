@@ -91,7 +91,11 @@ determining the number of components to retain. Psychological Bulletin, 99,
 
 <dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
-matrix. Must be larger than the number of variables.</p></dd>
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if <code>use</code> removes the incomplete ones. With missing values and
+pairwise deletion (see <code>use</code>), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
@@ -109,9 +113,11 @@ of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.o
 (a two-step estimator). Default is <code>"pearson"</code>. Note that the EKC reference
 values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 correlation matrix of independent variables, which assumes the sampling
-behaviour of product-moment correlations; with <code>"poly"</code> / <code>"tetra"</code> (and, to a
-lesser degree, the rank-based methods) the reference series is therefore an
-approximation.</p></dd>
+behaviour of product-moment correlations. With <code>"poly"</code> / <code>"tetra"</code>, the EKC can
+suggest too many factors and gives a warning (see the details of <code>efa_ekc()</code>).
+With <code>"kendall"</code>, the EKC can suggest too few factors and gives a warning, because
+Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
+correlation.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -133,11 +139,7 @@ which still works. Any other argument is an error.</p></dd>
 <dl><dt>n_factors</dt>
 <dd><p>A numeric vector of length one, named <code>"BvA2017"</code>, with the
 suggested number of factors. The factors up to the first observed eigenvalue
-that fails to exceed its reference value are retained. The "all-exceed"
-convention of parallel analysis (<code><a href="efa_parallel.html">efa_parallel()</a></code>), which retains all <em>J</em> factors
-when no such crossing is found, cannot be reached here: the reference values are
-never below 1, while the eigenvalues of a correlation matrix sum to <em>J</em> and are
-sorted downwards, so the last of them is never above 1.</p></dd>
+that fails to exceed its reference value are retained.</p></dd>
 
 <dt>results</dt>
 <dd><p>A list with one record, holding the eigenvalues, the reference
@@ -151,7 +153,7 @@ eigenvalues, and the retained solution used for printing and plotting.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The Kaiser-Guttman criterion was defined with the intention that a factor
 should only be extracted if it explains at least as much variance as a single
-factor (see <code><a href="efa_kgc.html">efa_kgc()</a></code>). However, this only applies to population-level
+variable (see <code><a href="efa_kgc.html">efa_kgc()</a></code>). However, this only applies to population-level
 correlation matrices. Due to sampling variation, the KGC strongly overestimates
 the number of factors to retrieve (e.g., Zwick &amp; Velicer, 1986). To account
 for this and to introduce a factor retention method that performs well with
@@ -166,6 +168,28 @@ factors model; and (b) clearly outperforms parallel analysis for the specific
 case of oblique factors, particularly whenever factor intercorrelation is
 moderate to high and the number of variables per factor is small, which is
 characteristic of many applications these days" (p.463-464).</p>
+<p>Polychoric and tetrachoric correlations vary more from sample to sample than Pearson
+correlations. The reference values are therefore too low for them, and the EKC can suggest
+too many factors. The effect is large with few categories, and larger if the items are also
+skewed. Some results from simulations:</p><ul><li><p>No common factor, 15 items, 500 cases: the EKC correctly suggested 0 factors in 0% of
+the samples for binary items with 15% of the answers in one category (7 factors on
+average), and in 85% for five symmetric categories. With Pearson correlations, it did so
+in 88% and 93%.</p></li>
+<li><p>Three factors (correlations of .3) with five items each: for such binary items, skewed
+in opposite directions, with loadings of .6 and 300 cases, the EKC suggested 5.3 factors
+on average. For four skewed categories, loadings of .7, and 500 cases, it was always
+correct.</p></li>
+</ul><p>Thus, compare the EKC with <code><a href="efa_parallel.html">efa_parallel()</a></code> and <code><a href="efa_map.html">efa_map()</a></code> for the same <code>cor_method</code>, and
+with <code><a href="efa_cd.html">efa_cd()</a></code>, which uses Pearson correlations. With polychoric or tetrachoric correlations,
+<code><a href="efa_retain.html">efa_retain()</a></code> runs these three by default for raw data, but not the EKC. They can suggest
+too few factors, for example with moderate loadings, small samples, or highly correlated
+factors. For highly correlated factors (.6) and items with four or five categories, the EKC was
+correct more often than parallel analysis in a simulation (83% and 67% of the samples).
+Comparison data always suggest at least one factor. The EKC with Pearson correlations
+is not a general solution. It can also suggest too many factors if some items are skewed in
+one direction and others in the opposite direction.</p>
+<p>There is no warning if <code>x</code> is a correlation matrix, because <code>cor_method</code> applies only to raw
+data. For a matrix of polychoric or tetrachoric correlations, the EKC has the same problem.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

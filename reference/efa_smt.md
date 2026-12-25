@@ -54,7 +54,12 @@ the Psychometric Society, Iowa City, IA.
 - n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
-  correlation matrix. Must be larger than the number of variables.
+  correlation matrix. Must be larger than the number of variables. For
+  raw data, it is the number of rows, or of complete rows if `use`
+  removes the incomplete ones. With missing values and pairwise deletion
+  (see `use`), the number of rows is larger than the number of cases
+  behind the correlations, so the function can suggest too many factors.
+  A warning gives the numbers.
 
 - use:
 
@@ -68,7 +73,10 @@ the Psychometric Society, Iowa City, IA.
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
   `"pearson"`. `"poly"` and `"tetra"` are not supported because the
   sequential model test rests on a normal-theory chi-square test that is
-  not valid for polychoric / tetrachoric correlations.
+  not valid for polychoric / tetrachoric correlations. With `"kendall"`,
+  the tests can suggest too few factors and give a warning: the
+  chi-square holds for Pearson correlations, but Kendall's tau is closer
+  to 0 and varies less from sample to sample.
 
 - estimate_control:
 

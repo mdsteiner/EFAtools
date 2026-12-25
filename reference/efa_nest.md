@@ -40,8 +40,8 @@ https://doi.org/10.1037/met0000527
 
 Caron, P.-O. (2025). A Comparison of the Next Eigenvalue Sufficiency
 Test to Other Stopping Rules for the Number of Factors in Factor
-Analysis. Educational and Psychological Measurement, Online-first
-publication. https://doi.org/10.1177/00131644241308528
+Analysis. Educational and Psychological Measurement, 85(4), 814–828.
+https://doi.org/10.1177/00131644241308528
 
 ## Arguments
 
@@ -52,7 +52,12 @@ publication. https://doi.org/10.1177/00131644241308528
 - n_obs:
 
   numeric. The number of observations. Only needed if `x` is a
-  correlation matrix. Must be larger than the number of variables.
+  correlation matrix. Must be larger than the number of variables. For
+  raw data, it is the number of rows, or of complete rows if `use`
+  removes the incomplete ones. With missing values and pairwise deletion
+  (see `use`), the number of rows is larger than the number of cases
+  behind the correlations, so the function can suggest too many factors.
+  A warning gives the numbers.
 
 - alpha:
 
@@ -70,7 +75,10 @@ publication. https://doi.org/10.1177/00131644241308528
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
   `"pearson"`. `"poly"` and `"tetra"` are not supported because NEST
-  compares the data against simulated continuous reference data.
+  compares the data against simulated continuous reference data. With
+  `"kendall"`, NEST can suggest too few factors and gives a warning: the
+  reference eigenvalues hold for Pearson correlations, but Kendall's tau
+  is closer to 0 and varies less from sample to sample.
 
 - n_datasets:
 

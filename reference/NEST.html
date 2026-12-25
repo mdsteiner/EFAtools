@@ -95,7 +95,9 @@ keeps working.</p>
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
 passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
 supported because NEST compares the data against simulated continuous reference
-data.</p></dd>
+data. With <code>"kendall"</code>, NEST can suggest too few factors and gives a warning: the
+reference eigenvalues hold for Pearson correlations, but Kendall's tau is closer to 0
+and varies less from sample to sample.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>

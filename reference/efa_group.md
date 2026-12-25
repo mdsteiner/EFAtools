@@ -39,7 +39,8 @@ efa_group(
   A vector with one value per row of `x`, or the name of the column of
   `x` that holds the groups (this column is then not analysed). Only
   used when `x` is a single raw data set; leave `NULL` when `x` is a
-  list. Rows with a missing group value are dropped with a warning.
+  list. Rows with a missing group value (also an SPSS user-missing value
+  or an `NA` factor level) are dropped with a warning.
 
 - n_factors:
 
@@ -162,15 +163,16 @@ An object of class `efa_group`, a list containing:
 - flags:
 
   A data frame with one row per group pair, item, and factor giving the
-  signed loading difference (`diff`), its absolute value (`abs_diff`),
-  and whether it is `flagged`. With a bootstrap, `ci_lower` and
-  `ci_upper` give the percentile confidence interval of the difference,
-  `ci_excludes_0` whether it excludes zero, `p_value` the two-sided
-  p-value of the difference from its bootstrap standard error (normal
-  approximation; Efron & Tibshirani, 1993), and `p_adjusted` the
-  Benjamini-Hochberg adjusted p-value over all rows; otherwise these are
-  `NA`. The interval and the p-value use different approximations, so
-  near the limit they can disagree.
+  signed loading difference (`diff`, the loading in `group_1` minus the
+  loading in `group_2`), its absolute value (`abs_diff`), and whether it
+  is `flagged`. With a bootstrap, `ci_lower` and `ci_upper` give the
+  percentile confidence interval of the difference, `ci_excludes_0`
+  whether it excludes zero, `p_value` the two-sided p-value of the
+  difference from its bootstrap standard error (normal approximation;
+  Efron & Tibshirani, 1993), and `p_adjusted` the Benjamini-Hochberg
+  adjusted p-value over all rows; otherwise these are `NA`. The interval
+  and the p-value use different approximations, so near the limit they
+  can disagree.
 
 - invariance:
 
@@ -197,18 +199,18 @@ An object of class `efa_group`, a list containing:
   The alignment result. On the consensus path, a list with `converged`,
   `iterations`, `loss` (the mean over the groups of the sum of squared
   differences from the consensus target), `target`, `aligned_loadings`,
-  and `start` (the index of the group that started the iteration). Its
-  `target` and `aligned_loadings` have the orientation before the
-  rotation criterion. For an oblique rotation, its `procrustes` element
-  holds the oblique Procrustes result of each group. On the reference
-  path, this is a list with the reference group, the target, and the
-  Procrustes result of each group. Use `target` and `loadings` above for
-  comparisons.
+  and `start` (the index of the group whose start gave the smallest
+  loss; the first such group if several did). Its `target` and
+  `aligned_loadings` have the orientation before the rotation criterion.
+  For an oblique rotation, its `procrustes` element holds the oblique
+  Procrustes result of each group. On the reference path, this is a list
+  with the reference group, the target, and the Procrustes result of
+  each group. Use `target` and `loadings` above for comparisons.
 
 - settings:
 
   A list of the settings used, including the per-group `N`, the
-  alignment method, the group that started the consensus iteration
+  alignment method, the name of the group in `alignment$start`
   (`alignment_start`, `NULL` on the reference path), the orientation of
   the consensus target (`gauge`: the rotation's own name,
   `"principal_axes"`, or `"identity"` for a single factor; `NULL` on the
@@ -252,8 +254,9 @@ their loadings can be compared. Two strategies are available:
   For an oblique rotation, every group gets an oblique Procrustes
   rotation to the target (Browne, 1972), so each group keeps its own
   factor intercorrelations. An unrotated solution, and a two-factor
-  bifactor rotation, use the principal axes of the target. The result
-  does not depend on the order of the groups.
+  bifactor rotation, use the principal axes of the target. The iteration
+  starts once from each group, and the target with the smallest loss is
+  used, so the result does not depend on the order of the groups.
 
 - **Reference**: when `reference_group` is given, every group's loadings
   are aligned by Procrustes rotation to the loadings of that group,
@@ -441,6 +444,10 @@ efa_group(bands, n_factors = 3, n_obs = Ns)
 #> age_6_8 vs age_14_19  PSGCMP      F1   .144
 #> age_6_8 vs age_14_19  PICVOC      F1  -.144
 #> age_6_8 vs age_14_19  SNDAWR      F1   .140
+#> 
+#> Differences: first group minus second group.
+#> The flags show only the size of a difference, not its sampling error. For a
+#> test, use raw data and `b_boot`.
 
 # Align to a reference group instead
 efa_group(bands, n_factors = 3, n_obs = Ns, reference_group = "age_6_8")
@@ -477,5 +484,9 @@ efa_group(bands, n_factors = 3, n_obs = Ns, reference_group = "age_6_8")
 #> age_6_8 vs age_14_19  PSGCMP      F1   .152
 #> age_6_8 vs age_14_19  SEGMNT      F1   .149
 #> age_6_8 vs age_14_19  SNDAWR      F1   .136
+#> 
+#> Differences: first group minus second group.
+#> The flags show only the size of a difference, not its sampling error. For a
+#> test, use raw data and `b_boot`.
 # }
 ```

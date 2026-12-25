@@ -198,7 +198,11 @@ factors with a varimax rotation.</p>
 <span><span class="co">#&gt; control vs treatment    V3      F1   .125</span></span>
 <span><span class="co">#&gt; control vs treatment    V6      F1   .122</span></span>
 <span><span class="co">#&gt; control vs treatment    V5      F1   .117</span></span>
-<span><span class="co">#&gt; control vs treatment    V8      F2  -.114</span></span></code></pre></div>
+<span><span class="co">#&gt; control vs treatment    V8      F2  -.114</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Differences: first group minus second group.</span></span>
+<span><span class="co">#&gt; The flags show only the size of a difference, not its sampling error. For a</span></span>
+<span><span class="co">#&gt; test, use raw data and `b_boot`.</span></span></code></pre></div>
 <p>The printed report recaps the groups and the shared model, then
 summarises the two things we came for: the factor congruence between the
 aligned groups, and the size of their loading differences. The aligned
@@ -248,9 +252,10 @@ target. With an orthogonal rotation, every group gets the same
 orthogonal transformation. With an oblique rotation, every group is
 rotated to the target by oblique Procrustes rotation, so each group
 keeps its own factor correlations. An unrotated solution uses the
-principal axes of the target. The result, and thus the congruences and
-flags below, does not depend on the order of the groups. The fit above
-used this strategy.</li>
+principal axes of the target. The analysis starts once from each group
+and uses the resulting target that is closest to the groups. The result,
+and thus the congruences and flags below, does not depend on the order
+of the groups. The fit above used this strategy.</li>
 <li>
 <strong>Reference</strong> keeps the loadings of one group fixed and
 rotates every other group to them. This strategy is used when you name a
@@ -334,6 +339,8 @@ replicates are kept.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                       <span style="font-weight: bold;">item</span>  <span style="font-weight: bold;">factor</span>  <span style="font-weight: bold;">diff</span></span></span>
 <span><span class="co">#&gt; control vs treatment    V7      F3  .469</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Differences: first group minus second group.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Factor similarity</span> ───────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>

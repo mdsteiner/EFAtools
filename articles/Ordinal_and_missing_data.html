@@ -133,29 +133,29 @@ worthwhile.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Per-variable diagnostics</span> ────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     variance   SMC   MSA flags</span></span>
-<span><span class="co">#&gt; V1     1.248 0.218 0.830      </span></span>
-<span><span class="co">#&gt; V2     1.298 0.241 0.817      </span></span>
-<span><span class="co">#&gt; V3     1.222 0.278 0.793      </span></span>
-<span><span class="co">#&gt; V4     1.223 0.225 0.829      </span></span>
-<span><span class="co">#&gt; V5     1.211 0.228 0.801      </span></span>
-<span><span class="co">#&gt; V6     1.266 0.297 0.810      </span></span>
-<span><span class="co">#&gt; V7     1.260 0.242 0.839      </span></span>
-<span><span class="co">#&gt; V8     1.187 0.239 0.836      </span></span>
-<span><span class="co">#&gt; V9     1.182 0.259 0.832      </span></span>
-<span><span class="co">#&gt; V10    1.153 0.257 0.835      </span></span>
-<span><span class="co">#&gt; V11    1.150 0.282 0.806      </span></span>
-<span><span class="co">#&gt; V12    1.193 0.244 0.852      </span></span>
-<span><span class="co">#&gt; V13    1.373 0.227 0.819      </span></span>
-<span><span class="co">#&gt; V14    1.317 0.290 0.851      </span></span>
-<span><span class="co">#&gt; V15    1.206 0.224 0.853      </span></span>
-<span><span class="co">#&gt; V16    1.193 0.227 0.859      </span></span>
-<span><span class="co">#&gt; V17    1.282 0.311 0.832      </span></span>
-<span><span class="co">#&gt; V18    1.223 0.274 0.804      </span></span>
+<span><span class="co">#&gt;     variance  skew  kurt   SMC   MSA flags</span></span>
+<span><span class="co">#&gt; V1     1.248 -0.02 -1.36 0.218 0.830      </span></span>
+<span><span class="co">#&gt; V2     1.298 -0.04 -1.41 0.241 0.817      </span></span>
+<span><span class="co">#&gt; V3     1.222 -0.06 -1.33 0.278 0.793      </span></span>
+<span><span class="co">#&gt; V4     1.223  0.03 -1.33 0.225 0.829      </span></span>
+<span><span class="co">#&gt; V5     1.211 -0.12 -1.30 0.228 0.801      </span></span>
+<span><span class="co">#&gt; V6     1.266 -0.07 -1.37 0.297 0.810      </span></span>
+<span><span class="co">#&gt; V7     1.260  0.06 -1.37 0.242 0.839      </span></span>
+<span><span class="co">#&gt; V8     1.187 -0.10 -1.28 0.239 0.836      </span></span>
+<span><span class="co">#&gt; V9     1.182 -0.04 -1.28 0.259 0.832      </span></span>
+<span><span class="co">#&gt; V10    1.153  0.00 -1.25 0.257 0.835      </span></span>
+<span><span class="co">#&gt; V11    1.150  0.07 -1.24 0.282 0.806      </span></span>
+<span><span class="co">#&gt; V12    1.193  0.15 -1.27 0.244 0.852      </span></span>
+<span><span class="co">#&gt; V13    1.373 -0.03 -1.48 0.227 0.819      </span></span>
+<span><span class="co">#&gt; V14    1.317 -0.12 -1.41 0.290 0.851      </span></span>
+<span><span class="co">#&gt; V15    1.206  0.04 -1.31 0.224 0.853      </span></span>
+<span><span class="co">#&gt; V16    1.193  0.02 -1.30 0.227 0.859      </span></span>
+<span><span class="co">#&gt; V17    1.282 -0.04 -1.39 0.311 0.832      </span></span>
+<span><span class="co">#&gt; V18    1.223 -0.01 -1.33 0.274 0.804      </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Multivariate normality</span> ──────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Mardia's skewness: χ²(1140) = 1016.60, <span style="font-style: italic;">p</span> = 0.996.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Mardia's skewness: χ²(1140) = 1016.60, <span style="font-style: italic;">p</span> = .996.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> Mardia's kurtosis: z = -5.79, <span style="font-style: italic;">p</span> &lt; .001.</span></span>
 <span><span class="co">#&gt; These data depart from multivariate normality: one of the two tests rejects it.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -179,6 +179,54 @@ categories and non-normal data, a polychoric correlation with a
 categorical estimator such as DWLS is less biased than normal-theory
 maximum likelihood. The normal-theory standard errors and fit indices
 are also better replaced by robust (sandwich) versions.</p>
+<p>The columns <code>skew</code> and <code>kurt</code> give the skewness
+and the excess kurtosis of each item (both are 0 for a normal
+distribution). Here the items are almost symmetric; items that are
+strongly skewed in opposite directions are a further reason for
+polychoric correlations (see <a href="#number-of-factors">Number of
+Factors</a>).</p>
+</div>
+<div class="section level3">
+<h3 id="number-of-factors">Number of Factors<a class="anchor" aria-label="anchor" href="#number-of-factors"></a>
+</h3>
+<p>With <code>cor_method = "poly"</code> (or <code>"tetra"</code> for
+binary items), <code><a href="../reference/efa_retain.html">efa_retain()</a></code> runs the retention criteria
+that support these correlations. By default, these are comparison data,
+the minimum average partial test, and parallel analysis. Parallel
+analysis needs the raw data here: it compares the eigenvalues with those
+of the same data after the values of each item were put in a random
+order. This keeps the response distribution of each item but removes the
+associations. We use few datasets to keep the example fast.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/efa_retain.html">efa_retain</a></span><span class="op">(</span><span class="va">d_ord</span>, criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"map"</span>, <span class="st">"parallel"</span><span class="op">)</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span>, n_datasets <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="co">#&gt; ── Sampling adequacy and sphericity ────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Overall KMO = 0.831: meritorious (Kaiser &amp; Rice, 1974).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Bartlett's test of sphericity: χ²(153) = 1306.76, <span style="font-style: italic;">p</span> &lt; .001 (significant).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Bartlett's test uses Pearson correlations: its chi-square is not valid for</span></span>
+<span><span class="co">#&gt; polychoric correlations.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── Suggested number of factors ─────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 3 suggestions from 2 criteria, all suggesting 3 factors.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Minimum average partial</span></span>
+<span><span class="co">#&gt; • Original implementation (TR2): 3</span></span>
+<span><span class="co">#&gt; • Revised implementation (TR4): 3</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Parallel analysis</span></span>
+<span><span class="co">#&gt; Eigenvalues found using PCA; 100 permuted datasets.</span></span>
+<span><span class="co">#&gt; • PCA: 3</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "crawford" decision rule.</span></span></code></pre></div>
+<p>The correlation makes the largest difference if some items are skewed
+in one direction and others in the opposite direction. Pearson
+correlations then often suggest extra factors that only separate the two
+kinds of items. If all items are skewed in the same direction and the
+factors are highly correlated, however, parallel analysis with
+polychoric correlations suggests too few factors more often than with
+Pearson correlations (see <code><a href="../reference/efa_parallel.html">?efa_parallel</a></code>). It is then useful
+to compare both.</p>
 </div>
 <div class="section level3">
 <h3 id="polychoric-correlations-dwls-and-robust-standard-errors">Polychoric Correlations, DWLS, and Robust Standard Errors<a class="anchor" aria-label="anchor" href="#polychoric-correlations-dwls-and-robust-standard-errors"></a>
@@ -190,7 +238,7 @@ recommended for ordinal data because it accounts for how precisely each
 polychoric correlation is estimated. A DWLS fit reports a scaled-shifted
 chi-square, which stays valid under the non-normality these data show.
 Requesting <code>se = "sandwich"</code> adds robust standard errors.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_poly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span>, estimator <span class="op">=</span> <span class="st">"dwls"</span>,</span>
 <span>                    rotation <span class="op">=</span> <span class="st">"oblimin"</span>, se <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span></span>
 <span><span class="va">efa_poly</span></span>
@@ -260,7 +308,7 @@ tetrachoric correlations and runs the same DWLS and sandwich
 machinery.</p>
 <p>The robust standard errors accompany each estimated quantity; for the
 rotated loadings, for example:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">efa_poly</span><span class="op">$</span><span class="va">SE</span><span class="op">$</span><span class="va">rot_loadings</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        F1    F2    F3</span></span>
 <span><span class="co">#&gt; V1  0.058 0.058 0.052</span></span>
@@ -291,7 +339,7 @@ alongside the model diagnostics.</p>
 <p>To see what the ordinal treatment buys, fit the same data as if they
 were continuous — a Pearson correlation with maximum likelihood — and
 compare the rotated loadings with <code><a href="../reference/efa_compare.html">efa_compare()</a></code>.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_cont</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"pearson"</span>, estimator <span class="op">=</span> <span class="st">"ML"</span>,</span>
 <span>                    rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
 <span></span>
@@ -332,7 +380,7 @@ compare the rotated loadings with <code><a href="../reference/efa_compare.html">
 <span><span class="co">#&gt; V17  <span style="color: #BB0000;"> .0478</span>   .0002  <span style="color: #BB0000;">-.0041</span></span></span>
 <span><span class="co">#&gt; V18  <span style="color: #BB0000;"> .0423</span>  -.0006  <span style="color: #BB0000;">-.0024</span></span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">)</span></span></code></pre></div>
-<p><img src="Ordinal_and_missing_data_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<p><img src="Ordinal_and_missing_data_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
 <p>The two solutions agree on the structure, but the polychoric loadings
 are systematically a little larger: treating the items as continuous
 attenuates the loadings, because the Pearson correlation understates the
@@ -392,7 +440,7 @@ driven by one of the last nine, which stay complete. Every predictor is
 therefore fully observed, satisfying the <em>ignorable</em> MAR
 assumption the two routes below rely on – not just MAR, but MAR with no
 incomplete predictor left unaccounted for.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">250</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>,</span>
 <span>                       missing <span class="op">=</span> <span class="st">"MAR"</span>, missing_prop <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>                       missing_vars <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">9</span>, missing_predictor <span class="op">=</span> <span class="fl">10</span><span class="op">:</span><span class="fl">18</span>,</span>
@@ -413,7 +461,7 @@ by an EM algorithm (assuming the data are MAR) and analyses the
 resulting correlation — a single fit that uses every case rather than
 only the complete ones. The model fit is reported as corrected two-stage
 (Satorra-Bentler) statistics, with robust CFI, TLI, and RMSEA.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_fiml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"fiml"</span>, estimator <span class="op">=</span> <span class="st">"ml"</span>,</span>
 <span>                    rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
 <span><span class="va">efa_fiml</span></span>
@@ -483,7 +531,7 @@ default regression method scores each case from its observed variables,
 so every case with an observed value gets a score. A score from fewer
 variables can have a lower determinacy than the printed value, which
 applies to complete cases:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs_fiml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_scores.html">efa_scores</a></span><span class="op">(</span><span class="va">d_miss</span>, f <span class="op">=</span> <span class="va">efa_fiml</span><span class="op">)</span></span>
 <span><span class="va">fs_fiml</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">n_partial</span>    <span class="co"># cases scored from their observed variables only</span></span>
 <span><span class="co">#&gt; [1] 187</span></span></code></pre></div>
@@ -511,7 +559,7 @@ factor-analytic pooling.</p>
 <p>Here we create five imputations with mice (a Bayesian
 linear-regression model, appropriate for these continuous items) and
 collect them into a list.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">d_miss</span><span class="op">)</span>, m <span class="op">=</span> <span class="fl">5</span>, method <span class="op">=</span> <span class="st">"norm"</span>,</span>
 <span>                  printFlag <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">dat_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">imp</span><span class="op">$</span><span class="va">m</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/complete.html" class="external-link">complete</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">i</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -521,7 +569,7 @@ options are passed through <code>...</code> — aligns the solutions to
 the medoid imputation (a factor solution is unique only up to rotation,
 so the imputations must be matched before averaging), and pools
 them.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_mi.html">efa_mi</a></span><span class="op">(</span><span class="va">dat_list</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, estimator <span class="op">=</span> <span class="st">"ml"</span>, rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
 <span><span class="va">efa_pooled</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -531,24 +579,24 @@ them.</p>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Rotated Loadings</span> ────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;        <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span></span>
-<span><span class="co">#&gt; V1   <span style="color: #555555;">-.016</span>  <span style="font-weight: bold;"> .572</span>  <span style="color: #555555;">-.007</span>  .320  .680</span></span>
-<span><span class="co">#&gt; V2   <span style="color: #555555;"> .060</span>  <span style="font-weight: bold;"> .603</span>  <span style="color: #555555;">-.077</span>  .385  .615</span></span>
-<span><span class="co">#&gt; V3   <span style="color: #555555;"> .020</span>  <span style="font-weight: bold;"> .602</span>  <span style="color: #555555;">-.014</span>  .370  .630</span></span>
-<span><span class="co">#&gt; V4   <span style="color: #555555;"> .210</span>  <span style="font-weight: bold;"> .493</span>  <span style="color: #555555;">-.002</span>  .359  .641</span></span>
-<span><span class="co">#&gt; V5   <span style="color: #555555;">-.075</span>  <span style="font-weight: bold;"> .610</span>  <span style="color: #555555;"> .008</span>  .346  .654</span></span>
-<span><span class="co">#&gt; V6   <span style="color: #555555;">-.044</span>  <span style="font-weight: bold;"> .639</span>  <span style="color: #555555;"> .101</span>  .415  .585</span></span>
-<span><span class="co">#&gt; V7   <span style="color: #555555;">-.016</span>  <span style="color: #555555;"> .000</span>  <span style="font-weight: bold;"> .551</span>  .299  .701</span></span>
-<span><span class="co">#&gt; V8   <span style="color: #555555;">-.019</span>  <span style="color: #555555;"> .026</span>  <span style="font-weight: bold;"> .655</span>  .428  .572</span></span>
-<span><span class="co">#&gt; V9   <span style="color: #555555;"> .158</span>  <span style="color: #555555;"> .048</span>  <span style="font-weight: bold;"> .512</span>  .340  .660</span></span>
-<span><span class="co">#&gt; V10  <span style="color: #555555;"> .021</span>  <span style="color: #555555;"> .001</span>  <span style="font-weight: bold;"> .554</span>  .313  .687</span></span>
-<span><span class="co">#&gt; V11  <span style="color: #555555;"> .013</span>  <span style="color: #555555;">-.008</span>  <span style="font-weight: bold;"> .577</span>  .336  .664</span></span>
-<span><span class="co">#&gt; V12  <span style="color: #555555;">-.060</span>  <span style="color: #555555;">-.039</span>  <span style="font-weight: bold;"> .582</span>  .323  .677</span></span>
-<span><span class="co">#&gt; V13  <span style="font-weight: bold;"> .587</span>  <span style="color: #555555;">-.055</span>  <span style="color: #555555;"> .111</span>  .368  .632</span></span>
-<span><span class="co">#&gt; V14  <span style="font-weight: bold;"> .472</span>  <span style="color: #555555;"> .180</span>  <span style="color: #555555;"> .095</span>  .349  .651</span></span>
-<span><span class="co">#&gt; V15  <span style="font-weight: bold;"> .694</span>  <span style="color: #555555;">-.073</span>  <span style="color: #555555;">-.091</span>  .431  .569</span></span>
-<span><span class="co">#&gt; V16  <span style="font-weight: bold;"> .631</span>  <span style="color: #555555;">-.052</span>  <span style="color: #555555;"> .002</span>  .379  .621</span></span>
-<span><span class="co">#&gt; V17  <span style="font-weight: bold;"> .670</span>  <span style="color: #555555;"> .077</span>  <span style="color: #555555;">-.035</span>  .480  .520</span></span>
-<span><span class="co">#&gt; V18  <span style="font-weight: bold;"> .546</span>  <span style="color: #555555;"> .081</span>  <span style="color: #555555;"> .037</span>  .347  .653</span></span>
+<span><span class="co">#&gt; V1   <span style="color: #555555;">-.019</span>  <span style="font-weight: bold;"> .573</span>  <span style="color: #555555;">-.009</span>  .320  .680</span></span>
+<span><span class="co">#&gt; V2   <span style="color: #555555;"> .057</span>  <span style="font-weight: bold;"> .605</span>  <span style="color: #555555;">-.080</span>  .385  .615</span></span>
+<span><span class="co">#&gt; V3   <span style="color: #555555;"> .017</span>  <span style="font-weight: bold;"> .604</span>  <span style="color: #555555;">-.016</span>  .370  .630</span></span>
+<span><span class="co">#&gt; V4   <span style="color: #555555;"> .208</span>  <span style="font-weight: bold;"> .495</span>  <span style="color: #555555;">-.004</span>  .359  .641</span></span>
+<span><span class="co">#&gt; V5   <span style="color: #555555;">-.078</span>  <span style="font-weight: bold;"> .611</span>  <span style="color: #555555;"> .006</span>  .346  .654</span></span>
+<span><span class="co">#&gt; V6   <span style="color: #555555;">-.048</span>  <span style="font-weight: bold;"> .640</span>  <span style="color: #555555;"> .099</span>  .415  .585</span></span>
+<span><span class="co">#&gt; V7   <span style="color: #555555;">-.018</span>  <span style="color: #555555;">-.003</span>  <span style="font-weight: bold;"> .551</span>  .299  .701</span></span>
+<span><span class="co">#&gt; V8   <span style="color: #555555;">-.021</span>  <span style="color: #555555;"> .023</span>  <span style="font-weight: bold;"> .656</span>  .428  .572</span></span>
+<span><span class="co">#&gt; V9   <span style="color: #555555;"> .156</span>  <span style="color: #555555;"> .046</span>  <span style="font-weight: bold;"> .513</span>  .340  .660</span></span>
+<span><span class="co">#&gt; V10  <span style="color: #555555;"> .020</span>  <span style="color: #555555;">-.001</span>  <span style="font-weight: bold;"> .554</span>  .313  .687</span></span>
+<span><span class="co">#&gt; V11  <span style="color: #555555;"> .011</span>  <span style="color: #555555;">-.010</span>  <span style="font-weight: bold;"> .578</span>  .336  .664</span></span>
+<span><span class="co">#&gt; V12  <span style="color: #555555;">-.061</span>  <span style="color: #555555;">-.041</span>  <span style="font-weight: bold;"> .583</span>  .323  .677</span></span>
+<span><span class="co">#&gt; V13  <span style="font-weight: bold;"> .587</span>  <span style="color: #555555;">-.054</span>  <span style="color: #555555;"> .112</span>  .368  .632</span></span>
+<span><span class="co">#&gt; V14  <span style="font-weight: bold;"> .470</span>  <span style="color: #555555;"> .182</span>  <span style="color: #555555;"> .095</span>  .349  .651</span></span>
+<span><span class="co">#&gt; V15  <span style="font-weight: bold;"> .694</span>  <span style="color: #555555;">-.071</span>  <span style="color: #555555;">-.091</span>  .431  .569</span></span>
+<span><span class="co">#&gt; V16  <span style="font-weight: bold;"> .631</span>  <span style="color: #555555;">-.051</span>  <span style="color: #555555;"> .002</span>  .379  .621</span></span>
+<span><span class="co">#&gt; V17  <span style="font-weight: bold;"> .669</span>  <span style="color: #555555;"> .080</span>  <span style="color: #555555;">-.036</span>  .480  .520</span></span>
+<span><span class="co">#&gt; V18  <span style="font-weight: bold;"> .545</span>  <span style="color: #555555;"> .082</span>  <span style="color: #555555;"> .037</span>  .347  .653</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Legend:</span></span>
 <span><span class="co">#&gt;   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span></span>
@@ -559,17 +607,17 @@ them.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span></span>
 <span><span class="co">#&gt; F1  1.000</span></span>
-<span><span class="co">#&gt; F2   .347  1.000</span></span>
-<span><span class="co">#&gt; F3   .241   .124  1.000</span></span>
+<span><span class="co">#&gt; F2   .350  1.000</span></span>
+<span><span class="co">#&gt; F3   .244   .133  1.000</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                      <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span></span>
-<span><span class="co">#&gt; SS loadings        2.350  2.192  2.047</span></span>
-<span><span class="co">#&gt; Prop Tot Var        .131   .122   .114</span></span>
-<span><span class="co">#&gt; Cum Prop Tot Var    .131   .252   .366</span></span>
-<span><span class="co">#&gt; Prop Comm Var       .357   .333   .311</span></span>
-<span><span class="co">#&gt; Cum Prop Comm Var   .357   .689  1.000</span></span>
+<span><span class="co">#&gt; SS loadings        2.340  2.199  2.048</span></span>
+<span><span class="co">#&gt; Prop Tot Var        .130   .122   .114</span></span>
+<span><span class="co">#&gt; Cum Prop Tot Var    .130   .252   .366</span></span>
+<span><span class="co">#&gt; Prop Comm Var       .355   .334   .311</span></span>
+<span><span class="co">#&gt; Cum Prop Comm Var   .355   .689  1.000</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -579,12 +627,13 @@ them.</p>
 <span><span class="co">#&gt; RMSEA [90% CI]: .02 [.00; .04]</span></span>
 <span><span class="co">#&gt; SRMR: .04</span></span></code></pre></div>
 <p>The pooled loadings recover the three factors. Point estimates are
-averaged across the imputations after alignment. For maximum likelihood,
-the model chi-square is pooled with the D4 rule (Chan &amp; Meng, 2022),
-which the printout shows as <strong>D4-pooled</strong>; RMSEA comes from
-the same pooled statistic. The incremental CFI and TLI are instead
-averaged across the per-imputation fits. Requesting standard errors in
-the call (for example <code>se = "information"</code> or
+averaged across the imputations after alignment, and the mean is rotated
+once more with the requested rotation. For maximum likelihood, the model
+chi-square is pooled with the D4 rule (Chan &amp; Meng, 2022), which the
+printout shows as <strong>D4-pooled</strong>; RMSEA comes from the same
+pooled statistic. The incremental CFI and TLI are instead averaged
+across the per-imputation fits. Requesting standard errors in the call
+(for example <code>se = "information"</code> or
 <code>se = "np-boot"</code>) additionally pools them with Rubin’s rules,
 so the between-imputation variability inflates the pooled standard
 errors. Because multiple imputation propagates the extra uncertainty
@@ -607,7 +656,7 @@ simply combine, because the ordinal machinery needs complete cases
 exactly where the FIML route needs continuous ones. We draw the same
 four-category items as before, now with 8% of the responses missing
 completely at random.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">300</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>,</span>
 <span>                           categories <span class="op">=</span> <span class="fl">4</span>, missing <span class="op">=</span> <span class="st">"MCAR"</span>, missing_prop <span class="op">=</span> <span class="fl">0.08</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
 <span></span>
@@ -628,7 +677,7 @@ describe <em>one</em> set of estimates from <em>one</em> set of cases,
 so whenever they are requested the correlations and the covariance are
 both computed on the listwise-complete rows. <code><a href="../reference/efa_fit.html">efa_fit()</a></code>
 warns about that override rather than applying it silently.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span>,</span>
 <span>                        estimator <span class="op">=</span> <span class="st">"dwls"</span>, rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: 238 of 300 rows have missing values and were removed (listwise; N = 62).</span></span>
@@ -650,12 +699,12 @@ fitted.</p>
 <code>estimator = "ULS"</code> or <code>"ML"</code> and no sandwich
 standard errors, nothing needs the weight matrix, so the polychoric
 matrix stays pairwise-complete and every case contributes to the pairs
-it answered. In exchange you give up the DWLS weighting, the scaled
-chi-square, and the robust standard errors, and the reported
-<code>N</code> is the nominal row count while each correlation rests on
-its own smaller subset — so fit statistics and analytic standard errors
-treat the data as more complete than they are, and
-<code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns about this.</li>
+it answered. In exchange you give up the DWLS weighting, the robust
+standard errors, and the test of fit: the normal-theory chi-square is
+not valid for polychoric correlations, so the chi-square, CFI, TLI, and
+RMSEA are <code>NA</code>. The reported <code>N</code> is the nominal
+row count while each correlation rests on its own smaller subset.
+<code><a href="../reference/efa_fit.html">efa_fit()</a></code> warns about both.</li>
 <li>Switch to FIML — but only as a continuous analysis.
 <code>cor_method = "fiml"</code> estimates a saturated <em>normal</em>
 covariance and analyses the resulting Pearson-type correlation; there is
@@ -663,7 +712,7 @@ no polychoric asymptotic covariance in it, so it cannot supply DWLS with
 weights. Combining the two is refused rather than silently
 approximated:</li>
 </ul>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"fiml"</span>, estimator <span class="op">=</span> <span class="st">"dwls"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `efa_fit()`:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> `estimator = "DWLS"` cannot be used with `cor_method = "fiml"`.</span></span>
@@ -680,7 +729,7 @@ uncertainty is carried into the pooled results. Since
 this is the ordinal fit above applied to each imputation — here with
 predictive mean matching, which resamples observed values and so
 respects the response scale.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp_ord</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">d_ord_miss</span><span class="op">)</span>, m <span class="op">=</span> <span class="fl">5</span>, method <span class="op">=</span> <span class="st">"pmm"</span>,</span>
 <span>                      printFlag <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">dat_ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">imp_ord</span><span class="op">$</span><span class="va">m</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/complete.html" class="external-link">complete</a></span><span class="op">(</span><span class="va">imp_ord</span>, <span class="va">i</span><span class="op">)</span><span class="op">)</span></span>
@@ -695,24 +744,24 @@ respects the response scale.</p>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Rotated Loadings</span> ────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;        <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span>    <span style="font-weight: bold;">h2</span>    <span style="font-weight: bold;">u2</span></span></span>
-<span><span class="co">#&gt; V1   <span style="color: #555555;">-.033</span>  <span style="color: #555555;"> .078</span>  <span style="font-weight: bold;"> .524</span>  .298  .702</span></span>
-<span><span class="co">#&gt; V2   <span style="color: #555555;">-.074</span>  <span style="color: #555555;">-.028</span>  <span style="font-weight: bold;"> .551</span>  .291  .709</span></span>
-<span><span class="co">#&gt; V3   <span style="color: #555555;"> .030</span>  <span style="color: #555555;"> .019</span>  <span style="font-weight: bold;"> .600</span>  .374  .626</span></span>
-<span><span class="co">#&gt; V4   <span style="color: #555555;"> .063</span>  <span style="color: #555555;"> .087</span>  <span style="font-weight: bold;"> .582</span>  .394  .606</span></span>
-<span><span class="co">#&gt; V5   <span style="color: #555555;"> .067</span>  <span style="color: #555555;">-.098</span>  <span style="font-weight: bold;"> .707</span>  .483  .517</span></span>
-<span><span class="co">#&gt; V6   <span style="color: #555555;">-.010</span>  <span style="color: #555555;">-.009</span>  <span style="font-weight: bold;"> .572</span>  .323  .677</span></span>
-<span><span class="co">#&gt; V7   <span style="color: #555555;"> .056</span>  <span style="font-weight: bold;"> .520</span>  <span style="color: #555555;"> .095</span>  .334  .666</span></span>
-<span><span class="co">#&gt; V8   <span style="color: #555555;"> .003</span>  <span style="font-weight: bold;"> .616</span>  <span style="color: #555555;">-.027</span>  .372  .628</span></span>
-<span><span class="co">#&gt; V9   <span style="color: #555555;"> .143</span>  <span style="font-weight: bold;"> .486</span>  <span style="color: #555555;"> .033</span>  .322  .678</span></span>
-<span><span class="co">#&gt; V10  <span style="color: #555555;"> .008</span>  <span style="font-weight: bold;"> .733</span>  <span style="color: #555555;">-.050</span>  .523  .477</span></span>
-<span><span class="co">#&gt; V11  <span style="color: #555555;">-.044</span>  <span style="font-weight: bold;"> .583</span>  <span style="color: #555555;"> .015</span>  .328  .672</span></span>
-<span><span class="co">#&gt; V12  <span style="color: #555555;">-.015</span>  <span style="font-weight: bold;"> .561</span>  <span style="color: #555555;"> .002</span>  .309  .691</span></span>
-<span><span class="co">#&gt; V13  <span style="font-weight: bold;"> .665</span>  <span style="color: #555555;">-.004</span>  <span style="color: #555555;">-.012</span>  .438  .562</span></span>
-<span><span class="co">#&gt; V14  <span style="font-weight: bold;"> .738</span>  <span style="color: #555555;">-.087</span>  <span style="color: #555555;"> .061</span>  .515  .485</span></span>
-<span><span class="co">#&gt; V15  <span style="font-weight: bold;"> .596</span>  <span style="color: #555555;"> .108</span>  <span style="color: #555555;"> .033</span>  .426  .574</span></span>
-<span><span class="co">#&gt; V16  <span style="font-weight: bold;"> .534</span>  <span style="color: #555555;">-.012</span>  <span style="color: #555555;">-.087</span>  .275  .725</span></span>
+<span><span class="co">#&gt; V1   <span style="color: #555555;">-.035</span>  <span style="color: #555555;"> .078</span>  <span style="font-weight: bold;"> .524</span>  .298  .702</span></span>
+<span><span class="co">#&gt; V2   <span style="color: #555555;">-.074</span>  <span style="color: #555555;">-.029</span>  <span style="font-weight: bold;"> .552</span>  .291  .709</span></span>
+<span><span class="co">#&gt; V3   <span style="color: #555555;"> .029</span>  <span style="color: #555555;"> .019</span>  <span style="font-weight: bold;"> .600</span>  .374  .626</span></span>
+<span><span class="co">#&gt; V4   <span style="color: #555555;"> .061</span>  <span style="color: #555555;"> .087</span>  <span style="font-weight: bold;"> .582</span>  .394  .606</span></span>
+<span><span class="co">#&gt; V5   <span style="color: #555555;"> .068</span>  <span style="color: #555555;">-.100</span>  <span style="font-weight: bold;"> .708</span>  .483  .517</span></span>
+<span><span class="co">#&gt; V6   <span style="color: #555555;">-.011</span>  <span style="color: #555555;">-.009</span>  <span style="font-weight: bold;"> .572</span>  .323  .677</span></span>
+<span><span class="co">#&gt; V7   <span style="color: #555555;"> .050</span>  <span style="font-weight: bold;"> .523</span>  <span style="color: #555555;"> .093</span>  .334  .666</span></span>
+<span><span class="co">#&gt; V8   <span style="color: #555555;">-.004</span>  <span style="font-weight: bold;"> .620</span>  <span style="color: #555555;">-.030</span>  .372  .628</span></span>
+<span><span class="co">#&gt; V9   <span style="color: #555555;"> .138</span>  <span style="font-weight: bold;"> .489</span>  <span style="color: #555555;"> .031</span>  .322  .678</span></span>
+<span><span class="co">#&gt; V10  <span style="color: #555555;"> .000</span>  <span style="font-weight: bold;"> .737</span>  <span style="color: #555555;">-.054</span>  .523  .477</span></span>
+<span><span class="co">#&gt; V11  <span style="color: #555555;">-.051</span>  <span style="font-weight: bold;"> .587</span>  <span style="color: #555555;"> .013</span>  .328  .672</span></span>
+<span><span class="co">#&gt; V12  <span style="color: #555555;">-.021</span>  <span style="font-weight: bold;"> .564</span>  <span style="color: #555555;"> .000</span>  .309  .691</span></span>
+<span><span class="co">#&gt; V13  <span style="font-weight: bold;"> .665</span>  <span style="color: #555555;">-.004</span>  <span style="color: #555555;">-.013</span>  .438  .562</span></span>
+<span><span class="co">#&gt; V14  <span style="font-weight: bold;"> .739</span>  <span style="color: #555555;">-.088</span>  <span style="color: #555555;"> .061</span>  .515  .485</span></span>
+<span><span class="co">#&gt; V15  <span style="font-weight: bold;"> .595</span>  <span style="color: #555555;"> .109</span>  <span style="color: #555555;"> .032</span>  .426  .574</span></span>
+<span><span class="co">#&gt; V16  <span style="font-weight: bold;"> .534</span>  <span style="color: #555555;">-.012</span>  <span style="color: #555555;">-.088</span>  .275  .725</span></span>
 <span><span class="co">#&gt; V17  <span style="font-weight: bold;"> .563</span>  <span style="color: #555555;"> .020</span>  <span style="color: #555555;"> .026</span>  .331  .669</span></span>
-<span><span class="co">#&gt; V18  <span style="font-weight: bold;"> .576</span>  <span style="color: #555555;"> .048</span>  <span style="color: #555555;"> .021</span>  .360  .640</span></span>
+<span><span class="co">#&gt; V18  <span style="font-weight: bold;"> .576</span>  <span style="color: #555555;"> .048</span>  <span style="color: #555555;"> .020</span>  .360  .640</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Legend:</span></span>
 <span><span class="co">#&gt;   <span style="font-weight: bold;">bold</span> = |loading| &gt;= .300</span></span>
@@ -723,17 +772,17 @@ respects the response scale.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span></span>
 <span><span class="co">#&gt; F1  1.000</span></span>
-<span><span class="co">#&gt; F2   .389  1.000</span></span>
-<span><span class="co">#&gt; F3   .144   .283  1.000</span></span>
+<span><span class="co">#&gt; F2   .399  1.000</span></span>
+<span><span class="co">#&gt; F3   .146   .289  1.000</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Variances Accounted for</span> ─────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                      <span style="font-weight: bold;">F1</span>     <span style="font-weight: bold;">F2</span>     <span style="font-weight: bold;">F3</span></span></span>
-<span><span class="co">#&gt; SS loadings        2.368  2.174  2.154</span></span>
-<span><span class="co">#&gt; Prop Tot Var        .132   .121   .120</span></span>
-<span><span class="co">#&gt; Cum Prop Tot Var    .132   .252   .372</span></span>
-<span><span class="co">#&gt; Prop Comm Var       .354   .325   .322</span></span>
-<span><span class="co">#&gt; Cum Prop Comm Var   .354   .678  1.000</span></span>
+<span><span class="co">#&gt; SS loadings        2.358  2.187  2.152</span></span>
+<span><span class="co">#&gt; Prop Tot Var        .131   .121   .120</span></span>
+<span><span class="co">#&gt; Cum Prop Tot Var    .131   .253   .372</span></span>
+<span><span class="co">#&gt; Prop Comm Var       .352   .327   .321</span></span>
+<span><span class="co">#&gt; Cum Prop Comm Var   .352   .679  1.000</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Model Fit</span> ───────────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -742,6 +791,15 @@ respects the response scale.</p>
 <span><span class="co">#&gt; TLI (robust, avg. over imputations): .88</span></span>
 <span><span class="co">#&gt; RMSEA (robust, avg. over imputations): .06</span></span>
 <span><span class="co">#&gt; SRMR: .04</span></span></code></pre></div>
+<p>The pooled chi-square is not significant, but CFI and TLI are low.
+This is not a contradiction. The imputed values contain random error,
+which each single fit reads as misfit. The D2 rule corrects the
+chi-square for the differences between the imputations; CFI, TLI, and
+RMSEA are plain averages of the single fits, without this correction. In
+40 simulated datasets like this one, with a correct model, the mean CFI
+was .94 after imputation and .99 for the same data without missing
+values. So do not reject a model only because of these averaged
+indices.</p>
 <p>The pooled pattern matrix is estimated from all 300 respondents
 rather than the 62 complete ones — compare it with
 <code>efa_ord_miss$rot_loadings</code> — and the between-imputation

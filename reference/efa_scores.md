@@ -54,6 +54,9 @@ methods. *Linear Algebra and its Applications, 289*, 311-318.
 Grice, J. W. (2001). Computing and evaluating factor scores.
 *Psychological Methods, 6*, 430-450.
 
+Skrondal, A., & Laake, P. (2001). Regression among factor scores.
+*Psychometrika, 66*(4), 563-575.
+
 ## Arguments
 
 - x:
@@ -66,21 +69,22 @@ Grice, J. W. (2001). Computing and evaluating factor scores.
   object, its own fitted correlations are used instead (supply `rho` to
   derive the weights from another matrix). `x` describes the model
   variables either way. When raw data carry column names, they are
-  matched to the model variables by name (any extra columns are ignored,
-  and a model variable missing from `x` is an error). A named
-  correlation matrix is likewise matched to the loading rows by name;
-  its row and column names must use the same order, and it must carry
-  one row and column for each model variable. Unnamed input is matched
-  by position.
+  matched to the model variables by name (any extra columns, such as an
+  ID, are ignored, and a model variable missing from `x` is an error).
+  The model variables must be numeric or logical; supply factors as the
+  numeric codes used in the fit. A named correlation matrix is likewise
+  matched to the loading rows by name; its row and column names must use
+  the same order, and it must carry one row and column for each model
+  variable. Unnamed input is matched by position.
 
   Raw data are scored as supplied: no imputation is performed, so a case
   with a missing value on any model variable receives `NA` scores (and
   is reported as not scored). The exception is `method = "regression"`
   with a fit from `cor_method = "fiml"`: then a case is scored from its
-  observed model variables (see Details). A model variable that carries
-  no usable spread in `x` – constant, infinite, or observed fewer than
-  twice – is an error. If a FIML solution does not keep its moments (for
-  example from
+  observed model variables (see Details). An infinite value on a model
+  variable is an error. If `f` has no `item_moments` (see Details), a
+  model variable that is constant or observed fewer than twice in `x` is
+  also an error. For such a FIML solution (for example from
   [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)),
   the FIML moments of `x` must also be estimable for every method except
   `"components"`: more cases than variables, and each pair of variables
@@ -108,8 +112,11 @@ Grice, J. W. (2001). Computing and evaluating factor scores.
   object; for a directly supplied loading matrix, `x` itself when it is
   a correlation matrix, and `cor(x, use = "pairwise")` otherwise. Pass a
   matrix here to score against a correlation other than the one implied
-  by `f`/`x`. Named rows and columns are matched to the loading rows;
-  row and column names must use the same order.
+  by `f`/`x`. It must be of the same type as the correlations of the
+  fit: with the loadings of a polychoric fit and `rho = cor(x)`, for
+  example, the determinacies are too high, up to 1 for binary items.
+  Named rows and columns are matched to the loading rows; row and column
+  names must use the same order.
 
 - method:
 
@@ -225,32 +232,54 @@ the factor: at a regression determinacy of .90, two equally valid sets
 of factor values can still correlate as low as .62, and at .80 as low as
 .28, so the rank order of cases is not unique.
 
-Which `method` to prefer follows from what the scores are for.
-Regression scores correlate most highly with the factor, but they are
-biased towards it and correlate across factors even when the model is
-orthogonal. Bartlett scores are conditionally unbiased, which makes them
-the choice when the scores stand in for the factor in a later model.
-`"tenBerge"` reproduces the factor intercorrelations `Phi`, so it is the
-choice when the scores will be correlated with each other or with
-external variables. `"Anderson"` forces the scores to be uncorrelated
-with unit variance and is appropriate only when the factors themselves
-are orthogonal. `"components"` is a weighted sum of the observed
-variables rather than an estimate of a common factor.
+Which `method` to prefer follows from what the scores are for. In a
+later linear regression, the unstandardized slopes are right only with
+the correct method (Skrondal & Laake, 2001). If the factors are the only
+predictors, use `"regression"` scores, and enter the scores of all
+factors together. If a factor is the outcome, use `"Bartlett"` scores.
+If predictors and outcomes are both factors, fit a separate factor model
+for each of the two sets of variables. No method gives the right slopes
+if other predictors, such as age, correlate with factors that are
+predictors, or in a nonlinear model, such as a logistic regression.
+Standardized slopes are too small. Use a structural equation model in
+these cases. `"tenBerge"` reproduces the factor intercorrelations `Phi`,
+so it is the choice when the scores will be correlated with each other.
+With each method, the correlation of a score with an external variable
+is usually closer to zero than that of the factor. `"Anderson"` forces
+the scores to be uncorrelated with unit variance and is appropriate only
+when the factors themselves are orthogonal. `"components"` is a weighted
+sum of the observed variables rather than an estimate of a common
+factor.
 
 For an
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-solution with `cor_method = "fiml"`, the raw data are standardized (for
-every method except `"components"`) with the FIML means and
-(maximum-likelihood) standard deviations of the fit (`f$fiml$mu` and
-`f$item_sd`). So new data are scored in the metric of the fitted sample,
-as with `lavaan::lavPredict(newdata)`. For a solution without these
-moments (for example from
-[`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)),
-the EM estimates them from `x` with the default settings of
+solution from raw data, `x` is standardized (for every method except
+`"components"`) with the means and standard deviations of the fitted
+sample (`f$item_moments`). So new data are scored in the metric of the
+fitted sample, and one new case is sufficient (from a matrix,
+`x[1, , drop = FALSE]`). The variables in `x` must have the units and
+the category codes of the data of the fit. For example, do not score raw
+data with a fit from standardized data. A loading matrix, a fit from a
+correlation matrix, an
+[`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
+solution, and a fit saved by an earlier version of the package do not
+have these moments. Then they come from `x`, and the scores have a mean
+of 0 in `x`. In this case, supply the full sample, not a selected group,
+because the scores do not show how such a group differs from the sample.
+
+With polychoric or tetrachoric correlations, the determinacies and the
+score correlations refer to the latent responses behind the items. The
+scores come from the observed answers and usually correlate less with
+the factor, mainly with few or skewed categories.
+
+With `cor_method = "fiml"`, the stored means and standard deviations are
+the maximum-likelihood estimates of the EM algorithm, as in
+`lavaan::lavPredict(newdata)`. If the solution does not have them, the
+EM estimates them from `x` with the default settings of
 [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
-Regression scores are then also given for a case with missing values:
-the factors are regressed on the observed variables `o` of the case
-alone, with the weights `R_oo^-1 Lambda_o Phi`, where `R` is the scoring
+Regression scores are also given for a case with missing values: the
+factors are regressed on the observed variables `o` of the case alone,
+with the weights `R_oo^-1 Lambda_o Phi`, where `R` is the scoring
 correlation matrix (see `rho`). This is the rule of
 [`lavaan::lavPredict()`](https://rdrr.io/pkg/lavaan/man/lavPredict.html)
 with `missing = "ml"`, which uses the model-implied correlation matrix
@@ -329,6 +358,11 @@ summary(fs)
 #> F1  1.000   .519   .469
 #> F2   .519  1.000   .253
 #> F3   .469   .253  1.000
+
+# New cases are scored in the metric of the fitted sample, so one case is sufficient
+efa_scores(dospert[1, ], f = efa)$scores
+#>           F1         F2         F3
+#> 1 -0.5888174 -0.4674793 -0.1813109
 
 # Bartlett scores
 efa_scores(dospert, f = efa, method = "Bartlett")

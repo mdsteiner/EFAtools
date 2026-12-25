@@ -126,6 +126,11 @@ of factors varies slightly from run to run. Call
 [`base::set.seed()`](https://rdrr.io/r/base/Random.html) beforehand to
 make a run reproducible.
 
+The search starts with one factor, so CD never suggests 0 factors, not
+even for uncorrelated variables. Use Bartlett's test
+([`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md))
+to check for these.
+
 Note that if the data contains missing values, these will be removed for
 the comparison data procedure using
 [`stats::na.omit()`](https://rdrr.io/r/stats/na.fail.html). If missing

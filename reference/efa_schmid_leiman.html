@@ -133,6 +133,11 @@ for a <code>lavaan</code> fit with <code>conditional.x = TRUE</code>.</p></dd>
 <dd><p>The standard deviations of the variables, from an <code><a href="efa_fit.html">efa_fit()</a></code> solution
 that has them; else absent.</p></dd>
 
+<dt>cor_method_used</dt>
+<dd><p>The type of the correlations of an <code><a href="efa_fit.html">efa_fit()</a></code> solution (<code>NA</code> for a
+correlation matrix), and <code>"poly"</code> for a <code>lavaan</code> fit with ordered items; else absent.
+<code><a href="efa_reliability.html">efa_reliability()</a></code> uses it.</p></dd>
+
 <dt>sl</dt>
 <dd><p>The Schmid-Leiman loadings: the general factor (<code>g</code>), the group factors, the
 communalities (<code>h2</code>), and the uniquenesses (<code>u2</code>).</p></dd>

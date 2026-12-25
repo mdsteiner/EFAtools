@@ -119,7 +119,11 @@ With the <code>"PAF"</code> method, the Hull method uses only the CAF (see <code
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
 passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
 supported because the Hull method takes its factor-search bound from a parallel
-analysis against continuous reference data.</p></dd>
+analysis against continuous reference data. That parallel analysis uses the same
+correlations for its reference data. With <code>"kendall"</code> this is slow (see
+<code><a href="efa_parallel.html">efa_parallel()</a></code>); a smaller <code>n_datasets</code> helps. The CFI and RMSEA can then suggest too
+few factors and give a warning, because their chi-square holds for Pearson correlations;
+use the CAF.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>
@@ -128,8 +132,8 @@ Must be at least 1. Default is 1000. This is passed to <code><a href="efa_parall
 
 
 <dt id="arg-percent">percent<a class="anchor" aria-label="anchor" href="#arg-percent"></a></dt>
-<dd><p>numeric. The percentile to take from the simulated eigenvalues.
-Default is 95. This is passed to <code><a href="efa_parallel.html">efa_parallel()</a></code>.</p></dd>
+<dd><p>numeric. The percentile to take from the simulated eigenvalues for the
+rule <code>"percentile"</code>. Default is 95. This is passed to <code><a href="efa_parallel.html">efa_parallel()</a></code>.</p></dd>
 
 
 <dt id="arg-decision-rule">decision_rule<a class="anchor" aria-label="anchor" href="#arg-decision-rule"></a></dt>

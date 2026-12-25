@@ -91,7 +91,7 @@ matrices (all of one kind).</p></dd>
 <dd><p>A vector with one value per row of <code>x</code>, or the name of the column of <code>x</code>
 that holds the groups (this column is then not analysed). Only used when <code>x</code> is a
 single raw data set; leave <code>NULL</code> when <code>x</code> is a list. Rows with a missing group value
-are dropped with a warning.</p></dd>
+(also an SPSS user-missing value or an <code>NA</code> factor level) are dropped with a warning.</p></dd>
 
 
 <dt id="arg-n-factors">n_factors<a class="anchor" aria-label="anchor" href="#arg-n-factors"></a></dt>
@@ -199,13 +199,14 @@ flagged cells.</p></dd>
 
 <dt>flags</dt>
 <dd><p>A data frame with one row per group pair, item, and factor giving the signed
-loading difference (<code>diff</code>), its absolute value (<code>abs_diff</code>), and whether it is
-<code>flagged</code>. With a bootstrap, <code>ci_lower</code> and <code>ci_upper</code> give the percentile confidence
-interval of the difference, <code>ci_excludes_0</code> whether it excludes zero, <code>p_value</code> the
-two-sided p-value of the difference from its bootstrap standard error (normal
-approximation; Efron &amp; Tibshirani, 1993), and <code>p_adjusted</code> the Benjamini-Hochberg adjusted p-value over all
-rows; otherwise these are <code>NA</code>. The interval and the p-value use different
-approximations, so near the limit they can disagree.</p></dd>
+loading difference (<code>diff</code>, the loading in <code>group_1</code> minus the loading in <code>group_2</code>),
+its absolute value (<code>abs_diff</code>), and whether it is <code>flagged</code>. With a bootstrap,
+<code>ci_lower</code> and <code>ci_upper</code> give the percentile confidence interval of the difference,
+<code>ci_excludes_0</code> whether it excludes zero, <code>p_value</code> the two-sided p-value of the
+difference from its bootstrap standard error (normal approximation; Efron &amp; Tibshirani,
+1993), and <code>p_adjusted</code> the Benjamini-Hochberg adjusted p-value over all rows;
+otherwise these are <code>NA</code>. The interval and the p-value use different approximations, so
+near the limit they can disagree.</p></dd>
 
 <dt>invariance</dt>
 <dd><p>When <code>invariance = TRUE</code>, a data frame with one row per group pair and
@@ -225,16 +226,17 @@ diagnostics, e.g. <code>heywood</code>).</p></dd>
 <dt>alignment</dt>
 <dd><p>The alignment result. On the consensus path, a list with <code>converged</code>,
 <code>iterations</code>, <code>loss</code> (the mean over the groups of the sum of squared differences from
-the consensus target), <code>target</code>, <code>aligned_loadings</code>, and <code>start</code> (the index of the group
-that started the iteration). Its <code>target</code> and <code>aligned_loadings</code> have the orientation
-before the rotation criterion. For an oblique rotation, its <code>procrustes</code> element holds
-the oblique Procrustes result of each group. On the reference path, this is a list with
-the reference group, the target, and the Procrustes result of each group. Use <code>target</code>
-and <code>loadings</code> above for comparisons.</p></dd>
+the consensus target), <code>target</code>, <code>aligned_loadings</code>, and <code>start</code> (the index of the
+group whose start gave the smallest loss; the first such group if several did). Its
+<code>target</code> and <code>aligned_loadings</code> have the orientation before the rotation criterion. For
+an oblique rotation, its <code>procrustes</code> element holds the oblique Procrustes result of
+each group. On the reference path, this is a list with the reference group, the target,
+and the Procrustes result of each group. Use <code>target</code> and <code>loadings</code> above for
+comparisons.</p></dd>
 
 <dt>settings</dt>
 <dd><p>A list of the settings used, including the per-group <code>N</code>, the
-alignment method, the group that started the consensus iteration
+alignment method, the name of the group in <code>alignment$start</code>
 (<code>alignment_start</code>, <code>NULL</code> on the reference path), the orientation of the consensus
 target (<code>gauge</code>: the rotation's own name, <code>"principal_axes"</code>, or <code>"identity"</code> for a
 single factor; <code>NULL</code> on the reference path), the rotation, the estimator, the
@@ -274,7 +276,8 @@ For an orthogonal rotation, every group gets the same orthogonal transform. For 
 oblique rotation, every group gets an oblique Procrustes rotation to the target
 (Browne, 1972), so each group keeps its own factor intercorrelations. An unrotated
 solution, and a two-factor bifactor rotation, use the principal axes of the target.
-The result does not depend on the order of the groups.</p></li>
+The iteration starts once from each group, and the target with the smallest loss is
+used, so the result does not depend on the order of the groups.</p></li>
 <li><p><strong>Reference</strong>: when <code>reference_group</code> is given, every group's loadings are aligned
 by Procrustes rotation to the loadings of that group, which are kept fixed.</p></li>
 </ul><p>In both cases the returned per-group loadings share the column order and sign
@@ -453,6 +456,10 @@ doi: 10.1027/1614-2241.2.2.57</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PSGCMP      F1   .144</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PICVOC      F1  -.144</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SNDAWR      F1   .140</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences: first group minus second group.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> The flags show only the size of a difference, not its sampling error. For a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> test, use raw data and `b_boot`.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Align to a reference group instead</span></span></span>
 <span class="r-in"><span><span class="fu">efa_group</span><span class="op">(</span><span class="va">bands</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="va">Ns</span>, reference_group <span class="op">=</span> <span class="st">"age_6_8"</span><span class="op">)</span></span></span>
@@ -489,6 +496,10 @@ doi: 10.1027/1614-2241.2.2.57</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  PSGCMP      F1   .152</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SEGMNT      F1   .149</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> age_6_8 vs age_14_19  SNDAWR      F1   .136</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences: first group minus second group.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> The flags show only the size of a difference, not its sampling error. For a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> test, use raw data and `b_boot`.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

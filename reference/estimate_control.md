@@ -1,11 +1,9 @@
 # Control objects for estimation and rotation settings
 
-`estimate_control()` and `rotate_control()` collect the estimation and
-rotation *tuning* arguments of a factor analysis into two small,
-validated objects. They are a declarative surface over the same settings
-resolved internally by the package's estimation and rotation engines, so
-that a fit's many tuning knobs can be prepared, inspected, and reused as
-a single value instead of being passed one by one.
+`estimate_control()` and `rotate_control()` collect the settings of the
+estimation and the rotation of a factor analysis in two objects. The
+settings are checked when you create the object, and you can use one
+object for many fits.
 
 ## Usage
 
@@ -123,14 +121,11 @@ Mathematical and Statistical Psychology, 59, 397–417. doi:
 
 - fiml_tol:
 
-  numeric. The convergence tolerance of that EM: iteration stops once
-  the largest change in the standardized moments (the means minus the
-  available-case means, divided by the standard deviations; the
-  log-variances; and the correlations) falls below it, so it does not
-  depend on the units or the location of the variables. A single number
-  greater than 0 and smaller than 1 (at or above 1 the criterion is met
-  immediately and the starting moments would be returned as converged);
-  default `1e-5`. Not governed by `type`.
+  numeric. The convergence tolerance of that EM: iteration stops when
+  the largest change in the standardized means, the log-variances, and
+  the correlations is smaller than this value, so it does not depend on
+  the units of the variables. A single number greater than 0 and smaller
+  than 1; default `1e-5`. Not governed by `type`.
 
 - sandwich_bread:
 
@@ -154,11 +149,12 @@ Mathematical and Statistical Psychology, 59, 397–417. doi:
   logical. If `TRUE`, a Kaiser normalization is done before the
   rotation. `NA` (default) resolves from `type`: `TRUE` for `"EFAtools"`
   and `"SPSS"`; for `"psych"`, `TRUE` for varimax and promax and `FALSE`
-  for the other rotations (as in
-  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html)); `TRUE` for
-  `"none"`. Normalized and unnormalized rotations give different
-  solutions. To compare with lavaan, which does not normalize geomin or
-  oblimin, set `FALSE`.
+  for the other rotations; `TRUE` for `"none"`. Normalized and
+  unnormalized rotations give different solutions.
+  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) does not
+  normalize with `rotate = "Promax"`: to get its solution, set `FALSE`
+  (its `rotate = "promax"` is a different algorithm). To compare with
+  lavaan, which does not normalize geomin or oblimin, set `FALSE`.
 
 - precision:
 
@@ -176,7 +172,13 @@ Mathematical and Statistical Psychology, 59, 397–417. doi:
   criterion rotations fitted by gradient projection stop when the
   *projected-gradient norm* falls below it. Promax inherits whichever of
   the two varimax tests its `varimax_type` selects, because it rotates a
-  varimax base.
+  varimax base. With the default, varimax and promax can stop before
+  they have fully converged. The loadings then usually differ from the
+  converged solution only in the third decimal, but the difference can
+  be larger if the criterion is flat, mostly with many factors (in the
+  WJ IV data, .02 in some fits with five to seven factors and .25 in one
+  fit with six). To check a solution, fit it again with
+  `precision = 1e-8`.
 
 - order_type:
 
@@ -184,7 +186,9 @@ Mathematical and Statistical Psychology, 59, 397–417. doi:
   of squared loadings, as in
   [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html)) or
   `"ss_factors"` (by descending unweighted sum of squared loadings).
-  `NA` (default) resolves from `type`.
+  `NA` (default) resolves from `type`. After `"bifactorT"` and
+  `"bifactorQ"`, the general factor is always the first factor, and the
+  order applies to the group factors.
 
 - varimax_type:
 
@@ -255,15 +259,13 @@ arguments forwarded to the rotation engine).
 
 ## Details
 
-Each argument that governs a `type` preset defaults to `NA`, meaning
-"leave this knob to the preset". Setting `type` to one of `"EFAtools"`,
-`"psych"`, or `"SPSS"` fills those knobs from the corresponding preset
-when the fit is run; setting `type = "none"` requires the relevant knobs
-to be supplied explicitly. A knob you set is used as given and takes
-precedence over the preset. The control object only records the chosen
-`type` and the knobs you set: the preset is resolved when the object is
-used to fit a model, because which preset applies depends on the
-estimator and rotation.
+The arguments that a `type` preset sets have the default `NA`: the
+preset of `"EFAtools"`, `"psych"`, or `"SPSS"` then gives the value. A
+value that you set takes precedence over the preset. With
+`type = "none"`, you must give the values that the fit needs
+(`normalize` is `TRUE` if you do not set it). The preset is applied when
+the model is fitted, because it depends on the estimator and the
+rotation.
 
 ## See also
 

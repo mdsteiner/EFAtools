@@ -139,8 +139,8 @@ because it needs the asymptotic covariance of polychoric correlations; use
 one or more oblique rotations ("promax", "oblimin", "quartimin", "simplimax",
 "bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and "oblique" select all
 rotations of that kind except the bifactor rotation, which looks for a different
-factor structure. Do not mix orthogonal and oblique rotations. Default is
-"promax".</p></dd>
+factor structure, and quartimin, which is the same as oblimin with the default
+<code>gam = 0</code>. Do not mix orthogonal and oblique rotations. Default is "promax".</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -358,7 +358,9 @@ matrices are not fitted solutions: they do not reproduce the correlation matrix.
 Likewise, the fit indices are averages of the fit indices of the solutions, not
 the fit of the averaged loadings. The averaged <code>p_chi</code> is descriptive only. Without
 <code>n_obs</code>, only CAF (Lorenzo-Seva, Timmerman, &amp; Kiers, 2011), SRMR, and RMSR are
-available.</p>
+available. The same applies to <code>cor_method = "poly"</code>, <code>"tetra"</code>, and <code>"kendall"</code>, with a
+warning, because the normal-theory chi-square is not valid for these correlations (see
+<em>Fit indices</em> in <code><a href="efa_fit.html">efa_fit()</a></code>).</p>
 <p>With <code>cor_method = "fiml"</code>, the EM algorithm estimates the saturated moments one
 time, with the assumption that the data are missing at random. The chi-square and
 the indices calculated from it are the ML or ULS statistics for this correlation
@@ -395,7 +397,7 @@ matrix, not the corrected two-stage statistics of <code><a href="efa_fit.html">e
 <span class="r-in"><span><span class="va">Aver_meth_ext</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                             estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAF"</span>, <span class="st">"ULS"</span>, <span class="st">"ML"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Different oblique rotations with one implementation of ML (6 EFAs)</span></span></span>
+<span class="r-in"><span><span class="co"># Different oblique rotations with one implementation of ML (5 EFAs)</span></span></span>
 <span class="r-in"><span><span class="va">Aver_rot</span> <span class="op">&lt;-</span> <span class="fu">efa_average</span><span class="op">(</span><span class="va">test_models</span><span class="op">$</span><span class="va">baseline</span><span class="op">$</span><span class="va">cormat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>,</span></span>
 <span class="r-in"><span>                         estimator <span class="op">=</span> <span class="st">"ML"</span>, rotation <span class="op">=</span> <span class="st">"oblique"</span>, type <span class="op">=</span> <span class="st">"EFAtools"</span>,</span></span>
 <span class="r-in"><span>                         start_method <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span></span></span>

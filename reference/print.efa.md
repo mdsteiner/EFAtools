@@ -19,10 +19,7 @@ bootstrap interval where it is available (see *Standard errors* in
 [`format()`](https://rdrr.io/r/base/format.html) assembles the same
 report and returns it as a character vector;
 [`print()`](https://rdrr.io/r/base/print.html) is
-`cat(format(x), sep = "\n")`. The lines follow the active console theme,
-so they are plain when colours are disabled (for example when captured
-into a file or stripped with
-[`cli::ansi_strip()`](https://cli.r-lib.org/reference/ansi_strip.html)).
+`cat(format(x), sep = "\n")`.
 
 ## Usage
 
@@ -203,9 +200,9 @@ format(x, ...)
 [`print()`](https://rdrr.io/r/base/print.html) and the print method for
 `summary.efa` objects return their argument invisibly.
 [`format()`](https://rdrr.io/r/base/format.html) returns a character
-vector with the report lines.
-[`summary()`](https://rdrr.io/r/base/summary.html) returns an object of
-class `summary.efa`.
+vector with the report lines (with colour codes if the console shows
+colours). [`summary()`](https://rdrr.io/r/base/summary.html) returns an
+object of class `summary.efa`.
 
 ## Details
 

@@ -25,7 +25,7 @@ of the following structure:
 - paf_comm:
 
   (vector) - The final communalities obtained with the FACTOR algorithm
-  with PAF and no rotation. For details, see Grieder and Grob (2019).
+  with PAF and no rotation. For details, see Grieder and Grob (2020).
 
 - paf_load:
 
@@ -83,10 +83,9 @@ Wolff, H.G., & Preising, K. (2005). Exploring item and higher order
 factor structure with the Schmid-Leiman solution: Syntax codes for SPSS
 and SAS. Behavior Research Methods, 37, 48–58. doi: 10.3758/BF03206397
 
-Grieder, S., & Grob, A. (2019). Exploratory factor analyses of the
+Grieder, S., & Grob, A. (2020). Exploratory factor analyses of the
 intelligence and development scales–2: Implications for theory and
-practice. Assessment. Advance online publication.
-doi:10.1177/1073191119845051
+practice. Assessment, 27(8), 1853–1869. doi:10.1177/1073191119845051
 
 Grob, A., & Hagmann-von Arx, P. (2018). Intelligence and Development
 Scales–2 (IDS-2). Intelligenz- und Entwicklungsskalen für Kinder und

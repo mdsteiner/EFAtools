@@ -32,7 +32,8 @@ PARALLEL(
 
   matrix or data.frame. The real data to compare the simulated
   eigenvalues against. Must not contain variables of classes other than
-  numeric. Can be a correlation matrix or raw data.
+  numeric (or ordered factors with `"poly"` / `"tetra"`). Can be a
+  correlation matrix or raw data.
 
 - N:
 
@@ -53,8 +54,9 @@ PARALLEL(
 
 - percent:
 
-  numeric. The percentile to take from the simulated eigenvalues.
-  Default is 95.
+  numeric. The percentile to take from the simulated eigenvalues for the
+  rule `"percentile"` and for the plot. Default is 95. The rule
+  `"crawford"` always uses the 95th percentile.
 
 - eigen_type:
 
@@ -70,25 +72,21 @@ PARALLEL(
 
 - cor_method:
 
-  character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
-  [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
-  `"pearson"`. `"poly"` and `"tetra"` are not supported because parallel
-  analysis compares the data against simulated continuous reference
-  data.
+  character. Correlation computed from raw data: `"pearson"` (default),
+  `"spearman"`, or `"kendall"` (passed to
+  [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
+  `"tetra"` for polychoric / tetrachoric correlations of ordinal /
+  binary data. The reference data use the same correlation. `"poly"` and
+  `"tetra"` need raw data, because their reference data are the observed
+  data with permuted values (see details).
 
 - decision_rule:
 
   character. Which rule to use to determine the number of factors to
-  retain. Default is `"means"`, which will use the average simulated
-  eigenvalues. `"percentile"`, uses the percentiles specified in
-  percent. `"crawford"` uses the 95th percentile for the first factor
-  and the mean afterwards (based on Crawford et al, 2010). All three
-  rules retain the factors up to the first observed eigenvalue that
-  fails to exceed its reference value; an eigenvalue further down the
-  series that rises above its own reference again therefore adds no
-  factor. Because the average simulated eigenvalue is a lower reference
-  than the percentile, `"means"` tends to retain more factors than the
-  more conservative `"percentile"` rule (Glorfeld, 1995).
+  retain. Default is `"means"`, which uses the average simulated
+  eigenvalues. `"percentile"` uses the percentile specified in
+  `percent`. `"crawford"` uses the 95th percentile for the first factor
+  and the mean afterwards (based on Crawford et al., 2010).
 
 - n_factors:
 

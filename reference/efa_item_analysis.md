@@ -59,7 +59,8 @@ data, and in the presence of outliers. Psychometrika, 67, 95-121.
   solution. The raw item data: one row per case, one column per item.
   All items must be numeric (or logical). Include only item columns (no
   identifier or demographic columns), or select the items with `scales`.
-  With an
+  SPSS user-missing values (from `haven::read_sav(user_na = TRUE)`) are
+  taken as missing values. With an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution, the scales come from its loadings (see Details), and `data`
   gives the raw data.

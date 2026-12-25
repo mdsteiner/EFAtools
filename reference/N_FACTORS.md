@@ -45,7 +45,8 @@ N_FACTORS(
 - x:
 
   data.frame or matrix. Raw data, or a correlation matrix. `"CD"` needs
-  raw data.
+  raw data. SPSS user-missing values (from
+  `haven::read_sav(user_na = TRUE)`) are taken as missing values.
 
 - criteria:
 
@@ -72,9 +73,13 @@ N_FACTORS(
 
   character. Passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html) if raw data is
-  given as input. Default is `"pairwise.complete.obs"`. `"CD"` always
-  uses only the complete cases: it removes the incomplete rows with a
-  warning.
+  given as input. Default is `"pairwise.complete.obs"`. With missing
+  values, the sample size is then the number of rows, which is larger
+  than the number of cases behind the correlations. Bartlett's test can
+  therefore be significant too often, and `"EKC"`, `"HULL"`, `"NEST"`,
+  `"PARALLEL"`, and `"SMT"` can suggest too many factors. A warning and
+  the printed result give the numbers. `"CD"` always uses only the
+  complete cases: it removes the incomplete rows with a warning.
 
 - cor_method:
 
@@ -82,10 +87,19 @@ N_FACTORS(
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations (a two-step
-  estimator). With `"poly"` / `"tetra"`, `"HULL"`, `"NEST"`,
-  `"PARALLEL"`, and `"SMT"` are skipped, and `"CD"` and Bartlett's test
-  use the Pearson correlations of the raw data (see details). Default is
-  `"pearson"`.
+  estimator). With `"poly"` / `"tetra"`, `"HULL"`, `"NEST"`, and `"SMT"`
+  are skipped, `"PARALLEL"` needs raw data, and `"CD"` and Bartlett's
+  test use the Pearson correlations of the raw data (see details).
+  `"EKC"` can then suggest too many factors and gives a warning (see
+  [`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md)),
+  so
+  [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
+  does not run it by default. With `"kendall"`, `"EKC"`, `"MAP"`,
+  `"NEST"`, `"SMT"`, and `"HULL"` with the CFI or RMSEA can suggest too
+  few factors and give a warning, because Kendall's tau is closer to 0
+  than a Pearson correlation. The parallel analysis is then slow (see
+  [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)).
+  Default is `"pearson"`.
 
 - n_factors_max:
 
@@ -180,7 +194,8 @@ N_FACTORS(
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
   (also within
   [`efa_hull()`](https://mdsteiner.github.io/EFAtools/reference/efa_hull.md)).
-  The percentile to take from the simulated eigenvalues. Default is 95.
+  The percentile to take from the simulated eigenvalues for the rule
+  `"percentile"`. Default is 95.
 
 - decision_rule:
 

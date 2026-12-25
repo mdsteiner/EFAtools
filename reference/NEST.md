@@ -50,7 +50,10 @@ NEST(
   character. One of `"pearson"`, `"spearman"`, or `"kendall"`, passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
   `"pearson"`. `"poly"` and `"tetra"` are not supported because NEST
-  compares the data against simulated continuous reference data.
+  compares the data against simulated continuous reference data. With
+  `"kendall"`, NEST can suggest too few factors and gives a warning: the
+  reference eigenvalues hold for Pearson correlations, but Kendall's tau
+  is closer to 0 and varies less from sample to sample.
 
 - n_datasets:
 

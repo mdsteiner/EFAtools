@@ -13,10 +13,7 @@ ordinal or a robust estimator).
 [`format()`](https://rdrr.io/r/base/format.html) assembles the same
 report and returns it as a character vector;
 [`print()`](https://rdrr.io/r/base/print.html) is
-`cat(format(x), sep = "\n")`. The lines follow the active console theme,
-so they are plain when colours are disabled (for example when captured
-into a file or stripped with
-[`cli::ansi_strip()`](https://cli.r-lib.org/reference/ansi_strip.html)).
+`cat(format(x), sep = "\n")`.
 [`print()`](https://rdrr.io/r/base/print.html) does not draw a plot.
 
 ## Usage
@@ -39,7 +36,7 @@ format(x, digits = 3, ...)
 - digits:
 
   Integer. The number of decimal places the reported values are rounded
-  to. Default is 3.
+  to. Skewness and kurtosis have at most two. Default is 3.
 
 - ...:
 
@@ -76,16 +73,16 @@ efa_screen(iris[, 1:4])
 #> 
 #> ── Per-variable diagnostics ────────────────────────────────────────────────────
 #> 
-#>              variance   SMC   MSA
-#> Sepal.Length    0.686 0.859 0.584
-#> Sepal.Width     0.190 0.524 0.270
-#> Petal.Length    3.116 0.968 0.531
-#> Petal.Width     0.581 0.938 0.634
+#>              variance  skew  kurt   SMC   MSA
+#> Sepal.Length    0.686  0.31 -0.55 0.859 0.584
+#> Sepal.Width     0.190  0.32  0.23 0.524 0.270
+#> Petal.Length    3.116 -0.27 -1.40 0.968 0.531
+#> Petal.Width     0.581 -0.10 -1.34 0.938 0.634
 #> 
 #> ── Multivariate normality ──────────────────────────────────────────────────────
 #> 
 #> ✖ Mardia's skewness: χ²(20) = 69.33, p < .001.
-#> ✔ Mardia's kurtosis: z = 0.05, p = 0.956.
+#> ✔ Mardia's kurtosis: z = 0.05, p = .956.
 #> These data depart from multivariate normality: one of the two tests rejects it.
 #> 
 #> ── Outliers ────────────────────────────────────────────────────────────────────

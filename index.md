@@ -175,6 +175,7 @@ efa_retain(GRiPS_raw)
 #> Parallel analysis
 #> Eigenvalues found using PCA; 1000 simulated datasets.
 #> • PCA: 1
+#> ℹ Number of factors retained using the "crawford" decision rule.
 ```
 
 With a correlation matrix,
@@ -211,6 +212,7 @@ efa_retain(DOSPERT$cormat, n_obs = DOSPERT$N)
 #> Parallel analysis
 #> Eigenvalues found using PCA; 1000 simulated datasets.
 #> • PCA: 7
+#> ℹ Number of factors retained using the "crawford" decision rule.
 #> 
 #> ── Criteria not run ────────────────────────────────────────────────────────────
 #> 
@@ -234,12 +236,13 @@ standard errors, DWLS estimation with polychoric correlations, and
 two-stage FIML estimation of correlations.
 
 In the first example below, which uses bootstrap SEs (`se = "np-boot"`),
-the confidence intervals are percentile intervals over refitted
-resamples. [`summary()`](https://rdrr.io/r/base/summary.html) shows them
-for the loadings and factor correlations. For CFI and TLI,
-[`print()`](https://rdrr.io/r/base/print.html) shows bootstrap intervals
-from cases transformed so that their misfit equals the estimated misfit
-(Yuan, Hayashi, & Yanagihara, 2007; see
+the confidence intervals of the loadings and factor correlations are
+normal intervals (estimate ± z × SE), with the standard errors from
+refitted and rotated resamples.
+[`summary()`](https://rdrr.io/r/base/summary.html) shows them. For CFI
+and TLI, [`print()`](https://rdrr.io/r/base/print.html) shows bootstrap
+intervals from cases transformed so that their misfit equals the
+estimated misfit (Yuan, Hayashi, & Yanagihara, 2007; see
 [`?efa_fit`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
 Without this transformation, each resample adds sampling misfit to the
 misfit the sample already has, and the intervals move toward worse fit.
@@ -322,7 +325,7 @@ summary(mod)
 #> 
 #> N: 3123
 #> Bootstrap samples: 1000
-#> Valid target-rotated samples: 1000 out of 1000
+#> Valid rotated samples: 1000 out of 1000
 #> Rotation local optima: 1 distinct from 101 starts
 #> Heywood cases: 0
 #> Factor intercorrelations > .85: none
@@ -364,36 +367,36 @@ summary(mod)
 #> ── 95% bootstrap CIs for salient rotated loadings ──────────────────────────────
 #> 
 #> Variable  Factor  est    lower  upper
-#> ethR_1    F1       .513   .465   .553
-#> ethR_2    F1       .518   .472   .558
-#> ethR_3    F1       .639   .589   .677
-#> ethR_4    F1       .586   .532   .630
-#> ethR_5    F1       .477   .431   .523
-#> ethR_6    F1       .621   .572   .662
-#> heaR_1    F1       .426   .381   .472
-#> heaR_2    F1       .453   .407   .497
-#> heaR_3    F1       .415   .361   .472
-#> heaR_4    F1       .362   .306   .419
-#> heaR_5    F1       .382   .326   .435
-#> heaR_6    F1       .430   .382   .475
-#> recR_1    F2       .407   .366   .447
-#> recR_2    F2       .531   .487   .572
-#> recR_3    F2       .619   .578   .654
-#> recR_4    F2       .861   .825   .891
-#> recR_5    F2       .805   .771   .835
-#> recR_6    F2       .637   .600   .669
-#> finR_1    F3       .841   .801   .868
-#> finR_3    F3       .856   .819   .881
-#> finR_5    F3       .873   .837   .899
-#> socR_1    F4       .646   .612   .680
-#> socR_2    F4       .679   .648   .708
-#> socR_3    F4       .640   .602   .674
+#> ethR_1    F1       .513   .466   .560
+#> ethR_2    F1       .518   .471   .564
+#> ethR_3    F1       .639   .591   .687
+#> ethR_4    F1       .586   .536   .635
+#> ethR_5    F1       .477   .430   .524
+#> ethR_6    F1       .621   .577   .664
+#> heaR_1    F1       .426   .374   .479
+#> heaR_2    F1       .453   .396   .509
+#> heaR_3    F1       .415   .344   .485
+#> heaR_4    F1       .362   .292   .431
+#> heaR_5    F1       .382   .317   .446
+#> heaR_6    F1       .430   .368   .491
+#> recR_1    F2       .407   .363   .452
+#> recR_2    F2       .531   .484   .579
+#> recR_3    F2       .619   .575   .663
+#> recR_4    F2       .861   .831   .892
+#> recR_5    F2       .805   .773   .837
+#> recR_6    F2       .637   .599   .675
+#> finR_1    F3       .841   .804   .877
+#> finR_3    F3       .856   .821   .890
+#> finR_5    F3       .873   .841   .906
+#> socR_1    F4       .646   .611   .680
+#> socR_2    F4       .679   .648   .710
+#> socR_3    F4       .640   .603   .677
 #> socR_4    F4       .614   .581   .648
-#> socR_5    F4       .379   .339   .418
-#> socR_6    F4       .549   .511   .587
-#> finR_2    F5       .688   .646   .723
-#> finR_4    F5       .710   .667   .740
-#> finR_6    F5       .683   .642   .715
+#> socR_5    F4       .379   .338   .420
+#> socR_6    F4       .549   .510   .588
+#> finR_2    F5       .688   .647   .729
+#> finR_4    F5       .710   .653   .768
+#> finR_6    F5       .683   .627   .739
 #> 
 #> ── Factor Intercorrelations ────────────────────────────────────────────────────
 #> 
@@ -407,16 +410,16 @@ summary(mod)
 #> ── 95% bootstrap CIs for factor intercorrelations ──────────────────────────────
 #> 
 #> Factors   est    lower  upper
-#> F1 ~~ F2   .372   .327   .405
-#> F1 ~~ F3   .448   .400   .481
-#> F1 ~~ F4   .006  -.037   .049
-#> F1 ~~ F5   .154   .108   .196
-#> F2 ~~ F3   .319   .270   .359
-#> F2 ~~ F4   .200   .160   .236
-#> F2 ~~ F5   .290   .241   .326
-#> F3 ~~ F4  -.042  -.082   .002
-#> F3 ~~ F5   .344   .293   .373
-#> F4 ~~ F5   .145   .098   .185
+#> F1 ~~ F2   .372   .340   .403
+#> F1 ~~ F3   .448   .411   .486
+#> F1 ~~ F4   .006  -.026   .038
+#> F1 ~~ F5   .154   .070   .238
+#> F2 ~~ F3   .319   .259   .379
+#> F2 ~~ F4   .200   .168   .231
+#> F2 ~~ F5   .290   .200   .380
+#> F3 ~~ F4  -.042  -.105   .021
+#> F3 ~~ F5   .344   .264   .424
+#> F4 ~~ F5   .145   .085   .205
 #> 
 #> ── Structure Matrix ────────────────────────────────────────────────────────────
 #> 

@@ -145,6 +145,10 @@ mg
 #> control vs treatment    V6      F1   .122
 #> control vs treatment    V5      F1   .117
 #> control vs treatment    V8      F2  -.114
+#> 
+#> Differences: first group minus second group.
+#> The flags show only the size of a difference, not its sampling error. For a
+#> test, use raw data and `b_boot`.
 ```
 
 The printed report recaps the groups and the shared model, then
@@ -197,9 +201,10 @@ used.
   transformation. With an oblique rotation, every group is rotated to
   the target by oblique Procrustes rotation, so each group keeps its own
   factor correlations. An unrotated solution uses the principal axes of
-  the target. The result, and thus the congruences and flags below, does
-  not depend on the order of the groups. The fit above used this
-  strategy.
+  the target. The analysis starts once from each group and uses the
+  resulting target that is closest to the groups. The result, and thus
+  the congruences and flags below, does not depend on the order of the
+  groups. The fit above used this strategy.
 - **Reference** keeps the loadings of one group fixed and rotates every
   other group to them. This strategy is used when you name a
   `reference_group`.
@@ -294,6 +299,8 @@ mg_ci
 #> 
 #>                       item  factor  diff
 #> control vs treatment    V7      F3  .469
+#> 
+#> Differences: first group minus second group.
 #> 
 #> ── Factor similarity ───────────────────────────────────────────────────────────
 #> 

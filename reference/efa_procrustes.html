@@ -87,7 +87,8 @@ give unrotated or orthogonally rotated loadings, not an oblique pattern matrix.<
 
 
 <dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
-<dd><p>Numeric target matrix with the same dimensions as <code>a</code>.</p></dd>
+<dd><p>Numeric target matrix with the same dimensions, and the items in the same
+order, as <code>a</code>.</p></dd>
 
 
 <dt id="arg-rotation">rotation<a class="anchor" aria-label="anchor" href="#arg-rotation"></a></dt>
@@ -209,12 +210,10 @@ all_iterations</dt>
 optimized; each has a single entry when no random starts were used.</p></dd>
 
 
-</dl><p>The oblique solver additionally returns <code>screen_start_indices</code> and
-<code>screen_values</code> (the starts kept by cheap objective screening and their
-criterion values) together with the counts <code>n_random_starts</code>, <code>n_screened</code>,
-<code>n_triaged</code>, and <code>n_fully_optimized</code>. These six components are absent for
-<code>rotation = "orthogonal"</code> and for one-factor models, which are aligned with the
-orthogonal solution.</p>
+</dl><p>For an oblique alignment of two or more factors, the list also has
+<code>screen_start_indices</code> and <code>screen_values</code> (the starts kept by the screening and their
+criterion values) and the counts <code>n_random_starts</code>, <code>n_screened</code>, <code>n_triaged</code>, and
+<code>n_fully_optimized</code>.</p>
 <p>Row and column names are preserved where possible. When
 <code>oblique_normalize = TRUE</code> the returned <code>loadings</code> are back-transformed to the
 original scale, but <code>value</code> is the criterion on the Kaiser-normalized loadings,
@@ -227,6 +226,8 @@ so it is not <code>0.5 * sum((loadings - target)^2)</code>.</p>
 rotation. Do not give the pattern matrix of an oblique rotation (for example the
 <code>rot_loadings</code> after the default oblimin rotation). The function cannot detect
 such input, and then the results are wrong.</p>
+<p>The rows of <code>a</code> and <code>target</code> are compared by position. If both name the same items in a
+different order, the function stops with an error of class <code>efa_item_order</code>.</p>
 <p>For <code>rotation = "orthogonal"</code>, the function solves the closed-form orthogonal
 Procrustes problem</p>
 <p>$$\min_T \frac{1}{2}\|A T - B\|_F^2 \quad \textrm{subject to}\quad T'T = I,$$</p>

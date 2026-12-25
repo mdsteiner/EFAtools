@@ -175,7 +175,8 @@ modeling with categorical data. Multivariate Behavioral Research, 56,
 
   data.frame or matrix. Dataframe or matrix of raw data or matrix with
   correlations. If raw data is entered, the correlation matrix is found
-  from the data.
+  from the data. SPSS user-missing values (from
+  `haven::read_sav(user_na = TRUE)`) are taken as missing values.
 
 - n_factors:
 
@@ -322,13 +323,23 @@ following:
 
   Original correlation matrix.
 
+- item_moments:
+
+  A matrix with the columns `mean` and `sd`: the mean and the standard
+  deviation of each variable, over the cases that the correlations use
+  (with `cor_method = "fiml"`, from the EM algorithm). Only for raw
+  data.
+  [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)
+  standardizes the data with them. With polychoric or tetrachoric
+  correlations, the columns `min` and `max` give the lowest and the
+  highest category code in the data.
+
 - item_sd:
 
-  The standard deviations of the variables, over the cases that the
-  correlations use (with `cor_method = "fiml"`, from the EM covariance
-  matrix). Only for raw data with `cor_method = "fiml"`, or with
-  `cor_method = "pearson"` and no pairwise deletion of missing values
-  (pairwise correlations do not have one set of cases).
+  The standard deviations in `item_moments`. Only for raw data with
+  `cor_method = "fiml"`, or with `cor_method = "pearson"` and no
+  pairwise deletion of missing values (pairwise correlations do not have
+  one set of cases).
   [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
   uses them for the reliability of the sum of the raw scores.
 
@@ -378,10 +389,11 @@ following:
   flagged if its communality is 1 or more or, for ML and ULS, if its
   estimated uniqueness is at its lower bound (0.005). Without this
   bound, the uniqueness would usually be 0.005 or less, and it is often
-  negative. Because of the bound, the communality stays just below 1.
-  The printed uniqueness `u2` is `1 - h2`, which comes from the
-  loadings, so it can be less than 0.005. An oblique pattern coefficient
-  above 1 alone is not a Heywood case.
+  negative. With the bound, the communality stays just below 1 for ML,
+  but it can be slightly above 1 for ULS. The printed uniqueness `u2` is
+  `1 - h2`, which comes from the loadings, so it can be less than 0.005,
+  and negative for ULS. An oblique pattern coefficient above 1 alone is
+  not a Heywood case.
 
 - unrot_loadings:
 
@@ -506,13 +518,11 @@ following:
   Diagnostics of the FIML correlation's EM estimation, present only for
   `cor_method = "fiml"`: whether it `converged` before `fiml_max_iter`,
   how many iterations it took (`iter`), the number of distinct
-  missingness patterns (`n_patterns`), the number of cases used (`n`,
-  the reported `N`), and the EM means of the variables (`mu`;
-  [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)
-  standardizes the data with them). A `converged` of `FALSE` means the
-  analysed correlation is the EM's last iterate, not the true FIML
-  estimate; this is flagged in the printed output. Set `fiml_max_iter`
-  and `fiml_tol` through
+  missingness patterns (`n_patterns`), and the number of cases used
+  (`n`, the reported `N`). A `converged` of `FALSE` means the analysed
+  correlation is the EM's last iterate, not the true FIML estimate; this
+  is flagged in the printed output. Set `fiml_max_iter` and `fiml_tol`
+  through
   [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
 
 - SE:
@@ -537,15 +547,15 @@ following:
 - CI:
 
   A named list of confidence intervals of width `ci`, matching the
-  components of `SE`: percentile intervals for `se = "np-boot"` (normal
-  intervals for the unrotated loadings), Wald intervals for
-  `se = "information"` and `se = "sandwich"`. Only returned if `se` is
-  not `"none"`. See *Standard errors* in Details for when the bootstrap
-  gives `fit_indices`.
+  components of `SE`: normal intervals (estimate +/- z \* SE), but
+  percentile intervals for the residuals and the fit indices of
+  `se = "np-boot"`. A normal interval is not limited to the range from
+  -1 to 1. Only returned if `se` is not `"none"`. See *Standard errors*
+  in Details for when the bootstrap gives `fit_indices`.
 
 - replicates:
 
-  A named list of raw bootstrap replicate arrays – the aligned loadings,
+  A named list of raw bootstrap replicate arrays – the matched loadings,
   `Phi`, structure coefficients, residuals, and RMSEA, CFI, and TLI
   behind `SE` and `CI` – with one replicate per array's last dimension
   (first dimension for `fit_indices`). Failed replicates are left `NA`.
@@ -582,7 +592,15 @@ following:
 - **ML** (maximum likelihood) assumes multivariate normality. Except
   under `cor_method = "fiml"`, it is the only estimator with
   `se = "information"`. It is the most prone to Heywood (improper)
-  cases. `start_method` sets its starting values.
+  cases. `start_method` sets its starting values. ML can stop at a local
+  minimum although `convergence` is 0, mostly if `n_factors` is too
+  large. To check this, run
+  [`stats::factanal()`](https://rdrr.io/r/stats/factanal.html) with
+  `covmat = fit$orig_R`, the same number of factors, and
+  `control = list(nstart = 50)`, and compare its `criteria["objective"]`
+  with `fit$fit_indices$Fm`. If its value is smaller, look at its
+  uniquenesses: the better solution is often a Heywood case (a
+  uniqueness of 0.005). Then consider fewer factors.
 
 - **ULS** (unweighted least squares; "MINRES" is an alias) minimizes the
   sum of squared correlation residuals. It makes no normality
@@ -601,8 +619,8 @@ following:
 - **"pearson"** (default), **"spearman"**, and **"kendall"** go to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). A rank correlation
   is analyzed on its own scale, not converted to the Pearson scale;
-  Kendall's tau gives the most attenuated loadings. For ordinal items,
-  use `"poly"` / `"tetra"`.
+  Kendall's tau gives the most attenuated loadings and no test of fit.
+  For ordinal items, use `"poly"` / `"tetra"`.
 
 - **"poly"** / **"tetra"** estimate polychoric / tetrachoric
   correlations of ordinal / binary data with a two-step estimator,
@@ -612,7 +630,11 @@ following:
   interpret the weights and standard errors with caution or collapse
   rare categories. Each variable pair is a separate optimization, so the
   time grows quadratically with the number of variables;
-  `se = "np-boot"` repeats it for each replicate.
+  `se = "np-boot"` repeats it for each replicate. For a test of fit, use
+  DWLS or `se = "sandwich"`. If one variable of a pair has the same
+  value in all cases with values on both (for example, if a question was
+  asked only after one of the answers to another question), the data do
+  not determine the correlation, and the function stops with an error.
 
 - **"fiml"** is a two-stage full-information maximum-likelihood
   correlation for raw data with missing values. An EM algorithm
@@ -652,9 +674,11 @@ distorts the pattern.
   **quartimin** (row simplicity), **simplimax** (drives the `k` smallest
   loadings toward zero), **bentlerQ**, **geominQ**, and **bifactorQ**.
 
-- bifactorT and bifactorQ need `n_factors >= 3`. With two factors the
-  criterion is identically zero, so the unrotated loadings are returned
-  with a warning.
+- With bifactorT and bifactorQ, the first factor (F1) is the general
+  factor. This is so also if a group factor has a larger sum of squared
+  loadings. The two rotations need `n_factors >= 3`. With two factors
+  the criterion is identically zero, so the unrotated loadings are
+  returned with a warning.
 
 All rotations except varimax and promax use gradient projection. Each of
 the `random_starts` random starts is fully optimized, and the solution
@@ -699,13 +723,16 @@ and TLI.
   the correlation matrix, and the estimate come from the complete cases
   whatever `use` is.
 
-- **"np-boot"**: a non-parametric case bootstrap. It gives percentile
-  intervals. The unrotated loadings get normal intervals (estimate +/- z
-  \* SE) instead, because their percentile intervals can miss the true
-  value if the orientation is weakly determined. It needs raw data and
+- **"np-boot"**: a non-parametric case bootstrap. It needs raw data and
   works with every estimator, rotation, and `cor_method`, but it is the
-  slowest method. The replicates run in the `future` framework; register
-  a plan with
+  slowest method. Each replicate is rotated with the requested rotation
+  (with at most five random starts, plus one start near the sample
+  solution), and its factors are matched to the sample solution. The
+  loadings, `Phi`, and the structure coefficients get normal intervals
+  (estimate +/- z \* SE), because their percentile intervals can miss
+  the true value. The residuals and the fit indices get percentile
+  intervals. The replicates are fitted in the `future` framework;
+  register a plan with
   [`future::plan()`](https://future.futureverse.org/reference/plan.html)
   to run them in parallel. With `seed`, the result is the same for any
   number of workers. Each resample gets the checks and smoothing of the
@@ -726,6 +753,16 @@ and TLI.
   interval. The print method shows the analytic RMSEA interval; the
   bootstrap one is in `CI$fit_indices`. The other fit indices get no
   interval (SRMR had poor coverage).
+
+Oblique rotations underestimate the factor correlations unless the
+sample is large, and all these methods then give intervals of `Phi` that
+are too low. The bias is largest for high factor correlations. In a
+simulation with three factors that correlate .70 (18 variables,
+oblimin), the mean estimate was .62 with 500 cases and .66 with 1000
+cases, and the 95% sandwich intervals contained the true value in only
+62% and 74% of the samples (bootstrap with 500 cases: 56%). With
+simplimax, the bootstrap intervals of `Phi` can be too narrow also for
+moderate factor correlations.
 
 The analytic methods are not available for PAF (use ULS, which gives
 practically the same solution as a converged PAF without Heywood cases)
@@ -751,14 +788,14 @@ programs, see
 
 ### Fit indices
 
-For ML, ULS, and PAF, `efa_fit()` returns the model chi-square with df
-and p-value, CFI (Bentler, 1990), TLI (also NNFI; Tucker & Lewis, 1973),
-RMSEA with its 90% interval (Browne & Cudeck, 1992), AIC, BIC, ECVI
-(Browne & Cudeck, 1989), RMSR, SRMR (Bentler, 1995), and CAF
-(Lorenzo-Seva, Timmerman, & Kiers, 2011), plus the baseline `chi_null`,
-`df_null` (\\p(p - 1)/2\\ for \\p\\ variables), and `p_null`. On the
-unscaled paths `chi_null` is Bartlett's test of sphericity; a scaled or
-FIML chi-square has its own baseline.
+For ML, ULS, and PAF (exceptions below), `efa_fit()` returns the model
+chi-square with df and p-value, CFI (Bentler, 1990), TLI (also NNFI;
+Tucker & Lewis, 1973), RMSEA with its 90% interval (Browne & Cudeck,
+1992), AIC, BIC, ECVI (Browne & Cudeck, 1989), RMSR, SRMR (Bentler,
+1995), and CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), plus the
+baseline `chi_null`, `df_null` (\\p(p - 1)/2\\ for \\p\\ variables), and
+`p_null`. On the unscaled paths `chi_null` is Bartlett's test of
+sphericity; a scaled or FIML chi-square has its own baseline.
 
 The model chi-square is the Bartlett-corrected ML discrepancy (as in
 [`stats::factanal()`](https://rdrr.io/r/stats/factanal.html)); for ULS
@@ -774,14 +811,23 @@ residuals that hold only sampling noise), so read it as a relative
 measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
 `NA` where that KMO is undefined.
 
+- **Polychoric, tetrachoric, and Kendall correlations** have no valid
+  normal-theory chi-square, because their sampling variances are not
+  those of Pearson correlations. In a simulation (10 items, N = 500),
+  the test rejected a correct model in 100% (tetrachoric), 33%
+  (polychoric, five categories), and 0% (Kendall) of the samples, not in
+  5%. Thus, with PAF, ML, or ULS and without `se = "sandwich"`, the
+  chi-square and the indices built on it are `NA` with a warning (class
+  `efa_scaled_chisq_unavailable`). For polychoric and tetrachoric
+  correlations, use DWLS, or ML or ULS with `se = "sandwich"`.
+  `efa_fit()` does not know how a correlation matrix in `x` was
+  calculated: if you give such a matrix with `n_obs`, do not interpret
+  the chi-square and these indices.
+
 - **DWLS** returns a scaled chi-square (Browne, 1984) and robust CFI,
-  TLI, and RMSEA (see below), with or without `se = "sandwich"`. It has
-  no unscaled chi-square, because the ML discrepancy is not its fit
-  function. The scaled chi-square needs the full covariance of the
-  polychoric correlations. Its size increases with the fourth power of
-  the number of variables, so a fit with many variables takes longer and
-  needs more memory (for 90 variables and 1000 cases, about 20 seconds
-  and 1 GB of memory).
+  TLI, and RMSEA (see below), with or without `se = "sandwich"`. A fit
+  with many variables takes longer and needs more memory (for 90
+  variables and 1000 cases, about 20 seconds and 1 GB of memory).
 
 - **`cor_method = "fiml"`** returns two-stage corrected statistics
   (Yuan, Marshall, & Bentler, 2002). If the correction is degenerate
@@ -793,31 +839,27 @@ measure. RMSR and SRMR are `NA` if a residual is unavailable; CAF is
 With a scaled chi-square (`se = "sandwich"`, DWLS, or
 `cor_method = "fiml"`), CFI, TLI, and RMSEA are robust indices
 (Brosseau-Liard, Savalei, & Li, 2012; Brosseau-Liard & Savalei, 2014).
-If you put a scaled chi-square into the usual formulas, the result
-changes with the non-normality of the data and does not estimate the
-population value. The robust indices use \\N\\ times the ML discrepancy
-at the fitted solution, minus its expected value under the model. The
-robust indices use the same statistic for every estimator (Savalei,
-2021), and the usual cut-offs refer to this ML discrepancy. For ULS and
-DWLS, a misfitting model can have a slightly larger ML discrepancy than
-at the ML solution. RMSEA uses \\N\\, not \\N - 1\\. Its interval comes
-from the scaled and shifted form of the same statistic (Savalei, 2018).
+For every estimator, they use \\N\\ times the ML discrepancy at the
+fitted solution, minus its expected value under the model (Savalei,
+2021), so they estimate the population values also for non-normal data.
+RMSEA uses \\N\\, not \\N - 1\\; its interval follows Savalei (2018).
 These indices are not the scaled indices of Mplus or the `.scaled`
-indices of lavaan. They are `NA` if the ML discrepancy is not defined,
-that is, if the analysed or the model-implied correlation matrix is not
-positive definite. With a scaled chi-square, AIC, BIC, and ECVI are `NA`
-(see `fit_indices` in Value). If `se = "sandwich"` or DWLS cannot form
-the scaled chi-square (e.g., an unusable covariance of the
-correlations), the chi-square and the indices built on it are `NA` with
-a warning, except under `cor_method = "fiml"` (see above). The
-normal-theory statistic is not a substitute: it is valid only for
-multivariate normal data. The chi-square and the fit indices are `NA`,
-each with a warning, when `n_obs` is not given, when df \< 0, or when
-`n_obs` is too small for the small-sample correction. RMSR, SRMR, CAF,
-and df are still returned, but below zero df a near-zero residual comes
-from over-parameterization, not close fit. A model with df = 0 has no
-test of fit, so the print method shows only SRMR and df; with
-`se = "sandwich"` (except under `"fiml"`) its chi-square block is `NA`.
+indices of lavaan. They are `NA` if the analysed or the model-implied
+correlation matrix is not positive definite. With a scaled chi-square,
+AIC, BIC, and ECVI are `NA` (see `fit_indices` in Value). If
+`se = "sandwich"` or DWLS cannot form the scaled chi-square (e.g., an
+unusable covariance of the correlations), the chi-square and the indices
+built on it are `NA` with a warning, except under `cor_method = "fiml"`
+(see above). The normal-theory statistic is not a substitute: it is
+valid only for multivariate normal data. The chi-square and the fit
+indices are `NA`, each with a warning, when `n_obs` is not given, when
+df \< 0, or when `n_obs` is too small for the small-sample correction.
+RMSR, SRMR, CAF, and df are still returned, but below zero df a
+near-zero residual comes from over-parameterization, not close fit. A
+model with df = 0 has no test of fit, so the print method shows only
+SRMR and df; with `se = "sandwich"` (except under `"fiml"`) and for
+polychoric, tetrachoric, and Kendall correlations, its chi-square block
+is `NA`.
 
 For how these statistics compare with those of psych, lavaan, and Mplus,
 see

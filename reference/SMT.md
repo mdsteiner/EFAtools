@@ -43,7 +43,10 @@ SMT(
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
   `"pearson"`. `"poly"` and `"tetra"` are not supported because the
   sequential model test rests on a normal-theory chi-square test that is
-  not valid for polychoric / tetrachoric correlations.
+  not valid for polychoric / tetrachoric correlations. With `"kendall"`,
+  the tests can suggest too few factors and give a warning: the
+  chi-square holds for Pearson correlations, but Kendall's tau is closer
+  to 0 and varies less from sample to sample.
 
 ## Value
 

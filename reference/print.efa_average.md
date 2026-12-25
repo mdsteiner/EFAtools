@@ -7,8 +7,7 @@ averaged and excluded EFAs, the indicator-to-factor correspondences, the
 loadings (and, for oblique solutions, the factor intercorrelations), the
 variances accounted for, and the model fit.
 [`format()`](https://rdrr.io/r/base/format.html) returns the same lines
-as a character vector. The lines follow the active console theme, so
-they are plain when colours are disabled.
+as a character vector.
 
 ## Usage
 

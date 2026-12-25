@@ -55,9 +55,9 @@ efa_compare(
   between two solutions does not distort the comparison. It applies to
   matrices only, and warns when `x` and `y` are vectors. If "names", the
   columns of a matrix – or the elements of a vector – are put in
-  alphabetical order of their names; the rows of a matrix are assumed to
-  be aligned already and are left untouched. If "none", no reordering is
-  done.
+  alphabetical order of their names. If "none", no reordering is done.
+  The rows of a matrix are never reordered (see the details of
+  `efa_compare()`).
 
 - corres:
 
@@ -202,6 +202,16 @@ recomputing the comparison – `digits`, `m_red`, `range_red`,
 [`print.efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/print.efa_compare.md),
 and `plot_red` in a call to
 [`plot.efa_compare()`](https://mdsteiner.github.io/EFAtools/reference/plot.efa_compare.md).
+
+The rows of two matrices, and the elements of two vectors, are compared
+by position. If both objects name the same items in a different order,
+the function stops with an error of class `efa_item_order`. Put the rows
+of a matrix in the same order, for example with
+`y[rownames(x), , drop = FALSE]`. For
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+solutions, do this with their loadings, for example `rot_loadings`. For
+vectors, use `reorder = "names"`. If the names are missing or are not
+the same items, the function gives no error.
 
 ## See also
 

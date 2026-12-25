@@ -32,7 +32,10 @@ approximation in factor analysis. Biometrika, 38, 337-344.
 - n_obs:
 
   numeric. The number of observations. Give `n_obs` only if `x` is a
-  correlation matrix.
+  correlation matrix. For raw data with missing values and pairwise
+  deletion (see `use`), the number of rows is used. It is larger than
+  the number of cases behind the correlations, so the test can be
+  significant too often. A warning gives the numbers.
 
 - use:
 

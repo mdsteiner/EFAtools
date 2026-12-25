@@ -38,7 +38,8 @@ efa_procrustes(
 
 - target:
 
-  Numeric target matrix with the same dimensions as `a`.
+  Numeric target matrix with the same dimensions, and the items in the
+  same order, as `a`.
 
 - rotation:
 
@@ -174,12 +175,10 @@ Every path returns the following components:
   Multi-start summary of the starts that were fully optimized; each has
   a single entry when no random starts were used.
 
-The oblique solver additionally returns `screen_start_indices` and
-`screen_values` (the starts kept by cheap objective screening and their
-criterion values) together with the counts `n_random_starts`,
-`n_screened`, `n_triaged`, and `n_fully_optimized`. These six components
-are absent for `rotation = "orthogonal"` and for one-factor models,
-which are aligned with the orthogonal solution.
+For an oblique alignment of two or more factors, the list also has
+`screen_start_indices` and `screen_values` (the starts kept by the
+screening and their criterion values) and the counts `n_random_starts`,
+`n_screened`, `n_triaged`, and `n_fully_optimized`.
 
 Row and column names are preserved where possible. When
 `oblique_normalize = TRUE` the returned `loadings` are back-transformed
@@ -196,6 +195,10 @@ solution) or loadings after an orthogonal rotation. Do not give the
 pattern matrix of an oblique rotation (for example the `rot_loadings`
 after the default oblimin rotation). The function cannot detect such
 input, and then the results are wrong.
+
+The rows of `a` and `target` are compared by position. If both name the
+same items in a different order, the function stops with an error of
+class `efa_item_order`.
 
 For `rotation = "orthogonal"`, the function solves the closed-form
 orthogonal Procrustes problem

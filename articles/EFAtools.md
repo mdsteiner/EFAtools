@@ -71,9 +71,9 @@ collects the relevant diagnostics in one place. From raw data it reports
 the Kaiser-Meyer-Olkin (KMO) measure of sampling adequacy (overall and
 per variable), Bartlett’s test of sphericity, the condition index of the
 correlation matrix, the squared multiple correlation (SMC) and
-per-variable diagnostics for each item, Mardia’s tests of multivariate
-normality, and multivariate outliers, and it closes with a set of
-recommendations.
+per-variable diagnostics for each item (for example, its variance,
+skewness, and kurtosis), Mardia’s tests of multivariate normality, and
+multivariate outliers, and it closes with a set of recommendations.
 
 ``` r
 
@@ -91,37 +91,37 @@ efa_screen(DOSPERT_sub)
 #> 
 #> ── Per-variable diagnostics ────────────────────────────────────────────────────
 #> 
-#>        variance   SMC   MSA  flags
-#> ethR_1    2.785 0.428 0.908       
-#> ethR_2    2.469 0.312 0.927       
-#> ethR_3    1.274 0.444 0.906 sparse
-#> ethR_4    2.011 0.317 0.818 sparse
-#> ethR_5    2.202 0.310 0.926       
-#> ethR_6    3.457 0.398 0.837       
-#> finR_1    1.962 0.683 0.880       
-#> finR_2    3.223 0.319 0.816       
-#> finR_3    2.356 0.716 0.853       
-#> finR_4    2.874 0.519 0.857       
-#> finR_5    2.458 0.760 0.853       
-#> finR_6    3.118 0.515 0.861       
-#> heaR_1    4.016 0.296 0.912       
-#> heaR_2    4.532 0.277 0.898       
-#> heaR_3    2.888 0.366 0.892       
-#> heaR_4    2.185 0.423 0.889       
-#> heaR_5    4.099 0.254 0.882       
-#> heaR_6    3.356 0.313 0.935       
-#> recR_1    4.570 0.374 0.888       
-#> recR_2    2.829 0.465 0.927       
-#> recR_3    3.664 0.511 0.905       
-#> recR_4    4.362 0.687 0.849       
-#> recR_5    3.741 0.685 0.840       
-#> recR_6    4.076 0.541 0.920       
-#> socR_1    1.237 0.351 0.714 sparse
-#> socR_2    2.774 0.434 0.784       
-#> socR_3    2.148 0.343 0.735       
-#> socR_4    2.751 0.359 0.791       
-#> socR_5    3.562 0.284 0.840       
-#> socR_6    2.529 0.379 0.786       
+#>        variance  skew  kurt   SMC   MSA  flags
+#> ethR_1    2.785  1.06 -0.01 0.428 0.908       
+#> ethR_2    2.469  1.70  1.88 0.312 0.927       
+#> ethR_3    1.274  2.33  5.73 0.444 0.906 sparse
+#> ethR_4    2.011  0.92 -0.01 0.317 0.818 sparse
+#> ethR_5    2.202  1.54  1.49 0.310 0.926       
+#> ethR_6    3.457  0.86 -0.50 0.398 0.837       
+#> finR_1    1.962  2.06  3.56 0.683 0.880       
+#> finR_2    3.223 -0.35 -0.92 0.319 0.816       
+#> finR_3    2.356  1.96  2.78 0.716 0.853       
+#> finR_4    2.874  0.62 -0.69 0.519 0.857       
+#> finR_5    2.458  1.86  2.42 0.760 0.853       
+#> finR_6    3.118  0.46 -0.89 0.515 0.861       
+#> heaR_1    4.016  0.60 -1.09 0.296 0.912       
+#> heaR_2    4.532  0.43 -1.28 0.277 0.898       
+#> heaR_3    2.888  1.60  1.41 0.366 0.892       
+#> heaR_4    2.185  2.12  3.59 0.423 0.889       
+#> heaR_5    4.099  0.37 -1.25 0.254 0.882       
+#> heaR_6    3.356  0.54 -0.97 0.313 0.935       
+#> recR_1    4.570 -0.44 -1.24 0.374 0.888       
+#> recR_2    2.829  1.32  0.52 0.465 0.927       
+#> recR_3    3.664  0.59 -1.00 0.511 0.905       
+#> recR_4    4.362  0.72 -0.97 0.687 0.849       
+#> recR_5    3.741  1.13 -0.15 0.685 0.840       
+#> recR_6    4.076  0.86 -0.65 0.541 0.920       
+#> socR_1    1.237 -1.72  4.07 0.351 0.714 sparse
+#> socR_2    2.774 -0.40 -0.61 0.434 0.784       
+#> socR_3    2.148 -0.95  0.56 0.343 0.735       
+#> socR_4    2.751 -0.49 -0.66 0.359 0.791       
+#> socR_5    3.562 -0.62 -0.73 0.284 0.840       
+#> socR_6    2.529 -0.94  0.31 0.379 0.786       
 #> 
 #> ── Multivariate normality ──────────────────────────────────────────────────────
 #> 
@@ -239,7 +239,7 @@ pa
 #> 
 #> • PCA: 5
 #> 
-#> ℹ Number of factors retained using the "means" decision rule.
+#> ℹ Number of factors retained using the "crawford" decision rule.
 ```
 
 Printing the result reports the suggested number of factors. Each
@@ -332,6 +332,7 @@ ret
 #> Parallel analysis
 #> Eigenvalues found using PCA; 1000 simulated datasets.
 #> • PCA: 5
+#> ℹ Number of factors retained using the "crawford" decision rule.
 #> 
 #> Sequential model tests
 #> • Sequential chi-square model tests: 13
@@ -411,6 +412,7 @@ efa_retain(test_models$baseline$cormat, n_obs = 500, estimator = "uls",
 #> Eigenvalues found using SMC and PCA; 1000 simulated datasets.
 #> • PCA: 3
 #> • SMC: 3
+#> ℹ Number of factors retained using the "crawford" decision rule.
 #> 
 #> Sequential model tests
 #> • Sequential chi-square model tests: 3
@@ -1175,19 +1177,22 @@ efa_reliability(sl_dospert)
 #> 
 #> ── Reliability coefficients: sum of raw scores ─────────────────────────────────
 #> 
-#>      tot  hier   sub  alpha    H
-#> g   .927  .721  .206   .887  .886
-#> F1  .786  .375  .402   .774  .652
-#> F2  .872  .472  .396   .846  .683
-#> F3  .913  .345  .568   .913  .739
-#> F4  .710  .530  .174   .710  .305
-#> F5  .721  .150  .565   .724  .726
-#> F6  .744  .292  .450   .741  .571
+#>          tot  hier   sub  alpha    H
+#> g (30)  .927  .721  .206   .887  .886
+#> F1 (9)  .786  .375  .402   .774  .652
+#> F2 (4)  .872  .472  .396   .846  .683
+#> F3 (3)  .913  .345  .568   .913  .739
+#> F4 (4)  .710  .530  .174   .710  .305
+#> F5 (7)  .721  .150  .565   .724  .726
+#> F6 (3)  .744  .292  .450   .741  .571
 #> 
 #> ── Common-variance indices ─────────────────────────────────────────────────────
 #> 
 #>     ECV   PUC
 #> g  .418  .828
+#> 
+#> tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =
+#> number of variables.
 ```
 
 To set the correspondences explicitly instead — for example to match a
@@ -1206,19 +1211,22 @@ efa_reliability(sl_dospert,
 #> 
 #> ── Reliability coefficients: sum of raw scores ─────────────────────────────────
 #> 
-#>      tot  hier   sub  alpha    H
-#> g   .927  .721  .206   .887  .886
-#> F1  .743  .315  .424   .754  .611
-#> F2  .849  .528  .299   .843  .689
-#> F3  .913  .345  .568   .913  .739
-#> F4  .651  .461  .075   .688  .262
-#> F5  .727  .094  .631   .726  .722
-#> F6  .744  .292  .450   .741  .571
+#>          tot  hier   sub  alpha    H
+#> g (30)  .927  .721  .206   .887  .886
+#> F1 (6)  .743  .315  .424   .754  .611
+#> F2 (6)  .849  .528  .299   .843  .689
+#> F3 (3)  .913  .345  .568   .913  .739
+#> F4 (6)  .651  .461  .075   .688  .262
+#> F5 (6)  .727  .094  .631   .726  .722
+#> F6 (3)  .744  .292  .450   .741  .571
 #> 
 #> ── Common-variance indices ─────────────────────────────────────────────────────
 #> 
 #>     ECV   PUC
 #> g  .418  .848
+#> 
+#> tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =
+#> number of variables.
 ```
 
 The columns of `factor_map` are matched to the group factors **by
@@ -1238,10 +1246,12 @@ indicators. ECV and PUC together ask whether a unidimensional model
 would be defensible at all. Alpha is reported alongside them because it
 is still widely expected, but it assumes essentially tau-equivalent
 items — equal true-score contributions — whereas factor analysis yields
-congeneric solutions, for which alpha is only a lower bound. For a
-multidimensional scale such as the DOSPERT it is therefore rarely the
-coefficient to report, and the omegas answer the question alpha is
-usually asked to answer. See
+congeneric solutions. For these, alpha is a lower bound of the
+reliability in the population if the residuals are uncorrelated. In a
+sample, alpha can also be larger than omega, for example if the model
+does not fit well. For a multidimensional scale such as the DOSPERT,
+alpha is rarely the coefficient to report; the omegas answer the
+question alpha is usually asked to answer. See
 [`?efa_reliability`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
 for the definition of each coefficient and the references behind it.
 

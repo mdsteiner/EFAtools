@@ -250,7 +250,10 @@ A list of 3 lists "loadings", "phis_3", and "phis_6".
 
   (matrix) - Matrix of mixed (around .3, .5, and .7; smoothing was
   necessary for the matrix to be positive definite) factor
-  intercorrelations.
+  intercorrelations. The smallest eigenvalue is about 1e-10, so the
+  matrix is almost singular: one factor is a linear combination of the
+  others. A population with this matrix thus has only five common
+  factors, not six.
 
 - strong:
 

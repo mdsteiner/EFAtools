@@ -502,7 +502,12 @@ efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
 Supplying a misfit target makes the study realistic. In simulation mode
 a target on its own activates model error with the `"TKL"` method by
 default (it degrades both the hit-rate and recovery in a realistic way,
-unlike `"CB"`, which keeps the fitted loadings the exact minimizer):
+unlike `"CB"`, which keeps the fitted loadings the exact minimizer). The
+model error is random, and one draw can make a criterion look much
+better or worse than another draw. Therefore,
+[`efa_power()`](https://mdsteiner.github.io/EFAtools/reference/efa_power.md)
+draws a new model error for each dataset, and the rates are averages
+over the possible model errors:
 
 ``` r
 
@@ -514,17 +519,17 @@ efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
 #> 
 #> 18 variables · 3 factors · N = 300 · 200 datasets
 #> Estimation: PAF · rotation: oblimin
-#> Model error (TKL): RMSEA = .050 · CFI = .937
+#> Model error (TKL), new for each dataset: mean RMSEA = .050 · mean CFI = .939
 #> 
 #> Retention hit-rate P(k-hat = 3)
-#> • EKC_BvA2017: .230
-#> • MAP_TR2: 1.000
-#> • MAP_TR4: .925
+#> • EKC_BvA2017: .155
+#> • MAP_TR2: .975
+#> • MAP_TR4: .595
 #> 
 #> Structure recovery (Tucker congruence ≥ .950)
-#> • recovery rate (min congruence): .990
-#> • recovery rate (mean congruence): 1.000
-#> • median min congruence: .981
+#> • recovery rate (min congruence): .835
+#> • recovery rate (mean congruence): .945
+#> • median min congruence: .974
 #> 
 #> Convergence: all 200 fits converged, without Heywood cases.
 #> 
@@ -544,9 +549,35 @@ population (a bare `cormat` carries no loadings to recover); a replicate
 counts as recovered when its matched-factor Tucker congruence reaches
 `recovery_threshold`, which defaults to the `.95` that Lorenzo-Seva and
 ten Berge (2006) read as factors that can be considered equal. Here the
-strong `.6` loadings make recovery near-perfect even under model error,
-while the criteria disagree markedly – exactly the kind of finding a
-power study exists to surface.
+rates are near 1 in the exact population. With model error, recovery is
+lower, and the criteria disagree markedly – exactly the kind of finding
+a power study exists to surface.
+
+**Planning a sample size.** To find the sample size that you need, run
+the simulation at some sample sizes, and compare the rates with the rate
+that you want, for example `.80`:
+
+``` r
+
+sizes <- c(150, 300, 600)
+rates <- sapply(sizes, function(n) {
+  pw <- efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = n, n_datasets = 100,
+                  criteria = c("ekc", "map"), target_rmsea = 0.05, seed = 42)
+  c(pw$hit_rate, recovery = pw$recovery$min_rate)
+})
+colnames(rates) <- paste("N =", sizes)
+round(rates, 2)
+#>             N = 150 N = 300 N = 600
+#> EKC_BvA2017    0.28    0.15    0.23
+#> MAP_TR2        0.93    0.97    0.99
+#> MAP_TR4        0.68    0.56    0.54
+#> recovery       0.55    0.81    0.86
+```
+
+Recovery increases with the sample size, but not all hit-rates do. The
+minor factors of the model error are also part of the population, and
+with more cases a criterion can find them. A larger sample thus does not
+always help with the number of factors.
 
 **On the number of datasets.** We use `n_datasets = 200` here purely so
 the article builds quickly. A real power study should use the default of

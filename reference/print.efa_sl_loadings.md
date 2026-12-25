@@ -1,6 +1,6 @@
-# Print an efa_sl_loadings object
+# Print a Schmid-Leiman loading matrix or convert it to a data frame
 
-Print an efa_sl_loadings object
+Print a Schmid-Leiman loading matrix or convert it to a data frame
 
 ## Usage
 
@@ -20,6 +20,9 @@ format(
   sort_loadings = c("none", "primary", "clustered"),
   ...
 )
+
+# S3 method for class 'efa_sl_loadings'
+as.data.frame(x, ...)
 ```
 
 ## Arguments
@@ -30,7 +33,9 @@ format(
 
 - ...:
 
-  additional arguments passed to print or format.
+  additional arguments passed to print or format, or to the matrix
+  method of
+  [`base::as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
 
 - cutoff:
 
@@ -88,6 +93,8 @@ line for console spacing.
 [`format()`](https://rdrr.io/r/base/format.html) returns a character
 vector with the table lines (styled to the active console theme; plain
 when colours are disabled).
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) returns a
+data frame with the variables in the rows.
 
 ## Details
 
@@ -98,6 +105,9 @@ are emphasised, smaller loadings are de-emphasised, and Heywood-relevant
 cells (a communality above 1, or a negative uniqueness) are highlighted.
 If the matrix has many columns or the console is narrow, the table is
 split into stacked column blocks so the output stays readable.
+
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
+same columns as a data frame, for example to export them.
 
 ## Examples
 

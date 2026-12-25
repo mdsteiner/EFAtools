@@ -6,18 +6,14 @@ the per-variable diagnostics, and, when raw data were supplied, multivariate nor
 and multivariate outliers. It closes with a list of recommendations (for example,
 which items to consider dropping, or whether to prefer an ordinal or a robust
 estimator). format() assembles the same report and returns it as a character
-vector; print() is cat(format(x), sep = &quot;\n&quot;). The lines follow the active console
-theme, so they are plain when colours are disabled (for example when captured into a
-file or stripped with cli::ansi_strip()). print() does not draw a plot."><meta property="og:description" content="print() turns the diagnostics computed by efa_screen() into a sectioned report
+vector; print() is cat(format(x), sep = &quot;\n&quot;). print() does not draw a plot."><meta property="og:description" content="print() turns the diagnostics computed by efa_screen() into a sectioned report
 with colour-coded verdicts: sampling adequacy and sphericity (the Kaiser-Meyer-Olkin
 measure and Bartlett's test of sphericity), multicollinearity (the condition index),
 the per-variable diagnostics, and, when raw data were supplied, multivariate normality
 and multivariate outliers. It closes with a list of recommendations (for example,
 which items to consider dropping, or whether to prefer an ordinal or a robust
 estimator). format() assembles the same report and returns it as a character
-vector; print() is cat(format(x), sep = &quot;\n&quot;). The lines follow the active console
-theme, so they are plain when colours are disabled (for example when captured into a
-file or stripped with cli::ansi_strip()). print() does not draw a plot."></head><body>
+vector; print() is cat(format(x), sep = &quot;\n&quot;). print() does not draw a plot."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -69,9 +65,7 @@ the per-variable diagnostics, and, when raw data were supplied, multivariate nor
 and multivariate outliers. It closes with a list of recommendations (for example,
 which items to consider dropping, or whether to prefer an ordinal or a robust
 estimator). <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> assembles the same report and returns it as a character
-vector; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> is <code>cat(format(x), sep = "\n")</code>. The lines follow the active console
-theme, so they are plain when colours are disabled (for example when captured into a
-file or stripped with <code><a href="https://cli.r-lib.org/reference/ansi_strip.html" class="external-link">cli::ansi_strip()</a></code>). <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> does not draw a plot.</p>
+vector; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> is <code>cat(format(x), sep = "\n")</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> does not draw a plot.</p>
     </div>
 
     <div class="section level2">
@@ -93,7 +87,7 @@ file or stripped with <code><a href="https://cli.r-lib.org/reference/ansi_strip.
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
 <dd><p>Integer. The number of decimal places the reported values are
-rounded to. Default is 3.</p></dd>
+rounded to. Skewness and kurtosis have at most two. Default is 3.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -130,16 +124,16 @@ character vector with the report lines.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Per-variable diagnostics</span> ────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              variance   SMC   MSA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Length    0.686 0.859 0.584</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Width     0.190 0.524 0.270</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Length    3.116 0.968 0.531</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Width     0.581 0.938 0.634</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              variance  skew  kurt   SMC   MSA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Length    0.686  0.31 -0.55 0.859 0.584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Width     0.190  0.32  0.23 0.524 0.270</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Length    3.116 -0.27 -1.40 0.968 0.531</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Width     0.581 -0.10 -1.34 0.938 0.634</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Multivariate normality</span> ──────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> Mardia's skewness: χ²(20) = 69.33, <span style="font-style: italic;">p</span> &lt; .001.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Mardia's kurtosis: z = 0.05, <span style="font-style: italic;">p</span> = 0.956.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Mardia's kurtosis: z = 0.05, <span style="font-style: italic;">p</span> = .956.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> These data depart from multivariate normality: one of the two tests rejects it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Outliers</span> ────────────────────────────────────────────────────────────────────</span>

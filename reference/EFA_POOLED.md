@@ -31,9 +31,9 @@ EFA_POOLED(
   A list of two or more imputed datasets: data frames or matrices of raw
   data, or correlation matrices (see argument `x` of
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  Raw data must not contain missing values, except with
-  `cor_method = "fiml"`. A `mids` object from mice gives its completed
-  data sets.
+  Raw data must not contain missing values (also no SPSS user-missing
+  values), except with `cor_method = "fiml"`. A `mids` object from mice
+  gives its completed data sets.
 
 - p:
 

@@ -78,29 +78,29 @@ efa_screen(d_ord)
 #> 
 #> ── Per-variable diagnostics ────────────────────────────────────────────────────
 #> 
-#>     variance   SMC   MSA flags
-#> V1     1.248 0.218 0.830      
-#> V2     1.298 0.241 0.817      
-#> V3     1.222 0.278 0.793      
-#> V4     1.223 0.225 0.829      
-#> V5     1.211 0.228 0.801      
-#> V6     1.266 0.297 0.810      
-#> V7     1.260 0.242 0.839      
-#> V8     1.187 0.239 0.836      
-#> V9     1.182 0.259 0.832      
-#> V10    1.153 0.257 0.835      
-#> V11    1.150 0.282 0.806      
-#> V12    1.193 0.244 0.852      
-#> V13    1.373 0.227 0.819      
-#> V14    1.317 0.290 0.851      
-#> V15    1.206 0.224 0.853      
-#> V16    1.193 0.227 0.859      
-#> V17    1.282 0.311 0.832      
-#> V18    1.223 0.274 0.804      
+#>     variance  skew  kurt   SMC   MSA flags
+#> V1     1.248 -0.02 -1.36 0.218 0.830      
+#> V2     1.298 -0.04 -1.41 0.241 0.817      
+#> V3     1.222 -0.06 -1.33 0.278 0.793      
+#> V4     1.223  0.03 -1.33 0.225 0.829      
+#> V5     1.211 -0.12 -1.30 0.228 0.801      
+#> V6     1.266 -0.07 -1.37 0.297 0.810      
+#> V7     1.260  0.06 -1.37 0.242 0.839      
+#> V8     1.187 -0.10 -1.28 0.239 0.836      
+#> V9     1.182 -0.04 -1.28 0.259 0.832      
+#> V10    1.153  0.00 -1.25 0.257 0.835      
+#> V11    1.150  0.07 -1.24 0.282 0.806      
+#> V12    1.193  0.15 -1.27 0.244 0.852      
+#> V13    1.373 -0.03 -1.48 0.227 0.819      
+#> V14    1.317 -0.12 -1.41 0.290 0.851      
+#> V15    1.206  0.04 -1.31 0.224 0.853      
+#> V16    1.193  0.02 -1.30 0.227 0.859      
+#> V17    1.282 -0.04 -1.39 0.311 0.832      
+#> V18    1.223 -0.01 -1.33 0.274 0.804      
 #> 
 #> ── Multivariate normality ──────────────────────────────────────────────────────
 #> 
-#> ✔ Mardia's skewness: χ²(1140) = 1016.60, p = 0.996.
+#> ✔ Mardia's skewness: χ²(1140) = 1016.60, p = .996.
 #> ✖ Mardia's kurtosis: z = -5.79, p < .001.
 #> These data depart from multivariate normality: one of the two tests rejects it.
 #> 
@@ -126,6 +126,59 @@ categories and non-normal data, a polychoric correlation with a
 categorical estimator such as DWLS is less biased than normal-theory
 maximum likelihood. The normal-theory standard errors and fit indices
 are also better replaced by robust (sandwich) versions.
+
+The columns `skew` and `kurt` give the skewness and the excess kurtosis
+of each item (both are 0 for a normal distribution). Here the items are
+almost symmetric; items that are strongly skewed in opposite directions
+are a further reason for polychoric correlations (see [Number of
+Factors](#number-of-factors)).
+
+### Number of Factors
+
+With `cor_method = "poly"` (or `"tetra"` for binary items),
+[`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md)
+runs the retention criteria that support these correlations. By default,
+these are comparison data, the minimum average partial test, and
+parallel analysis. Parallel analysis needs the raw data here: it
+compares the eigenvalues with those of the same data after the values of
+each item were put in a random order. This keeps the response
+distribution of each item but removes the associations. We use few
+datasets to keep the example fast.
+
+``` r
+
+set.seed(42)
+efa_retain(d_ord, criteria = c("map", "parallel"), cor_method = "poly", n_datasets = 100)
+#> ── Sampling adequacy and sphericity ────────────────────────────────────────────
+#> 
+#> ✔ Overall KMO = 0.831: meritorious (Kaiser & Rice, 1974).
+#> ✔ Bartlett's test of sphericity: χ²(153) = 1306.76, p < .001 (significant).
+#> ℹ Bartlett's test uses Pearson correlations: its chi-square is not valid for
+#> polychoric correlations.
+#> 
+#> ── Suggested number of factors ─────────────────────────────────────────────────
+#> 
+#> 3 suggestions from 2 criteria, all suggesting 3 factors.
+#> 
+#> Minimum average partial
+#> • Original implementation (TR2): 3
+#> • Revised implementation (TR4): 3
+#> 
+#> Parallel analysis
+#> Eigenvalues found using PCA; 100 permuted datasets.
+#> • PCA: 3
+#> ℹ Number of factors retained using the "crawford" decision rule.
+```
+
+The correlation makes the largest difference if some items are skewed in
+one direction and others in the opposite direction. Pearson correlations
+then often suggest extra factors that only separate the two kinds of
+items. If all items are skewed in the same direction and the factors are
+highly correlated, however, parallel analysis with polychoric
+correlations suggests too few factors more often than with Pearson
+correlations (see
+[`?efa_parallel`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)).
+It is then useful to compare both.
 
 ### Polychoric Correlations, DWLS, and Robust Standard Errors
 
@@ -292,7 +345,7 @@ cmp
 plot(cmp)
 ```
 
-![](Ordinal_and_missing_data_files/figure-html/unnamed-chunk-8-1.png)
+![](Ordinal_and_missing_data_files/figure-html/unnamed-chunk-9-1.png)
 
 The two solutions agree on the structure, but the polychoric loadings
 are systematically a little larger: treating the items as continuous
@@ -524,24 +577,24 @@ efa_pooled
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
 #>        F1     F2     F3    h2    u2
-#> V1   -.016   .572  -.007  .320  .680
-#> V2    .060   .603  -.077  .385  .615
-#> V3    .020   .602  -.014  .370  .630
-#> V4    .210   .493  -.002  .359  .641
-#> V5   -.075   .610   .008  .346  .654
-#> V6   -.044   .639   .101  .415  .585
-#> V7   -.016   .000   .551  .299  .701
-#> V8   -.019   .026   .655  .428  .572
-#> V9    .158   .048   .512  .340  .660
-#> V10   .021   .001   .554  .313  .687
-#> V11   .013  -.008   .577  .336  .664
-#> V12  -.060  -.039   .582  .323  .677
-#> V13   .587  -.055   .111  .368  .632
-#> V14   .472   .180   .095  .349  .651
-#> V15   .694  -.073  -.091  .431  .569
-#> V16   .631  -.052   .002  .379  .621
-#> V17   .670   .077  -.035  .480  .520
-#> V18   .546   .081   .037  .347  .653
+#> V1   -.019   .573  -.009  .320  .680
+#> V2    .057   .605  -.080  .385  .615
+#> V3    .017   .604  -.016  .370  .630
+#> V4    .208   .495  -.004  .359  .641
+#> V5   -.078   .611   .006  .346  .654
+#> V6   -.048   .640   .099  .415  .585
+#> V7   -.018  -.003   .551  .299  .701
+#> V8   -.021   .023   .656  .428  .572
+#> V9    .156   .046   .513  .340  .660
+#> V10   .020  -.001   .554  .313  .687
+#> V11   .011  -.010   .578  .336  .664
+#> V12  -.061  -.041   .583  .323  .677
+#> V13   .587  -.054   .112  .368  .632
+#> V14   .470   .182   .095  .349  .651
+#> V15   .694  -.071  -.091  .431  .569
+#> V16   .631  -.051   .002  .379  .621
+#> V17   .669   .080  -.036  .480  .520
+#> V18   .545   .082   .037  .347  .653
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -552,17 +605,17 @@ efa_pooled
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .347  1.000
-#> F3   .241   .124  1.000
+#> F2   .350  1.000
+#> F3   .244   .133  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.350  2.192  2.047
-#> Prop Tot Var        .131   .122   .114
-#> Cum Prop Tot Var    .131   .252   .366
-#> Prop Comm Var       .357   .333   .311
-#> Cum Prop Comm Var   .357   .689  1.000
+#> SS loadings        2.340  2.199  2.048
+#> Prop Tot Var        .130   .122   .114
+#> Cum Prop Tot Var    .130   .252   .366
+#> Prop Comm Var       .355   .334   .311
+#> Cum Prop Comm Var   .355   .689  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
@@ -574,18 +627,18 @@ efa_pooled
 ```
 
 The pooled loadings recover the three factors. Point estimates are
-averaged across the imputations after alignment. For maximum likelihood,
-the model chi-square is pooled with the D4 rule (Chan & Meng, 2022),
-which the printout shows as **D4-pooled**; RMSEA comes from the same
-pooled statistic. The incremental CFI and TLI are instead averaged
-across the per-imputation fits. Requesting standard errors in the call
-(for example `se = "information"` or `se = "np-boot"`) additionally
-pools them with Rubin’s rules, so the between-imputation variability
-inflates the pooled standard errors. Because multiple imputation
-propagates the extra uncertainty from the missing data, its pooled fit
-statistics are not directly comparable with the single FIML fit above;
-read them together with the per-imputation fits stored in the returned
-object.
+averaged across the imputations after alignment, and the mean is rotated
+once more with the requested rotation. For maximum likelihood, the model
+chi-square is pooled with the D4 rule (Chan & Meng, 2022), which the
+printout shows as **D4-pooled**; RMSEA comes from the same pooled
+statistic. The incremental CFI and TLI are instead averaged across the
+per-imputation fits. Requesting standard errors in the call (for example
+`se = "information"` or `se = "np-boot"`) additionally pools them with
+Rubin’s rules, so the between-imputation variability inflates the pooled
+standard errors. Because multiple imputation propagates the extra
+uncertainty from the missing data, its pooled fit statistics are not
+directly comparable with the single FIML fit above; read them together
+with the per-imputation fits stored in the returned object.
 
 Which route to prefer is largely practical. FIML is a single, efficient
 fit and is the simpler default when the analysis model is the whole
@@ -654,12 +707,13 @@ Two adjustments avoid it, each with a cost:
   and no sandwich standard errors, nothing needs the weight matrix, so
   the polychoric matrix stays pairwise-complete and every case
   contributes to the pairs it answered. In exchange you give up the DWLS
-  weighting, the scaled chi-square, and the robust standard errors, and
-  the reported `N` is the nominal row count while each correlation rests
-  on its own smaller subset — so fit statistics and analytic standard
-  errors treat the data as more complete than they are, and
+  weighting, the robust standard errors, and the test of fit: the
+  normal-theory chi-square is not valid for polychoric correlations, so
+  the chi-square, CFI, TLI, and RMSEA are `NA`. The reported `N` is the
+  nominal row count while each correlation rests on its own smaller
+  subset.
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
-  warns about this.
+  warns about both.
 - Switch to FIML — but only as a continuous analysis.
   `cor_method = "fiml"` estimates a saturated *normal* covariance and
   analyses the resulting Pearson-type correlation; there is no
@@ -704,24 +758,24 @@ efa_ord_pooled
 #> ── Rotated Loadings ────────────────────────────────────────────────────────────
 #> 
 #>        F1     F2     F3    h2    u2
-#> V1   -.033   .078   .524  .298  .702
-#> V2   -.074  -.028   .551  .291  .709
-#> V3    .030   .019   .600  .374  .626
-#> V4    .063   .087   .582  .394  .606
-#> V5    .067  -.098   .707  .483  .517
-#> V6   -.010  -.009   .572  .323  .677
-#> V7    .056   .520   .095  .334  .666
-#> V8    .003   .616  -.027  .372  .628
-#> V9    .143   .486   .033  .322  .678
-#> V10   .008   .733  -.050  .523  .477
-#> V11  -.044   .583   .015  .328  .672
-#> V12  -.015   .561   .002  .309  .691
-#> V13   .665  -.004  -.012  .438  .562
-#> V14   .738  -.087   .061  .515  .485
-#> V15   .596   .108   .033  .426  .574
-#> V16   .534  -.012  -.087  .275  .725
+#> V1   -.035   .078   .524  .298  .702
+#> V2   -.074  -.029   .552  .291  .709
+#> V3    .029   .019   .600  .374  .626
+#> V4    .061   .087   .582  .394  .606
+#> V5    .068  -.100   .708  .483  .517
+#> V6   -.011  -.009   .572  .323  .677
+#> V7    .050   .523   .093  .334  .666
+#> V8   -.004   .620  -.030  .372  .628
+#> V9    .138   .489   .031  .322  .678
+#> V10   .000   .737  -.054  .523  .477
+#> V11  -.051   .587   .013  .328  .672
+#> V12  -.021   .564   .000  .309  .691
+#> V13   .665  -.004  -.013  .438  .562
+#> V14   .739  -.088   .061  .515  .485
+#> V15   .595   .109   .032  .426  .574
+#> V16   .534  -.012  -.088  .275  .725
 #> V17   .563   .020   .026  .331  .669
-#> V18   .576   .048   .021  .360  .640
+#> V18   .576   .048   .020  .360  .640
 #> 
 #> Legend:
 #>   bold = |loading| >= .300
@@ -732,17 +786,17 @@ efa_ord_pooled
 #> 
 #>       F1     F2     F3
 #> F1  1.000
-#> F2   .389  1.000
-#> F3   .144   .283  1.000
+#> F2   .399  1.000
+#> F3   .146   .289  1.000
 #> 
 #> ── Variances Accounted for ─────────────────────────────────────────────────────
 #> 
 #>                      F1     F2     F3
-#> SS loadings        2.368  2.174  2.154
-#> Prop Tot Var        .132   .121   .120
-#> Cum Prop Tot Var    .132   .252   .372
-#> Prop Comm Var       .354   .325   .322
-#> Cum Prop Comm Var   .354   .678  1.000
+#> SS loadings        2.358  2.187  2.152
+#> Prop Tot Var        .131   .121   .120
+#> Cum Prop Tot Var    .131   .253   .372
+#> Prop Comm Var       .352   .327   .321
+#> Cum Prop Comm Var   .352   .679  1.000
 #> 
 #> ── Model Fit ───────────────────────────────────────────────────────────────────
 #> 
@@ -752,6 +806,15 @@ efa_ord_pooled
 #> RMSEA (robust, avg. over imputations): .06
 #> SRMR: .04
 ```
+
+The pooled chi-square is not significant, but CFI and TLI are low. This
+is not a contradiction. The imputed values contain random error, which
+each single fit reads as misfit. The D2 rule corrects the chi-square for
+the differences between the imputations; CFI, TLI, and RMSEA are plain
+averages of the single fits, without this correction. In 40 simulated
+datasets like this one, with a correct model, the mean CFI was .94 after
+imputation and .99 for the same data without missing values. So do not
+reject a model only because of these averaged indices.
 
 The pooled pattern matrix is estimated from all 300 respondents rather
 than the 62 complete ones — compare it with `efa_ord_miss$rot_loadings`

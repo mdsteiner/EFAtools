@@ -83,7 +83,7 @@ Caron (2025) for further simulation studies including NEST.</p>
 <p>Anderson, T. W. (2003). An introduction to multivariate statistical analysis (3rd ed.). Wiley.</p>
 <p>Brandenburg, N., &amp; Papenberg, M. (2024). Reassessment of innovative methods to determine the number of factors: A simulation-based comparison of exploratory graph analysis and Next Eigenvalue Sufficiency Test. Psychological Methods, 29(1), 21–47. https://doi.org/10.1037/met0000527</p>
 <p>Caron, P.-O. (2025). A Comparison of the Next Eigenvalue Sufficiency Test to Other Stopping Rules for the Number of Factors in Factor Analysis.
-Educational and Psychological Measurement, Online-first publication. https://doi.org/10.1177/00131644241308528</p>
+Educational and Psychological Measurement, 85(4), 814–828. https://doi.org/10.1177/00131644241308528</p>
     </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -95,7 +95,11 @@ Educational and Psychological Measurement, Online-first publication. https://doi
 
 <dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
-matrix. Must be larger than the number of variables.</p></dd>
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if <code>use</code> removes the incomplete ones. With missing values and
+pairwise deletion (see <code>use</code>), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -111,7 +115,9 @@ matrix. Must be larger than the number of variables.</p></dd>
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
 passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
 supported because NEST compares the data against simulated continuous reference
-data.</p></dd>
+data. With <code>"kendall"</code>, NEST can suggest too few factors and gives a warning: the
+reference eigenvalues hold for Pearson correlations, but Kendall's tau is closer to 0
+and varies less from sample to sample.</p></dd>
 
 
 <dt id="arg-n-datasets">n_datasets<a class="anchor" aria-label="anchor" href="#arg-n-datasets"></a></dt>

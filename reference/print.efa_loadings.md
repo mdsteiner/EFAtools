@@ -1,6 +1,6 @@
-# Print a loading matrix
+# Print a loading matrix or convert it to a data frame
 
-Print a loading matrix
+Print a loading matrix or convert it to a data frame
 
 ## Usage
 
@@ -24,6 +24,9 @@ format(
   heywood = NULL,
   ...
 )
+
+# S3 method for class 'efa_loadings'
+as.data.frame(x, ...)
 ```
 
 ## Arguments
@@ -34,7 +37,9 @@ format(
 
 - ...:
 
-  additional arguments passed to print or format
+  additional arguments passed to print or format, or to the matrix
+  method of
+  [`base::as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
 
 - cutoff:
 
@@ -117,6 +122,9 @@ line for console spacing.
 [`format()`](https://rdrr.io/r/base/format.html) returns a character
 vector with the table lines (styled to the active console theme; plain
 when colours are disabled).
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) returns a
+data frame with the variables in the rows and the factors in the
+columns.
 
 ## Details
 
@@ -131,6 +139,9 @@ that the output remains readable in narrower consoles.
 If `h2` is named and `x` has row names, `h2` is matched to the row names
 of `x` before any optional row sorting is applied. If `x` has no row
 names, a named `h2` vector is used in the supplied order.
+
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives one
+column per factor, for example to export the loadings.
 
 ## Examples
 
@@ -213,4 +224,26 @@ writeLines(format(EFAtools_PAF$rot_loadings))
 #> V16   .555  -.050   .091
 #> V17   .664  -.037  -.027
 #> V18   .555   .004   .050
+
+# A data frame with one column per factor:
+as.data.frame(EFAtools_PAF$rot_loadings)
+#>               F1           F2            F3
+#> V1  -0.048099575  0.035448450  0.6133730475
+#> V2  -0.001144701  0.067056268  0.4821717268
+#> V3   0.059775733  0.055601168  0.4529250638
+#> V4   0.100851124 -0.008535263  0.5506130615
+#> V5   0.157356658 -0.018228309  0.4380757106
+#> V6  -0.072399734 -0.048607775  0.7044958319
+#> V7   0.001375067  0.533031997  0.0930225390
+#> V8  -0.015826864  0.580833590  0.0303626338
+#> V9   0.038316479  0.550417936 -0.0006500673
+#> V10 -0.021497164  0.674053417 -0.0710931017
+#> V11  0.014739856  0.356234999  0.2322413547
+#> V12  0.020193426  0.651193118 -0.0103115608
+#> V13  0.614372160  0.086405983 -0.0667277282
+#> V14  0.548058687 -0.067610770  0.0878116091
+#> V15  0.560942719  0.128411881 -0.0700462030
+#> V16  0.554611499 -0.050310084  0.0909385319
+#> V17  0.663804280 -0.037264088 -0.0272717039
+#> V18  0.554987126  0.004479157  0.0496054289
 ```

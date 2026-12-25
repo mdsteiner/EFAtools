@@ -119,7 +119,11 @@ the Psychometric Society, Iowa City, IA.</p>
 
 <dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
 <dd><p>numeric. The number of observations. Only needed if <code>x</code> is a correlation
-matrix. Must be larger than the number of variables.</p></dd>
+matrix. Must be larger than the number of variables. For raw data, it is the number of
+rows, or of complete rows if <code>use</code> removes the incomplete ones. With missing values and
+pairwise deletion (see <code>use</code>), the number of rows is larger than the number of cases
+behind the correlations, so the function can suggest too many factors. A warning gives
+the numbers.</p></dd>
 
 
 <dt id="arg-use">use<a class="anchor" aria-label="anchor" href="#arg-use"></a></dt>
@@ -131,7 +135,9 @@ matrix. Must be larger than the number of variables.</p></dd>
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
 passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
 supported because the sequential model test rests on a normal-theory chi-square
-test that is not valid for polychoric / tetrachoric correlations.</p></dd>
+test that is not valid for polychoric / tetrachoric correlations. With <code>"kendall"</code>, the
+tests can suggest too few factors and give a warning: the chi-square holds for Pearson
+correlations, but Kendall's tau is closer to 0 and varies less from sample to sample.</p></dd>
 
 
 <dt id="arg-estimate-control">estimate_control<a class="anchor" aria-label="anchor" href="#arg-estimate-control"></a></dt>

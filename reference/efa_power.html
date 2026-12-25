@@ -148,7 +148,7 @@ mode (required), the size of each sample.</p></dd>
 <dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
 <dd><p>numeric. The model degrees of freedom. Give <code>df</code>, or <code>n_vars</code> and <code>n_factors</code>,
 which give <code>df = group * ((n_vars - n_factors)^2 - (n_vars + n_factors)) / 2</code> (a separate
-EFA in each group).</p></dd>
+EFA in each group). If all three are given, they must agree.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -179,7 +179,8 @@ solution in <code>lambda</code>.</p></dd>
 
 <dt id="arg-psi">psi<a class="anchor" aria-label="anchor" href="#arg-psi"></a></dt>
 <dd><p>numeric or matrix. Simulation mode. The population unique variances. Only used
-with <code>lambda</code>. See <code><a href="efa_simulate.html">efa_simulate()</a></code>.</p></dd>
+with <code>lambda</code>. If the variances of the variables are then not 1, recovery compares with the
+standardized loadings. See <code><a href="efa_simulate.html">efa_simulate()</a></code>.</p></dd>
 
 
 <dt id="arg-cormat">cormat<a class="anchor" aria-label="anchor" href="#arg-cormat"></a></dt>
@@ -297,13 +298,16 @@ completed fits).</p></dd>
 <dt>replicates</dt>
 <dd><p>The per-replicate values: the suggested numbers of factors (<code>n_hat</code>), the
 matched congruences (<code>rec_min</code>, <code>rec_mean</code>), the flags <code>converged</code>, <code>heywood</code>, and
-<code>fit_ok</code>, and <code>fit_error</code>, the error message of a failed fit (<code>NA</code> otherwise).</p></dd>
+<code>fit_ok</code>, and <code>fit_error</code>, the error message of a failed fit (<code>NA</code> otherwise). With model
+error, also the RMSEA and the CFI of each population (<code>pop_rmsea</code>, <code>pop_cfi</code>).</p></dd>
 
 <dt>k_true</dt>
 <dd><p>The true number of factors.</p></dd>
 
 <dt>model_error</dt>
-<dd><p>The <code><a href="efa_simulate.html">efa_simulate()</a></code> model-error record, or <code>NULL</code>.</p></dd>
+<dd><p><code>NULL</code>, or, with model error, a list of the <code>method</code>, the targets
+(<code>target_rmsea</code>, <code>target_cfi</code>), the means of the RMSEA and the CFI over the populations
+(<code>rmsea</code>, <code>cfi</code>), and the model degrees of freedom (<code>df</code>). See <code><a href="efa_simulate.html">efa_simulate()</a></code>.</p></dd>
 
 <dt>settings</dt>
 <dd><p>The simulation inputs.</p></dd>
@@ -341,6 +345,15 @@ number of factors, <code>k_true</code>, is <code>ncol(lambda)</code>, or <code>n
 <code>cormat</code>. Without <code>target_rmsea</code> or <code>target_cfi</code>, a factor-model population fits the model
 exactly, which gives optimistic results. A misfit target makes the population more
 realistic (MacCallum, 2003).</p>
+<p>With a misfit target, each sample comes from its own population: the model error is drawn
+again for each sample. The rates are thus averages over the possible model errors, not
+the rates of one population. The populations are drawn before the analysis. This takes less
+than a second for each population in most cases. With 60 or more variables, or with both
+<code>target_rmsea</code> and <code>target_cfi</code>, it takes some seconds, so 500 samples can take an hour or
+more on one core. A parallel plan (see below) makes it faster. For the hit-rate in one fixed
+population with model error, draw it with
+<code>efa_simulate(..., model_error = "TKL", return_pop = TRUE)</code>. Then give its <code>population</code> as
+<code>cormat</code>, together with <code>n_factors</code>.</p>
 <p>The hit-rate and the recovery rates are proportions of all <code>n_datasets</code> replicates:</p><dl><dt><strong>Hit-rate</strong></dt>
 <dd><p>A criterion in <code>criteria</code> suggests <code>k_true</code> factors. A replicate where
 the criterion fails or gives no suggestion counts as a miss.</p></dd>
@@ -357,9 +370,9 @@ failed fit counts as not recovered.</p></dd>
 \(n\) replicates (Morris, White, &amp; Crowther, 2019). The convergence and Heywood rates are
 proportions of the fits that completed. If fits fail, a warning gives their number and the
 first cause.</p>
-<p>The replicates are analysed in parallel with <span class="pkg">future.apply</span>; set a parallel plan with
-<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>. With a fixed <code>seed</code>, the result does not depend on the number of workers,
-and your random-number stream does not change.</p>
+<p>The replicates are drawn and analysed in parallel with <span class="pkg">future.apply</span>; set a parallel
+plan with <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>. With a fixed <code>seed</code>, the result does not depend on the number of
+workers, and your random-number stream does not change.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -455,6 +468,20 @@ the retention criteria.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Convergence</span>: all 50 fits converged, without Heywood cases.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Monte Carlo standard error of each rate: .071 or less.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Plan a sample size: compare the rates at some sample sizes. In a real study, use more</span></span></span>
+<span class="r-in"><span><span class="co"># datasets, and add misfit, for example with target_rmsea = 0.05 (slower).</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N = 75"</span> <span class="op">=</span> <span class="fl">75</span>, <span class="st">"N = 150"</span> <span class="op">=</span> <span class="fl">150</span>, <span class="st">"N = 300"</span> <span class="op">=</span> <span class="fl">300</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu">efa_power</span><span class="op">(</span><span class="st">"simulation"</span>, lambda <span class="op">=</span> <span class="va">population_models</span><span class="op">$</span><span class="va">loadings</span><span class="op">$</span><span class="va">baseline</span>,</span></span>
+<span class="r-in"><span>                  phi <span class="op">=</span> <span class="va">population_models</span><span class="op">$</span><span class="va">phis_3</span><span class="op">$</span><span class="va">moderate</span>, n_obs <span class="op">=</span> <span class="va">n</span>,</span></span>
+<span class="r-in"><span>                  n_datasets <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">pw</span><span class="op">$</span><span class="va">hit_rate</span>, recovery <span class="op">=</span> <span class="va">pw</span><span class="op">$</span><span class="va">recovery</span><span class="op">$</span><span class="va">min_rate</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             N = 75 N = 150 N = 300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> EKC_BvA2017   1.00       1    0.95</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> MAP_TR2       0.90       1    1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> MAP_TR4       0.95       1    1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> recovery      0.25       1    1.00</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

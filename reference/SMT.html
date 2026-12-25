@@ -85,7 +85,9 @@ going forward. It remains available and unchanged so existing code keeps working
 <dd><p>character. One of <code>"pearson"</code>, <code>"spearman"</code>, or <code>"kendall"</code>,
 passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>. Default is <code>"pearson"</code>. <code>"poly"</code> and <code>"tetra"</code> are not
 supported because the sequential model test rests on a normal-theory chi-square
-test that is not valid for polychoric / tetrachoric correlations.</p></dd>
+test that is not valid for polychoric / tetrachoric correlations. With <code>"kendall"</code>, the
+tests can suggest too few factors and give a warning: the chi-square holds for Pearson
+correlations, but Kendall's tau is closer to 0 and varies less from sample to sample.</p></dd>
 
 </dl></div>
     <div class="section level2">

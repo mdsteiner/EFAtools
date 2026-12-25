@@ -494,7 +494,10 @@ so:</p>
 mode a target on its own activates model error with the
 <code>"TKL"</code> method by default (it degrades both the hit-rate and
 recovery in a realistic way, unlike <code>"CB"</code>, which keeps the
-fitted loadings the exact minimizer):</p>
+fitted loadings the exact minimizer). The model error is random, and one
+draw can make a criterion look much better or worse than another draw.
+Therefore, <code><a href="../reference/efa_power.html">efa_power()</a></code> draws a new model error for each
+dataset, and the rates are averages over the possible model errors:</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_power.html">efa_power</a></span><span class="op">(</span><span class="st">"simulation"</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>, n_obs <span class="op">=</span> <span class="fl">300</span>,</span>
 <span>          n_datasets <span class="op">=</span> <span class="fl">200</span>, criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ekc"</span>, <span class="st">"map"</span><span class="op">)</span>,</span>
@@ -504,17 +507,17 @@ fitted loadings the exact minimizer):</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 18 variables · 3 factors · N = 300 · 200 datasets</span></span>
 <span><span class="co">#&gt; Estimation: PAF · rotation: oblimin</span></span>
-<span><span class="co">#&gt; Model error (TKL): RMSEA = .050 · CFI = .937</span></span>
+<span><span class="co">#&gt; Model error (TKL), new for each dataset: mean RMSEA = .050 · mean CFI = .939</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Retention hit-rate</span> P(k-hat = 3)</span></span>
-<span><span class="co">#&gt; • EKC_BvA2017: .230</span></span>
-<span><span class="co">#&gt; • MAP_TR2: 1.000</span></span>
-<span><span class="co">#&gt; • MAP_TR4: .925</span></span>
+<span><span class="co">#&gt; • EKC_BvA2017: .155</span></span>
+<span><span class="co">#&gt; • MAP_TR2: .975</span></span>
+<span><span class="co">#&gt; • MAP_TR4: .595</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Structure recovery</span> (Tucker congruence ≥ .950)</span></span>
-<span><span class="co">#&gt; • recovery rate (min congruence): .990</span></span>
-<span><span class="co">#&gt; • recovery rate (mean congruence): 1.000</span></span>
-<span><span class="co">#&gt; • median min congruence: .981</span></span>
+<span><span class="co">#&gt; • recovery rate (min congruence): .835</span></span>
+<span><span class="co">#&gt; • recovery rate (mean congruence): .945</span></span>
+<span><span class="co">#&gt; • median min congruence: .974</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Convergence</span>: all 200 fits converged, without Heywood cases.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -533,10 +536,30 @@ no loadings to recover); a replicate counts as recovered when its
 matched-factor Tucker congruence reaches
 <code>recovery_threshold</code>, which defaults to the <code>.95</code>
 that Lorenzo-Seva and ten Berge (2006) read as factors that can be
-considered equal. Here the strong <code>.6</code> loadings make recovery
-near-perfect even under model error, while the criteria disagree
-markedly – exactly the kind of finding a power study exists to
-surface.</p>
+considered equal. Here the rates are near 1 in the exact population.
+With model error, recovery is lower, and the criteria disagree markedly
+– exactly the kind of finding a power study exists to surface.</p>
+<p><strong>Planning a sample size.</strong> To find the sample size that
+you need, run the simulation at some sample sizes, and compare the rates
+with the rate that you want, for example <code>.80</code>:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">300</span>, <span class="fl">600</span><span class="op">)</span></span>
+<span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">sizes</span>, <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_power.html">efa_power</a></span><span class="op">(</span><span class="st">"simulation"</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>, n_obs <span class="op">=</span> <span class="va">n</span>, n_datasets <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>                  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ekc"</span>, <span class="st">"map"</span><span class="op">)</span>, target_rmsea <span class="op">=</span> <span class="fl">0.05</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">pw</span><span class="op">$</span><span class="va">hit_rate</span>, recovery <span class="op">=</span> <span class="va">pw</span><span class="op">$</span><span class="va">recovery</span><span class="op">$</span><span class="va">min_rate</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rates</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"N ="</span>, <span class="va">sizes</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rates</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;             N = 150 N = 300 N = 600</span></span>
+<span><span class="co">#&gt; EKC_BvA2017    0.28    0.15    0.23</span></span>
+<span><span class="co">#&gt; MAP_TR2        0.93    0.97    0.99</span></span>
+<span><span class="co">#&gt; MAP_TR4        0.68    0.56    0.54</span></span>
+<span><span class="co">#&gt; recovery       0.55    0.81    0.86</span></span></code></pre></div>
+<p>Recovery increases with the sample size, but not all hit-rates do.
+The minor factors of the model error are also part of the population,
+and with more cases a criterion can find them. A larger sample thus does
+not always help with the number of factors.</p>
 <p><strong>On the number of datasets.</strong> We use
 <code>n_datasets = 200</code> here purely so the article builds quickly.
 A real power study should use the default of <code>500</code>, and

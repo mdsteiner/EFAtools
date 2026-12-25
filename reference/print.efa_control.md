@@ -6,8 +6,7 @@ resolved from the `type` preset.
 [`format()`](https://rdrr.io/r/base/format.html) assembles the same
 report and returns it as a character vector;
 [`print()`](https://rdrr.io/r/base/print.html) is
-`cat(format(x), sep = "\n")`. The lines follow the active console theme,
-so they are plain when colours are disabled.
+`cat(format(x), sep = "\n")`.
 
 ## Usage
 

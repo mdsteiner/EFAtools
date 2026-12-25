@@ -164,6 +164,8 @@ look at a correlation matrix.</p>
 <p>The comparison data are obtained by simulation, so the suggested number of factors
 varies slightly from run to run. Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">base::set.seed()</a></code> beforehand to make a run
 reproducible.</p>
+<p>The search starts with one factor, so CD never suggests 0 factors, not even for
+uncorrelated variables. Use Bartlett's test (<code><a href="efa_bartlett.html">efa_bartlett()</a></code>) to check for these.</p>
 <p>Note that if the data contains missing values, these will be removed for the
 comparison data procedure using <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.omit()</a></code>. If
 missing data should be treated differently, e.g., by imputation, do this outside

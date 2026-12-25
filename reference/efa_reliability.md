@@ -131,7 +131,10 @@ Psychological Methods, 21, 137-150.
   matrix. A logical or 0/1 matrix, variables by group factors, that
   assigns the variables to the group factors. A variable can belong to
   more than one factor. The columns must be in the column order of the
-  solution. If `NULL` (default), see Input. Not used for `lavaan` input.
+  solution. The rows are matched by name if their names are the names of
+  the variables, and by position if they have no names or only other
+  names. If only some of the names agree, the function stops. If `NULL`
+  (default), see Input. Not used for `lavaan` input.
 
 - variance:
 
@@ -165,8 +168,9 @@ Psychological Methods, 21, 137-150.
 - phi:
 
   matrix. The factor intercorrelations of a pattern matrix in `model`.
-  Not used for a fitted solution, and refused for the loading table of
-  an
+  If both have factor names, they are matched by name (other names are
+  an error), else by position. Not used for a fitted solution, and
+  refused for the loading table of an
   [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
   solution.
 
@@ -175,7 +179,8 @@ Psychological Methods, 21, 137-150.
   character. Which sum the coefficients describe: `"raw"` (default), the
   sum of the raw scores, where the input gives the standard deviations
   of the variables (see Details); or `"standardized"`, the sum of the
-  standardized scores.
+  standardized scores. No effect with polychoric or tetrachoric
+  correlations.
 
 - scales:
 
@@ -224,13 +229,17 @@ coefficient and the columns
 
   the coefficient value.
 
+- n_items:
+
+  the number of variables in the sum that the row describes.
+
 Coefficients that the solution does not define are omitted. The
 attributes are `settings` (the variance used, whether the solution has
-no general factor, and the `metric`: `"raw"` or `"standardized"`),
-`kind` (reliability coefficient or common-variance index), and
-`factor_map` (the assignment of the variables to the group factors that
-was used: a logical matrix, a list of them for a multiple-group fit, or
-`NULL` for a single factor).
+no general factor, and the `metric`: `"raw"`, `"standardized"`, or
+`"latent"`), `kind` (reliability coefficient or common-variance index),
+and `factor_map` (the assignment of the variables to the group factors
+that was used: a logical matrix, a list of them for a multiple-group
+fit, or `NULL` for a single factor).
 
 ## Details
 
@@ -309,7 +318,8 @@ standardized scores, and alpha is the standardized alpha. The two differ
 when the standard deviations of the items differ. The H index does not
 depend on the metric, and ECV uses the standardized loadings. The
 printed title and `attr(x, "settings")$metric` tell which sum the
-coefficients describe.
+coefficients describe: `"raw"`, `"standardized"`, or `"latent"` (see
+Reverse-keyed and ordinal variables).
 
 ### Total variance
 
@@ -317,7 +327,12 @@ With `variance = "correlation"`, the variance of a composite is the sum
 of its block of the correlation matrix, so residual correlations that
 the model does not reproduce change omega total. With `"sums_load"`, it
 is the model-implied variance. `lavaan` input always uses the
-model-implied variance, which includes freed residual covariances.
+model-implied variance, which includes freed residual covariances. Alpha
+needs no model: it comes from the correlation matrix, and for a `lavaan`
+fit from the sample covariance matrix. Without a sample correlation
+matrix (for example, a loading matrix or a
+[`psych::schmid()`](https://rdrr.io/pkg/psych/man/schmid.html) solution
+without `cormat`), alpha comes from the model-implied matrix.
 [`psych::omega()`](https://rdrr.io/pkg/psych/man/omega.html) gives other
 values: it computes the whole-scale omega total from the residual
 variances, and it leaves cross-loadings out of the whole-scale omega
@@ -327,16 +342,24 @@ subscale and of the omega total of a subscale.
 
 The coefficients describe the unit-weighted sum of the variables as
 fitted. Variables keyed in the opposite direction decrease the
-true-score variance of that sum, and the function warns when it finds
-such variables. Reverse-code them before you fit the solution (Flora,
-2020).
+true-score variance of that sum. The function warns when the whole scale
+or the variables of one group factor have mixed directions, and names
+the variables to check. The check can miss a weak reversed variable, or
+one in a long scale. Reverse-code such variables before you fit the
+solution (Flora, 2020).
 
 With polychoric or tetrachoric correlations, or a `lavaan` fit with
 `ordered` variables, the coefficients describe the sum of the latent
-continuous responses, not the sum of the ordinal answers. The two can be
-very different when the answers have few categories or are skewed. Green
-and Yang (2009) give an omega for the ordinal sum score; this function
-does not compute it.
+continuous responses (the metric `"latent"`), not the sum of the ordinal
+answers. The two can be very different when the answers have few
+categories or are skewed. For the reliability of the sum of the item
+scores, use
+[`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
+with the raw data. Green and Yang (2009) give an omega for the ordinal
+sum score; this package does not compute it. If you give a polychoric
+correlation matrix or a loading matrix, the function cannot know this:
+the metric is `"standardized"`, but the coefficients also describe the
+latent responses.
 
 ### Input
 
@@ -355,10 +378,9 @@ does not compute it.
   solution.** An oblique solution is a correlated-factors solution. An
   orthogonal solution is scored in the same way, with factor
   correlations of 0. A `"bifactorT"` solution is a bifactor solution,
-  whose general factor is the factor that loads on every variable (the
-  column whose smallest absolute loading is largest). A `"bifactorQ"`
-  solution, whose group factors are correlated, and an unrotated
-  solution with two or more factors are refused.
+  whose first factor is the general factor. A `"bifactorQ"` solution,
+  whose group factors are correlated, and an unrotated solution with two
+  or more factors are refused.
 
 - **An
   [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
@@ -417,8 +439,10 @@ efa_reliability(GRiPS_raw)
 #> 
 #> ── Reliability coefficients: sum of raw scores ─────────────────────────────────
 #> 
-#>         tot  alpha    H
-#> scale  .943   .942  .946
+#>             tot  alpha    H
+#> scale (8)  .943   .942  .946
+#> 
+#> tot = omega total, (n) = number of variables.
 
 ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 ## factor with its largest loading.
@@ -428,11 +452,13 @@ efa_reliability(efa_mod)
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────
 #> 
-#>         tot  alpha    H
-#> total  .883   .868
-#> F1     .769   .768  .760
-#> F2     .765   .763  .753
-#> F3     .745   .743  .738
+#>              tot  alpha    H
+#> total (18)  .883   .868
+#> F1 (6)      .769   .768  .760
+#> F2 (6)      .765   .763  .753
+#> F3 (6)      .745   .743  .738
+#> 
+#> tot = omega total, (n) = number of variables.
 
 ## From a Schmid-Leiman solution, with an explicit variable-to-factor map.
 sl_mod <- efa_schmid_leiman(efa_mod, estimator = "PAF")
@@ -441,16 +467,19 @@ efa_reliability(sl_mod, factor_map = fc)
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────
 #> 
-#>      tot  hier   sub  alpha    H
-#> g   .883  .740  .143   .868  .842
-#> F1  .769  .500  .269   .768  .463
-#> F2  .765  .494  .270   .763  .472
-#> F3  .745  .519  .225   .743  .408
+#>          tot  hier   sub  alpha    H
+#> g (18)  .883  .740  .143   .868  .842
+#> F1 (6)  .769  .500  .269   .768  .463
+#> F2 (6)  .765  .494  .270   .763  .472
+#> F3 (6)  .745  .519  .225   .743  .408
 #> 
 #> ── Common-variance indices ─────────────────────────────────────────────────────
 #> 
 #>     ECV   PUC
 #> g  .652  .706
+#> 
+#> tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =
+#> number of variables.
 
 ## Request a subset of the coefficients only.
 efa_reliability(sl_mod, factor_map = fc,
@@ -458,11 +487,13 @@ efa_reliability(sl_mod, factor_map = fc,
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────
 #> 
-#>      tot  alpha
-#> g   .883   .868
-#> F1  .769   .768
-#> F2  .765   .763
-#> F3  .745   .743
+#>          tot  alpha
+#> g (18)  .883   .868
+#> F1 (6)  .769   .768
+#> F2 (6)  .765   .763
+#> F3 (6)  .745   .743
+#> 
+#> tot = omega total, (n) = number of variables.
 
 ## From an oblique pattern matrix and its factor intercorrelations. This is
 ## the same correlated-factors solution, and gives the same coefficients.
@@ -471,11 +502,13 @@ efa_reliability(efa_mod$rot_loadings, phi = efa_mod$Phi,
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────
 #> 
-#>         tot  alpha    H
-#> total  .883   .868
-#> F1     .769   .768  .760
-#> F2     .765   .763  .753
-#> F3     .745   .743  .738
+#>              tot  alpha    H
+#> total (18)  .883   .868
+#> F1 (6)      .769   .768  .760
+#> F2 (6)      .765   .763  .753
+#> F3 (6)      .745   .743  .738
+#> 
+#> tot = omega total, (n) = number of variables.
 
 ## From lavaan fits: a bifactor solution, and a correlated-factors one.
 # \donttest{
@@ -510,10 +543,12 @@ efa_reliability(fit_cf)
 #> 
 #> ── Reliability coefficients: sum of standardized scores ────────────────────────
 #> 
-#>         tot  alpha    H
-#> total  .882   .868
-#> F1     .744   .743  .747
-#> F2     .764   .763  .765
-#> F3     .768   .768  .769
+#>              tot  alpha    H
+#> total (18)  .882   .868
+#> F1 (6)      .744   .743  .747
+#> F2 (6)      .764   .763  .765
+#> F3 (6)      .768   .768  .769
+#> 
+#> tot = omega total, (n) = number of variables.
 # }
 ```

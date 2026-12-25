@@ -211,9 +211,14 @@ differ from those of <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a>
 defaults. In the same way, <code><a href="../reference/efa_hull.html">efa_hull()</a></code> uses ML, the CAF, and
 PCA eigenvalues with the 95th percentile by default, but
 <code><a href="../reference/HULL.html">HULL()</a></code> keeps PAF, all three indices, and SMC eigenvalues
-with the mean rule. <code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code> fits the
-second-order factor with the estimator of the first-order solution, but
-<code><a href="../reference/SL.html">SL()</a></code> keeps PAF.</p>
+with the mean rule. The parallel analysis in <code><a href="../reference/efa_parallel.html">efa_parallel()</a></code>
+and <code><a href="../reference/efa_retain.html">efa_retain()</a></code> compares the first eigenvalue with the
+95th percentile and the later ones with the mean
+(<code>decision_rule = "crawford"</code>), but <code><a href="../reference/PARALLEL.html">PARALLEL()</a></code>
+and <code><a href="../reference/N_FACTORS.html">N_FACTORS()</a></code> keep the mean rule.
+<code><a href="../reference/efa_schmid_leiman.html">efa_schmid_leiman()</a></code> fits the second-order factor with the
+estimator of the first-order solution, but <code><a href="../reference/SL.html">SL()</a></code> keeps
+PAF.</p>
 <p>Alongside the renamed functions, the package ships tools that have
 <strong>no uppercase predecessor</strong> — they are new, and available
 only under the <code>efa_*</code> interface (and the two control

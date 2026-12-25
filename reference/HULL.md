@@ -84,7 +84,13 @@ HULL(
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html). Default is
   `"pearson"`. `"poly"` and `"tetra"` are not supported because the Hull
   method takes its factor-search bound from a parallel analysis against
-  continuous reference data.
+  continuous reference data. That parallel analysis uses the same
+  correlations for its reference data. With `"kendall"` this is slow
+  (see
+  [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md));
+  a smaller `n_datasets` helps. The CFI and RMSEA can then suggest too
+  few factors and give a warning, because their chi-square holds for
+  Pearson correlations; use the CAF.
 
 - n_datasets:
 
@@ -94,8 +100,8 @@ HULL(
 
 - percent:
 
-  numeric. The percentile to take from the simulated eigenvalues.
-  Default is 95. This is passed to
+  numeric. The percentile to take from the simulated eigenvalues for the
+  rule `"percentile"`. Default is 95. This is passed to
   [`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md).
 
 - decision_rule:

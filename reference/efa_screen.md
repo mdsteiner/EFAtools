@@ -5,9 +5,9 @@ Checks whether your data are suitable for exploratory factor analysis
 Kaiser-Meyer-Olkin (KMO) measure of sampling adequacy, Bartlett's test
 of sphericity, the condition index of the correlation matrix, and each
 variable's squared multiple correlation (SMC). When you supply raw data,
-it also reports each variable's variance and percentage of missing
-values, category counts for categorical variables, Mardia's tests of
-multivariate normality, and multivariate outliers.
+it also reports each variable's variance, skewness, kurtosis, and
+percentage of missing values, category counts for categorical variables,
+Mardia's tests of multivariate normality, and multivariate outliers.
 
 ## Usage
 
@@ -43,12 +43,23 @@ Multivariate Analysis, 71, 161-190.
 Field, A. (2018). Discovering statistics using IBM SPSS statistics (5th
 ed.). Sage.
 
+Garrido, L. E., Abad, F. J., & Ponsoda, V. (2013). A new look at Horn's
+parallel analysis with ordinal variables. Psychological Methods, 18,
+454-474.
+
+Goretzko, D., Pham, T. T. H., & Bühner, M. (2021). Exploratory factor
+analysis: Current use, methodological developments and recommendations
+for good practice. Current Psychology, 40, 3510-3521.
+
 Hubert, M., Debruyne, M. & Rousseeuw, P. J. (2018). Minimum covariance
 determinant and extensions. WIREs Computational Statistics, 10, e1421.
 
 Hubert, M., Rousseeuw, P. J. & Verdonck, T. (2012). A deterministic
 algorithm for robust location and scatter. Journal of Computational and
 Graphical Statistics, 21, 618-637.
+
+Joanes, D. N. & Gill, C. A. (1998). Comparing measures of sample
+skewness and kurtosis. The Statistician, 47, 183-189.
 
 Kaiser, H. F. (1970). A second generation little jiffy. Psychometrika,
 35, 401-415.
@@ -89,7 +100,8 @@ Research, 42, 531-555.
 
   data.frame or matrix. Raw data, or a correlation matrix. Needs at
   least three variables, none of which is a perfect linear combination
-  of the others.
+  of the others. SPSS user-missing values (from
+  `haven::read_sav(user_na = TRUE)`) are taken as missing values.
 
 - n_obs:
 
@@ -178,17 +190,20 @@ An object of class `efa_screen`, a list containing:
 - per_item:
 
   A data frame with one row per variable (row names are the variable
-  names): `variance`, `missing` (percentage), `smc`, `kmo_i`, and
-  `flags` (any sparse/empty-category issues). `NULL` when a correlation
-  matrix is supplied instead of raw data.
+  names): `variance`, `skewness` (`NA` with fewer than three available
+  values), `kurtosis` (`NA` with fewer than four), `missing`
+  (percentage), `smc`, `kmo_i`, and `flags` (any sparse/empty-category
+  issues). The report shows `skewness` and `kurtosis` as `skew` and
+  `kurt`. `NULL` when a correlation matrix is supplied instead of raw
+  data.
 
 - normality:
 
-  A list with `mardia` (skewness `skewness`, `skewness_df`,
-  `skewness_p`, kurtosis `kurtosis` and `kurtosis_p`, and the underlying
-  `b1p`/`b2p`) and `n_complete` (the number of complete cases used).
-  `NULL` without raw data, or a note (`$message`) that tells why the
-  tests were skipped.
+  A list with `mardia` (Mardia's test statistics: skewness `skewness`,
+  `skewness_df`, `skewness_p`, kurtosis `kurtosis` and `kurtosis_p`, and
+  the underlying `b1p`/`b2p`) and `n_complete` (the number of complete
+  cases used). `NULL` without raw data, or a note (`$message`) that
+  tells why the tests were skipped.
 
 - outliers:
 
@@ -217,9 +232,12 @@ An object of class `efa_screen`, a list containing:
 
 - settings:
 
-  The settings used: `N` (the sample size), `n_obs` (the rows in the raw
-  data supplied, `NA` for a correlation-matrix input), `use`,
-  `cor_method`, `mcd_alpha`, and `outlier_cutoff`.
+  The settings used: `N` (the sample size), `n_obs` and `n_complete`
+  (all rows and the complete rows of the raw data supplied, `NA` for a
+  correlation-matrix input), `n_pair` (the smallest and the largest
+  number of cases behind a correlation if missing values were deleted
+  pairwise, `NULL` otherwise), `use`, `cor_method`, `mcd_alpha`, and
+  `outlier_cutoff`.
 
 ## Details
 
@@ -280,7 +298,34 @@ The diagnostics are computed from the analysis correlation matrix \\R\\:
   columns are recoded to integer levels first, so `variance` reflects
   those codes. With `use = "complete.obs"` or `"na.or.complete"`, the
   sample size is the number of complete rows; otherwise it is the number
-  of rows.
+  of rows. With pairwise deletion, each correlation uses fewer cases
+  than that, so Bartlett's test can be significant too often. The report
+  gives the numbers.
+
+- Skewness and kurtosis:
+
+  For raw data: the skewness and the excess kurtosis of each variable,
+  over its available values (for a factor column, over the level codes).
+  Both are 0 for a normal distribution. With a positive skewness, most
+  answers are usually at the low end of the scale; with a negative
+  skewness, at the high end. With \\m_r\\ the mean of \\(x -
+  \bar{x})^r\\, \\g_1 = m_3 / m_2^{3/2}\\, and \\g_2 = m_4 / m_2^2 -
+  3\\, the values are \$\$G_1 = \frac{\sqrt{n(n - 1)}}{n - 2} g_1\$\$
+  and \$\$G_2 = \frac{n - 1}{(n - 2)(n - 3)} ((n + 1) g_2 + 6).\$\$
+  SPSS, SAS, and Excel use these definitions (Joanes & Gill, 1998), and
+  so does
+  [`psych::describe()`](https://rdrr.io/pkg/psych/man/describe.html)
+  with `type = 2`. Its default, `type = 3`, gives other values in small
+  samples. Look at the skewness before the factor analysis (Goretzko et
+  al., 2021), above all for items with few response categories. If some
+  items are skewed in one direction and others in the opposite
+  direction, Pearson correlations can give an additional factor that
+  only separates the two kinds of items. In a simulation with such items
+  (Garrido et al., 2013), parallel analysis with PCA eigenvalues was
+  about equally accurate with Pearson and polychoric correlations up to
+  an absolute skewness of 1, but better with polychoric correlations at
+  1.5 and 2. Recode reversed items before you compare the signs, because
+  recoding changes the sign of the skewness.
 
 - Categories:
 
@@ -296,7 +341,9 @@ The diagnostics are computed from the analysis correlation matrix \\R\\:
 
   For raw data, using only complete cases: Mardia's (1970) tests of
   multivariate skewness and kurtosis, with the small-sample corrections
-  of Mardia (1974). A small p-value suggests your data depart from a
+  of Mardia (1974). They test all variables together, so their
+  statistics are not on the scale of the skewness and kurtosis of each
+  variable. A small p-value suggests your data depart from a
   multivariate normal distribution, a reason to prefer robust standard
   errors over normal-theory ones. In a very small sample the kurtosis
   statistic is `NA`. With `cor_method = "poly"` or `"tetra"` the tests
@@ -365,15 +412,15 @@ efa_screen(GRiPS_raw)
 #> 
 #> ── Per-variable diagnostics ────────────────────────────────────────────────────
 #> 
-#>           variance   SMC   MSA  flags
-#> fun          1.427 0.609 0.955       
-#> friends      1.309 0.685 0.950       
-#> enjoy        1.154 0.715 0.947 sparse
-#> hurt         1.136 0.557 0.968 sparse
-#> part         1.271 0.636 0.955       
-#> commonly     1.099 0.653 0.958       
-#> chances      1.389 0.592 0.961       
-#> attracted    1.259 0.679 0.950 sparse
+#>           variance  skew  kurt   SMC   MSA  flags
+#> fun          1.427  0.11 -0.90 0.609 0.955       
+#> friends      1.309  0.79 -0.33 0.685 0.950       
+#> enjoy        1.154  0.63 -0.40 0.715 0.947 sparse
+#> hurt         1.136  0.78 -0.25 0.557 0.968 sparse
+#> part         1.271  0.66 -0.42 0.636 0.955       
+#> commonly     1.099  0.62 -0.35 0.653 0.958       
+#> chances      1.389 -0.01 -0.75 0.592 0.961       
+#> attracted    1.259  0.58 -0.61 0.679 0.950 sparse
 #> 
 #> ── Multivariate normality ──────────────────────────────────────────────────────
 #> 

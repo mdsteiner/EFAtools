@@ -125,9 +125,9 @@ relevant diagnostics in one place. From raw data it reports the
 Kaiser-Meyer-Olkin (KMO) measure of sampling adequacy (overall and per
 variable), Bartlett’s test of sphericity, the condition index of the
 correlation matrix, the squared multiple correlation (SMC) and
-per-variable diagnostics for each item, Mardia’s tests of multivariate
-normality, and multivariate outliers, and it closes with a set of
-recommendations.</p>
+per-variable diagnostics for each item (for example, its variance,
+skewness, and kurtosis), Mardia’s tests of multivariate normality, and
+multivariate outliers, and it closes with a set of recommendations.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_screen.html">efa_screen</a></span><span class="op">(</span><span class="va">DOSPERT_sub</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -143,37 +143,37 @@ recommendations.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Per-variable diagnostics</span> ────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;        variance   SMC   MSA  flags</span></span>
-<span><span class="co">#&gt; ethR_1    2.785 0.428 0.908       </span></span>
-<span><span class="co">#&gt; ethR_2    2.469 0.312 0.927       </span></span>
-<span><span class="co">#&gt; ethR_3    1.274 0.444 0.906 sparse</span></span>
-<span><span class="co">#&gt; ethR_4    2.011 0.317 0.818 sparse</span></span>
-<span><span class="co">#&gt; ethR_5    2.202 0.310 0.926       </span></span>
-<span><span class="co">#&gt; ethR_6    3.457 0.398 0.837       </span></span>
-<span><span class="co">#&gt; finR_1    1.962 0.683 0.880       </span></span>
-<span><span class="co">#&gt; finR_2    3.223 0.319 0.816       </span></span>
-<span><span class="co">#&gt; finR_3    2.356 0.716 0.853       </span></span>
-<span><span class="co">#&gt; finR_4    2.874 0.519 0.857       </span></span>
-<span><span class="co">#&gt; finR_5    2.458 0.760 0.853       </span></span>
-<span><span class="co">#&gt; finR_6    3.118 0.515 0.861       </span></span>
-<span><span class="co">#&gt; heaR_1    4.016 0.296 0.912       </span></span>
-<span><span class="co">#&gt; heaR_2    4.532 0.277 0.898       </span></span>
-<span><span class="co">#&gt; heaR_3    2.888 0.366 0.892       </span></span>
-<span><span class="co">#&gt; heaR_4    2.185 0.423 0.889       </span></span>
-<span><span class="co">#&gt; heaR_5    4.099 0.254 0.882       </span></span>
-<span><span class="co">#&gt; heaR_6    3.356 0.313 0.935       </span></span>
-<span><span class="co">#&gt; recR_1    4.570 0.374 0.888       </span></span>
-<span><span class="co">#&gt; recR_2    2.829 0.465 0.927       </span></span>
-<span><span class="co">#&gt; recR_3    3.664 0.511 0.905       </span></span>
-<span><span class="co">#&gt; recR_4    4.362 0.687 0.849       </span></span>
-<span><span class="co">#&gt; recR_5    3.741 0.685 0.840       </span></span>
-<span><span class="co">#&gt; recR_6    4.076 0.541 0.920       </span></span>
-<span><span class="co">#&gt; socR_1    1.237 0.351 0.714 sparse</span></span>
-<span><span class="co">#&gt; socR_2    2.774 0.434 0.784       </span></span>
-<span><span class="co">#&gt; socR_3    2.148 0.343 0.735       </span></span>
-<span><span class="co">#&gt; socR_4    2.751 0.359 0.791       </span></span>
-<span><span class="co">#&gt; socR_5    3.562 0.284 0.840       </span></span>
-<span><span class="co">#&gt; socR_6    2.529 0.379 0.786       </span></span>
+<span><span class="co">#&gt;        variance  skew  kurt   SMC   MSA  flags</span></span>
+<span><span class="co">#&gt; ethR_1    2.785  1.06 -0.01 0.428 0.908       </span></span>
+<span><span class="co">#&gt; ethR_2    2.469  1.70  1.88 0.312 0.927       </span></span>
+<span><span class="co">#&gt; ethR_3    1.274  2.33  5.73 0.444 0.906 sparse</span></span>
+<span><span class="co">#&gt; ethR_4    2.011  0.92 -0.01 0.317 0.818 sparse</span></span>
+<span><span class="co">#&gt; ethR_5    2.202  1.54  1.49 0.310 0.926       </span></span>
+<span><span class="co">#&gt; ethR_6    3.457  0.86 -0.50 0.398 0.837       </span></span>
+<span><span class="co">#&gt; finR_1    1.962  2.06  3.56 0.683 0.880       </span></span>
+<span><span class="co">#&gt; finR_2    3.223 -0.35 -0.92 0.319 0.816       </span></span>
+<span><span class="co">#&gt; finR_3    2.356  1.96  2.78 0.716 0.853       </span></span>
+<span><span class="co">#&gt; finR_4    2.874  0.62 -0.69 0.519 0.857       </span></span>
+<span><span class="co">#&gt; finR_5    2.458  1.86  2.42 0.760 0.853       </span></span>
+<span><span class="co">#&gt; finR_6    3.118  0.46 -0.89 0.515 0.861       </span></span>
+<span><span class="co">#&gt; heaR_1    4.016  0.60 -1.09 0.296 0.912       </span></span>
+<span><span class="co">#&gt; heaR_2    4.532  0.43 -1.28 0.277 0.898       </span></span>
+<span><span class="co">#&gt; heaR_3    2.888  1.60  1.41 0.366 0.892       </span></span>
+<span><span class="co">#&gt; heaR_4    2.185  2.12  3.59 0.423 0.889       </span></span>
+<span><span class="co">#&gt; heaR_5    4.099  0.37 -1.25 0.254 0.882       </span></span>
+<span><span class="co">#&gt; heaR_6    3.356  0.54 -0.97 0.313 0.935       </span></span>
+<span><span class="co">#&gt; recR_1    4.570 -0.44 -1.24 0.374 0.888       </span></span>
+<span><span class="co">#&gt; recR_2    2.829  1.32  0.52 0.465 0.927       </span></span>
+<span><span class="co">#&gt; recR_3    3.664  0.59 -1.00 0.511 0.905       </span></span>
+<span><span class="co">#&gt; recR_4    4.362  0.72 -0.97 0.687 0.849       </span></span>
+<span><span class="co">#&gt; recR_5    3.741  1.13 -0.15 0.685 0.840       </span></span>
+<span><span class="co">#&gt; recR_6    4.076  0.86 -0.65 0.541 0.920       </span></span>
+<span><span class="co">#&gt; socR_1    1.237 -1.72  4.07 0.351 0.714 sparse</span></span>
+<span><span class="co">#&gt; socR_2    2.774 -0.40 -0.61 0.434 0.784       </span></span>
+<span><span class="co">#&gt; socR_3    2.148 -0.95  0.56 0.343 0.735       </span></span>
+<span><span class="co">#&gt; socR_4    2.751 -0.49 -0.66 0.359 0.791       </span></span>
+<span><span class="co">#&gt; socR_5    3.562 -0.62 -0.73 0.284 0.840       </span></span>
+<span><span class="co">#&gt; socR_6    2.529 -0.94  0.31 0.379 0.786       </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Multivariate normality</span> ──────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -280,7 +280,7 @@ run:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; • PCA: 5</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "means" decision rule.</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "crawford" decision rule.</span></span></code></pre></div>
 <p>Printing the result reports the suggested number of factors. Each
 criterion also has a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method that draws the figure
 behind the decision — for a parallel analysis, the observed eigenvalues
@@ -348,6 +348,7 @@ Bartlett’s test and computes the KMO. You can pick a subset with the
 <span><span class="co">#&gt; Parallel analysis</span></span>
 <span><span class="co">#&gt; Eigenvalues found using PCA; 1000 simulated datasets.</span></span>
 <span><span class="co">#&gt; • PCA: 5</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "crawford" decision rule.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Sequential model tests</span></span>
 <span><span class="co">#&gt; • Sequential chi-square model tests: 13</span></span>
@@ -412,6 +413,7 @@ be supplied. On a cleaner data set the criteria often agree:</p>
 <span><span class="co">#&gt; Eigenvalues found using SMC and PCA; 1000 simulated datasets.</span></span>
 <span><span class="co">#&gt; • PCA: 3</span></span>
 <span><span class="co">#&gt; • SMC: 3</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Number of factors retained using the "crawford" decision rule.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Sequential model tests</span></span>
 <span><span class="co">#&gt; • Sequential chi-square model tests: 3</span></span>
@@ -1144,19 +1146,22 @@ explicit map shown afterwards:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability coefficients: sum of raw scores</span> ─────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;      <span style="font-weight: bold;">tot</span>  <span style="font-weight: bold;">hier</span>   <span style="font-weight: bold;">sub</span>  <span style="font-weight: bold;">alpha</span>    <span style="font-weight: bold;">H</span></span></span>
-<span><span class="co">#&gt; g   .927  .721  .206   .887  .886</span></span>
-<span><span class="co">#&gt; F1  .786  .375  .402   .774  .652</span></span>
-<span><span class="co">#&gt; F2  .872  .472  .396   .846  .683</span></span>
-<span><span class="co">#&gt; F3  .913  .345  .568   .913  .739</span></span>
-<span><span class="co">#&gt; F4  .710  .530  .174   .710  .305</span></span>
-<span><span class="co">#&gt; F5  .721  .150  .565   .724  .726</span></span>
-<span><span class="co">#&gt; F6  .744  .292  .450   .741  .571</span></span>
+<span><span class="co">#&gt;          <span style="font-weight: bold;">tot</span>  <span style="font-weight: bold;">hier</span>   <span style="font-weight: bold;">sub</span>  <span style="font-weight: bold;">alpha</span>    <span style="font-weight: bold;">H</span></span></span>
+<span><span class="co">#&gt; g (30)  .927  .721  .206   .887  .886</span></span>
+<span><span class="co">#&gt; F1 (9)  .786  .375  .402   .774  .652</span></span>
+<span><span class="co">#&gt; F2 (4)  .872  .472  .396   .846  .683</span></span>
+<span><span class="co">#&gt; F3 (3)  .913  .345  .568   .913  .739</span></span>
+<span><span class="co">#&gt; F4 (4)  .710  .530  .174   .710  .305</span></span>
+<span><span class="co">#&gt; F5 (7)  .721  .150  .565   .724  .726</span></span>
+<span><span class="co">#&gt; F6 (3)  .744  .292  .450   .741  .571</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Common-variance indices</span> ─────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     <span style="font-weight: bold;">ECV</span>   <span style="font-weight: bold;">PUC</span></span></span>
-<span><span class="co">#&gt; g  .418  .828</span></span></code></pre></div>
+<span><span class="co">#&gt; g  .418  .828</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =</span></span>
+<span><span class="co">#&gt; number of variables.</span></span></code></pre></div>
 <p>To set the correspondences explicitly instead — for example to match
 a theoretical assignment — pass a <code>factor_map</code> matrix:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
@@ -1171,19 +1176,22 @@ a theoretical assignment — pass a <code>factor_map</code> matrix:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability coefficients: sum of raw scores</span> ─────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;      <span style="font-weight: bold;">tot</span>  <span style="font-weight: bold;">hier</span>   <span style="font-weight: bold;">sub</span>  <span style="font-weight: bold;">alpha</span>    <span style="font-weight: bold;">H</span></span></span>
-<span><span class="co">#&gt; g   .927  .721  .206   .887  .886</span></span>
-<span><span class="co">#&gt; F1  .743  .315  .424   .754  .611</span></span>
-<span><span class="co">#&gt; F2  .849  .528  .299   .843  .689</span></span>
-<span><span class="co">#&gt; F3  .913  .345  .568   .913  .739</span></span>
-<span><span class="co">#&gt; F4  .651  .461  .075   .688  .262</span></span>
-<span><span class="co">#&gt; F5  .727  .094  .631   .726  .722</span></span>
-<span><span class="co">#&gt; F6  .744  .292  .450   .741  .571</span></span>
+<span><span class="co">#&gt;          <span style="font-weight: bold;">tot</span>  <span style="font-weight: bold;">hier</span>   <span style="font-weight: bold;">sub</span>  <span style="font-weight: bold;">alpha</span>    <span style="font-weight: bold;">H</span></span></span>
+<span><span class="co">#&gt; g (30)  .927  .721  .206   .887  .886</span></span>
+<span><span class="co">#&gt; F1 (6)  .743  .315  .424   .754  .611</span></span>
+<span><span class="co">#&gt; F2 (6)  .849  .528  .299   .843  .689</span></span>
+<span><span class="co">#&gt; F3 (3)  .913  .345  .568   .913  .739</span></span>
+<span><span class="co">#&gt; F4 (6)  .651  .461  .075   .688  .262</span></span>
+<span><span class="co">#&gt; F5 (6)  .727  .094  .631   .726  .722</span></span>
+<span><span class="co">#&gt; F6 (3)  .744  .292  .450   .741  .571</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Common-variance indices</span> ─────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     <span style="font-weight: bold;">ECV</span>   <span style="font-weight: bold;">PUC</span></span></span>
-<span><span class="co">#&gt; g  .418  .848</span></span></code></pre></div>
+<span><span class="co">#&gt; g  .418  .848</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =</span></span>
+<span><span class="co">#&gt; number of variables.</span></span></code></pre></div>
 <p>The columns of <code>factor_map</code> are matched to the group
 factors <strong>by position</strong>, so the assignment has to be read
 off the solution rather than assumed: a column naming the wrong set of
@@ -1200,10 +1208,12 @@ defined by its indicators. ECV and PUC together ask whether a
 unidimensional model would be defensible at all. Alpha is reported
 alongside them because it is still widely expected, but it assumes
 essentially tau-equivalent items — equal true-score contributions —
-whereas factor analysis yields congeneric solutions, for which alpha is
-only a lower bound. For a multidimensional scale such as the DOSPERT it
-is therefore rarely the coefficient to report, and the omegas answer the
-question alpha is usually asked to answer. See
+whereas factor analysis yields congeneric solutions. For these, alpha is
+a lower bound of the reliability in the population if the residuals are
+uncorrelated. In a sample, alpha can also be larger than omega, for
+example if the model does not fit well. For a multidimensional scale
+such as the DOSPERT, alpha is rarely the coefficient to report; the
+omegas answer the question alpha is usually asked to answer. See
 <code><a href="../reference/efa_reliability.html">?efa_reliability</a></code> for the definition of each coefficient and
 the references behind it.</p>
 </div>

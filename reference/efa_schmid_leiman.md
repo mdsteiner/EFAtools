@@ -106,6 +106,15 @@ A list of class `c("efa_schmid_leiman", "SL")`:
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution that has them; else absent.
 
+- cor_method_used:
+
+  The type of the correlations of an
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  solution (`NA` for a correlation matrix), and `"poly"` for a `lavaan`
+  fit with ordered items; else absent.
+  [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
+  uses it.
+
 - sl:
 
   The Schmid-Leiman loadings: the general factor (`g`), the group

@@ -47,7 +47,8 @@ rotation engines.
   : Plot efa_average object
 - [`print(`*`<efa_loadings>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_loadings.md)
   [`format(`*`<efa_loadings>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_loadings.md)
-  : Print a loading matrix
+  [`as.data.frame(`*`<efa_loadings>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_loadings.md)
+  : Print a loading matrix or convert it to a data frame
 - [`residuals(`*`<efa>`*`)`](https://mdsteiner.github.io/EFAtools/reference/residuals.efa.md)
   : Extract residuals from an efa object
 
@@ -106,7 +107,8 @@ hierarchical one.
   : Print and format an efa_schmid_leiman object
 - [`print(`*`<efa_sl_loadings>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_sl_loadings.md)
   [`format(`*`<efa_sl_loadings>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_sl_loadings.md)
-  : Print an efa_sl_loadings object
+  [`as.data.frame(`*`<efa_sl_loadings>`*`)`](https://mdsteiner.github.io/EFAtools/reference/print.efa_sl_loadings.md)
+  : Print a Schmid-Leiman loading matrix or convert it to a data frame
 
 ## Reliability
 

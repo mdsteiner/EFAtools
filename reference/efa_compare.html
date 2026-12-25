@@ -97,9 +97,9 @@ all columns at once, and each matched column's sign is flipped if needed. This w
 mismatched factor order or sign between two solutions does not distort the
 comparison. It applies to matrices only, and warns when <code>x</code>
 and <code>y</code> are vectors. If "names", the columns of a matrix – or the elements of
-a vector – are put in alphabetical order of their names; the rows of a matrix
-are assumed to be aligned already and are left untouched. If "none", no
-reordering is done.</p></dd>
+a vector – are put in alphabetical order of their names. If "none", no
+reordering is done. The rows of a matrix are never reordered (see the
+details of <code>efa_compare()</code>).</p></dd>
 
 
 <dt id="arg-corres">corres<a class="anchor" aria-label="anchor" href="#arg-corres"></a></dt>
@@ -226,6 +226,12 @@ only control how the result is displayed; each is stored in the returned object'
 <code>settings</code> and can be overridden later without recomputing the comparison –
 <code>digits</code>, <code>m_red</code>, <code>range_red</code>, <code>round_red</code>, and <code>print_diff</code> in a call to
 <code><a href="print.efa_compare.html">print.efa_compare()</a></code>, and <code>plot_red</code> in a call to <code><a href="plot.efa_compare.html">plot.efa_compare()</a></code>.</p>
+<p>The rows of two matrices, and the elements of two vectors, are compared by position.
+If both objects name the same items in a different order, the function stops with an
+error of class <code>efa_item_order</code>. Put the rows of a matrix in the same order, for example
+with <code>y[rownames(x), , drop = FALSE]</code>. For <code><a href="efa_fit.html">efa_fit()</a></code> solutions, do this with their
+loadings, for example <code>rot_loadings</code>. For vectors, use <code>reorder = "names"</code>. If the names
+are missing or are not the same items, the function gives no error.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

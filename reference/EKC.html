@@ -92,9 +92,11 @@ of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.o
 (a two-step estimator). Default is <code>"pearson"</code>. Note that the EKC reference
 values rest on the Marchenko-Pastur law for the eigenvalues of a sample
 correlation matrix of independent variables, which assumes the sampling
-behaviour of product-moment correlations; with <code>"poly"</code> / <code>"tetra"</code> (and, to a
-lesser degree, the rank-based methods) the reference series is therefore an
-approximation.</p></dd>
+behaviour of product-moment correlations. With <code>"poly"</code> / <code>"tetra"</code>, the EKC can
+suggest too many factors and gives a warning (see the details of <code><a href="efa_ekc.html">efa_ekc()</a></code>).
+With <code>"kendall"</code>, the EKC can suggest too few factors and gives a warning, because
+Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
+correlation.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>

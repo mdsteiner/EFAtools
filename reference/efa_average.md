@@ -95,7 +95,8 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
   one or more oblique rotations ("promax", "oblimin", "quartimin",
   "simplimax", "bentlerQ", "geominQ", and "bifactorQ"). "orthogonal" and
   "oblique" select all rotations of that kind except the bifactor
-  rotation, which looks for a different factor structure. Do not mix
+  rotation, which looks for a different factor structure, and quartimin,
+  which is the same as oblimin with the default `gam = 0`. Do not mix
   orthogonal and oblique rotations. Default is "promax".
 
 - type:
@@ -356,7 +357,10 @@ reproduce the correlation matrix. Likewise, the fit indices are averages
 of the fit indices of the solutions, not the fit of the averaged
 loadings. The averaged `p_chi` is descriptive only. Without `n_obs`,
 only CAF (Lorenzo-Seva, Timmerman, & Kiers, 2011), SRMR, and RMSR are
-available.
+available. The same applies to `cor_method = "poly"`, `"tetra"`, and
+`"kendall"`, with a warning, because the normal-theory chi-square is not
+valid for these correlations (see *Fit indices* in
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
 
 With `cor_method = "fiml"`, the EM algorithm estimates the saturated
 moments one time, with the assumption that the data are missing at
@@ -396,7 +400,7 @@ Aver_PAF_md <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 5
 Aver_meth_ext <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                              estimator = c("PAF", "ULS", "ML"))
 
-# Different oblique rotations with one implementation of ML (6 EFAs)
+# Different oblique rotations with one implementation of ML (5 EFAs)
 Aver_rot <- efa_average(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                          estimator = "ML", rotation = "oblique", type = "EFAtools",
                          start_method = "psych")

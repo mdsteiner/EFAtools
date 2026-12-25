@@ -59,7 +59,8 @@ EFA(
 
   data.frame or matrix. Dataframe or matrix of raw data or matrix with
   correlations. If raw data is entered, the correlation matrix is found
-  from the data.
+  from the data. SPSS user-missing values (from
+  `haven::read_sav(user_na = TRUE)`) are taken as missing values.
 
 - n_factors:
 

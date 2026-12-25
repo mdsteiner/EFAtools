@@ -9,10 +9,7 @@ tables, the structure matrix, the information criteria (AIC, BIC, and ECVI),
 multiple-imputation uncertainty (for pooled objects), and residual diagnostics.
 With se = &quot;np-boot&quot;, CFI and TLI also show their bootstrap interval where it is
 available (see Standard errors in efa_fit()). format() assembles the same report and
-returns it as a character vector; print() is cat(format(x), sep = &quot;\n&quot;).
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-cli::ansi_strip())."><meta property="og:description" content="print() shows a concise overview of an efa_fit() or efa_mi() solution:
+returns it as a character vector; print() is cat(format(x), sep = &quot;\n&quot;)."><meta property="og:description" content="print() shows a concise overview of an efa_fit() or efa_mi() solution:
 a model header, the loading matrix (with the factor intercorrelations for
 oblique solutions), the variances accounted for, and the main fit indices
 (chi-square, CFI, TLI, RMSEA, and SRMR).
@@ -22,10 +19,7 @@ tables, the structure matrix, the information criteria (AIC, BIC, and ECVI),
 multiple-imputation uncertainty (for pooled objects), and residual diagnostics.
 With se = &quot;np-boot&quot;, CFI and TLI also show their bootstrap interval where it is
 available (see Standard errors in efa_fit()). format() assembles the same report and
-returns it as a character vector; print() is cat(format(x), sep = &quot;\n&quot;).
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-cli::ansi_strip())."></head><body>
+returns it as a character vector; print() is cat(format(x), sep = &quot;\n&quot;)."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -80,10 +74,7 @@ tables, the structure matrix, the information criteria (AIC, BIC, and ECVI),
 multiple-imputation uncertainty (for pooled objects), and residual diagnostics.
 With <code>se = "np-boot"</code>, CFI and TLI also show their bootstrap interval where it is
 available (see <em>Standard errors</em> in <code><a href="efa_fit.html">efa_fit()</a></code>). <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> assembles the same report and
-returns it as a character vector; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> is <code>cat(format(x), sep = "\n")</code>.
-The lines follow the active console theme, so they are plain when colours are
-disabled (for example when captured into a file or stripped with
-<code><a href="https://cli.r-lib.org/reference/ansi_strip.html" class="external-link">cli::ansi_strip()</a></code>).</p>
+returns it as a character vector; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> is <code>cat(format(x), sep = "\n")</code>.</p>
     </div>
 
     <div class="section level2">
@@ -250,7 +241,7 @@ pooled objects.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and the print method for <code>summary.efa</code> objects return their
 argument invisibly. <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> returns a character vector with the report
-lines. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns an object of class <code>summary.efa</code>.</p>
+lines (with colour codes if the console shows colours). <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns an object of class <code>summary.efa</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

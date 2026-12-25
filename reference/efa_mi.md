@@ -29,9 +29,9 @@ efa_mi(
   A list of two or more imputed datasets: data frames or matrices of raw
   data, or correlation matrices (see argument `x` of
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  Raw data must not contain missing values, except with
-  `cor_method = "fiml"`. A `mids` object from mice gives its completed
-  data sets.
+  Raw data must not contain missing values (also no SPSS user-missing
+  values), except with `cor_method = "fiml"`. A `mids` object from mice
+  gives its completed data sets.
 
 - p:
 
@@ -175,8 +175,14 @@ into one orientation before it averages them. The reference is the
 *medoid* imputation, whose unrotated solution is closest to those of all
 the other imputations. Each rotated solution is aligned to the rotated
 solution of the medoid by a Procrustes rotation (an oblique one for
-oblique rotations, so that the factor correlations stay consistent). By
-default, the unrotated solutions are matched to that of the medoid by
+oblique rotations, so that the factor correlations stay consistent). The
+mean of the aligned solutions is then rotated once more with the
+requested rotation, because it still has the rotation of the medoid,
+with its sampling error. This rotation starts from the mean only. Thus,
+if the rotation has more than one optimum, the pooled solution can be a
+local optimum (see `mi_admissibility` in *Value*).
+
+By default, the unrotated solutions are matched to that of the medoid by
 factor order and sign (see `align_unrotated`). Their mean is then
 rotated so that it satisfies the same identification constraint as the
 unrotated solution of a single fit. Because the medoid is a property of
@@ -186,24 +192,25 @@ aligns the unrotated solutions to the first imputation).
 
 ### Pooling
 
-The aligned estimates are averaged. The structure matrix, the
-communalities, and the residuals come from the pooled solution and the
-mean correlation matrix. The standard errors depend on the `se` of the
-component fits:
+The aligned estimates are averaged (see *Alignment*). The structure
+matrix, the communalities, and the residuals come from the pooled
+solution and the mean correlation matrix. The standard errors depend on
+the `se` of the component fits:
 
 - `"none"`: no standard errors.
 
 - `"information"`: the analytic standard errors are pooled with
-  Rubin's (1987) rules. For a rotated loading, the within-imputation
-  variance is the squared standard error of the component fit, which
-  depends on the rotation of that fit; `"np-boot"` gives a fully
-  consistent alternative.
+  Rubin's (1987) rules. For the rotated solution, the within-imputation
+  variance is the squared standard error of the component fit, matched
+  to the aligned solution by factor order.
 
-- `"np-boot"`: the bootstrap samples of each imputation are aligned like
-  the point estimates and pooled with Rubin's rules. Unless you give
-  `b_boot`, each imputation draws 200 samples: the samples only estimate
-  the within-imputation variance, which is then averaged over the
-  imputations.
+- `"np-boot"`: the bootstrap standard errors are pooled with Rubin's
+  rules. The bootstrap samples of each imputation are rotated as in
+  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+  and matched to the aligned solution by factor order and sign. Unless
+  you give `b_boot`, each imputation draws 200 samples: the samples only
+  estimate the within-imputation variance, which is then averaged over
+  the imputations.
 
 - `"sandwich"`: the two-stage MI2S method (Chung & Cai, 2019; Sriutaisuk
   et al., 2025). The correlation matrices and their asymptotic
@@ -214,6 +221,16 @@ The confidence intervals are Wald intervals with Rubin's degrees of
 freedom, at the level `ci`. If the `"information"` or `"np-boot"`
 standard errors cannot be pooled, a warning tells you, the point
 estimates are returned, and `settings$se` is `"none"`.
+
+With `"information"` and `"np-boot"`, the intervals of `Phi` can be too
+low, because oblique rotations underestimate the factor correlations
+unless the sample is large (see *Standard errors* in
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)),
+and missing data make this bias larger. In a simulation with factor
+correlations of .40, 500 cases, and 25% missing values (oblimin), the
+mean estimate was .36, and the 95% intervals contained the true value in
+about 89% of the samples. With factor correlations of .70, they
+contained it in only 50 to 60% of the samples.
 
 ### Model fit
 
@@ -230,7 +247,11 @@ component fits use `cor_method = "fiml"` or DWLS, RMSEA is also the mean
 of the per-imputation values, without an interval. AIC, BIC, and ECVI
 are descriptive values from the pooled chi-square; they are `NA` when
 the component fits do not give them. With `se = "sandwich"`, all fit
-indices come from the one fit to the pooled values.
+indices come from the one fit to the pooled values. For polychoric,
+tetrachoric, and Kendall correlations, the chi-square and the indices
+built on it are `NA`, except with DWLS or `se = "sandwich"` (see *Fit
+indices* in
+[`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
 
 A warning that the component fits give is shown once, with the
 imputations that gave it.
