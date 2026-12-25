@@ -13,7 +13,7 @@
 \item{x}{An object of class \code{efa_screen} (output from \code{\link[=efa_screen]{efa_screen()}}).}
 
 \item{digits}{Integer. The number of decimal places the reported values are
-rounded to. Default is 3.}
+rounded to. Skewness and kurtosis have at most two. Default is 3.}
 
 \item{...}{Not used; for consistency with the generic.}
 }

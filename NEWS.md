@@ -213,6 +213,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 ## efa_screen()
 
 * The function detects outliers with the deterministic DetMCD algorithm; `seed` is deprecated. If a variable has fewer than ten distinct values, no case is flagged.
+* `$per_item` and the printed table give the skewness and the excess kurtosis of each variable (`skewness` and `kurtosis`; 0 for a normal distribution). They are the values of `psych::describe(type = 2)`.
 * The Henze-Zirkler test was removed. With `cor_method = "poly"` or `"tetra"`, the normality tests are skipped.
 * The recommendations give the percentage of missing values, the number of complete rows, and, with pairwise deletion, the number of cases behind each correlation. Before, data without any complete row could get only the line that they are suitable.
 * Variables with a near linear dependency are no longer called variables with little shared variance. The multicollinearity recommendation names them.

@@ -63,7 +63,8 @@ analysis, and whether they satisfy the assumptions of the estimator you plan to 
 `efa_screen()` collects the relevant diagnostics in one place. From raw data it reports the
 Kaiser-Meyer-Olkin (KMO) measure of sampling adequacy (overall and per variable), Bartlett's
 test of sphericity, the condition index of the correlation matrix, the squared multiple
-correlation (SMC) and per-variable diagnostics for each item, Mardia's tests of multivariate
+correlation (SMC) and per-variable diagnostics for each item (for example, its variance,
+skewness, and kurtosis), Mardia's tests of multivariate
 normality, and multivariate outliers, and it closes with a set of recommendations.
 
 ```{r}

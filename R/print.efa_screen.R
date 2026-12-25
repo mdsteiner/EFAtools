@@ -11,7 +11,7 @@
 #'
 #' @param x An object of class `efa_screen` (output from [efa_screen()]).
 #' @param digits Integer. The number of decimal places the reported values are
-#'   rounded to. Default is 3.
+#'   rounded to. Skewness and kurtosis have at most two. Default is 3.
 #' @param ... Not used; for consistency with the generic.
 #'
 #' @returns `print()` returns its argument `x` invisibly. `format()` returns a
@@ -288,15 +288,21 @@ format.efa_screen <- function(x, digits = 3, ...) {
 }
 
 # The per-variable display table, with numeric columns rounded to `digits`: the full
-# per-item table for raw data (MSA/SMC headers; `missing%` only when a value is missing;
-# `flags` only when a variable was screened for categories), or MSA and SMC alone for a
-# correlation-matrix input.
+# per-item table for raw data (short headers, so that the table fits into 80 columns;
+# `missing%` only when a value is missing; `flags` only when a variable was screened for
+# categories), or MSA and SMC alone for a correlation-matrix input.
 .screen_per_item_display <- function(x, digits) {
   if (!is.null(x$per_item)) {
     disp <- x$per_item
     if (all(disp$missing == 0)) disp$missing <- NULL
-    num <- vapply(disp, is.numeric, logical(1))
+    # Skewness and kurtosis have at most two decimals: with the usual sampling error, more are
+    # not informative. Each column is rounded once, because rounding twice can change the result.
+    shape <- names(disp) %in% c("skewness", "kurtosis")
+    num <- vapply(disp, is.numeric, logical(1)) & !shape
     disp[num] <- lapply(disp[num], round, digits)
+    disp[shape] <- lapply(disp[shape], round, min(digits, 2))
+    names(disp)[names(disp) == "skewness"] <- "skew"
+    names(disp)[names(disp) == "kurtosis"] <- "kurt"
     names(disp)[names(disp) == "smc"] <- "SMC"
     names(disp)[names(disp) == "kmo_i"] <- "MSA"
     names(disp)[names(disp) == "missing"] <- "missing%"

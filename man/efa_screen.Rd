@@ -20,12 +20,22 @@ Analysis, 71, 161-190.
 Field, A. (2018). Discovering statistics using IBM SPSS statistics (5th
 ed.). Sage.
 
+Garrido, L. E., Abad, F. J., & Ponsoda, V. (2013). A new look at Horn's parallel
+analysis with ordinal variables. Psychological Methods, 18, 454-474.
+
+Goretzko, D., Pham, T. T. H., & Bühner, M. (2021). Exploratory factor analysis:
+Current use, methodological developments and recommendations for good practice. Current
+Psychology, 40, 3510-3521.
+
 Hubert, M., Debruyne, M. & Rousseeuw, P. J. (2018). Minimum covariance
 determinant and extensions. WIREs Computational Statistics, 10, e1421.
 
 Hubert, M., Rousseeuw, P. J. & Verdonck, T. (2012). A deterministic algorithm
 for robust location and scatter. Journal of Computational and Graphical Statistics,
 21, 618-637.
+
+Joanes, D. N. & Gill, C. A. (1998). Comparing measures of sample skewness and
+kurtosis. The Statistician, 47, 183-189.
 
 Kaiser, H. F. (1970). A second generation little jiffy. Psychometrika,
 35, 401-415.
@@ -121,13 +131,14 @@ over smallest). Its square root is the condition index.}
 Details). \code{NULL} when no condition index is above 30.}
 \item{smc}{The per-variable squared multiple correlations.}
 \item{per_item}{A data frame with one row per variable (row names are the variable
-names): \code{variance}, \code{missing} (percentage), \code{smc}, \code{kmo_i}, and \code{flags} (any
-sparse/empty-category issues). \code{NULL} when a correlation matrix is supplied instead
-of raw data.}
-\item{normality}{A list with \code{mardia} (skewness \code{skewness}, \code{skewness_df},
-\code{skewness_p}, kurtosis \code{kurtosis} and \code{kurtosis_p}, and the underlying \code{b1p}/\code{b2p})
-and \code{n_complete} (the number of complete cases used). \code{NULL} without raw data, or a
-note (\verb{$message}) that tells why the tests were skipped.}
+names): \code{variance}, \code{skewness} (\code{NA} with fewer than three available values),
+\code{kurtosis} (\code{NA} with fewer than four), \code{missing} (percentage), \code{smc}, \code{kmo_i}, and
+\code{flags} (any sparse/empty-category issues). The report shows \code{skewness} and \code{kurtosis}
+as \code{skew} and \code{kurt}. \code{NULL} when a correlation matrix is supplied instead of raw data.}
+\item{normality}{A list with \code{mardia} (Mardia's test statistics: skewness \code{skewness},
+\code{skewness_df}, \code{skewness_p}, kurtosis \code{kurtosis} and \code{kurtosis_p}, and the
+underlying \code{b1p}/\code{b2p}) and \code{n_complete} (the number of complete cases used). \code{NULL}
+without raw data, or a note (\verb{$message}) that tells why the tests were skipped.}
 \item{outliers}{A list with \code{distances} (each complete case's distance, named by its
 row number), \code{cutoff} (the flagging threshold, on the same scale as \code{distances}),
 \code{flagged} (the row numbers above \code{cutoff}), \code{center} and \code{cov} (the location and
@@ -153,9 +164,9 @@ Checks whether your data are suitable for exploratory factor analysis (EFA). Fro
 correlation matrix or raw data, it reports the Kaiser-Meyer-Olkin (KMO) measure of
 sampling adequacy, Bartlett's test of sphericity, the condition index of the correlation
 matrix, and each variable's squared multiple correlation (SMC). When you supply raw data,
-it also reports each variable's variance and percentage of missing values, category
-counts for categorical variables, Mardia's tests of multivariate normality, and
-multivariate outliers.
+it also reports each variable's variance, skewness, kurtosis, and percentage of missing
+values, category counts for categorical variables, Mardia's tests of multivariate
+normality, and multivariate outliers.
 }
 \details{
 The diagnostics are computed from the analysis correlation matrix \eqn{R}:
@@ -193,6 +204,27 @@ codes. With \code{use = "complete.obs"} or \code{"na.or.complete"}, the sample s
 complete rows; otherwise it is the number of rows. With pairwise deletion, each
 correlation uses fewer cases than that, so Bartlett's test can be significant too
 often. The report gives the numbers.}
+\item{Skewness and kurtosis}{For raw data: the skewness and the excess kurtosis of each
+variable, over its available values (for a factor column, over the level codes). Both
+are 0 for a normal distribution. With a positive skewness, most answers are usually at
+the low end of the scale; with a negative skewness, at the high end. With
+\eqn{m_r} the mean of \eqn{(x - \bar{x})^r}{(x - mean(x))^r},
+\eqn{g_1 = m_3 / m_2^{3/2}}{g1 = m3 / m2^(3/2)}, and
+\eqn{g_2 = m_4 / m_2^2 - 3}{g2 = m4 / m2^2 - 3}, the values are
+\deqn{G_1 = \frac{\sqrt{n(n - 1)}}{n - 2} g_1}{G1 = sqrt(n(n - 1)) / (n - 2) * g1}
+and
+\deqn{G_2 = \frac{n - 1}{(n - 2)(n - 3)} ((n + 1) g_2 + 6).}{G2 = (n - 1) / ((n - 2)(n - 3)) * ((n + 1) g2 + 6).}
+SPSS, SAS, and Excel use these definitions (Joanes & Gill, 1998), and so does
+\code{psych::describe()} with \code{type = 2}. Its default, \code{type = 3}, gives other values in
+small samples.
+Look at the skewness before the factor analysis (Goretzko et al., 2021), above all
+for items with few response categories. If some items are skewed in one direction
+and others in the opposite direction, Pearson correlations can give an additional
+factor that only separates the two kinds of items. In a simulation with such items
+(Garrido et al., 2013), parallel analysis with PCA eigenvalues was about equally
+accurate with Pearson and polychoric correlations up to an absolute skewness of 1,
+but better with polychoric correlations at 1.5 and 2. Recode reversed items before
+you compare the signs, because recoding changes the sign of the skewness.}
 \item{Categories}{For raw data: for each variable with fewer than ten distinct values
 (treated as categorical), the count of responses in each category. A category with
 fewer than five responses is flagged as sparse, and an unused category between the
@@ -201,11 +233,13 @@ fewer than five response categories are better analysed with \code{cor_method = 
 or \code{"tetra"} than with Pearson correlations (Rhemtulla et al., 2012).}
 \item{Multivariate normality}{For raw data, using only complete cases: Mardia's (1970)
 tests of multivariate skewness and kurtosis, with the small-sample corrections of
-Mardia (1974). A small p-value suggests your data depart from a multivariate normal
-distribution, a reason to prefer robust standard errors over normal-theory ones. In
-a very small sample the kurtosis statistic is \code{NA}. With \code{cor_method = "poly"} or
-\code{"tetra"} the tests are skipped: they test the observed codes, but a polychoric
-analysis assumes normality only of the underlying continuous variables.}
+Mardia (1974). They test all variables together, so their statistics are not on the
+scale of the skewness and kurtosis of each variable. A small p-value suggests your
+data depart from a multivariate normal distribution, a reason to prefer robust
+standard errors over normal-theory ones. In a very small sample the kurtosis
+statistic is \code{NA}. With \code{cor_method = "poly"} or \code{"tetra"} the tests are skipped:
+they test the observed codes, but a polychoric analysis assumes normality only of
+the underlying continuous variables.}
 \item{Outliers}{For raw data, using only complete cases: each case's distance from
 the centre of your data.
 \itemize{

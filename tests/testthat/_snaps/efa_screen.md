@@ -60,15 +60,15 @@
       
       -- Per-variable diagnostics ----------------------------------------------------
       
-                variance   SMC   MSA  flags
-      fun <num> <num> <num>       
-      friends <num> <num> <num>       
-      enjoy <num> <num> <num> sparse
-      hurt <num> <num> <num> sparse
-      part <num> <num> <num>       
-      commonly <num> <num> <num>       
-      chances <num> <num> <num>       
-      attracted <num> <num> <num> sparse
+                variance  skew  kurt   SMC   MSA  flags
+      fun <num> <num> <num> <num> <num>       
+      friends <num> <num> <num> <num> <num>       
+      enjoy <num> <num> <num> <num> <num> sparse
+      hurt <num> <num> <num> <num> <num> sparse
+      part <num> <num> <num> <num> <num>       
+      commonly <num> <num> <num> <num> <num>       
+      chances <num> <num> <num> <num> <num>       
+      attracted <num> <num> <num> <num> <num> sparse
       
       -- Multivariate normality ------------------------------------------------------
       

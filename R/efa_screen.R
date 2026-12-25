@@ -5,9 +5,9 @@
 #' correlation matrix or raw data, it reports the Kaiser-Meyer-Olkin (KMO) measure of
 #' sampling adequacy, Bartlett's test of sphericity, the condition index of the correlation
 #' matrix, and each variable's squared multiple correlation (SMC). When you supply raw data,
-#' it also reports each variable's variance and percentage of missing values, category
-#' counts for categorical variables, Mardia's tests of multivariate normality, and
-#' multivariate outliers.
+#' it also reports each variable's variance, skewness, kurtosis, and percentage of missing
+#' values, category counts for categorical variables, Mardia's tests of multivariate
+#' normality, and multivariate outliers.
 #'
 #' @param x data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
 #'   variables, none of which is a perfect linear combination of the others. SPSS
@@ -75,6 +75,27 @@
 #'     complete rows; otherwise it is the number of rows. With pairwise deletion, each
 #'     correlation uses fewer cases than that, so Bartlett's test can be significant too
 #'     often. The report gives the numbers.}
+#'   \item{Skewness and kurtosis}{For raw data: the skewness and the excess kurtosis of each
+#'     variable, over its available values (for a factor column, over the level codes). Both
+#'     are 0 for a normal distribution. With a positive skewness, most answers are usually at
+#'     the low end of the scale; with a negative skewness, at the high end. With
+#'     \eqn{m_r} the mean of \eqn{(x - \bar{x})^r}{(x - mean(x))^r},
+#'     \eqn{g_1 = m_3 / m_2^{3/2}}{g1 = m3 / m2^(3/2)}, and
+#'     \eqn{g_2 = m_4 / m_2^2 - 3}{g2 = m4 / m2^2 - 3}, the values are
+#'     \deqn{G_1 = \frac{\sqrt{n(n - 1)}}{n - 2} g_1}{G1 = sqrt(n(n - 1)) / (n - 2) * g1}
+#'     and
+#'     \deqn{G_2 = \frac{n - 1}{(n - 2)(n - 3)} ((n + 1) g_2 + 6).}{G2 = (n - 1) / ((n - 2)(n - 3)) * ((n + 1) g2 + 6).}
+#'     SPSS, SAS, and Excel use these definitions (Joanes & Gill, 1998), and so does
+#'     `psych::describe()` with `type = 2`. Its default, `type = 3`, gives other values in
+#'     small samples.
+#'     Look at the skewness before the factor analysis (Goretzko et al., 2021), above all
+#'     for items with few response categories. If some items are skewed in one direction
+#'     and others in the opposite direction, Pearson correlations can give an additional
+#'     factor that only separates the two kinds of items. In a simulation with such items
+#'     (Garrido et al., 2013), parallel analysis with PCA eigenvalues was about equally
+#'     accurate with Pearson and polychoric correlations up to an absolute skewness of 1,
+#'     but better with polychoric correlations at 1.5 and 2. Recode reversed items before
+#'     you compare the signs, because recoding changes the sign of the skewness.}
 #'   \item{Categories}{For raw data: for each variable with fewer than ten distinct values
 #'     (treated as categorical), the count of responses in each category. A category with
 #'     fewer than five responses is flagged as sparse, and an unused category between the
@@ -83,11 +104,13 @@
 #'     or `"tetra"` than with Pearson correlations (Rhemtulla et al., 2012).}
 #'   \item{Multivariate normality}{For raw data, using only complete cases: Mardia's (1970)
 #'     tests of multivariate skewness and kurtosis, with the small-sample corrections of
-#'     Mardia (1974). A small p-value suggests your data depart from a multivariate normal
-#'     distribution, a reason to prefer robust standard errors over normal-theory ones. In
-#'     a very small sample the kurtosis statistic is `NA`. With `cor_method = "poly"` or
-#'     `"tetra"` the tests are skipped: they test the observed codes, but a polychoric
-#'     analysis assumes normality only of the underlying continuous variables.}
+#'     Mardia (1974). They test all variables together, so their statistics are not on the
+#'     scale of the skewness and kurtosis of each variable. A small p-value suggests your
+#'     data depart from a multivariate normal distribution, a reason to prefer robust
+#'     standard errors over normal-theory ones. In a very small sample the kurtosis
+#'     statistic is `NA`. With `cor_method = "poly"` or `"tetra"` the tests are skipped:
+#'     they test the observed codes, but a polychoric analysis assumes normality only of
+#'     the underlying continuous variables.}
 #'   \item{Outliers}{For raw data, using only complete cases: each case's distance from
 #'     the centre of your data.
 #'     \itemize{
@@ -126,13 +149,14 @@
 #'   Details). `NULL` when no condition index is above 30.}
 #' \item{smc}{The per-variable squared multiple correlations.}
 #' \item{per_item}{A data frame with one row per variable (row names are the variable
-#'   names): `variance`, `missing` (percentage), `smc`, `kmo_i`, and `flags` (any
-#'   sparse/empty-category issues). `NULL` when a correlation matrix is supplied instead
-#'   of raw data.}
-#' \item{normality}{A list with `mardia` (skewness `skewness`, `skewness_df`,
-#'   `skewness_p`, kurtosis `kurtosis` and `kurtosis_p`, and the underlying `b1p`/`b2p`)
-#'   and `n_complete` (the number of complete cases used). `NULL` without raw data, or a
-#'   note (`$message`) that tells why the tests were skipped.}
+#'   names): `variance`, `skewness` (`NA` with fewer than three available values),
+#'   `kurtosis` (`NA` with fewer than four), `missing` (percentage), `smc`, `kmo_i`, and
+#'   `flags` (any sparse/empty-category issues). The report shows `skewness` and `kurtosis`
+#'   as `skew` and `kurt`. `NULL` when a correlation matrix is supplied instead of raw data.}
+#' \item{normality}{A list with `mardia` (Mardia's test statistics: skewness `skewness`,
+#'   `skewness_df`, `skewness_p`, kurtosis `kurtosis` and `kurtosis_p`, and the
+#'   underlying `b1p`/`b2p`) and `n_complete` (the number of complete cases used). `NULL`
+#'   without raw data, or a note (`$message`) that tells why the tests were skipped.}
 #' \item{outliers}{A list with `distances` (each complete case's distance, named by its
 #'   row number), `cutoff` (the flagging threshold, on the same scale as `distances`),
 #'   `flagged` (the row numbers above `cutoff`), `center` and `cov` (the location and
@@ -164,11 +188,18 @@
 #'   Analysis, 71, 161-190.
 #' @source Field, A. (2018). Discovering statistics using IBM SPSS statistics (5th
 #'   ed.). Sage.
+#' @source Garrido, L. E., Abad, F. J., & Ponsoda, V. (2013). A new look at Horn's parallel
+#'   analysis with ordinal variables. Psychological Methods, 18, 454-474.
+#' @source Goretzko, D., Pham, T. T. H., & Bühner, M. (2021). Exploratory factor analysis:
+#'   Current use, methodological developments and recommendations for good practice. Current
+#'   Psychology, 40, 3510-3521.
 #' @source Hubert, M., Debruyne, M. & Rousseeuw, P. J. (2018). Minimum covariance
 #'   determinant and extensions. WIREs Computational Statistics, 10, e1421.
 #' @source Hubert, M., Rousseeuw, P. J. & Verdonck, T. (2012). A deterministic algorithm
 #'   for robust location and scatter. Journal of Computational and Graphical Statistics,
 #'   21, 618-637.
+#' @source Joanes, D. N. & Gill, C. A. (1998). Comparing measures of sample skewness and
+#'   kurtosis. The Statistician, 47, 183-189.
 #' @source Kaiser, H. F. (1970). A second generation little jiffy. Psychometrika,
 #'   35, 401-415.
 #' @source Kaiser, H. F. & Rice, J. (1974). Little jiffy, mark IV. Educational and
@@ -326,6 +357,8 @@ efa_screen <- function(x, n_obs = NA,
     item_names <- make.unique(nms)
     per_item <- data.frame(
       variance = raw$variance,
+      skewness = raw$skewness,
+      kurtosis = raw$kurtosis,
       missing  = raw$missing,
       smc      = smc,
       kmo_i    = kmo$KMO_i,
@@ -447,13 +480,31 @@ efa_screen <- function(x, n_obs = NA,
   })
 }
 
+# Skewness and excess kurtosis of one item over its non-missing values: G1 and G2 of Joanes and
+# Gill (1998), unbiased for a normal distribution. NA for a constant item and for fewer than 3
+# (skewness) or 4 (kurtosis) values.
+.item_skew_kurt <- function(x) {
+  x <- x[!is.na(x)]
+  n <- length(x)
+  # min == max, because the rounded mean can give a constant item a variance above 0.
+  if (n < 3L || min(x) == max(x)) return(c(NA_real_, NA_real_))
+  d <- x - mean(x)
+  m2 <- mean(d^2)
+  g1 <- mean(d^3) / m2^1.5
+  g2 <- mean(d^4) / m2^2 - 3
+  c(g1 * sqrt(n * (n - 1)) / (n - 2),
+    if (n > 3L) (n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 + 6) else NA_real_)
+}
+
 # Per-item descriptive diagnostics from the coded raw matrix `xr`, column by column over each
-# column's non-missing values: variance, percentage missing, category counts (named by the
-# labels in `levels_list`, from .screen_levels()), and the sparse/empty-category flags.
+# column's non-missing values: variance, skewness, kurtosis, percentage missing, category counts
+# (named by the labels in `levels_list`, from .screen_levels()), and the sparse/empty-category
+# flags.
 .screen_raw_diagnostics <- function(xr, nms, levels_list = NULL) {
 
   p <- ncol(xr)
   variance <- numeric(p)
+  skew_kurt <- matrix(NA_real_, 2L, p)
   missing <- numeric(p)
   flags <- character(p)
   categories <- vector("list", p)
@@ -463,6 +514,7 @@ efa_screen <- function(x, n_obs = NA,
     col <- xr[, j]
 
     variance[j] <- stats::var(col, na.rm = TRUE)
+    skew_kurt[, j] <- .item_skew_kurt(col)
     missing[j] <- 100 * mean(is.na(col))
 
     lv <- sort(unique(col[!is.na(col)]))
@@ -498,8 +550,8 @@ efa_screen <- function(x, n_obs = NA,
   }
 
   names(variance) <- names(missing) <- names(flags) <- names(categories) <- nms
-  list(variance = variance, missing = missing, flags = flags,
-       categories = categories)
+  list(variance = variance, skewness = skew_kurt[1L, ], kurtosis = skew_kurt[2L, ],
+       missing = missing, flags = flags, categories = categories)
 }
 
 # Mardia's tests from the complete cases of the coded raw matrix `xr`; NULL when the

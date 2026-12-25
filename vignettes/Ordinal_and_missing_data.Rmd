@@ -78,6 +78,11 @@ estimator such as DWLS is less biased than normal-theory maximum likelihood. The
 normal-theory standard errors and fit indices are also better replaced by robust (sandwich)
 versions.
 
+The columns `skew` and `kurt` give the skewness and the excess kurtosis of each item (both are
+0 for a normal distribution). Here the items are almost symmetric; items that are strongly
+skewed in opposite directions are a further reason for polychoric correlations (see [Number of
+Factors](#number-of-factors)).
+
 ### Number of Factors
 
 With `cor_method = "poly"` (or `"tetra"` for binary items), `efa_retain()` runs the retention

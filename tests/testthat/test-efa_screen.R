@@ -33,7 +33,8 @@ test_that("output class and structure are correct", {
 
   # the raw path fills the per-item table and clears the note
   expect_s3_class(scr_raw$per_item, "data.frame")
-  expect_named(scr_raw$per_item, c("variance", "missing", "smc", "kmo_i", "flags"))
+  expect_named(scr_raw$per_item, c("variance", "skewness", "kurtosis", "missing", "smc",
+                                   "kmo_i", "flags"))
   expect_null(scr_raw$note)
 })
 
@@ -193,6 +194,53 @@ test_that("raw-data per-item diagnostics: variance, missing, and category flags 
   expect_equal(names(scr_raw$categories$fun), as.character(0:5))
 })
 
+test_that("skewness and kurtosis are the bias-adjusted values of the available answers", {
+  # the textbook form, from z-scores with the divisor n - 1
+  ref <- function(x) {
+    x <- x[!is.na(x)]
+    n <- length(x)
+    z <- (x - mean(x)) / sd(x)
+    c(n / ((n - 1) * (n - 2)) * sum(z^3),
+      n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) * sum(z^4) -
+        3 * (n - 1)^2 / ((n - 2) * (n - 3)))
+  }
+
+  # a small sample, where the definitions differ, with missing values, a reversed item, and a
+  # continuous variable
+  dat <- GRiPS_raw[1:40, 1:4]
+  dat$fun[1:5] <- NA
+  dat$reversed <- 5 - dat$friends + rep(c(0, 1), c(39, 1))
+  dat$cont <- qexp(ppoints(40))[c(seq(1, 39, 2), seq(2, 40, 2))]
+  pi <- efa_screen(dat)$per_item
+  expected <- vapply(dat, ref, numeric(2))
+  expect_equal(pi$skewness, expected[1, ], tolerance = 1e-8, ignore_attr = TRUE)
+  expect_equal(pi$kurtosis, expected[2, ], tolerance = 1e-8, ignore_attr = TRUE)
+
+  # the example of Joanes and Gill (1998, p. 185)
+  expect_equal(round(.item_skew_kurt(rep(10:17, c(1, 1, 3, 6, 4, 3, 1, 1)))[2], 4), 0.2743)
+
+  # reversing an item changes the sign of its skewness only
+  x <- GRiPS_raw$friends
+  expect_equal(.item_skew_kurt(5 - x), .item_skew_kurt(x) * c(-1, 1), tolerance = 1e-8)
+})
+
+test_that("skewness and kurtosis match psych", {
+  skip_on_cran()
+  skip_if_not_installed("psych")
+  ps <- psych::describe(GRiPS_raw, type = 2)
+  expect_equal(scr_raw$per_item$skewness, ps$skew, tolerance = 1e-8)
+  expect_equal(scr_raw$per_item$kurtosis, ps$kurtosis, tolerance = 1e-8)
+})
+
+test_that("skewness and kurtosis are NA for a constant item and too few values", {
+  expect_identical(.item_skew_kurt(rep(0.1, 50)), c(NA_real_, NA_real_))
+  expect_identical(.item_skew_kurt(c(NA, NA)), c(NA_real_, NA_real_))
+  expect_identical(.item_skew_kurt(c(1, 2, NA)), c(NA_real_, NA_real_))
+  expect_equal(.item_skew_kurt(c(1, 2, 4, NA)), c(sqrt(6) * 20 / 14^1.5, NA),
+               tolerance = 1e-8)
+  expect_true(all(is.finite(.item_skew_kurt(c(1, 2, 4, 5)))))
+})
+
 test_that("raw-data flags separate sparse, empty, and continuous variables", {
   set.seed(123)
   n <- 60L
@@ -245,6 +293,8 @@ test_that("factor columns are coded (not corrupted) and an unused ordinal catego
   expect_true(all(is.finite(scr$per_item$variance)))
   expect_equal(scr$per_item$variance, apply(data.matrix(dat), 2, var),
                tolerance = 1e-10, ignore_attr = TRUE)
+  expect_equal(scr$per_item$skewness,
+               apply(data.matrix(dat), 2, \(x) .item_skew_kurt(x)[1]), ignore_attr = TRUE)
   # f1's unused middle level (c -> code 3, between b = 2 and d = 4) is an empty category
   expect_match(scr$per_item["f1", "flags"], "empty")
 
@@ -1100,6 +1150,25 @@ test_that("the per-variable display marks the missing percentage and hides empty
   disp <- EFAtools:::.screen_per_item_display(scr, 3)
   expect_true("flags" %in% names(disp))
   expect_equal(disp["cont", "flags"], "-")
+
+  # skewness and kurtosis have at most two decimals, rounded once (0.31491 is 0.31, not 0.32)
+  disp_iris <- EFAtools:::.screen_per_item_display(scr_iris, 3)
+  expect_equal(disp_iris$skew, round(scr_iris$per_item$skewness, 2))
+  expect_equal(disp$skew, round(scr$per_item$skewness, 2))
+  expect_equal(disp$kurt, round(scr$per_item$kurtosis, 2))
+  expect_equal(EFAtools:::.screen_per_item_display(scr, 1)$skew,
+               round(scr$per_item$skewness, 1))
+
+  # the full table fits into 80 columns with 14-character names
+  full <- scr
+  full$per_item$missing <- 12.345
+  full$per_item$skewness <- -2.345
+  full$per_item$kurtosis <- 12.345
+  full$per_item$flags <- "sparse, empty"
+  rownames(full$per_item) <- paste0("perseverance_", 1:3)
+  out <- capture.output(print(EFAtools:::.screen_per_item_display(full, 3)))
+  expect_length(out, 4L)
+  expect_lte(max(nchar(out)), 80L)
 })
 
 test_that("the complete-case denominator is named when rows are incomplete", {
