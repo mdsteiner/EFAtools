@@ -27,9 +27,10 @@
 #' @param cor_method character. Correlation computed from raw data: `"pearson"`,
 #'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` / `"tetra"`
 #'   for polychoric / tetrachoric correlations (a two-step estimator). With `"poly"` /
-#'   `"tetra"`, `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"` are skipped, and `"CD"` and
-#'   Bartlett's test use the Pearson correlations of the raw data (see details). `"EKC"` can
-#'   then suggest too many factors and gives a warning (see [efa_ekc()]). With
+#'   `"tetra"`, `"HULL"`, `"NEST"`, and `"SMT"` are skipped, `"PARALLEL"` needs raw data, and
+#'   `"CD"` and Bartlett's test use the Pearson correlations of the raw data (see details).
+#'   `"EKC"` can then suggest too many factors and gives a warning (see [efa_ekc()]), so
+#'   [efa_retain()] does not run it by default. With
 #'   `"kendall"`, `"EKC"`, `"MAP"`, `"NEST"`, `"SMT"`, and `"HULL"` with the CFI or RMSEA can
 #'   suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
 #'   Pearson correlation. The parallel analysis is then slow (see [efa_parallel()]). Default is `"pearson"`.
@@ -82,14 +83,14 @@
 #' [efa_hull()]). The number of reference correlation matrices to simulate. Default is
 #' 1000.
 #' @param percent numeric. Passed to [efa_parallel()] (also within
-#' [efa_hull()]). The percentile to take from the simulated eigenvalues.
-#'  Default is 95.
+#' [efa_hull()]). The percentile to take from the simulated eigenvalues for the rule
+#'  `"percentile"`. Default is 95.
 #' @param decision_rule character. Passed to [efa_parallel()] for the `"PARALLEL"`
 #'  criterion only (the Hull method uses `decision_rule_hull`). Which rule to use to
-#'  determine the number of factors to retain. Default is `"means"`, which uses the
-#'  average simulated eigenvalues. `"percentile"` uses the percentiles specified in
-#'  `percent`. `"crawford"` uses the 95th percentile for the first factor and the mean
-#'  afterwards (based on Crawford et al., 2010).
+#'  determine the number of factors to retain. `"crawford"` (default) uses the 95th
+#'  percentile of the simulated eigenvalues for the first factor and their mean for the
+#'  later factors (based on Crawford et al., 2010). `"means"` uses the mean, and
+#'  `"percentile"` the percentile specified in `percent`, for all factors.
 #' @param ekc_type `r lifecycle::badge("deprecated")` Accepted and ignored (see
 #'   the `type` argument of [efa_ekc()]).
 #' @param n_datasets_nest numeric. Passed to [efa_nest()] as `n_datasets`. The number of
@@ -149,15 +150,22 @@
 #' the eigenvalues of the reduced correlation matrix (`"SMC"`), parallel analysis often
 #' retains too many factors, particularly when the model does not fit the data exactly.
 #' In Lim and Jahng (2019), parallel analysis with PCA eigenvalues was the most accurate
-#' in most conditions. The `"PARALLEL"` criterion compares the observed eigenvalues with
-#' the mean simulated eigenvalues by default. To set the upper bound of the Hull method,
-#' parallel analysis uses the 95th percentile instead, as Lorenzo-Seva et al. (2011)
+#' in most conditions. The `"PARALLEL"` criterion compares the first observed eigenvalue
+#' with the 95th percentile of the simulated eigenvalues, and the later ones with the mean,
+#' by default. It can suggest 0 factors if the sample is small and the factors are weak (see
+#' [efa_parallel()]). To set the upper bound of the Hull method,
+#' parallel analysis uses the 95th percentile for all factors, as Lorenzo-Seva et al. (2011)
 #' suggest. This helps to prevent overfactoring (see [efa_hull()]). The Hull method uses
 #' the CAF by default (see `gof`).
 #'
+#' With `cor_method = "poly"` or `"tetra"` and raw data, the default criteria that run are
+#' comparison data, MAP, and parallel analysis. Parallel analysis compares the data with
+#' permuted data and can then take a minute or more with many variables (see [efa_parallel()]
+#' also for the conditions in which Pearson correlations are the better choice).
+#'
 #' A criterion that cannot use the input is skipped: `"CD"` with a correlation matrix,
-#' and `"HULL"`, `"NEST"`, `"PARALLEL"`, and `"SMT"` with `cor_method = "poly"` or
-#' `"tetra"`. If you do not set `criteria`, this occurs without a warning. With a
+#' `"HULL"`, `"NEST"`, and `"SMT"` with `cor_method = "poly"` or `"tetra"`, and `"PARALLEL"`
+#' with both. If you do not set `criteria`, this occurs without a warning. With a
 #' correlation matrix and no `n_obs`, the criteria that need `n_obs` (`"EKC"`, `"HULL"`,
 #' `"NEST"`, `"PARALLEL"`, and `"SMT"`) are skipped with a warning. The printed result
 #' shows all criteria that did not run. With `cor_method = "poly"` or `"tetra"`,
@@ -191,6 +199,11 @@
 #' factors to retain in exploratory factor analysis: A comparison of extraction
 #' methods under realistic conditions. Psychological Methods, 24(4), 468–491.
 #' https://doi.org/10.1037/met0000200
+#'
+#' @source Crawford, A. V., Green, S. B., Levy, R., Lo, W. J., Scott, L.,
+#' Svetina, D., & Thompson, M. S. (2010). Evaluation of parallel analysis methods
+#' for determining the number of factors. Educational and Psychological
+#' Measurement, 70(6), 885-901.
 #'
 #' @source Lim, S., & Jahng, S. (2019). Determining the number of factors using
 #' parallel analysis and its recent variants. Psychological Methods, 24(4), 452–467.
@@ -242,7 +255,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                        eigen_type_other = "PCA",
                        n_factors = 1, n_datasets = 1000,
                        percent = 95,
-                       decision_rule = c("means", "percentile", "crawford"),
+                       decision_rule = c("crawford", "means", "percentile"),
                        ekc_type = lifecycle::deprecated(),
                        n_datasets_nest = 1000, alpha_nest = .05,
                        show_progress = rlang::is_interactive(),
@@ -337,8 +350,10 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
                         estimate_control = estimate_control, dots = list(...))
 
   run <- intersect(names(.retention_registry), criteria)
-  # the Hull method reuses the parallel analysis, so that one runs first
-  hull_from_pa <- all(c("HULL", "PARALLEL") %in% run) && eigen_type_hull %in% eigen_type_other
+  # the Hull method reuses the parallel analysis, so that one runs first; PARALLEL gives the
+  # 95th percentile that "crawford" needs only for its own "crawford" rule or percent = 95
+  hull_from_pa <- all(c("HULL", "PARALLEL") %in% run) && eigen_type_hull %in% eigen_type_other &&
+    (decision_rule_hull != "crawford" || decision_rule == "crawford" || percent == 95)
   if (hull_from_pa) {
     run <- setdiff(run, "PARALLEL")
     run <- append(run, "PARALLEL", after = match("HULL", run) - 1L)
@@ -350,6 +365,8 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   first_cnd <- NULL         # the first criterion error, chained into the abort below
   no_n <- "needs the sample size (n_obs), which was not supplied"
 
+  poly <- .is_poly_cor(cor_method)
+
   for (id in run) {
 
     if (show_progress) {
@@ -358,11 +375,16 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
     }
 
     entry <- .retention_registry[[id]]
+    needs_raw <- isTRUE(entry$needs_raw) || (poly && identical(entry$needs_raw, "poly"))
 
-    skip <- if (isTRUE(entry$needs_raw) && prep$is_cormat) {
-      "needs raw data, but a correlation matrix was supplied"
-    } else if (.is_poly_cor(cor_method) && isFALSE(entry$poly_ok)) {
+    skip <- if (needs_raw && prep$is_cormat) {
+      paste0("needs raw data", if (!isTRUE(entry$needs_raw)) " for polychoric correlations",
+             ", but a correlation matrix was supplied")
+    } else if (poly && isFALSE(entry$poly_ok)) {
       paste0("does not support cor_method = \"", cor_method, "\"")
+    } else if (poly && default_criteria && isFALSE(entry$poly_default)) {
+      paste0("is not a default criterion with cor_method = \"", cor_method,
+             "\", because it can suggest too many factors")
     } else if (isTRUE(entry$needs_N) && is.na(N)) {
       no_n
     }
@@ -385,7 +407,7 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
       }
     }
 
-    out_id <- tryCatch(entry$fun(if (isTRUE(entry$needs_raw)) x else R, ctl),
+    out_id <- tryCatch(entry$fun(if (needs_raw) x else R, ctl),
                        error = function(e) e)
 
     if (inherits(out_id, "error")) {
@@ -448,6 +470,8 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   # the criteria got the correlation matrix, so the two warnings about the raw data are given
   # here, once for all of them
   needs_n <- Filter(function(id) isTRUE(.retention_registry[[id]]$needs_N), names(outputs))
+  # permuted data have the same number of cases for each pair as the observed data
+  if (poly) needs_n <- setdiff(needs_n, "PARALLEL")
   bartlett_ran <- !is.null(suitability_out$bartlett)
   if (!bartlett_ran && length(needs_n) == 0) prep$n_pair <- NULL
   kendall <- cor_method == "kendall"

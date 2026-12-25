@@ -59,7 +59,7 @@
       
       * PCA: 3
       
-      i Number of factors retained using the "means" decision rule.
+      i Number of factors retained using the "crawford" decision rule.
 
 ---
 

@@ -114,10 +114,13 @@ on average. For four skewed categories, loadings of .7, and 500 cases, it was al
 correct.
 }
 
-Thus, compare the EKC with \code{\link[=efa_map]{efa_map()}} for the same \code{cor_method} and with \code{\link[=efa_cd]{efa_cd()}}, which
-uses Pearson correlations; \code{\link[=efa_retain]{efa_retain()}} runs all three. MAP and comparison data can suggest
+Thus, compare the EKC with \code{\link[=efa_parallel]{efa_parallel()}} and \code{\link[=efa_map]{efa_map()}} for the same \code{cor_method}, and
+with \code{\link[=efa_cd]{efa_cd()}}, which uses Pearson correlations. With polychoric or tetrachoric correlations,
+\code{\link[=efa_retain]{efa_retain()}} runs these three by default for raw data, but not the EKC. They can suggest
 too few factors, for example with moderate loadings, small samples, or highly correlated
-factors. Comparison data always suggest at least one factor. The EKC with Pearson correlations
+factors. For highly correlated factors (.6) and items with four or five categories, the EKC was
+correct more often than parallel analysis in a simulation (83\% and 67\% of the samples).
+Comparison data always suggest at least one factor. The EKC with Pearson correlations
 is not a general solution. It can also suggest too many factors if some items are skewed in
 one direction and others in the opposite direction.
 

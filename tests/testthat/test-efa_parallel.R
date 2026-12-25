@@ -20,8 +20,8 @@ pa_cor <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = c(
 pa_cor_pca <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA")
 pa_raw <- efa_parallel(GRiPS_raw, eigen_type = c("PCA", "SMC", "EFA"))
 pa_nodat <- efa_parallel(n_obs = 20, n_vars = 5, eigen_type = c("PCA", "SMC", "EFA"))
-pa_craw <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA",
-                    decision_rule = "crawford")
+pa_means <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA",
+                    decision_rule = "means")
 pa_perc <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "PCA",
                     decision_rule = "percentile")
 }  # is_slow_test()
@@ -29,7 +29,7 @@ pa_perc <- efa_parallel(test_models$baseline$cormat, n_obs = 500, eigen_type = "
 test_that("output class and dimensions are correct", {
   skip_if_not_slow()
   pas <- list(cor = pa_cor, raw = pa_raw, cor_pca = pa_cor_pca, nodat = pa_nodat,
-              craw = pa_craw, perc = pa_perc)
+              means = pa_means, perc = pa_perc)
   expect_identical(vapply(pas, \(x) inherits(x, "efa_retention"), TRUE),
                    setNames(rep(TRUE, length(pas)), names(pas)))
   expect_length(pa_cor, 6)
@@ -95,9 +95,9 @@ test_that("identified number of factors is correct", {
   expect_true(all(is.na(pa_nodat$n_factors)))
 
   # the eigenvalue types and the decision rules each take their own path to the count
-  pca_only <- list(cor_pca = pa_cor_pca, craw = pa_craw, perc = pa_perc)
+  pca_only <- list(cor_pca = pa_cor_pca, means = pa_means, perc = pa_perc)
   expect_equal(vapply(pca_only, \(x) x$n_factors[["PCA"]], 1),
-               c(cor_pca = 3, craw = 3, perc = 3))
+               c(cor_pca = 3, means = 3, perc = 3))
 })
 
 
@@ -122,8 +122,8 @@ test_that("settings are returned correctly", {
   expect_equal(pa_cor$settings$eigen_type, c("PCA", "SMC", "EFA"))
   expect_equal(pa_cor_pca$settings$eigen_type, "PCA")
 
-  expect_equal(pa_cor$settings$decision_rule, "means")
-  expect_equal(pa_craw$settings$decision_rule, "crawford")
+  expect_equal(pa_cor$settings$decision_rule, "crawford")
+  expect_equal(pa_means$settings$decision_rule, "means")
   expect_equal(pa_perc$settings$decision_rule, "percentile")
 
   expect_equal(pa_cor$settings$n_datasets, 1000)
@@ -146,9 +146,6 @@ test_that("errors are thrown correctly", {
   expect_warning(suppressMessages(efa_parallel(GRiPS_raw, n_obs = 20, eigen_type = "PCA")), class = "efa_n_from_data")
   expect_error(suppressMessages(efa_parallel(n_obs = 500)), class = "efa_nvars_required")
   expect_error(efa_parallel(test_models$baseline$cormat, eigen_type = "PCA"), class = "efa_n_required")
-  expect_warning(efa_parallel(test_models$baseline$cormat, n_obs = 500,
-                          eigen_type = "PCA", decision_rule = "crawford",
-                          percent = 80), class = "efa_parallel_crawford")
   expect_error(efa_parallel(sing_raw), class = "efa_cor_singular")
   expect_error(efa_parallel(sing_cor, n_obs = sing_N), class = "efa_cor_singular")
   expect_warning(efa_parallel(burt, n_obs = 100, eigen_type = "PCA"), class = "efa_cor_smoothed")
@@ -167,10 +164,40 @@ test_that("the n_vars override names the input instead of assuming raw data", {
   expect_snapshot(cat(conditionMessage(w)))
 })
 
-test_that("the default eigenvalue type is PCA", {
+test_that("the defaults are PCA eigenvalues and the crawford rule", {
   withr::local_seed(1)
   pa <- efa_parallel(n_obs = 20, n_vars = 5, n_datasets = 5)
   expect_identical(pa$settings$eigen_type, "PCA")
+  expect_identical(pa$settings$decision_rule, "crawford")
+})
+
+test_that("the crawford rule uses the 95th percentile first, whatever `percent` is", {
+  # The first eigenvalue is between the mean and the 95th percentile of the reference, so
+  # "means" retains one factor and "crawford" none.
+  cormat <- matrix(.06, 6, 6)
+  diag(cormat) <- 1
+  run <- function(...) {
+    set.seed(1)
+    efa_parallel(cormat, n_obs = 200, n_datasets = 200, ...)
+  }
+  default <- run()
+  refs <- .retention_record(default, "PCA")$references
+  eig <- .retention_record(default, "PCA")$y[1]
+  expect_gt(eig, refs$Means[1] + .02)
+  expect_lt(eig, refs[["95 Percentile"]][1] - .02)
+  expect_equal(default$n_factors[["PCA"]], 0)
+  expect_equal(run(decision_rule = "means")$n_factors[["PCA"]], 1)
+
+  # percent = 1 gives a first reference value below the eigenvalue, so a rule that took it
+  # instead of the 95th percentile would retain one factor
+  expect_no_warning(low <- run(percent = 1))
+  expect_equal(low$n_factors[["PCA"]], 0)
+  low_refs <- .retention_record(low, "PCA")$references
+  expect_named(low_refs, c("Means", "1 Percentile", "95 Percentile"))
+  expect_equal(low_refs[["95 Percentile"]], refs[["95 Percentile"]])
+  # the other rules do not add the 95th percentile
+  expect_named(.retention_record(run(percent = 1, decision_rule = "means"), "PCA")$references,
+               c("Means", "1 Percentile"))
 })
 
 test_that("parallel-analysis simulation counts must be positive", {
@@ -472,6 +499,12 @@ test_that(".determine_factors returns a normal crossing and 0 without the warnin
   )
   expect_equal(n1, 1)
 
+  # "crawford": the 95th percentile for the first eigenvalue, the mean for the later ones
+  expect_equal(.determine_factors("crawford", matrix(c(1.1, 1.1, 0.8), ncol = 1),
+                                  results, percent = 95), 0)
+  expect_equal(.determine_factors("crawford", matrix(c(1.3, 1.1, 0.6), ncol = 1),
+                                  results, percent = 95), 2)
+
   # the first eigenvalue is already at/below the reference -> retain 0
   expect_no_warning(
     n0 <- .determine_factors("means", matrix(c(0.5, 0.4, 0.3), ncol = 1),
@@ -669,7 +702,160 @@ test_that(".parallel_EFA_sim draws its reference matrices by correlation method"
   expect_equal(got, want)
 })
 
+# `n` cases on `p` items of one factor (loadings .7), cut at 15% or 85%, so that every second item
+# is skewed in the opposite direction.
+sim_mixed_skew <- function(n, p) {
+  z <- .7 * stats::rnorm(n) + sqrt(1 - .7^2) * matrix(stats::rnorm(n * p), n)
+  cut_at <- stats::qnorm(rep_len(c(.15, .85), p))
+  x <- 1 * (z > rep(cut_at, each = n))
+  colnames(x) <- paste0("i", seq_len(p))
+  x
+}
+
+test_that("with polychoric correlations, items skewed in opposite directions give one factor", {
+  withr::local_seed(1)
+  x <- sim_mixed_skew(1000, 8)
+  # Pearson correlations of these items have a second factor of item difficulty
+  expect_gt(efa_parallel(x, n_datasets = 100)$n_factors[["PCA"]], 1)
+  pa <- suppressWarnings(efa_parallel(x, n_datasets = 40, cor_method = "tetra",
+                                      eigen_type = c("PCA", "SMC", "EFA")),
+                         classes = "efa_cor_zero_cell")
+  expect_identical(pa$n_factors[["PCA"]], 1)
+  expect_identical(pa$settings$cor_method, "tetra")
+  expect_match(pa$subtitle, "40 permuted datasets", fixed = TRUE)
+
+  # the observed eigenvalues are those of the polychoric matrix
+  R <- .polychoric(x, label_acov = FALSE)$R
+  expect_equal(.retention_record(pa, "PCA")$y,
+               eigen(R, symmetric = TRUE, only.values = TRUE)$values)
+})
+
+test_that("the polychoric reference permutes the observed values and keeps the missing ones", {
+  withr::local_seed(1)
+  x <- sim_mixed_skew(150, 4)
+  x[cbind(1:60, rep_len(1:4, 60))] <- NA
+  seen <- list()
+  real <- .polychoric
+  local_mocked_bindings(.polychoric = function(x, ...) {
+    seen[[length(seen) + 1L]] <<- x
+    real(x, ...)
+  })
+  set.seed(1)
+  got <- .parallel_sim_eig(3, n_vars = 4, N = 150, eigen_type = 3, cor_method = "tetra",
+                           perm_data = x)
+  expect_length(seen, 3)
+  for (y in seen) {
+    expect_identical(is.na(y), is.na(x))
+    expect_identical(colSums(y, na.rm = TRUE), colSums(x, na.rm = TRUE))
+    expect_false(identical(y, x))
+  }
+  expect_false(identical(seen[[1]], seen[[2]]))
+  R <- real(seen[[2]], label_acov = FALSE)$R
+  expect_equal(got[2, 1:4], eigen(R, symmetric = TRUE, only.values = TRUE)$values)
+  diag(R) <- .smc_start(R)
+  expect_equal(got[2, 5:8], eigen(R, symmetric = TRUE, only.values = TRUE)$values)
+})
+
+test_that("a reference matrix is smoothed as the observed matrix", {
+  # few cases and many skewed binary items: the tetrachoric matrix has clearly negative
+  # eigenvalues
+  withr::local_seed(1)
+  x <- sim_mixed_skew(60, 12)
+  R <- NULL
+  real <- .polychoric
+  local_mocked_bindings(.polychoric = function(...) {
+    out <- real(...)
+    R <<- out$R
+    out
+  })
+  got <- .parallel_sim_eig(1, n_vars = 12, N = 60, eigen_type = 1, cor_method = "tetra",
+                           perm_data = x)
+  expect_lt(min(eigen(R, symmetric = TRUE, only.values = TRUE)$values), -.01)
+  smoothed <- .screen_cor(R)
+  expect_identical(smoothed$status, "smoothed")
+  expect_equal(got[1, ], eigen(smoothed$R, symmetric = TRUE, only.values = TRUE)$values)
+})
+
+test_that("polychoric parallel analysis uses the cases of `use` and gives no warning on N", {
+  withr::local_seed(1)
+  x <- GRiPS_raw[1:300, 1:5]
+  x[cbind(1:50, rep_len(1:5, 50))] <- NA
+  permuted <- NULL
+  local_mocked_bindings(.parallel_sim_chunks = function(size_vec, ..., perm_data) {
+    permuted <<- perm_data
+    matrix(1, sum(size_vec), 5)
+  })
+  expect_no_warning(efa_parallel(x, n_datasets = 2, cor_method = "poly"))
+  expect_identical(permuted, data.matrix(x))
+  expect_no_warning(efa_parallel(x, n_datasets = 2, cor_method = "poly", use = "complete.obs"))
+  expect_identical(permuted, data.matrix(x[stats::complete.cases(x), ]))
+})
+
+test_that("polychoric parallel analysis needs raw data", {
+  expect_error(efa_parallel(test_models$baseline$cormat, n_obs = 500, cor_method = "poly"),
+               class = "efa_cor_method_unsupported")
+  expect_error(efa_parallel(n_obs = 500, n_vars = 5, cor_method = "tetra"),
+               class = "efa_cor_method_unsupported")
+})
+
+test_that("permuted data without a correlation matrix are drawn again, with a limit", {
+  withr::local_seed(1)
+  x <- GRiPS_raw[1:200, 1:4]
+  real <- .polychoric
+  # `fails(i)`: does draw i (after the observed matrix) have no correlation matrix?
+  run <- function(fails, ...) {
+    draws <- -1L
+    local_mocked_bindings(.polychoric = function(...) {
+      draws <<- draws + 1L
+      if (draws > 0L && fails(draws)) cli::cli_abort("no matrix", class = "efa_cor_na")
+      real(...)
+    })
+    efa_parallel(x, n_datasets = 40, cor_method = "poly", ...)
+  }
+  expect_no_warning(run(\(i) i == 3L))
+  expect_warning(pa <- run(\(i) i %% 4L == 0L), class = "efa_parallel_redrawn")
+  expect_identical(pa$settings$n_datasets, 40)
+  expect_warning(run(\(i) i %% 4L == 0L, eigen_type = "EFA"), class = "efa_parallel_redrawn")
+  # the limit counts the failures in a row, not all failures of a chunk
+  draws <- 0L
+  local_mocked_bindings(.polychoric = function(...) {
+    draws <<- draws + 1L
+    if (draws %% 2L == 1L) cli::cli_abort("no matrix", class = "efa_cor_na")
+    real(...)
+  })
+  eig <- .parallel_sim_eig(30, n_vars = 4, N = 200, eigen_type = 1, cor_method = "poly",
+                           perm_data = data.matrix(x))
+  expect_identical(attr(eig, "n_redrawn"), 30L)
+  expect_error(run(\(i) TRUE), class = "efa_parallel_sim_failed")
+  expect_error(run(\(i) TRUE, eigen_type = "EFA"), class = "efa_parallel_sim_failed")
+})
+
+test_that("a seeded polychoric run does not depend on the number of workers", {
+  run_reporting <- function(n_workers) {
+    testthat::local_mocked_bindings(nbrOfWorkers = function(...) n_workers, .package = "future")
+    set.seed(2024)
+    efa_parallel(GRiPS_raw[1:200, 1:4], n_datasets = 24, cor_method = "poly")
+  }
+  expect_equal(run_reporting(1L)$results, run_reporting(4L)$results)
+})
+
+test_that("the polychoric reference is close to that of psych::fa.parallel()", {
+  skip_if_not_slow()
+  skip_if_not_installed("psych")
+  # psych resamples the values of each item with replacement; here they are permuted. Both
+  # remove the associations, so the mean eigenvalues agree up to simulation error.
+  x <- GRiPS_raw[, 1:6]
+  set.seed(42)
+  ours <- efa_parallel(x, n_datasets = 200, cor_method = "poly")
+  invisible(utils::capture.output(
+    theirs <- suppressMessages(suppressWarnings(
+      psych::fa.parallel(x, fa = "pc", n.iter = 50, cor = "poly", sim = FALSE, plot = FALSE)))))
+  expect_equal(.retention_record(ours, "PCA")$references$Means, as.numeric(theirs$pc.simr),
+               tolerance = .02)
+  expect_equal(ours$n_factors[["PCA"]], theirs$ncomp)
+})
+
 if (is_slow_test()) {
-  rm(pa_cor, pa_cor_pca, pa_raw, pa_nodat, pa_craw, pa_perc)
+  rm(pa_cor, pa_cor_pca, pa_raw, pa_nodat, pa_means, pa_perc)
 }
 rm(burt)

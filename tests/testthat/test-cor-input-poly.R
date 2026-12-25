@@ -304,12 +304,10 @@ test_that("efa_kmo() and efa_bartlett() match an external polychoric reference",
 test_that("the simulation-based criteria reject poly / tetra with a classed condition", {
   expect_error(efa_cd(DOSPERT_raw, cor_method = "poly"),
                class = "efa_cor_method_unsupported")
-  expect_error(efa_parallel(DOSPERT_raw, cor_method = "tetra"),
-               class = "efa_cor_method_unsupported")
   expect_error(efa_nest(DOSPERT_raw, n_obs = 200, cor_method = "poly"),
                class = "efa_cor_method_unsupported")
-  # HULL derives its factor-search bound from an internal parallel analysis, so it
-  # rejects poly/tetra for the same reason.
+  # HULL derives its factor-search bound from an internal parallel analysis of the correlation
+  # matrix, against continuous reference data.
   expect_error(efa_hull(DOSPERT_raw, n_obs = 200, cor_method = "tetra"),
                class = "efa_cor_method_unsupported")
 })
@@ -326,7 +324,7 @@ test_that("the poly rejection does not steer an ordinal analysis to Kendall's ta
     expect_s3_class(cnd, "efa_cor_method_unsupported")
     cli::ansi_strip(paste(conditionMessage(cnd), collapse = " "))
   }
-  for (msg in c(remedy(efa_parallel(DOSPERT_raw, cor_method = "poly")),
+  for (msg in c(remedy(efa_nest(DOSPERT_raw, cor_method = "poly")),
                 remedy(efa_smt(DOSPERT_raw, cor_method = "poly")))) {
     expect_match(msg, "pearson", fixed = TRUE)
     expect_match(msg, "spearman", fixed = TRUE)

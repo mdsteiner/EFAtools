@@ -61,9 +61,10 @@ the incomplete rows with a warning.}
 \item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"}
 for polychoric / tetrachoric correlations (a two-step estimator). With \code{"poly"} /
-\code{"tetra"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} are skipped, and \code{"CD"} and
-Bartlett's test use the Pearson correlations of the raw data (see details). \code{"EKC"} can
-then suggest too many factors and gives a warning (see \code{\link[=efa_ekc]{efa_ekc()}}). With
+\code{"tetra"}, \code{"HULL"}, \code{"NEST"}, and \code{"SMT"} are skipped, \code{"PARALLEL"} needs raw data, and
+\code{"CD"} and Bartlett's test use the Pearson correlations of the raw data (see details).
+\code{"EKC"} can then suggest too many factors and gives a warning (see \code{\link[=efa_ekc]{efa_ekc()}}), so
+\code{\link[=efa_retain]{efa_retain()}} does not run it by default. With
 \code{"kendall"}, \code{"EKC"}, \code{"MAP"}, \code{"NEST"}, \code{"SMT"}, and \code{"HULL"} with the CFI or RMSEA can
 suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
 Pearson correlation. The parallel analysis is then slow (see \code{\link[=efa_parallel]{efa_parallel()}}). Default is \code{"pearson"}.}
@@ -110,8 +111,8 @@ factors to extract if \code{"EFA"} is one of the eigenvalue types. Default is 1.
 1000.}
 
 \item{percent}{numeric. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
-\code{\link[=efa_hull]{efa_hull()}}). The percentile to take from the simulated eigenvalues.
-Default is 95.}
+\code{\link[=efa_hull]{efa_hull()}}). The percentile to take from the simulated eigenvalues for the rule
+\code{"percentile"}. Default is 95.}
 
 \item{decision_rule}{character. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
 \code{\link[=efa_hull]{efa_hull()}}). Which rule to use to determine the number of factors to retain.

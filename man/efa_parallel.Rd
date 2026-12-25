@@ -15,12 +15,20 @@ Svetina, D., & Thompson, M. S. (2010). Evaluation of parallel analysis methods
 for determining the number of factors. Educational and Psychological
 Measurement, 70(6), 885-901.
 
+Garrido, L. E., Abad, F. J., & Ponsoda, V. (2013). A new look at Horn's parallel
+analysis with ordinal variables. Psychological Methods, 18(4), 454--474.
+https://doi.org/10.1037/a0030005
+
 Glorfeld, L. W. (1995). An improvement on Horn's parallel analysis
 methodology for selecting the correct number of factors to retain. Educational
 and Psychological Measurement, 55(3), 377-393.
 
 Horn, J. L. (1965). A rationale and test for the number of factors in
 factor analysis. Psychometrika, 30(2), 179--185. https://doi.org/10.1007/BF02289447
+
+Timmerman, M. E., & Lorenzo-Seva, U. (2011). Dimensionality assessment of ordered
+polytomous items with parallel analysis. Psychological Methods, 16(2), 209--220.
+https://doi.org/10.1037/a0023353
 }
 \usage{
 efa_parallel(
@@ -33,7 +41,7 @@ efa_parallel(
   use = c("pairwise.complete.obs", "all.obs", "complete.obs", "everything",
     "na.or.complete"),
   cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-  decision_rule = c("means", "percentile", "crawford"),
+  decision_rule = c("crawford", "means", "percentile"),
   n_factors = 1,
   estimate_control = NULL,
   ...
@@ -41,15 +49,16 @@ efa_parallel(
 }
 \arguments{
 \item{x}{matrix or data.frame. The real data to compare the simulated eigenvalues
-against. Must not contain variables of classes other than numeric. Can be a
-correlation matrix or raw data.}
+against. Must not contain variables of classes other than numeric (or ordered factors
+with \code{"poly"} / \code{"tetra"}). Can be a correlation matrix or raw data.}
 
 \item{n_obs}{numeric. The number of cases / observations to simulate. Only has to
 be specified if \code{x} is either a correlation matrix or \code{NULL}. If
 x contains raw data, \code{n_obs} is found from the dimensions of \code{x}. Must be larger
 than the number of variables. With missing values and pairwise deletion (see \code{use}),
 \code{n_obs} is larger than the number of cases behind the correlations, so the function can
-suggest too many factors. A warning gives the numbers.}
+suggest too many factors. A warning gives the numbers. This does not apply to \code{"poly"} and
+\code{"tetra"} (see details).}
 
 \item{n_vars}{numeric. The number of variables / indicators to simulate.
 Only has to be specified if \code{x} is left as \code{NULL} as otherwise the
@@ -58,8 +67,9 @@ dimensions are taken from \code{x}.}
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000.}
 
-\item{percent}{numeric. The percentile to take from the simulated eigenvalues.
-Default is 95.}
+\item{percent}{numeric. The percentile to take from the simulated eigenvalues for the
+rule \code{"percentile"} and for the plot. Default is 95. The rule \code{"crawford"} always uses
+the 95th percentile.}
 
 \item{eigen_type}{character. On what the eigenvalues should be found: "SMC",
 "PCA", or "EFA". If using "SMC", the diagonal of the correlation
@@ -72,21 +82,20 @@ them; default is \code{"PCA"}. \code{"EFA"} fits an EFA to every simulated corre
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
 \code{"pairwise.complete.obs"}.}
 
-\item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
-passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
-supported because parallel analysis compares the data against simulated continuous
-reference data.}
+\item{cor_method}{character. Correlation computed from raw data: \code{"pearson"} (default),
+\code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"} for
+polychoric / tetrachoric correlations of ordinal / binary data. The reference data use the
+same correlation. \code{"poly"} and \code{"tetra"} need raw data, because their reference data are
+the observed data with permuted values (see details).}
 
 \item{decision_rule}{character. Which rule to use to determine the number of
-factors to retain. Default is \code{"means"}, which will use the average
-simulated eigenvalues. \code{"percentile"}, uses the percentiles specified
-in percent. \code{"crawford"} uses the 95th percentile for the first factor
-and the mean afterwards (based on Crawford et al, 2010). All three rules retain
+factors to retain. \code{"crawford"} (default) uses the 95th percentile of the simulated
+eigenvalues for the first factor and their mean for the later factors (based on
+Crawford et al., 2010). \code{"means"} uses the mean, and \code{"percentile"} the percentile
+specified in \code{percent}, for all factors. All three rules retain
 the factors up to the first observed eigenvalue that fails to exceed its
 reference value; an eigenvalue further down the series that rises above its own
-reference again therefore adds no factor. Because the average simulated
-eigenvalue is a lower reference than the percentile, \code{"means"} tends to retain
-more factors than the more conservative \code{"percentile"} rule (Glorfeld, 1995).}
+reference again therefore adds no factor. See details for the differences.}
 
 \item{n_factors}{numeric. Number of factors to extract if "EFA" is included in
 \code{eigen_type}. Default is 1.}
@@ -142,12 +151,43 @@ later eigenvalues are conditional on the earlier ones in the sequence and thus
 the shared variance is already accounted in the first eigenvalue (e.g.,
 Braeken & van Assen, 2017).
 
+The mean is a lower reference value than the 95th percentile, so \code{"means"} tends to
+retain more factors than the more conservative \code{"percentile"} rule (Glorfeld, 1995). If
+the variables have no common factor, \code{"means"} suggests one or more factors in about half
+of the samples, but \code{"crawford"} in only about 5\% (Crawford et al., 2010). After the
+first factor, \code{"crawford"} is the same as \code{"means"}. The disadvantage of \code{"crawford"} and
+\code{"percentile"} is that they can suggest 0 factors if the sample is small and the factors
+are weak, for example with 100 cases and three variables with loadings of .3. \code{"means"}
+finds such a factor more often.
+
 For Pearson correlations, each simulated correlation matrix comes directly from the
 sampling distribution of the correlations of \code{n_obs} cases of uncorrelated normal
 variables (a Wishart matrix scaled to correlations; Anderson, 2003, Sec. 7.2). Rank
 correlations (\code{"spearman"}, \code{"kendall"}) need simulated raw data. With \code{"kendall"} this is
 slow: 1000 datasets can take several minutes, and much longer with many cases or
 variables. A smaller \code{n_datasets} helps.
+
+For polychoric and tetrachoric correlations, the reference data are the observed data with
+the values of each variable in a random order (Garrido et al., 2013; Timmerman &
+Lorenzo-Seva, 2011). This removes the associations but keeps the response distribution of
+each variable. Missing values stay where they are, so with pairwise deletion each reference
+correlation has as many cases as the observed one. The choice between polychoric and Pearson
+correlations matters most for skewed items. In a simulation with 2 to 5 categories and 200
+to 1000 cases (default settings), the suggested number of factors was correct in these
+percentages of the samples, averaged over the numbers of cases and categories, and loadings
+of .5 and .7:
+\itemize{
+\item One factor, half of the items skewed in the opposite direction: 99\% with polychoric
+and 78\% with Pearson correlations, which often suggested too many factors.
+\item Three factors with correlations of .6, all items skewed in the same direction: 45\%
+with polychoric and 63\% with Pearson correlations. A wrong number was mostly too small.
+\item In the other conditions, these averages differed by 3 percentage points or less. For
+single combinations, mainly with very skewed binary items, the difference was much larger,
+in both directions.
+}
+Each reference matrix takes about 5 to 15 milliseconds with 12 variables, and about 25 to 150
+milliseconds with 40 variables (more with more categories), so 1000 datasets can take a
+minute or more.
 
 The reference eigenvalues are obtained by simulation, so the suggested number
 of factors varies slightly from run to run. Call \code{\link[base:set.seed]{base::set.seed()}} beforehand to make a
@@ -156,7 +196,9 @@ run reproducible; the result is then also independent of the parallel plan set v
 
 \code{"PCA"} and \code{"SMC"} use the same simulated correlation matrices; \code{"EFA"} draws its own.
 A draw without a result (for example, a singular matrix) is replaced by a new one. If
-this fails repeatedly, the function stops with an error.
+this fails repeatedly, the function stops with an error. With polychoric or tetrachoric
+correlations and missing values, a warning is given if more than 5\% of the draws have no
+correlation matrix, because the reference eigenvalues can then be wrong.
 
 The \code{efa_parallel} function can also be called together with other factor
 retention criteria in the \code{\link[=efa_retain]{efa_retain()}} function.
@@ -170,6 +212,9 @@ pa_paf <- efa_parallel(DOSPERT_raw[, 1:12], n_datasets = 100,
 # example with correlation matrix with all eigen_types and ML estimation
 pa_ml <- efa_parallel(test_models$case_11b$cormat, n_obs = 500, estimator = "ML",
                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
+
+# example with ordinal data and polychoric correlations
+pa_poly <- efa_parallel(GRiPS_raw, n_datasets = 100, cor_method = "poly")
 
 # example without real data
 pa_unreal <- efa_parallel(n_obs = 500, n_vars = 10, n_datasets = 100)

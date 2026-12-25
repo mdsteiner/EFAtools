@@ -315,7 +315,7 @@ test_that("N_FACTORS() forwards to efa_retain() identically", {
   new <- efa_retain(test_models$baseline$cormat, n_obs = 500, suitability = FALSE,
                     criteria = c("EKC", "MAP"), gof = c("CAF", "CFI", "RMSEA"),
                     eigen_type_hull = "SMC", eigen_type_other = "SMC",
-                    decision_rule_hull = "means")
+                    decision_rule = "means", decision_rule_hull = "means")
 
   expect_equal(old, new, tolerance = fp_tol)
   expect_identical(class(old), c("efa_retain", "N_FACTORS"))
@@ -1289,7 +1289,7 @@ test_that("EFA_POOLED() passes the arguments in its dots on to efa_mi()", {
                         ci = .95))
 })
 
-test_that("KGC(), SCREE(), and PARALLEL() keep all three eigenvalue types as default", {
+test_that("KGC(), SCREE(), and PARALLEL() keep their former defaults", {
   cormat <- test_models$baseline$cormat
   all_types <- c("PCA", "SMC", "EFA")
 
@@ -1298,6 +1298,7 @@ test_that("KGC(), SCREE(), and PARALLEL() keep all three eigenvalue types as def
   set.seed(1)
   old <- PARALLEL(cormat, N = 500, n_datasets = 2)
   set.seed(1)
-  new <- efa_parallel(cormat, n_obs = 500, n_datasets = 2, eigen_type = all_types)
+  new <- efa_parallel(cormat, n_obs = 500, n_datasets = 2, eigen_type = all_types,
+                      decision_rule = "means")
   expect_equal(old, new, tolerance = fp_tol)
 })

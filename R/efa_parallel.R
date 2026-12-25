@@ -6,21 +6,23 @@
 #'  `future::plan(future::multisession, workers = 2)`; see examples.
 #'
 #' @param x matrix or data.frame. The real data to compare the simulated eigenvalues
-#'  against. Must not contain variables of classes other than numeric. Can be a
-#'  correlation matrix or raw data.
+#'  against. Must not contain variables of classes other than numeric (or ordered factors
+#'  with `"poly"` / `"tetra"`). Can be a correlation matrix or raw data.
 #' @param n_obs numeric. The number of cases / observations to simulate. Only has to
 #'  be specified if `x` is either a correlation matrix or `NULL`. If
 #'  x contains raw data, `n_obs` is found from the dimensions of `x`. Must be larger
 #'  than the number of variables. With missing values and pairwise deletion (see `use`),
 #'  `n_obs` is larger than the number of cases behind the correlations, so the function can
-#'  suggest too many factors. A warning gives the numbers.
+#'  suggest too many factors. A warning gives the numbers. This does not apply to `"poly"` and
+#'  `"tetra"` (see details).
 #' @param n_vars numeric. The number of variables / indicators to simulate.
 #' Only has to be specified if `x` is left as `NULL` as otherwise the
 #' dimensions are taken from `x`.
 #' @param n_datasets numeric. The number of reference correlation matrices to simulate.
 #'  Must be at least 1. Default is 1000.
-#' @param percent numeric. The percentile to take from the simulated eigenvalues.
-#'  Default is 95.
+#' @param percent numeric. The percentile to take from the simulated eigenvalues for the
+#'  rule `"percentile"` and for the plot. Default is 95. The rule `"crawford"` always uses
+#'  the 95th percentile.
 #' @param eigen_type character. On what the eigenvalues should be found: "SMC",
 #'  "PCA", or "EFA". If using "SMC", the diagonal of the correlation
 #'  matrix is replaced by the squared multiple correlations (SMCs) of the
@@ -29,20 +31,19 @@
 #'  matrices with the final communalities of an EFA solution as diagonal. One or more of
 #'  them; default is `"PCA"`. `"EFA"` fits an EFA to every simulated correlation matrix.
 #' @inheritParams efa_hull
-#' @param cor_method character. One of `"pearson"`, `"spearman"`, or `"kendall"`,
-#'   passed to [stats::cor()]. Default is `"pearson"`. `"poly"` and `"tetra"` are not
-#'   supported because parallel analysis compares the data against simulated continuous
-#'   reference data.
+#' @param cor_method character. Correlation computed from raw data: `"pearson"` (default),
+#'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` / `"tetra"` for
+#'   polychoric / tetrachoric correlations of ordinal / binary data. The reference data use the
+#'   same correlation. `"poly"` and `"tetra"` need raw data, because their reference data are
+#'   the observed data with permuted values (see details).
 #' @param decision_rule character. Which rule to use to determine the number of
-#'  factors to retain. Default is `"means"`, which will use the average
-#'  simulated eigenvalues. `"percentile"`, uses the percentiles specified
-#'  in percent. `"crawford"` uses the 95th percentile for the first factor
-#'  and the mean afterwards (based on Crawford et al, 2010). All three rules retain
+#'  factors to retain. `"crawford"` (default) uses the 95th percentile of the simulated
+#'  eigenvalues for the first factor and their mean for the later factors (based on
+#'  Crawford et al., 2010). `"means"` uses the mean, and `"percentile"` the percentile
+#'  specified in `percent`, for all factors. All three rules retain
 #'  the factors up to the first observed eigenvalue that fails to exceed its
 #'  reference value; an eigenvalue further down the series that rises above its own
-#'  reference again therefore adds no factor. Because the average simulated
-#'  eigenvalue is a lower reference than the percentile, `"means"` tends to retain
-#'  more factors than the more conservative `"percentile"` rule (Glorfeld, 1995).
+#'  reference again therefore adds no factor. See details for the differences.
 #' @param n_factors numeric. Number of factors to extract if "EFA" is included in
 #' `eigen_type`. Default is 1.
 #' @param estimate_control an [estimate_control()] object with the estimation settings for the
@@ -75,12 +76,43 @@
 #'  the shared variance is already accounted in the first eigenvalue (e.g.,
 #'  Braeken & van Assen, 2017).
 #'
+#'  The mean is a lower reference value than the 95th percentile, so `"means"` tends to
+#'  retain more factors than the more conservative `"percentile"` rule (Glorfeld, 1995). If
+#'  the variables have no common factor, `"means"` suggests one or more factors in about half
+#'  of the samples, but `"crawford"` in only about 5% (Crawford et al., 2010). After the
+#'  first factor, `"crawford"` is the same as `"means"`. The disadvantage of `"crawford"` and
+#'  `"percentile"` is that they can suggest 0 factors if the sample is small and the factors
+#'  are weak, for example with 100 cases and three variables with loadings of .3. `"means"`
+#'  finds such a factor more often.
+#'
 #'  For Pearson correlations, each simulated correlation matrix comes directly from the
 #'  sampling distribution of the correlations of `n_obs` cases of uncorrelated normal
 #'  variables (a Wishart matrix scaled to correlations; Anderson, 2003, Sec. 7.2). Rank
 #'  correlations (`"spearman"`, `"kendall"`) need simulated raw data. With `"kendall"` this is
 #'  slow: 1000 datasets can take several minutes, and much longer with many cases or
 #'  variables. A smaller `n_datasets` helps.
+#'
+#'  For polychoric and tetrachoric correlations, the reference data are the observed data with
+#'  the values of each variable in a random order (Garrido et al., 2013; Timmerman &
+#'  Lorenzo-Seva, 2011). This removes the associations but keeps the response distribution of
+#'  each variable. Missing values stay where they are, so with pairwise deletion each reference
+#'  correlation has as many cases as the observed one. The choice between polychoric and Pearson
+#'  correlations matters most for skewed items. In a simulation with 2 to 5 categories and 200
+#'  to 1000 cases (default settings), the suggested number of factors was correct in these
+#'  percentages of the samples, averaged over the numbers of cases and categories, and loadings
+#'  of .5 and .7:
+#'  \itemize{
+#'   \item One factor, half of the items skewed in the opposite direction: 99% with polychoric
+#'     and 78% with Pearson correlations, which often suggested too many factors.
+#'   \item Three factors with correlations of .6, all items skewed in the same direction: 45%
+#'     with polychoric and 63% with Pearson correlations. A wrong number was mostly too small.
+#'   \item In the other conditions, these averages differed by 3 percentage points or less. For
+#'     single combinations, mainly with very skewed binary items, the difference was much larger,
+#'     in both directions.
+#'  }
+#'  Each reference matrix takes about 5 to 15 milliseconds with 12 variables, and about 25 to 150
+#'  milliseconds with 40 variables (more with more categories), so 1000 datasets can take a
+#'  minute or more.
 #'
 #'  The reference eigenvalues are obtained by simulation, so the suggested number
 #'  of factors varies slightly from run to run. Call [base::set.seed()] beforehand to make a
@@ -89,7 +121,9 @@
 #'
 #'  `"PCA"` and `"SMC"` use the same simulated correlation matrices; `"EFA"` draws its own.
 #'  A draw without a result (for example, a singular matrix) is replaced by a new one. If
-#'  this fails repeatedly, the function stops with an error.
+#'  this fails repeatedly, the function stops with an error. With polychoric or tetrachoric
+#'  correlations and missing values, a warning is given if more than 5% of the draws have no
+#'  correlation matrix, because the reference eigenvalues can then be wrong.
 #'
 #'  The `efa_parallel` function can also be called together with other factor
 #'  retention criteria in the [efa_retain()] function.
@@ -117,12 +151,20 @@
 #' for determining the number of factors. Educational and Psychological
 #' Measurement, 70(6), 885-901.
 #'
+#' @source Garrido, L. E., Abad, F. J., & Ponsoda, V. (2013). A new look at Horn's parallel
+#' analysis with ordinal variables. Psychological Methods, 18(4), 454--474.
+#' https://doi.org/10.1037/a0030005
+#'
 #' @source Glorfeld, L. W. (1995). An improvement on Horn's parallel analysis
 #' methodology for selecting the correct number of factors to retain. Educational
 #' and Psychological Measurement, 55(3), 377-393.
 #'
 #' @source Horn, J. L. (1965). A rationale and test for the number of factors in
 #' factor analysis. Psychometrika, 30(2), 179--185. https://doi.org/10.1007/BF02289447
+#'
+#' @source Timmerman, M. E., & Lorenzo-Seva, U. (2011). Dimensionality assessment of ordered
+#' polytomous items with parallel analysis. Psychological Methods, 16(2), 209--220.
+#' https://doi.org/10.1037/a0023353
 #'
 #' @family factor retention criteria
 #'
@@ -140,6 +182,9 @@
 #' # example with correlation matrix with all eigen_types and ML estimation
 #' pa_ml <- efa_parallel(test_models$case_11b$cormat, n_obs = 500, estimator = "ML",
 #'                       n_datasets = 100, eigen_type = c("PCA", "SMC", "EFA"))
+#'
+#' # example with ordinal data and polychoric correlations
+#' pa_poly <- efa_parallel(GRiPS_raw, n_datasets = 100, cor_method = "poly")
 #'
 #' # example without real data
 #' pa_unreal <- efa_parallel(n_obs = 500, n_vars = 10, n_datasets = 100)
@@ -164,7 +209,7 @@ efa_parallel <- function(x = NULL,
                      use = c("pairwise.complete.obs", "all.obs", "complete.obs",
                              "everything", "na.or.complete"),
                      cor_method = c("pearson", "spearman", "kendall", "poly", "tetra"),
-                     decision_rule = c("means", "percentile", "crawford"),
+                     decision_rule = c("crawford", "means", "percentile"),
                      n_factors = 1,
                      estimate_control = NULL,
                      ...) {
@@ -188,7 +233,6 @@ efa_parallel <- function(x = NULL,
                               choices = c("PCA", "SMC", "EFA"))
   use <- .match_arg_ci(use)
   cor_method <- .match_arg_ci(cor_method)
-  .reject_poly_reference(cor_method, "efa_parallel")
   decision_rule <- .match_arg_ci(decision_rule)
   .assert_estimate_control(estimate_control)
   .assert_args({
@@ -209,6 +253,10 @@ efa_parallel <- function(x = NULL,
   # empty.
   size_vec <- .parallel_chunks(n_datasets, max(1L, min(n_datasets, 20L)))
 
+  # The "crawford" rule needs the 95th percentile, also if the user asks for another one.
+  percents <- if (decision_rule == "crawford") unique(c(percent, 95)) else percent
+  ref_names <- c("Means", paste(percents, "Percentile"))
+
   # Prepare objects
   N <- n_obs
   results_PCA <- NA
@@ -221,10 +269,20 @@ efa_parallel <- function(x = NULL,
   n_fac_SMC <- NA
   n_fac_EFA <- NA
   x_dat <- FALSE
+  # the raw data to permute for a polychoric reference, NULL for the other correlations
+  perm_data <- NULL
+
+  if (!is.null(x)) x <- .assert_cor_input(x)
+  if (.is_poly_cor(cor_method) && (is.null(x) || .is_cormat(x))) {
+    cli::cli_abort(
+      c("Parallel analysis with {.code cor_method = {.val {cor_method}}} needs raw data.",
+        "x" = if (is.null(x)) "{.arg x} is {.code NULL}." else "{.arg x} is a correlation matrix.",
+        "i" = "The reference data are the observed data with the values of each variable permuted."),
+      class = "efa_cor_method_unsupported"
+    )
+  }
 
   if (!is.null(x)){
-
-      x <- .assert_cor_input(x)
 
       if (!is.na(n_vars)) {
         cli::cli_warn(
@@ -242,7 +300,16 @@ efa_parallel <- function(x = NULL,
                                  singular_tail = "parallel analysis is not possible")
       R <- prep$R
       N <- prep$N
-      .warn_pairwise_n(prep, "With this sample size, parallel analysis can suggest too many factors.")
+      if (.is_poly_cor(cor_method)) {
+        # the correlations of the cases that the observed correlations use, and no warning on
+        # the sample size: permuted data have the same number of cases for each pair
+        perm_data <- data.matrix(x)
+        if (.is_listwise_use(use)) {
+          perm_data <- perm_data[stats::complete.cases(perm_data), , drop = FALSE]
+        }
+      } else {
+        .warn_pairwise_n(prep, "With this sample size, parallel analysis can suggest too many factors.")
+      }
       eigvals_R <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
 
       if ("PCA" %in% eigen_type) {
@@ -295,36 +362,27 @@ efa_parallel <- function(x = NULL,
     # correlation matrix, so when both are requested they are read off one set of
     # simulated datasets instead of two independent ones -- which halves the simulation
     # and pairs the two reference series dataset by dataset.
-    if (all(c("PCA", "SMC") %in% eigen_type)) {
+    n_redrawn <- 0
+    sim_types <- c(PCA = "PCA", SMC = "SMCs")[c("PCA", "SMC") %in% eigen_type]
+    if (length(sim_types) > 0) {
 
-      eigvals_both <- .parallel_sim_chunks(size_vec, label = "PCA and SMCs", N = N,
-                                           n_vars = n_vars, eigen_type = 3,
-                                           cor_method = cor_method,
-                                           maxit = n_datasets * 10)
-      eigvals_PCA <- eigvals_both[, seq_len(n_vars), drop = FALSE]
-      eigvals_SMC <- eigvals_both[, n_vars + seq_len(n_vars), drop = FALSE]
-
-    } else if ("PCA" %in% eigen_type) {
-
-      eigvals_PCA <- .parallel_sim_chunks(size_vec, label = "PCA", N = N,
-                                          n_vars = n_vars, eigen_type = 1,
-                                          cor_method = cor_method)
-
-    } else if ("SMC" %in% eigen_type) {
-
-      eigvals_SMC <- .parallel_sim_chunks(size_vec, label = "SMCs", N = N,
-                                          n_vars = n_vars, eigen_type = 2,
+      eigvals_sim <- .parallel_sim_chunks(size_vec, label = paste(sim_types, collapse = " and "),
+                                          N = N, n_vars = n_vars,
+                                          eigen_type = sum(c(PCA = 1, SMC = 2)[names(sim_types)]),
                                           cor_method = cor_method,
-                                          maxit = n_datasets * 10)
+                                          maxit = n_datasets * 10, perm_data = perm_data)
+      n_redrawn <- sum(attr(eigvals_sim, "n_redrawn"))
+      eigvals_PCA <- eigvals_sim[, seq_len(n_vars), drop = FALSE]
+      eigvals_SMC <- eigvals_sim[, ncol(eigvals_sim) - n_vars + seq_len(n_vars), drop = FALSE]
 
     }
 
     if ("PCA" %in% eigen_type) {
 
-      results_PCA <- .parallel_summarise(eigvals_PCA, percent = percent,
+      results_PCA <- .parallel_summarise(eigvals_PCA, percent = percents,
                                         n_vars = n_vars)
 
-      colnames(results_PCA) <- c("Means", paste(percent, "Percentile"))
+      colnames(results_PCA) <- ref_names
 
       if (isTRUE(x_dat)) {
         n_fac_PCA <- .determine_factors(decision_rule = decision_rule,
@@ -337,10 +395,10 @@ efa_parallel <- function(x = NULL,
 
     if ("SMC" %in% eigen_type) {
 
-      results_SMC <- .parallel_summarise(eigvals_SMC, percent = percent,
+      results_SMC <- .parallel_summarise(eigvals_SMC, percent = percents,
                                         n_vars = n_vars)
 
-      colnames(results_SMC) <- c("Means", paste(percent, "Percentile"))
+      colnames(results_SMC) <- ref_names
 
       if (isTRUE(x_dat)) {
       n_fac_SMC <- .determine_factors(decision_rule = decision_rule,
@@ -358,13 +416,15 @@ efa_parallel <- function(x = NULL,
                                              n_factors = n_factors,
                                              cor_method = cor_method,
                                              estimate_control = estimate_control, ...,
+                                             perm_data = perm_data,
                                              future.seed = TRUE)
+      n_redrawn <- n_redrawn + sum(unlist(lapply(eigvals_EFA, attr, "n_redrawn")))
       eigvals_EFA <- do.call(rbind, eigvals_EFA)
 
-      results_EFA <- .parallel_summarise(eigvals_EFA, percent = percent,
+      results_EFA <- .parallel_summarise(eigvals_EFA, percent = percents,
                                         n_vars = n_vars)
 
-      colnames(results_EFA) <- c("Means", paste(percent, "Percentile"))
+      colnames(results_EFA) <- ref_names
 
       if (isTRUE(x_dat)) {
       n_fac_EFA <- .determine_factors(decision_rule = decision_rule,
@@ -373,6 +433,16 @@ efa_parallel <- function(x = NULL,
                                       percent = percent)
       }
 
+    }
+
+    n_draws <- n_datasets * ((length(sim_types) > 0) + ("EFA" %in% eigen_type)) + n_redrawn
+    if (n_redrawn / n_draws > .05) {
+      cli::cli_warn(
+        c("{round(100 * n_redrawn / n_draws)}% of the permuted datasets had no correlation matrix and were replaced by new ones.",
+          "!" = "The reference eigenvalues, and thus the suggested number of factors, can be wrong.",
+          "i" = "Some pairs of variables have too few cases, or too few cases in a category. Remove variables with many missing values, or combine rare categories."),
+        class = "efa_parallel_redrawn"
+      )
     }
 
   settings <- list(
@@ -430,7 +500,8 @@ efa_parallel <- function(x = NULL,
     settings = settings,
     subtitle = .eigen_subtitle(
       eigen_type,
-      paste0(.retention_count(n_datasets), " simulated datasets")),
+      paste0(.retention_count(n_datasets), if (is.null(perm_data)) " simulated" else " permuted",
+             " datasets")),
     note = if (isTRUE(x_dat)) {
       paste0("Number of factors retained using the \"", decision_rule,
              "\" decision rule.")
@@ -444,44 +515,69 @@ efa_parallel <- function(x = NULL,
 }
 
 
+# Function that draws one correlation matrix of the null model (uncorrelated variables) with the
+# estimator of the observed correlations.
+# - "pearson": drawn directly from its exact sampling distribution, the Wishart distribution
+#   rescaled to correlations, as the compiled .parallel_sim() does.
+# - "spearman", "kendall": the correlations of data drawn with the shared multivariate-normal
+#   kernel.
+# - "poly", "tetra": the correlations of `perm_data` after a permutation of the observed values
+#   of each column, screened and smoothed as the observed matrix (.prepare_cor_input()). The
+#   function returns NULL if the matrix cannot be computed or is singular.
+.null_cor_sampler <- function(cor_method, n_vars, N, perm_data = NULL) {
+  R_null <- diag(n_vars)
+  if (cor_method == "pearson") {
+    return(function() stats::cov2cor(stats::rWishart(1L, N - 1, R_null)[, , 1]))
+  }
+  if (!.is_poly_cor(cor_method)) {
+    return(function() stats::cor(.simulate_cfm_mvn(R_null, N), method = cor_method))
+  }
+  observed <- lapply(seq_len(n_vars), function(j) which(!is.na(perm_data[, j])))
+  function() {
+    for (j in seq_len(n_vars)) {
+      o <- observed[[j]]
+      perm_data[o, j] <- perm_data[o[sample.int(length(o))], j]
+    }
+    # the only warning is on variables with many categories, which the observed data gave
+    R <- tryCatch(suppressWarnings(.polychoric(perm_data, label_acov = FALSE)$R),
+                  efa_cor_na = function(e) NULL)
+    if (is.null(R)) return(NULL)
+    screened <- .screen_cor(R)
+    if (screened$status == "singular") NULL else screened$R
+  }
+}
+
 # Reference eigenvalues for one "EFA" simulation chunk: the final eigenvalues of an EFA fit
-# to each simulated null-model correlation matrix.
+# to each simulated null-model correlation matrix. The attribute "n_redrawn" counts the
+# permuted datasets without a correlation matrix.
 .parallel_EFA_sim <- function(n_datasets, n_vars, N, n_factors, cor_method,
-                              estimate_control = NULL, ...){
+                              estimate_control = NULL, ..., perm_data = NULL){
 
   eigvals <- matrix(nrow = n_datasets, ncol = n_vars)
-
-  # The null model has uncorrelated variables (identity correlation). A Pearson
-  # reference matrix is drawn directly from its exact sampling distribution, the
-  # Wishart distribution rescaled to correlations, as .parallel_sim() does. Rank
-  # correlations need data, so for them the data are drawn with the shared
-  # multivariate-normal kernel and then correlated.
-  R_null <- diag(n_vars)
-  draw_R <- if (cor_method == "pearson") {
-    function() stats::cov2cor(stats::rWishart(1L, N - 1, R_null)[, , 1])
-  } else {
-    function() stats::cor(.simulate_cfm_mvn(R_null, N), method = cor_method)
-  }
+  draw_R <- .null_cor_sampler(cor_method, n_vars, N, perm_data)
+  n_redrawn <- 0
 
   for(i in seq_len(n_datasets)){
 
-    R <- draw_R()
-    eigvals_i <- try(suppressWarnings(suppressMessages(
-      efa_fit(R, n_factors = n_factors, n_obs = N, rotation = "none",
-              estimate_control = estimate_control, ...)$final_eigen)), silent = TRUE)
-    it_i <- 1
-    while (inherits(eigvals_i, "try-error") && it_i < 25) {
-      R <- draw_R()
-      eigvals_i <- try(suppressWarnings(suppressMessages(
-        efa_fit(R, n_factors = n_factors, n_obs = N, rotation = "none",
-                estimate_control = estimate_control, ...)$final_eigen)), silent = TRUE)
+    eigvals_i <- NULL
+    it_i <- 0
+    while (is.null(eigvals_i) && it_i < 25) {
       it_i <- it_i + 1
+      R <- draw_R()
+      if (is.null(R)) {
+        n_redrawn <- n_redrawn + 1
+        next
+      }
+      eigvals_i <- tryCatch(suppressWarnings(suppressMessages(
+        efa_fit(R, n_factors = n_factors, n_obs = N, rotation = "none",
+                estimate_control = estimate_control, ...)$final_eigen)),
+        error = function(e) NULL)
     }
 
-    if (inherits(eigvals_i, "try-error")) {
+    if (is.null(eigvals_i)) {
       cli::cli_abort(
         c("Eigenvalues from simulated data via {.val EFA} could not be found in 25 tries.",
-          "i" = "This is likely due to singular matrices."),
+          "i" = .sim_failed_hint(perm_data)),
         class = "efa_parallel_sim_failed"
       )
     }
@@ -490,7 +586,17 @@ efa_parallel <- function(x = NULL,
 
   }
 
+  if (n_redrawn > 0) attr(eigvals, "n_redrawn") <- n_redrawn
   return(eigvals)
+}
+
+# The likely cause if the simulation finds no usable correlation matrix.
+.sim_failed_hint <- function(perm_data) {
+  if (is.null(perm_data)) {
+    "This is likely due to singular matrices."
+  } else {
+    "In the permuted data, some pairs of variables have too few cases, or too few cases in a category. Remove variables with many missing values, or combine rare categories."
+  }
 }
 
 # One simulation chunk, reporting a failure instead of raising it, so that one bad draw
@@ -513,9 +619,13 @@ efa_parallel <- function(x = NULL,
 # reports its own failure through .parallel_sim_eig_try(), so what is caught here is a failure
 # of future.apply itself (a lost worker, say), which is retried the same way.
 #
+# A failed chunk of permuted data is not redrawn: it stops only after many draws without a
+# correlation matrix, and each draw is slow.
+#
 # `label` names the eigenvalue type in the abort, which carries the failure that defeated the
-# last attempt as its parent, so the reason a chunk kept failing is not lost.
-.parallel_sim_chunks <- function(size_vec, label, ..., max_tries = 25L) {
+# last attempt as its parent, so the reason a chunk kept failing is not lost. The attribute
+# "n_redrawn" is the sum over the chunks (see .parallel_sim_eig()).
+.parallel_sim_chunks <- function(size_vec, label, ..., perm_data = NULL, max_tries = 25L) {
 
   out <- vector("list", length(size_vec))
   todo <- seq_along(size_vec)
@@ -524,7 +634,7 @@ efa_parallel <- function(x = NULL,
   for (i in seq_len(max_tries)) {
 
     res <- try(future.apply::future_lapply(size_vec[todo], .parallel_sim_eig_try, ...,
-                                           future.seed = TRUE),
+                                           perm_data = perm_data, future.seed = TRUE),
                silent = TRUE)
 
     if (inherits(res, "try-error")) {
@@ -534,16 +644,27 @@ efa_parallel <- function(x = NULL,
 
     out[todo] <- res
     failed <- vapply(res, inherits, logical(1L), what = "try-error")
-    if (!any(failed)) return(do.call(rbind, out))
+    if (!any(failed)) {
+      n_redrawn <- sum(unlist(lapply(out, attr, "n_redrawn")))
+      out <- do.call(rbind, out)
+      if (n_redrawn > 0) attr(out, "n_redrawn") <- n_redrawn
+      return(out)
+    }
 
     todo <- todo[failed]
     cause <- attr(out[[todo[1L]]], "condition")
+    if (!is.null(perm_data)) break
   }
 
   cli::cli_abort(
-    c("Eigenvalues from simulated data via {.val {label}} could not be found in
-       {max_tries} tries.",
-      "i" = "This is likely due to singular matrices."),
+    if (is.null(perm_data)) {
+      c("Eigenvalues from simulated data via {.val {label}} could not be found in
+         {max_tries} tries.",
+        "i" = .sim_failed_hint(perm_data))
+    } else {
+      c("Eigenvalues from permuted data via {.val {label}} could not be found.",
+        "i" = if (inherits(cause, "efa_parallel_sim_failed")) .sim_failed_hint(perm_data))
+    },
     class = "efa_parallel_sim_failed",
     parent = cause
   )
@@ -551,15 +672,12 @@ efa_parallel <- function(x = NULL,
 
 # Reference eigenvalues for one simulation chunk. Horn's (1965) parallel analysis
 # requires the reference matrices to be built with the same correlation estimator
-# as the observed data. The default Pearson case uses the compiled .parallel_sim(),
-# which draws each reference correlation matrix directly from its exact sampling
-# distribution (no data are simulated, so the cost does not grow with N). Rank-based
-# estimators ("spearman", "kendall") need data: they draw the null-model data with the
-# shared multivariate-normal kernel (.simulate_cfm_mvn on the identity correlation --
-# uncorrelated variables) and then correlate them with stats::cor(), so the reference
-# matches the observed correlation estimator rather than always being Pearson.
+# as the observed data. The default Pearson case uses the compiled .parallel_sim(), whose cost
+# does not grow with N; the other estimators need data (see .null_cor_sampler()). For permuted
+# data, the simulation stops after 25 draws in a row without a correlation matrix, and the
+# attribute "n_redrawn" counts the draws without one.
 .parallel_sim_eig <- function(n_datasets, n_vars, N, eigen_type, cor_method,
-                              maxit = 10000) {
+                              maxit = 10000, perm_data = NULL) {
 
   if (cor_method == "pearson") {
     return(.parallel_sim(n_datasets, n_vars, N, eigen_type, maxit))
@@ -573,20 +691,24 @@ efa_parallel <- function(x = NULL,
   smc_col <- if (want_pca) n_vars else 0L
   success <- 0L
   iter <- 0L
-
-  # The null-model reference data are uncorrelated variables, drawn with the shared
-  # kernel from the identity correlation (the no-factor case).
-  R_null <- diag(n_vars)
+  n_redrawn <- 0L
+  in_a_row <- 0L
+  draw_R <- .null_cor_sampler(cor_method, n_vars, N, perm_data)
 
   # One loop over the draws for both series, matching the compiled .parallel_sim(): PCA
   # and SMC differ only in the diagonal substituted into the same simulated correlation
   # matrix, so one draw serves both and a draw the SMC series cannot use is discarded
-  # for the PCA series too. Only the SMC series can reject a draw and so needs the maxit
+  # for the PCA series too. Only the SMC series can reject a matrix and so needs the maxit
   # retry bound; the PCA series runs all n_datasets draws regardless of maxit.
-  while (success < n_datasets && (!want_smc || iter < maxit)) {
+  while (success < n_datasets && (!want_smc || iter < maxit) && in_a_row < 25L) {
     iter <- iter + 1L
-    x <- .simulate_cfm_mvn(R_null, N)
-    R <- stats::cor(x, method = cor_method)
+    R <- draw_R()
+    if (is.null(R)) {
+      n_redrawn <- n_redrawn + 1L
+      in_a_row <- in_a_row + 1L
+      next
+    }
+    in_a_row <- 0L
 
     if (want_smc) { # SMC: replace the diagonal with squared multiple correlations;
       # skip the draw if the simulated matrix is singular.
@@ -609,40 +731,27 @@ efa_parallel <- function(x = NULL,
   }
 
   if (success < n_datasets) {
-    cli::cli_abort("Could not generate enough non-singular matrices.",
+    cli::cli_abort(if (in_a_row >= 25L) {
+                     "25 permuted datasets in a row had no correlation matrix."
+                   } else {
+                     "Could not generate enough non-singular matrices."
+                   },
                    class = "efa_parallel_sim_failed")
   }
 
+  if (n_redrawn > 0L) attr(eig_vals, "n_redrawn") <- n_redrawn
   eig_vals
 }
 
+# Number of factors up to the first observed eigenvalue that does not exceed its reference
+# value. The rule "crawford" needs the column "95 Percentile" in `results`.
 .determine_factors <- function(decision_rule, eigvals_real, results, percent){
 
-# determine the number of factors to retain
-if (decision_rule == "crawford") {
-  # n factors from resampling
-  if ("95 Percentile" %in% colnames(results)) {
-    crawford <- c(results[1, "95 Percentile"],
-                  results[-1, "Means"])
-    n_fac <- which(!(eigvals_real > crawford))[1] - 1
-  } else {
-    cli::cli_warn(
-      c("{.code decision_rule = \"crawford\"} was specified, but the 95th percentile was not used; using means instead.",
-        "i" = "To use {.val crawford}, set {.code percent = 95}."),
-      class = "efa_parallel_crawford"
-    )
-    n_fac <- which(!(eigvals_real > results[, "Means"]))[1] - 1
-  }
-
-} else if (decision_rule == "means") {
-  n_fac <- which(!(eigvals_real > results[, "Means"]))[1] - 1
-
-} else if (decision_rule == "percentile") {
-
-  pp <- paste(percent, "Percentile")
-  n_fac <- which(!(eigvals_real > results[, pp]))[1] - 1
-
-}
+  reference <- switch(decision_rule,
+                      crawford = c(results[1, "95 Percentile"], results[-1, "Means"]),
+                      means = results[, "Means"],
+                      percentile = results[, paste(percent, "Percentile")])
+  n_fac <- which(!(eigvals_real > reference))[1] - 1
 
   # When every observed eigenvalue exceeds its reference the rule finds no crossing
   # (`which()` is empty, so the index is NA). Every dimension then sits above the

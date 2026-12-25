@@ -14,8 +14,11 @@
 # its own comparison-data generation, not an EFA), so neither applies to them.
 # `poly_ok = FALSE` marks the criteria that do not support polychoric/tetrachoric
 # correlations -- either because they compare the data against continuous
-# reference data (PARALLEL, NEST, HULL) or because their normal-theory chi-square
-# test is not valid for such correlations (SMT). CD resamples the observed values,
+# reference data (NEST, HULL) or because their normal-theory chi-square
+# test is not valid for such correlations (SMT). `poly_default = FALSE` marks a criterion
+# that supports them but is then not a default criterion of efa_retain(), because it can
+# suggest too many factors (EKC). `needs_raw = "poly"` marks a criterion that needs the raw
+# data only for these correlations (PARALLEL permutes them). CD resamples the observed values,
 # so it uses Pearson correlations by design (Ruscio & Roche, 2012) and runs on them
 # instead. `needs_N = TRUE` marks the criteria that need N with a correlation matrix.
 # HULL reuses `ctl$n_fac_PA`, a parallel-analysis suggestion, when efa_retain() sets it.
@@ -36,7 +39,8 @@
       out
     }),
   EKC = list(
-    label = "Empirical Kaiser Criterion", needs_raw = FALSE, needs_N = TRUE,
+    label = "Empirical Kaiser Criterion", needs_raw = FALSE, poly_default = FALSE,
+    needs_N = TRUE,
     fun = function(x, ctl) {
       efa_ekc(x, n_obs = ctl$n_obs, use = ctl$use, cor_method = ctl$cor_method)
     }),
@@ -82,16 +86,26 @@
                       ctl$dots))
     }),
   PARALLEL = list(
-    label = "Parallel analysis", needs_raw = FALSE, poly_ok = FALSE, needs_N = TRUE,
+    label = "Parallel analysis", needs_raw = "poly", needs_N = TRUE,
     fun = function(x, ctl) {
-      do.call(efa_parallel, c(list(x, n_obs = ctl$n_obs, n_datasets = ctl$n_datasets,
-                               percent = ctl$percent,
-                               eigen_type = ctl$eigen_type_other, use = ctl$use,
-                               cor_method = ctl$cor_method,
-                               decision_rule = ctl$decision_rule,
-                               n_factors = ctl$n_factors, estimator = ctl$estimator,
-                               estimate_control = ctl$estimate_control),
-                          ctl$dots))
+      raw <- .is_poly_cor(ctl$cor_method)
+      withCallingHandlers(
+        do.call(efa_parallel, c(list(x, n_obs = if (raw) NA else ctl$n_obs,
+                                 n_datasets = ctl$n_datasets,
+                                 percent = ctl$percent,
+                                 eigen_type = ctl$eigen_type_other, use = ctl$use,
+                                 cor_method = ctl$cor_method,
+                                 decision_rule = ctl$decision_rule,
+                                 n_factors = ctl$n_factors, estimator = ctl$estimator,
+                                 estimate_control = ctl$estimate_control),
+                            ctl$dots)),
+        # efa_retain() gave the warnings on the correlations when it computed them
+        warning = function(w) {
+          if (raw && inherits(w, c("efa_cor_smoothed", "efa_cor_many_categories",
+                                   "efa_cor_zero_cell", "efa_cor_boundary"))) {
+            invokeRestart("muffleWarning")
+          }
+        })
     }),
   SCREE = list(
     label = "Scree plot", needs_raw = FALSE, visual = TRUE,
@@ -120,7 +134,7 @@
                            gof = "CAF", eigen_type_hull = "PCA",
                            decision_rule_hull = "percentile", eigen_type_other = "PCA",
                            n_factors = 1, n_datasets = 1000, percent = 95,
-                           decision_rule = "means",
+                           decision_rule = "crawford",
                            n_datasets_nest = 1000, alpha_nest = .05,
                            estimate_control = NULL, dots = list()) {
   list(n_obs = n_obs, use = use, cor_method = cor_method,

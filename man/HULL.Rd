@@ -55,8 +55,8 @@ use the CAF.}
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}
 
-\item{percent}{numeric. The percentile to take from the simulated eigenvalues.
-Default is 95. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}
+\item{percent}{numeric. The percentile to take from the simulated eigenvalues for the
+rule \code{"percentile"}. Default is 95. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}
 
 \item{decision_rule}{character. Passed to \code{\link[=efa_parallel]{efa_parallel()}} in \code{\link[=efa_hull]{efa_hull()}}. Which rule
 to use to determine the number of factors to retain. Default is \code{"means"}, which uses

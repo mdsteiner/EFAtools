@@ -81,7 +81,9 @@ criterion, and the scree plot use PCA eigenvalues, and the Hull method uses the 
 percentile in its parallel analysis by default. Thus, its results can differ from those of
 `N_FACTORS()`, which keeps its own defaults. In the same way, `efa_hull()` uses ML, the CAF, and
 PCA eigenvalues with the 95th percentile by default, but `HULL()` keeps PAF, all three indices,
-and SMC eigenvalues with the mean rule.
+and SMC eigenvalues with the mean rule. The parallel analysis in `efa_parallel()` and
+`efa_retain()` compares the first eigenvalue with the 95th percentile and the later ones with the
+mean (`decision_rule = "crawford"`), but `PARALLEL()` and `N_FACTORS()` keep the mean rule.
 `efa_schmid_leiman()` fits the second-order factor with the estimator of the first-order
 solution, but `SL()` keeps PAF.
 

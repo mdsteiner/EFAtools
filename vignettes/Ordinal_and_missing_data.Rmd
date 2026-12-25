@@ -78,6 +78,27 @@ estimator such as DWLS is less biased than normal-theory maximum likelihood. The
 normal-theory standard errors and fit indices are also better replaced by robust (sandwich)
 versions.
 
+### Number of Factors
+
+With `cor_method = "poly"` (or `"tetra"` for binary items), `efa_retain()` runs the retention
+criteria that support these correlations. By default, these are comparison data, the minimum
+average partial test, and parallel analysis. Parallel analysis needs the raw data here: it
+compares the eigenvalues with those of the same data after the values of each item were put in a
+random order. This keeps the response distribution of each item but removes the associations.
+We use few datasets to keep the example fast.
+
+```{r}
+set.seed(42)
+efa_retain(d_ord, criteria = c("map", "parallel"), cor_method = "poly", n_datasets = 100)
+```
+
+The correlation makes the largest difference if some items are skewed in one direction and others
+in the opposite direction. Pearson correlations then often suggest extra factors that only
+separate the two kinds of items. If all items are skewed in the same direction and the factors
+are highly correlated, however, parallel analysis with polychoric correlations suggests too few
+factors more often than with Pearson correlations (see `?efa_parallel`). It is then useful to
+compare both.
+
 ### Polychoric Correlations, DWLS, and Robust Standard Errors
 
 `efa_fit()` computes the polychoric correlation when `cor_method = "poly"` and fits it with

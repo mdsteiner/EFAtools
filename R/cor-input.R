@@ -992,7 +992,7 @@
 # Polychoric and tetrachoric correlations are on the scale of rho, but vary more than Pearson
 # correlations, so the sample eigenvalues exceed the reference values of the EKC too often. Of
 # `criteria`, only the EKC is affected: MAP has no reference values, and the other criteria do not
-# accept these correlations.
+# accept these correlations. (Parallel analysis takes its reference from permuted data.)
 .warn_pearson_reference <- function(prep, cor_method, criteria) {
   poly <- .is_poly_cor(cor_method)
   if (poly) criteria <- intersect(criteria, "EKC")
@@ -1006,9 +1006,9 @@
         "i" = "Its reference values are made for Pearson correlations, but {type} correlations vary
                more from sample to sample, mainly with few categories, and more so with skewed
                items.",
-        "i" = "Compare it with MAP for the same correlations ({.fn efa_map}) and with comparison
-               data ({.fn efa_cd}). These two can suggest too few factors. Comparison data always
-               suggest at least one factor."),
+        "i" = "Compare it with parallel analysis ({.fn efa_parallel}) and MAP ({.fn efa_map}) for
+               the same correlations, and with comparison data ({.fn efa_cd}). These can suggest
+               too few factors. Comparison data always suggest at least one factor."),
       class = "efa_poly_reference"
     )
   } else {
@@ -1025,8 +1025,8 @@
 # Polychoric/tetrachoric correlations describe the observed data only. Criteria that cannot
 # honour them reject the request with one shared classed condition rather than returning a
 # silently invalid answer. `why` states which property fails: by default that the criterion
-# compares the data against a separately generated continuous reference (efa_parallel(),
-# efa_nest(), efa_hull()); for efa_smt() that its sequential tests rest on a normal-theory ML
+# compares the data against a separately generated continuous reference (efa_nest(),
+# efa_hull()); for efa_smt() that its sequential tests rest on a normal-theory ML
 # chi-square (and the RMSEA and AIC derived from it), which is not valid for such
 # correlations; and for efa_cd() that its comparison data keep the observed distributions, so
 # Pearson correlations already suit ordinal data. It is a cli template evaluated here, so it

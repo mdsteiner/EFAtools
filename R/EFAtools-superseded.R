@@ -44,6 +44,9 @@
 #     criterion runs.
 #   * Let through: the retention wrappers give the warnings on `cor_method` (for example
 #     `efa_poly_reference`). The results do not change.
+#   * Let through: with "poly" or "tetra" and raw data, PARALLEL() gives a result (before, an
+#     error) and N_FACTORS() runs its PARALLEL criterion (before, skipped). N_FACTORS() keeps the
+#     EKC, because it names its default criteria in the call.
 #   * Let through: `EKC(type)` and `N_FACTORS(ekc_type)` warn (deprecated on the
 #     successors) and can give a different number of factors; `EKC(...)$settings$type` is
 #     NULL. A silent change of the result would be the one outcome a caller cannot detect,
@@ -54,7 +57,8 @@
 #   * Pinned: N_FACTORS() and HULL() forward their own frozen defaults. They keep the SMC
 #     eigenvalues, all three Hull goodness-of-fit indices (which efa_retain() and efa_hull()
 #     do not use by default), and the mean rule in the parallel
-#     analysis that bounds the Hull method; HULL() keeps PAF.
+#     analysis that bounds the Hull method; HULL() keeps PAF. PARALLEL() and N_FACTORS()
+#     keep the mean rule for parallel analysis (efa_parallel() uses "crawford").
 
 # Reject the successor-only `estimator` name when it lands in a wrapper's `...`: the
 # wrappers with a frozen `method` formal splice their own `estimator = method` translation
@@ -145,6 +149,10 @@ KMO <- function(x, use = c("pairwise.complete.obs", "all.obs", "complete.obs",
 #' @param N numeric. The number of observations; passed to [efa_parallel()] as `n_obs`.
 #' @param eigen_type character. One or more of `"PCA"`, `"SMC"`, and `"EFA"` (see
 #'  [efa_parallel()]). Default is all three.
+#' @param decision_rule character. Which rule to use to determine the number of factors to
+#'  retain. Default is `"means"`, which uses the average simulated eigenvalues.
+#'  `"percentile"` uses the percentile specified in `percent`. `"crawford"` uses the 95th
+#'  percentile for the first factor and the mean afterwards (based on Crawford et al., 2010).
 #' @param ... Further arguments passed on to the [efa_fit()] fits. For example,
 #'  `estimator`, to change the estimator (default is "PAF"; PAF is more robust, but it
 #'  will take longer compared to "ML" and "ULS"), or one of the estimation tuning knobs
@@ -172,6 +180,8 @@ PARALLEL <- function(x = NULL,
                      ...) {
   .local_fixed_notation()
   .reject_current_dot(...names(), "PARALLEL", "efa_parallel")
+  # resolved here: efa_parallel() lists these choices in another order, with "crawford" first
+  decision_rule <- .match_arg_ci(decision_rule)
   do.call(efa_parallel,
           c(list(x, n_obs = N, n_vars = n_vars, n_datasets = n_datasets,
                  percent = percent, eigen_type = eigen_type, use = use,

@@ -21,8 +21,8 @@ PARALLEL(
 }
 \arguments{
 \item{x}{matrix or data.frame. The real data to compare the simulated eigenvalues
-against. Must not contain variables of classes other than numeric. Can be a
-correlation matrix or raw data.}
+against. Must not contain variables of classes other than numeric (or ordered factors
+with \code{"poly"} / \code{"tetra"}). Can be a correlation matrix or raw data.}
 
 \item{N}{numeric. The number of observations; passed to \code{\link[=efa_parallel]{efa_parallel()}} as \code{n_obs}.}
 
@@ -33,8 +33,9 @@ dimensions are taken from \code{x}.}
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000.}
 
-\item{percent}{numeric. The percentile to take from the simulated eigenvalues.
-Default is 95.}
+\item{percent}{numeric. The percentile to take from the simulated eigenvalues for the
+rule \code{"percentile"} and for the plot. Default is 95. The rule \code{"crawford"} always uses
+the 95th percentile.}
 
 \item{eigen_type}{character. One or more of \code{"PCA"}, \code{"SMC"}, and \code{"EFA"} (see
 \code{\link[=efa_parallel]{efa_parallel()}}). Default is all three.}
@@ -42,21 +43,16 @@ Default is 95.}
 \item{use}{character. Passed to \code{\link[stats:cor]{stats::cor()}} for raw data. Default is
 \code{"pairwise.complete.obs"}.}
 
-\item{cor_method}{character. One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"},
-passed to \code{\link[stats:cor]{stats::cor()}}. Default is \code{"pearson"}. \code{"poly"} and \code{"tetra"} are not
-supported because parallel analysis compares the data against simulated continuous
-reference data.}
+\item{cor_method}{character. Correlation computed from raw data: \code{"pearson"} (default),
+\code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"} for
+polychoric / tetrachoric correlations of ordinal / binary data. The reference data use the
+same correlation. \code{"poly"} and \code{"tetra"} need raw data, because their reference data are
+the observed data with permuted values (see details).}
 
-\item{decision_rule}{character. Which rule to use to determine the number of
-factors to retain. Default is \code{"means"}, which will use the average
-simulated eigenvalues. \code{"percentile"}, uses the percentiles specified
-in percent. \code{"crawford"} uses the 95th percentile for the first factor
-and the mean afterwards (based on Crawford et al, 2010). All three rules retain
-the factors up to the first observed eigenvalue that fails to exceed its
-reference value; an eigenvalue further down the series that rises above its own
-reference again therefore adds no factor. Because the average simulated
-eigenvalue is a lower reference than the percentile, \code{"means"} tends to retain
-more factors than the more conservative \code{"percentile"} rule (Glorfeld, 1995).}
+\item{decision_rule}{character. Which rule to use to determine the number of factors to
+retain. Default is \code{"means"}, which uses the average simulated eigenvalues.
+\code{"percentile"} uses the percentile specified in \code{percent}. \code{"crawford"} uses the 95th
+percentile for the first factor and the mean afterwards (based on Crawford et al., 2010).}
 
 \item{n_factors}{numeric. Number of factors to extract if "EFA" is included in
 \code{eigen_type}. Default is 1.}

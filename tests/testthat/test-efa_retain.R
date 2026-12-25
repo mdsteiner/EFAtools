@@ -261,17 +261,17 @@ test_that("default criteria that cannot use the input are skipped without a warn
 })
 
 test_that("with polychoric correlations, CD and Bartlett's test use Pearson correlations", {
-  # HULL, NEST, and PARALLEL compare against continuous reference data and are skipped
-  # without a warning; CD resamples the observed values, so it runs on the Pearson
-  # correlations of the same data, as in the original method (Ruscio & Roche, 2012). The EKC
-  # runs on the polychoric correlations and gives its warning once.
+  # HULL and NEST compare against continuous reference data and are skipped
+  # without a warning, and the EKC is not a default criterion; CD resamples the observed values,
+  # so it runs on the Pearson correlations of the same data, as in the original method (Ruscio &
+  # Roche, 2012).
   set.seed(1)
-  expect_identical(
+  expect_length(
     warning_classes(
-      nf <- efa_retain(GRiPS_raw, cor_method = "poly", n_pop = 500, n_samples = 20)),
-    "efa_poly_reference")
-  expect_named(nf$outputs, c("CD", "EKC", "MAP"))
-  expect_named(nf$not_run, c("HULL", "NEST", "PARALLEL"))
+      nf <- efa_retain(GRiPS_raw, cor_method = "poly", n_pop = 500, n_samples = 20,
+                       n_datasets = 20)), 0L)
+  expect_named(nf$outputs, c("CD", "MAP", "PARALLEL"))
+  expect_named(nf$not_run, c("EKC", "HULL", "NEST"))
   expect_identical(nf$outputs$CD$settings$cor_method, "pearson")
   expect_false(is.null(nf$outputs$CD$subtitle))
   set.seed(1)
@@ -317,6 +317,48 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
   expect_identical(
     warning_classes(efa_retain(inc, cor_method = "poly", criteria = "MAP")),
     c("efa_cor_smoothed", "efa_pairwise_n"))
+})
+
+test_that("with polychoric correlations, PARALLEL permutes the raw data", {
+  # EKC runs if it is requested, with its warning
+  expect_identical(
+    warning_classes(nf <- efa_retain(GRiPS_raw, cor_method = "poly", suitability = FALSE,
+                                     criteria = "EKC")), "efa_poly_reference")
+  expect_named(nf$outputs, "EKC")
+
+  # the same result as a direct call, and each warning on the correlations only once: items 1
+  # and 2 have an empty cell, items 3 and 4 a monotone table, and pairwise deletion applies
+  set.seed(1)
+  x <- 1 * (matrix(stats::rnorm(600), 150) + stats::rnorm(150) > 0)
+  x[x[, 1] == 1, 2] <- 1
+  x[, 3] <- rep(1:3, 50)
+  x[, 4] <- x[, 3]
+  x[cbind(1:20, rep_len(1:4, 20))] <- NA
+  set.seed(2)
+  cls <- warning_classes(
+    nf <- efa_retain(x, cor_method = "poly", suitability = FALSE, criteria = "PARALLEL",
+                     n_datasets = 10))
+  expect_true(all(c("efa_cor_zero_cell", "efa_cor_boundary") %in% cls))
+  expect_identical(anyDuplicated(cls), 0L)
+  # the sample size does not enter the reference
+  expect_false("efa_pairwise_n" %in% cls)
+  set.seed(2)
+  direct <- suppressWarnings(efa_parallel(x, cor_method = "poly", n_datasets = 10))
+  expect_equal(nf$outputs$PARALLEL, direct)
+
+  # the warning on many categories comes from another place, and is also given once
+  set.seed(3)
+  many <- matrix(sample.int(12, 900, replace = TRUE), 300)
+  expect_identical(
+    warning_classes(efa_retain(many, cor_method = "poly", suitability = FALSE,
+                               criteria = "PARALLEL", n_datasets = 5)),
+    "efa_cor_many_categories")
+
+  # a matrix has no values to permute
+  nf_mat <- efa_retain(stats::cor(GRiPS_raw), n_obs = 810, cor_method = "poly",
+                       suitability = FALSE)
+  expect_named(nf_mat$outputs, "MAP")
+  expect_named(nf_mat$not_run, c("CD", "EKC", "HULL", "NEST", "PARALLEL"))
 })
 
 test_that("pairwise deletion gives one warning, and the result reports the cases", {
@@ -459,7 +501,7 @@ test_that("parallel analysis and the Hull method use PCA eigenvalues and the CAF
 
 test_that("the Hull method reuses the simulated eigenvalues of the parallel analysis", {
   skip_on_cran()
-  # With this seed, the mean rule suggests 4 factors and the 95th percentile 3, so the
+  # With this seed, the default rule suggests 4 factors and the 95th percentile 3, so the
   # two rules give different upper bounds (5 and 4). Each eigenvalue is at least 0.5%
   # away from the reference value that decides it.
   cormat <- WJIV_ages_3_5$cormat
@@ -491,10 +533,31 @@ test_that("the Hull method reuses the simulated eigenvalues of the parallel anal
   set.seed(1)
   nf_means <- efa_retain(cormat, n_obs = 300, suitability = FALSE,
                          criteria = c("HULL", "PARALLEL"), n_datasets = 20,
-                         decision_rule_hull = "means")
+                         decision_rule = "means", decision_rule_hull = "means")
   expect_identical(calls, 1L)
   expect_equal(nf_means$outputs$HULL$settings$n_fac_max,
                max(nf_means$n_factors[["PARALLEL_PCA"]] + 1, 3))
+
+  # PARALLEL has no 95th percentile for the "crawford" rule of the Hull method, which then
+  # runs its own parallel analysis
+  calls <- 0L
+  set.seed(1)
+  nf_craw <- efa_retain(cormat, n_obs = 300, suitability = FALSE,
+                        criteria = c("HULL", "PARALLEL"), n_datasets = 20, percent = 80,
+                        decision_rule = "means", decision_rule_hull = "crawford")
+  expect_identical(calls, 2L)
+  set.seed(1)
+  expect_equal(nf_craw$outputs$HULL, efa_hull(cormat, n_obs = 300, n_datasets = 20, percent = 80,
+                                              decision_rule = "crawford"))
+
+  # PARALLEL has two percentiles here, and the Hull method takes the one of `percent`
+  calls <- 0L
+  set.seed(1)
+  nf_80 <- efa_retain(cormat, n_obs = 300, suitability = FALSE,
+                      criteria = c("HULL", "PARALLEL"), n_datasets = 20, percent = 80)
+  expect_identical(calls, 1L)
+  set.seed(1)
+  expect_equal(nf_80$outputs$HULL, efa_hull(cormat, n_obs = 300, n_datasets = 20, percent = 80))
 
   # without a shared eigenvalue type, the Hull method runs its own parallel analysis
   calls <- 0L

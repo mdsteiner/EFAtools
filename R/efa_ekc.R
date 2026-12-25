@@ -59,10 +59,13 @@
 #'     correct.
 #' }
 #'
-#'  Thus, compare the EKC with [efa_map()] for the same `cor_method` and with [efa_cd()], which
-#'  uses Pearson correlations; [efa_retain()] runs all three. MAP and comparison data can suggest
+#'  Thus, compare the EKC with [efa_parallel()] and [efa_map()] for the same `cor_method`, and
+#'  with [efa_cd()], which uses Pearson correlations. With polychoric or tetrachoric correlations,
+#'  [efa_retain()] runs these three by default for raw data, but not the EKC. They can suggest
 #'  too few factors, for example with moderate loadings, small samples, or highly correlated
-#'  factors. Comparison data always suggest at least one factor. The EKC with Pearson correlations
+#'  factors. For highly correlated factors (.6) and items with four or five categories, the EKC was
+#'  correct more often than parallel analysis in a simulation (83% and 67% of the samples).
+#'  Comparison data always suggest at least one factor. The EKC with Pearson correlations
 #'  is not a general solution. It can also suggest too many factors if some items are skewed in
 #'  one direction and others in the opposite direction.
 #'

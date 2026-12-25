@@ -42,8 +42,8 @@
 #'   use the CAF.
 #' @param n_datasets numeric. The number of reference correlation matrices to simulate.
 #'   Must be at least 1. Default is 1000. This is passed to [efa_parallel()].
-#' @param percent numeric. The percentile to take from the simulated eigenvalues.
-#'  Default is 95. This is passed to [efa_parallel()].
+#' @param percent numeric. The percentile to take from the simulated eigenvalues for the
+#'  rule `"percentile"`. Default is 95. This is passed to [efa_parallel()].
 #' @param decision_rule character. The rule of the parallel analysis that sets the upper
 #'   bound *J*. Default is `"percentile"`, which uses the percentile of the simulated
 #'   eigenvalues that `percent` sets (see details). `"means"` uses the mean simulated

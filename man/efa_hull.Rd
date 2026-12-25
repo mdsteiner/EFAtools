@@ -82,8 +82,8 @@ use the CAF.}
 \item{n_datasets}{numeric. The number of reference correlation matrices to simulate.
 Must be at least 1. Default is 1000. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}
 
-\item{percent}{numeric. The percentile to take from the simulated eigenvalues.
-Default is 95. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}
+\item{percent}{numeric. The percentile to take from the simulated eigenvalues for the
+rule \code{"percentile"}. Default is 95. This is passed to \code{\link[=efa_parallel]{efa_parallel()}}.}
 
 \item{decision_rule}{character. The rule of the parallel analysis that sets the upper
 bound \emph{J}. Default is \code{"percentile"}, which uses the percentile of the simulated

@@ -9,6 +9,11 @@ factors to retain in exploratory factor analysis: A comparison of extraction
 methods under realistic conditions. Psychological Methods, 24(4), 468–491.
 https://doi.org/10.1037/met0000200
 
+Crawford, A. V., Green, S. B., Levy, R., Lo, W. J., Scott, L.,
+Svetina, D., & Thompson, M. S. (2010). Evaluation of parallel analysis methods
+for determining the number of factors. Educational and Psychological
+Measurement, 70(6), 885-901.
+
 Lim, S., & Jahng, S. (2019). Determining the number of factors using
 parallel analysis and its recent variants. Psychological Methods, 24(4), 452–467.
 https://doi.org/10.1037/met0000230
@@ -46,7 +51,7 @@ efa_retain(
   n_factors = 1,
   n_datasets = 1000,
   percent = 95,
-  decision_rule = c("means", "percentile", "crawford"),
+  decision_rule = c("crawford", "means", "percentile"),
   ekc_type = lifecycle::deprecated(),
   n_datasets_nest = 1000,
   alpha_nest = 0.05,
@@ -82,9 +87,10 @@ the incomplete rows with a warning.}
 \item{cor_method}{character. Correlation computed from raw data: \code{"pearson"},
 \code{"spearman"}, or \code{"kendall"} (passed to \code{\link[stats:cor]{stats::cor()}}), or \code{"poly"} / \code{"tetra"}
 for polychoric / tetrachoric correlations (a two-step estimator). With \code{"poly"} /
-\code{"tetra"}, \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} are skipped, and \code{"CD"} and
-Bartlett's test use the Pearson correlations of the raw data (see details). \code{"EKC"} can
-then suggest too many factors and gives a warning (see \code{\link[=efa_ekc]{efa_ekc()}}). With
+\code{"tetra"}, \code{"HULL"}, \code{"NEST"}, and \code{"SMT"} are skipped, \code{"PARALLEL"} needs raw data, and
+\code{"CD"} and Bartlett's test use the Pearson correlations of the raw data (see details).
+\code{"EKC"} can then suggest too many factors and gives a warning (see \code{\link[=efa_ekc]{efa_ekc()}}), so
+\code{\link[=efa_retain]{efa_retain()}} does not run it by default. With
 \code{"kendall"}, \code{"EKC"}, \code{"MAP"}, \code{"NEST"}, \code{"SMT"}, and \code{"HULL"} with the CFI or RMSEA can
 suggest too few factors and give a warning, because Kendall's tau is closer to 0 than a
 Pearson correlation. The parallel analysis is then slow (see \code{\link[=efa_parallel]{efa_parallel()}}). Default is \code{"pearson"}.}
@@ -157,15 +163,15 @@ factors to extract if \code{"EFA"} is one of the eigenvalue types. Default is 1.
 1000.}
 
 \item{percent}{numeric. Passed to \code{\link[=efa_parallel]{efa_parallel()}} (also within
-\code{\link[=efa_hull]{efa_hull()}}). The percentile to take from the simulated eigenvalues.
-Default is 95.}
+\code{\link[=efa_hull]{efa_hull()}}). The percentile to take from the simulated eigenvalues for the rule
+\code{"percentile"}. Default is 95.}
 
 \item{decision_rule}{character. Passed to \code{\link[=efa_parallel]{efa_parallel()}} for the \code{"PARALLEL"}
 criterion only (the Hull method uses \code{decision_rule_hull}). Which rule to use to
-determine the number of factors to retain. Default is \code{"means"}, which uses the
-average simulated eigenvalues. \code{"percentile"} uses the percentiles specified in
-\code{percent}. \code{"crawford"} uses the 95th percentile for the first factor and the mean
-afterwards (based on Crawford et al., 2010).}
+determine the number of factors to retain. \code{"crawford"} (default) uses the 95th
+percentile of the simulated eigenvalues for the first factor and their mean for the
+later factors (based on Crawford et al., 2010). \code{"means"} uses the mean, and
+\code{"percentile"} the percentile specified in \code{percent}, for all factors.}
 
 \item{ekc_type}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Accepted and ignored (see
 the \code{type} argument of \code{\link[=efa_ekc]{efa_ekc()}}).}
@@ -249,15 +255,22 @@ Parallel analysis, also in the Hull method, uses PCA eigenvalues by default. Wit
 the eigenvalues of the reduced correlation matrix (\code{"SMC"}), parallel analysis often
 retains too many factors, particularly when the model does not fit the data exactly.
 In Lim and Jahng (2019), parallel analysis with PCA eigenvalues was the most accurate
-in most conditions. The \code{"PARALLEL"} criterion compares the observed eigenvalues with
-the mean simulated eigenvalues by default. To set the upper bound of the Hull method,
-parallel analysis uses the 95th percentile instead, as Lorenzo-Seva et al. (2011)
+in most conditions. The \code{"PARALLEL"} criterion compares the first observed eigenvalue
+with the 95th percentile of the simulated eigenvalues, and the later ones with the mean,
+by default. It can suggest 0 factors if the sample is small and the factors are weak (see
+\code{\link[=efa_parallel]{efa_parallel()}}). To set the upper bound of the Hull method,
+parallel analysis uses the 95th percentile for all factors, as Lorenzo-Seva et al. (2011)
 suggest. This helps to prevent overfactoring (see \code{\link[=efa_hull]{efa_hull()}}). The Hull method uses
 the CAF by default (see \code{gof}).
 
+With \code{cor_method = "poly"} or \code{"tetra"} and raw data, the default criteria that run are
+comparison data, MAP, and parallel analysis. Parallel analysis compares the data with
+permuted data and can then take a minute or more with many variables (see \code{\link[=efa_parallel]{efa_parallel()}}
+also for the conditions in which Pearson correlations are the better choice).
+
 A criterion that cannot use the input is skipped: \code{"CD"} with a correlation matrix,
-and \code{"HULL"}, \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"} with \code{cor_method = "poly"} or
-\code{"tetra"}. If you do not set \code{criteria}, this occurs without a warning. With a
+\code{"HULL"}, \code{"NEST"}, and \code{"SMT"} with \code{cor_method = "poly"} or \code{"tetra"}, and \code{"PARALLEL"}
+with both. If you do not set \code{criteria}, this occurs without a warning. With a
 correlation matrix and no \code{n_obs}, the criteria that need \code{n_obs} (\code{"EKC"}, \code{"HULL"},
 \code{"NEST"}, \code{"PARALLEL"}, and \code{"SMT"}) are skipped with a warning. The printed result
 shows all criteria that did not run. With \code{cor_method = "poly"} or \code{"tetra"},
