@@ -900,7 +900,7 @@ test_that("the FIML sandwich withholds standard errors at a uniqueness pinned at
   expect_true(is.finite(st$chi))
 })
 
-test_that("the FIML fit indices honour ci = FALSE", {
+test_that("lean FIML fit indices have no RMSEA bounds", {
   withr::local_seed(1)
   skip_on_cran()
 
@@ -910,8 +910,8 @@ test_that("the FIML fit indices honour ci = FALSE", {
   R <- stats::cov2cor(em$sigma)
   L <- unclass(efa_fit(X, n_factors = 2, estimator = "ML", cor_method = "fiml")$unrot_loadings)
 
-  with_ci <- .gof(L, R, em$n, "ML", Fm = NA_real_, ci = TRUE, fiml = fiml)
-  no_ci <- .gof(L, R, em$n, "ML", Fm = NA_real_, ci = FALSE, fiml = fiml)
+  with_ci <- .gof(L, R, em$n, "ML", Fm = NA_real_, fiml = fiml)
+  no_ci <- .gof(L, R, em$n, "ML", Fm = NA_real_, lean = TRUE, fiml = fiml)
 
   # The scaled block replaces the whole chi-square-derived block, so it has to honour the request
   # not to solve the RMSEA noncentrality bounds -- which is exactly the per-replicate bootstrap
@@ -920,7 +920,7 @@ test_that("the FIML fit indices honour ci = FALSE", {
   expect_true(is.na(no_ci$RMSEA_LB))
   expect_true(is.na(no_ci$RMSEA_UB))
 
-  # Nothing else changes with it: the flag governs the bounds alone.
+  # The chi-square and the indices built on it do not change.
   expect_identical(with_ci$chi_scaled_type, "scaled.shifted")
   expect_identical(no_ci$chi_scaled_type, "scaled.shifted")
   expect_equal(no_ci$chi, with_ci$chi)
@@ -1015,8 +1015,8 @@ test_that("the FIML bootstrap carries resample indices, not a matrix per replica
   X <- fiml_mar_data()
   b <- 8L
 
-  # Intercept what efa_fit() hands the replicate fits: the per-replicate input function is a
-  # closure global of the parallel map (sent once to every worker), and the resample indices
+  # Intercept what efa_fit() hands the replicate fits: the per-replicate input function is an
+  # argument of the parallel map (sent once to every worker), and the resample indices
   # are the elements of the map (each worker gets its own share).
   real_boot <- .boot_fun
   captured <- NULL

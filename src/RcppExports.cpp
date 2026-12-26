@@ -11,6 +11,16 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// cor_complete
+Rcpp::NumericMatrix cor_complete(const Rcpp::NumericMatrix& x);
+RcppExport SEXP _EFAtools_cor_complete(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(cor_complete(x));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fit_ml_cpp
 Rcpp::List fit_ml_cpp(const arma::mat& R, const int n_fac, arma::vec start, const double lower);
 RcppExport SEXP _EFAtools_fit_ml_cpp(SEXP RSEXP, SEXP n_facSEXP, SEXP startSEXP, SEXP lowerSEXP) {
@@ -407,6 +417,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_EFAtools_cor_complete", (DL_FUNC) &_EFAtools_cor_complete, 1},
     {"_EFAtools_fit_ml_cpp", (DL_FUNC) &_EFAtools_fit_ml_cpp, 4},
     {"_EFAtools_error_ml", (DL_FUNC) &_EFAtools_error_ml, 3},
     {"_EFAtools_grad_ml", (DL_FUNC) &_EFAtools_grad_ml, 3},

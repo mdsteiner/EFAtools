@@ -503,7 +503,7 @@
                  N, # The number of cases
                  method, # The estimation method
                  Fm, # Minimized error
-                 ci = TRUE, # Compute the analytic RMSEA confidence bounds
+                 lean = FALSE, # Skip CAF, RMSR, SRMR, and the RMSEA bounds (NA)
                  fiml = NULL) { # EM moments + raw data for the FIML LRT (cor_method = "fiml")
   m <- nrow(L)
   q <- ncol(L)
@@ -515,16 +515,14 @@
   # below and the chi-square's Sigma, so form the p x p product once.
   LLt <- L %*% t(L)
 
-  ### compute CAF
-  delta_hat <- R - LLt
-  diag(delta_hat) <- 1
-  CAF <- .compute_caf(delta_hat)
-
-  ### compute RMSR
-  RMSR <- .rmsr(delta_hat)
-
-  ### compute SRMR (standardized root mean square residual; Bentler, 1995)
-  SRMR <- .srmr(delta_hat)
+  CAF <- RMSR <- SRMR <- NA_real_
+  if (!lean) {
+    delta_hat <- R - LLt
+    diag(delta_hat) <- 1
+    CAF <- .compute_caf(delta_hat)
+    RMSR <- .rmsr(delta_hat)
+    SRMR <- .srmr(delta_hat)
+  }
 
   # Model and baseline chi-square. For cor_method = "fiml" both are likelihood-ratio statistics
   # computed from the EM moments and the raw data (.gof_fiml_chisq); otherwise the Bartlett-
@@ -602,7 +600,7 @@
 
   # CFI/TLI/RMSEA/AIC/BIC/ECVI and the p-values. A scaled statistic replaces this block later
   # (.apply_scaled_test()).
-  idx <- .chi_fit_indices(chi, df, chi_null, df_null, N, m, ci,
+  idx <- .chi_fit_indices(chi, df, chi_null, df_null, N, m, ci = !lean,
                           chi_cfi = chi_cfi, chi_null_cfi = chi_null_cfi)
 
   out <- list(
@@ -645,9 +643,9 @@
     out$ECVI <- NA_real_
     st <- .fiml_scaled_test(L, R, N, method, df, fiml)
     if (!is.null(st)) {
-      # Thread `ci` on: the scaled block replaces the whole chi-square-derived block, so it must
-      # honour the caller's request not to solve the RMSEA bounds.
-      out <- .apply_scaled_test(out, st, N, ci = ci)
+      # The scaled block replaces the whole chi-square-derived block, so a lean fit must skip the
+      # RMSEA bounds here too.
+      out <- .apply_scaled_test(out, st, N, ci = !lean)
     } else if (method %in% c("ML", "ULS") && !is.na(df) && df > 0 && !is.na(out$chi)) {
       # The correction could not be formed although the model has a testable chi-square: the
       # saturated FIML covariance is degenerate, which happens on small, heavily incomplete or

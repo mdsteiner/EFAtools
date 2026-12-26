@@ -1393,6 +1393,10 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   force(x); force(cor_method); force(use); force(dwls); force(fiml_max_iter); force(fiml_tol)
   force(check_singular); force(posdef_abort)
   vars <- colnames(x)
+  # stats::cor() converts a data frame to a matrix; do it once, not for each resample.
+  if (!.is_poly_cor(cor_method) && cor_method != "fiml") x <- as.matrix(x)
+  # .cor_complete() repeats only the arithmetic of pairwise deletion.
+  complete_pairwise <- cor_method == "pearson" && use == "pairwise.complete.obs" && !anyNA(x)
   function(ind) {
     xi <- x[ind, , drop = FALSE]
     rep_i <- tryCatch(suppressWarnings({
@@ -1406,8 +1410,11 @@ efa_fit <- function(x, n_factors, n_obs = NA,
         em <- .fiml_em_moments(xi, max_iter = fiml_max_iter, tol = fiml_tol)
         list(R = stats::cov2cor(em$sigma))
       } else {
-        list(R = stats::cor(xi, use = .rank_cor_use(xi, use, cor_method),
-                            method = cor_method))
+        list(R = if (complete_pairwise) {
+          .cor_complete(xi)
+        } else {
+          stats::cor(xi, use = .rank_cor_use(xi, use, cor_method), method = cor_method)
+        })
       }
       # The DWLS weights stay those of the unsmoothed matrix, as for the point estimate.
       screened <- .screen_cor(cor_i$R, check_singular = check_singular,
@@ -1430,21 +1437,14 @@ efa_fit <- function(x, n_factors, n_obs = NA,
 # depend on the number of workers. A replicate that cannot be built or fitted is NULL and is
 # skipped later. Per-replicate warnings would repeat the same information for every replicate,
 # so they are suppressed; non-convergence and the efa_smc_adjusted message are counted and
-# reported once. `future_seed = FALSE` is for fits that draw no random numbers: it leaves the caller's random-number stream as it was,
-# which future.seed = TRUE advances.
+# reported once. `future_seed = FALSE` is for fits that draw no random numbers: it leaves the
+# caller's random-number stream as it was, which future.seed = TRUE advances. `boot_rep` and
+# `call_fun` must bring what they need in their own environments: future.globals = FALSE skips the
+# search for global variables in their code, which took longer than the fits of 100 replicates.
 .boot_fun <- function(boot_rep, units, call_fun, ..., future_seed = TRUE) {
-  boot_list <- future.apply::future_lapply(units, function(unit) {
-    rep_i <- boot_rep(unit)
-    if (is.null(rep_i)) return(NULL)
-    smc <- FALSE
-    fit <- tryCatch(suppressWarnings(withCallingHandlers(
-      call_fun(rep_i$R, ..., weights = rep_i$W),
-      efa_smc_adjusted = function(m) {
-        smc <<- TRUE
-        invokeRestart("muffleMessage")
-      })), error = function(e) NULL)
-    list(fit = fit, smc = smc)
-  }, future.seed = future_seed)
+  boot_list <- future.apply::future_lapply(units, .boot_one, boot_rep = boot_rep,
+                                           call_fun = call_fun, ..., future.seed = future_seed,
+                                           future.globals = FALSE)
 
   n_smc <- sum(vapply(boot_list, function(b) isTRUE(b$smc), logical(1)))
   boot_list <- lapply(boot_list, function(b) b$fit)
@@ -1470,6 +1470,21 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   }
 
   boot_list
+}
+
+# One replicate of .boot_fun(): the fit, and whether it gave the efa_smc_adjusted message. A
+# top-level function, so the parallel workers do not receive the resample indices of the others.
+.boot_one <- function(unit, boot_rep, call_fun, ...) {
+  rep_i <- boot_rep(unit)
+  if (is.null(rep_i)) return(NULL)
+  smc <- FALSE
+  fit <- tryCatch(suppressWarnings(withCallingHandlers(
+    call_fun(rep_i$R, ..., weights = rep_i$W),
+    efa_smc_adjusted = function(m) {
+      smc <<- TRUE
+      invokeRestart("muffleMessage")
+    })), error = function(e) NULL)
+  list(fit = fit, smc = smc)
 }
 
 # Bootstrap intervals of RMSEA, CFI, and TLI (Zhang & Savalei, 2016). A case bootstrap of the raw

@@ -803,12 +803,12 @@ test_that(".array_se_ci matches a per-probability sweep at every shape it is cal
 test_that(".estimate_model(lean = TRUE) returns only the bootstrap-aggregated quantities", {
   # The bootstrap replicate fitter computes just the loadings and residuals that
   # .boot_se_ci() aggregates and the fit indices that .yhy_fit_boot() aggregates.
-  # Those must match the full fit exactly, except for the analytic RMSEA bounds,
-  # which the lean fit does not solve (they are not meaningfully bootstrapped).
+  # Those must match the full fit exactly. CAF, RMSR, SRMR, and the analytic RMSEA
+  # bounds are not aggregated, so the lean fit gives NA for them.
   # `gof = FALSE` drops the fit indices only.
   R <- test_models$baseline$cormat
   N <- 500
-  bounds <- c("RMSEA_LB", "RMSEA_UB")
+  skipped <- c("CAF", "RMSR", "SRMR", "RMSEA_LB", "RMSEA_UB")
 
   method_args <- list(
     PAF = list(type = "EFAtools"),
@@ -829,9 +829,9 @@ test_that(".estimate_model(lean = TRUE) returns only the bootstrap-aggregated qu
     expect_equal(as.vector(lean$residuals), as.vector(full$residuals), info = method)
     expect_identical(lean$convergence, full$convergence, info = method)
 
-    keep <- setdiff(names(full$fit_indices), bounds)
+    keep <- setdiff(names(full$fit_indices), skipped)
     expect_equal(lean$fit_indices[keep], full$fit_indices[keep], info = method)
-    expect_true(all(is.na(unlist(lean$fit_indices[bounds]))), info = method)
+    expect_true(all(is.na(unlist(lean$fit_indices[skipped]))), info = method)
 
     no_gof <- suppressWarnings(do.call(.estimate_model,
                                        c(common, list(lean = TRUE, gof = FALSE))))
@@ -996,6 +996,36 @@ test_that("bootstrap replicates skip pairwise deletion only where rounding canno
   expect_identical(use_seen(x, "geominQ"), c("pairwise.complete.obs", "everything"))
   x[1, 1] <- NA
   expect_identical(use_seen(x, "promax"), "pairwise.complete.obs")
+})
+
+test_that(".cor_complete gives the correlations of stats::cor()", {
+  set.seed(1)
+  x <- matrix(stats::rnorm(200), 40) %*% matrix(stats::runif(25), 5)
+  # The tolerance allows for a platform whose compiler contracts or reorders the sums.
+  x_all <- cbind(x + 1e4, round(x), -x[, 1])
+  expect_equal(.cor_complete(x_all), stats::cor(x_all, use = "pairwise.complete.obs"),
+               tolerance = 1e-10)
+
+  # A constant column has no correlation, so its replicate is dropped. The mean of copies of 0.1
+  # is not always exactly 0.1.
+  colnames(x) <- paste0("V", 1:5)
+  expect_type(boot_maker(x, "pearson")(1:40), "list")
+  x[, 2] <- .1
+  expect_true(all(is.nan(.cor_complete(x)[-2, 2])))
+  expect_null(boot_maker(x, "pearson")(1:40))
+})
+
+test_that("Pearson replicates have the correlations of the resample, with and without NA", {
+  # integer, logical, and double columns
+  x <- as.data.frame(lapply(DOSPERT_raw[1:100, 1:5], as.integer))
+  x[[2]] <- x[[2]] > 3
+  x[[3]] <- x[[3]] / 3
+  set.seed(1)
+  ind <- sample(100, replace = TRUE)
+  expect_equal(boot_maker(x, "pearson")(ind)$R, stats::cor(x[ind, ]), tolerance = 1e-12)
+  x[3, 1] <- NA
+  expect_equal(boot_maker(x, "pearson")(ind)$R,
+               stats::cor(x[ind, ], use = "pairwise.complete.obs"), tolerance = 1e-12)
 })
 
 test_that("the fit-index bootstrap uses the estimate_control of the fit", {

@@ -121,15 +121,15 @@
   # (.yhy_fit_boot()), so only those are computed; `gof = FALSE` also skips the
   # fit indices, which the case bootstrap does not read.
   # The two eigendecompositions, variable naming, explained variances, and
-  # Heywood detection are skipped (none are aggregated per replicate), and the
-  # analytic RMSEA confidence bounds are not solved (.gof(ci = FALSE)). The sign
+  # Heywood detection are skipped (none are aggregated per replicate), and .gof()
+  # skips CAF, RMSR, SRMR, and the analytic RMSEA confidence bounds. The sign
   # reflection above is kept so the loadings are identical to the full path,
   # leaving the downstream target alignment unchanged.
   if (lean) {
     model_implied_R <- L %*% t(L) + diag(1 - h2)
     return(list(
       unrot_loadings = L,
-      fit_indices = if (gof) .gof(L, orig_R, N, method, fit$Fm, ci = FALSE, fiml = fiml),
+      fit_indices = if (gof) .gof(L, orig_R, N, method, fit$Fm, lean = TRUE, fiml = fiml),
       residuals = orig_R - model_implied_R,
       convergence = fit$convergence
     ))
