@@ -2262,3 +2262,34 @@ test_that("the model error names the averaged matrix an efa_average object carri
 })
 
 rm(efa_mod, sl_mod, fc, auto, flip, cormat_flipped, efa_flipped, sl_flipped)
+
+test_that("raw data give a note if the one-factor model of a scale fits poorly", {
+  # twelve DOSPERT items of three factors are not one scale; the GRiPS items are
+  x <- data.frame(DOSPERT_raw[1:500, 1:12], GRiPS_raw[1:500, ])
+  scales <- list(risk = names(x)[1:12], grips = names(x)[13:20])
+  one <- efa_reliability(x[1:12])
+  two <- efa_reliability(x, scales = scales)
+  expect_identical(attr(one, "settings")$poor_fit, "scale")
+  expect_identical(attr(two, "settings")$poor_fit, "risk")
+  expect_identical(attr(efa_reliability(x[13:20]), "settings")$poor_fit, character(0))
+
+  expect_snapshot({
+    print(one)
+    print(two)
+    # the note is about omega
+    print(efa_reliability(x, scales = scales, coefficients = "alpha"))
+  }, transform = scrub_num)
+
+  # a scale name is text, not code
+  names(scales) <- c("{risk}", "b")
+  expect_true(any(grepl("poorly for {risk}", format(efa_reliability(x, scales = scales)),
+                        fixed = TRUE)))
+})
+
+test_that("b_boot with a factor solution names the function that gives intervals", {
+  fit <- efa_fit(DOSPERT_raw[1:500, 1:12], n_factors = 3, rotation = "oblimin")
+  expect_snapshot(rel <- efa_reliability(fit, b_boot = 100))
+  # that function cannot take the scales from a solution with a general factor
+  bif <- efa_fit(DOSPERT_raw[1:500, 1:12], n_factors = 3, rotation = "bifactorT")
+  expect_snapshot(rel <- efa_reliability(bif, b_boot = 100))
+})

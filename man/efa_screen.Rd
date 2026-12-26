@@ -83,7 +83,8 @@ efa_screen(
 \arguments{
 \item{x}{data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
 variables, none of which is a perfect linear combination of the others. SPSS
-user-missing values (from \code{haven::read_sav(user_na = TRUE)}) are taken as missing values.}
+user-missing values (from \code{haven::read_sav(user_na = TRUE)}) are taken as missing values.
+All other codes for missing values (for example, -99) must be \code{NA} in the data.}
 
 \item{n_obs}{numeric. The number of observations. Set this only when you supply a
 correlation matrix; it is needed for Bartlett's test of sphericity and is taken from
@@ -123,7 +124,9 @@ An object of class \code{efa_screen}, a list containing:
 \item{kmo}{A list with the overall KMO (\code{KMO}) and the per-variable KMO (\code{KMO_i}).}
 \item{bartlett}{A list with Bartlett's chi-square statistic (\code{chisq}), its \code{p_value},
 and its degrees of freedom (\code{df}); \code{chisq} and \code{p_value} are \code{NA} when \code{n_obs} was too
-small for the correction. \code{NULL} when \code{n_obs} is unavailable.}
+small for the correction, or when the Pearson correlations of a polychoric analysis have a
+singular matrix (then with the element \code{singular}, \code{TRUE}). \code{NULL} when \code{n_obs} is
+unavailable.}
 \item{determinant}{The determinant of the correlation matrix.}
 \item{condition}{The condition number of the correlation matrix (largest eigenvalue
 over smallest). Its square root is the condition index.}
@@ -179,9 +182,12 @@ thumb treats values below .50 as unacceptable.}
 whether the correlation matrix is an identity matrix, i.e., whether your variables
 correlate with each other at all; see \code{\link[=efa_bartlett]{efa_bartlett()}}. At usual sample sizes the
 test is almost always significant, so a significant result is weak evidence of
-suitability, but a non-significant result is a strong warning. The test needs the
+suitability, but a non-significant result is a strong warning. With
+\code{cor_method = "poly"} or \code{"tetra"} and raw data, the test uses the Pearson correlations,
+because its chi-square is not valid for polychoric correlations. The test needs the
 sample size \code{n_obs}; without it, \verb{$bartlett} is \code{NULL}. If \code{n_obs} is too small relative to
-the number of variables, the statistic is \code{NA}.}
+the number of variables, or if these Pearson correlations have a singular matrix, the
+statistic is \code{NA}.}
 \item{Determinant}{The determinant of \eqn{R}, returned but not used for a verdict. It
 falls as you add variables, also when they are not collinear, so a fixed cut-off on
 it (such as the 0.00001 often quoted from Field, 2018) mostly reflects the number of

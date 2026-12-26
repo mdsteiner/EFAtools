@@ -179,6 +179,20 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
   out
 }
 
+# Whether the one-factor model `fit` of a scale fits poorly, by conventional limits (RMSEA:
+# Browne & Cudeck, 1993; SRMR: Hu & Bentler, 1999). Used for a note only.
+.one_factor_misfit <- function(fit) {
+  isTRUE(fit$fit_indices$RMSEA > .10) || isTRUE(fit$fit_indices$SRMR > .08)
+}
+
+# The note on a poor fit; `labels` names the scales if a printout has more than one.
+.one_factor_misfit_note <- function(labels = NULL) {
+  paste0("The ", if (is.null(labels)) "model" else "one-factor model", " fits poorly",
+         if (!is.null(labels)) paste0(" for ", .screen_and_list(labels)),
+         ", so omega can be wrong. Check if the scale has more than one factor, for example ",
+         "with efa_retain().")
+}
+
 # The model line(s) of one scale: the identification status, or the fit indices.
 .ia_model_lines <- function(fit, k, digits, full) {
   if (k == 2L) {
@@ -193,12 +207,7 @@ format.summary.efa_item_analysis <- function(x, digits = 2, ...) {
   idx <- idx[is.finite(idx)]
   out <- paste0("One-factor model (ML): ",
                 paste(names(idx), vapply(idx, num, character(1)), collapse = ", "), ".")
-  # Conventional limits of a poor fit (RMSEA: Browne & Cudeck, 1993; SRMR: Hu & Bentler,
-  # 1999), used for a note only.
-  if (isTRUE(fi$RMSEA > .10) || isTRUE(fi$SRMR > .08)) {
-    out <- c(out, paste("The model fits poorly, so omega can be wrong. Check if the scale has",
-                        "more than one factor, for example with efa_retain()."))
-  }
+  if (.one_factor_misfit(fit)) out <- c(out, .one_factor_misfit_note())
   if (!full) return(out)
 
   if (is.finite(fi$chi)) {

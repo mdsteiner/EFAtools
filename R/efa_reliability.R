@@ -176,10 +176,7 @@
 #' @param b_boot numeric. For raw data only: the number of bootstrap samples for the confidence
 #'   intervals of omega total and alpha, at least 2; 1000 is a usual value. If `NULL`
 #'   (default), there are no intervals.
-#' @param ci numeric. The level of the confidence intervals, greater than 0 and smaller than 1.
-#'   Default is .95. Used only with `b_boot`.
-#' @param seed numeric. An optional seed for the random-number generator. Used only with
-#'   `b_boot`.
+#' @inheritParams efa_item_analysis
 #' @param ... Only for the former argument name `Phi`,
 #'   which still works. Any other argument is an error.
 #'
@@ -200,8 +197,8 @@
 #'   \item{n_items}{the number of variables in the sum that the row describes.}
 #'   Coefficients that the solution does not define are omitted. The attributes are
 #'   `settings` (the variance used, whether the solution has no general factor, the
-#'   `metric`: `"raw"`, `"standardized"`, or `"latent"`, and, with intervals, `b_boot` and
-#'   `ci`), `kind`
+#'   `metric`: `"raw"`, `"standardized"`, or `"latent"`; for raw data, `poor_fit`: the scales
+#'   with a poor fit of the one-factor model; and, with intervals, `b_boot` and `ci`), `kind`
 #'   (reliability coefficient or common-variance index), and `factor_map` (the assignment of
 #'   the variables to the group factors that was used: a logical matrix, a list of them for a
 #'   multiple-group fit, or `NULL` for a single factor).
@@ -411,6 +408,12 @@ efa_reliability <- function(model = NULL,
           "i" = if (length(raw_only) > 0L) {
             "{.arg {raw_only}} {?needs/need} raw data in a data frame."
           },
+          "i" = if ("b_boot" %in% given && inherits(model, "EFA") &&
+                    (NCOL(model$unrot_loadings) == 1L ||
+                       !(is.null(model$rot_loadings) ||
+                           .is_bifactor(model$settings$rotation)))) {
+            "For intervals of the scales of this solution, use {.code efa_item_analysis(fit, data, b_boot = ...)}."
+          },
           "i" = if (length(raw_only) == length(given)) {
             NULL
           } else if (lavaan_fit) {
@@ -446,11 +449,7 @@ efa_reliability <- function(model = NULL,
       }
       res <- .reliability_select(res, coefficients)
     }
-    if (!is.null(b_boot)) {
-      .set_local_seed(seed)
-      res <- .rel_raw_ci(res, raw, b_boot = b_boot, ci = ci)
-    }
-    return(res)
+    return(.rel_raw_ci(res, raw, b_boot = b_boot, ci = ci, seed = seed))
   }
 
   if (lavaan_fit) {

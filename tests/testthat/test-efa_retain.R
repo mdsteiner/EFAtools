@@ -279,7 +279,7 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
                efa_cd(GRiPS_raw, n_pop = 500, n_samples = 20)$results)
 
   # Bartlett's test uses the Pearson correlations of the raw data, the KMO the polychoric ones
-  expect_identical(nf$suitability$bartlett$settings$cor_method, "pearson")
+  expect_identical(nf$suitability$bartlett$settings$cor_method_used, "pearson")
   expect_equal(nf$suitability$bartlett$chisq,
                efa_bartlett(GRiPS_raw)$chisq)
   expect_identical(nf$suitability$kmo$settings$cor_method, "poly")
@@ -296,8 +296,8 @@ test_that("with polychoric correlations, CD and Bartlett's test use Pearson corr
   # without raw data there is no Pearson matrix: the matrix supplied is tested
   expect_identical(
     efa_retain(stats::cor(GRiPS_raw), n_obs = 810, cor_method = "poly",
-               criteria = "MAP")$suitability$bartlett$settings$cor_method,
-    "poly")
+               criteria = "MAP")$suitability$bartlett$settings$cor_method_used,
+    NA_character_)
 
   # a criterion that you request is still reported
   expect_warning(efa_retain(GRiPS_raw, cor_method = "poly", suitability = FALSE,

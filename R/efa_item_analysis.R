@@ -265,10 +265,7 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
   reliability <- withCallingHandlers(
     .rel_raw_result(raw, variance = "correlation", metric = "raw"),
     efa_reliability_two_items = function(m) invokeRestart("muffleMessage"))
-  if (!is.null(b_boot)) {
-    .set_local_seed(seed)
-    reliability <- .rel_raw_ci(reliability, raw, b_boot = b_boot, ci = ci)
-  }
+  reliability <- .rel_raw_ci(reliability, raw, b_boot = b_boot, ci = ci, seed = seed)
 
   items <- do.call(rbind, lapply(raw, .ia_item_stats))
   rownames(items) <- NULL
@@ -616,8 +613,10 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
   out <- out[order(match(out$coefficient, reg$coefficient), match(out$factor, labels)), ,
              drop = FALSE]
   rownames(out) <- NULL
+  misfit <- vapply(raw, function(s) .one_factor_misfit(s$fit), logical(1))
   .new_efa_reliability(out,
-                       settings = list(variance = variance, no_general = FALSE, metric = metric),
+                       settings = list(variance = variance, no_general = FALSE, metric = metric,
+                                       poor_fit = unname(labels[misfit])),
                        kind = stats::setNames(reg$kind, reg$coefficient)[unique(out$coefficient)])
 }
 
@@ -627,8 +626,12 @@ efa_item_analysis <- function(x, data = NULL, scales = NULL,
 # gets the same interval alone and together with other scales. The interval is normal on the logit
 # scale (Kelley & Pornprasertmanit, 2016, eqs. 31-33). In a simulation (3 to 10 items,
 # N 100-500, normal, skewed, and categorical items), it covered better than the percentile and
-# the BCa interval, which were too low most of all for alpha.
-.rel_raw_ci <- function(res, raw, b_boot, ci) {
+# the BCa interval, which were too low most of all for alpha. Without `b_boot`, `res` is returned
+# as it is.
+.rel_raw_ci <- function(res, raw, b_boot, ci, seed) {
+
+  if (is.null(b_boot)) return(res)
+  .set_local_seed(seed)
 
   settings <- attr(res, "settings")
   cols <- c("omega_total", "alpha", "nonconverged")

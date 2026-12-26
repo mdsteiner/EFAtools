@@ -223,10 +223,8 @@ uses Bartlett's test of sphericity (\code{\link[=efa_bartlett]{efa_bartlett()}})
 Kaiser-Meyer-Olkin criterion (\code{\link[=efa_kmo]{efa_kmo()}}). A significant Bartlett's test only shows
 that the correlation matrix is not an identity matrix. This is almost always true for
 realistic sample sizes. With \code{cor_method = "poly"} or \code{"tetra"} and raw data,
-Bartlett's test uses the Pearson correlations of the raw data. Its chi-square
-distribution is not valid for polychoric correlations, because these have a larger
-sampling variance. Zero polychoric correlations give zero Pearson correlations, so the
-test has the same null hypothesis. The KMO uses the analysed correlations.
+Bartlett's test uses the Pearson correlations of the raw data (see \code{\link[=efa_bartlett]{efa_bartlett()}}). The
+KMO uses the analysed correlations.
 
 The available factor retention criteria are the following (see the
 respective documentation for details):

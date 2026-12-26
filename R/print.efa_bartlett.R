@@ -31,9 +31,14 @@ print.efa_bartlett <- function(x, ...) {
 # The undefined-statistic verdict, shared by format.efa_bartlett() and format.efa_screen() so
 # the two entry points cannot drift. Names the reason as well as the outcome: a non-positive
 # small-sample multiplier is what leaves the statistic undefined, and the object carries no
-# other clue. Wording shared with the warning raised when that NA is computed.
-.print_bartlett_no_result <- function() {
-  mult_note <- .fit_unavailable_text("bartlett_mult")
+# other clue. Wording shared with the warning raised when that NA is computed. `singular` marks
+# the other reason, a singular Pearson matrix (.bartlett_pearson()).
+.print_bartlett_no_result <- function(singular = FALSE) {
+  mult_note <- if (isTRUE(singular)) {
+    "The matrix of the Pearson correlations is singular."
+  } else {
+    .fit_unavailable_text("bartlett_mult")
+  }
   cli::cli_alert_warning("Bartlett's test of sphericity did not render a result.",
                          wrap = TRUE)
   cli::cli_text("{mult_note}")
@@ -67,7 +72,7 @@ format.efa_bartlett <- function(x, ...) {
         cli::cli_text("These data are probably not suitable for factor analysis.")
       }
     } else {
-      .print_bartlett_no_result()
+      .print_bartlett_no_result(x$singular)
     }
 
     # The chi-square line is shown for every object, including the "no result" case above, so
@@ -81,5 +86,10 @@ format.efa_bartlett <- function(x, ...) {
     cli::cli_text("")
     cli::cli_verbatim(paste0("\U03C7\U00B2(", x$df, ") = ", chisq_str, ", ",
                              cli::style_italic("p"), p_str))
+    if (.is_poly_cor(x$settings$cor_method) &&
+        identical(x$settings$cor_method_used, "pearson")) {
+      cli::cli_text("")
+      .print_bartlett_pearson()
+    }
   })
 }

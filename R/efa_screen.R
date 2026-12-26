@@ -12,6 +12,7 @@
 #' @param x data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
 #'   variables, none of which is a perfect linear combination of the others. SPSS
 #'   user-missing values (from `haven::read_sav(user_na = TRUE)`) are taken as missing values.
+#'   All other codes for missing values (for example, -99) must be `NA` in the data.
 #' @param n_obs numeric. The number of observations. Set this only when you supply a
 #'   correlation matrix; it is needed for Bartlett's test of sphericity and is taken from
 #'   the data automatically when you supply raw data. Default is `NA`.
@@ -50,9 +51,12 @@
 #'     whether the correlation matrix is an identity matrix, i.e., whether your variables
 #'     correlate with each other at all; see [efa_bartlett()]. At usual sample sizes the
 #'     test is almost always significant, so a significant result is weak evidence of
-#'     suitability, but a non-significant result is a strong warning. The test needs the
+#'     suitability, but a non-significant result is a strong warning. With
+#'     `cor_method = "poly"` or `"tetra"` and raw data, the test uses the Pearson correlations,
+#'     because its chi-square is not valid for polychoric correlations. The test needs the
 #'     sample size `n_obs`; without it, `$bartlett` is `NULL`. If `n_obs` is too small relative to
-#'     the number of variables, the statistic is `NA`.}
+#'     the number of variables, or if these Pearson correlations have a singular matrix, the
+#'     statistic is `NA`.}
 #'   \item{Determinant}{The determinant of \eqn{R}, returned but not used for a verdict. It
 #'     falls as you add variables, also when they are not collinear, so a fixed cut-off on
 #'     it (such as the 0.00001 often quoted from Field, 2018) mostly reflects the number of
@@ -141,7 +145,9 @@
 #' \item{kmo}{A list with the overall KMO (`KMO`) and the per-variable KMO (`KMO_i`).}
 #' \item{bartlett}{A list with Bartlett's chi-square statistic (`chisq`), its `p_value`,
 #'   and its degrees of freedom (`df`); `chisq` and `p_value` are `NA` when `n_obs` was too
-#'   small for the correction. `NULL` when `n_obs` is unavailable.}
+#'   small for the correction, or when the Pearson correlations of a polychoric analysis have a
+#'   singular matrix (then with the element `singular`, `TRUE`). `NULL` when `n_obs` is
+#'   unavailable.}
 #' \item{determinant}{The determinant of the correlation matrix.}
 #' \item{condition}{The condition number of the correlation matrix (largest eigenvalue
 #'   over smallest). Its square root is the condition index.}
@@ -328,6 +334,9 @@ efa_screen <- function(x, n_obs = NA,
   df <- p * (p - 1) / 2
   bartlett <- if (is.na(N)) {
     NULL
+  } else if (.is_poly_cor(cor_method) && !is.null(xr)) {
+    bart <- .bartlett_pearson(xr, use = use, cor_method = cor_method)
+    unclass(bart)[setdiff(names(bart), "settings")]
   } else {
     chisq <- .null_chisq(R, N, ld = ld)
     list(chisq = chisq,

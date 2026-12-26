@@ -1,3 +1,34 @@
+# the advice on the coding comes before all other recommendations
+
+    Code
+      cat(utils::tail(format(efa_screen(x)), 25), sep = "\n")
+    Output
+      x Mardia's kurtosis: z = <num>, p < <num>.
+      These data depart from multivariate normality: both tests reject it.
+      
+      -- Outliers --------------------------------------------------------------------
+      
+      i No case is flagged: some variables have fewer than ten distinct values
+      (categorical), and a chi-square cutoff is not valid for their Mahalanobis
+      distances. The largest distances are in rows 521, 201, 481, 601, and 161.
+      
+      -- Recommendations -------------------------------------------------------------
+      
+      ! 8 variables have an unused response category between the used ones: fun,
+        friends, enjoy, hurt, part, commonly, chances, and attracted; check the
+        coding. A code for missing values (for example, -99) must be NA.
+      ! Overall sampling adequacy is miserable (KMO = <num>); the variables may not
+        form a factorable set.
+      x Bartlett's test of sphericity is not significant (p = <num>); the variables
+        may not correlate enough for a factor analysis.
+      ! These data depart from multivariate normality; normal-theory standard errors
+        and fit statistics may be biased - prefer robust (sandwich) or bootstrapped
+        standard errors.
+      ! 8 variables have a sparse response category (< 5 responses): fun, friends,
+        enjoy, hurt, part, commonly, chances, and attracted; a low-frequency category
+        can destabilise polychoric estimates - consider collapsing it into an
+        adjacent category.
+
 # print output is stable
 
     Code

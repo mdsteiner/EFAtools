@@ -274,6 +274,14 @@ test_that("raw-data flags separate sparse, empty, and continuous variables", {
   expect_true(is.na(scr$categories$cont1))
 })
 
+test_that("the advice on the coding comes before all other recommendations", {
+  # -99 for a missing answer also gives a low KMO, sparse categories, and non-normal data
+  x <- as.data.frame(GRiPS_raw)
+  x[cbind(seq(1, 800, by = 40), rep(1:8, length.out = 20))] <- -99
+  expect_snapshot(cat(utils::tail(format(efa_screen(x)), 25), sep = "\n"),
+                  transform = scrub_num)
+})
+
 test_that("factor columns are coded (not corrupted) and an unused ordinal category is empty", {
   set.seed(1)
   n <- 120L

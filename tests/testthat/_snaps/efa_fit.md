@@ -458,3 +458,33 @@
       Heywood case detected for "item1": a communality of 1 or more, or an estimated uniqueness at its lower bound (0.005).
       i Interpret the affected loadings and uniquenesses with caution. 
 
+# with a correlation matrix, the errors on se say which standard errors are possible
+
+    Code
+      se_error(estimator = "PAF", rotation = "oblimin", se = "information")
+    Condition
+      Error in `efa_fit()`:
+      ! `se = "information"` is only available for `estimator = "ML"`.
+      x You requested `estimator = "PAF"`.
+      i With a correlation matrix, the only standard errors are `se = "information"`. They need `estimator = "ML"`, Pearson correlations, `n_obs`, and a rotation other than promax or simplimax. For all other standard errors, supply the raw data.
+    Code
+      se_error(estimator = "PAF", rotation = "oblimin", se = "sandwich")
+    Condition
+      Error in `efa_fit()`:
+      ! `se = "sandwich"` needs raw data, not a correlation matrix.
+      x The sandwich estimates the covariance of the correlations from the cases.
+      i With a correlation matrix, the only standard errors are `se = "information"`. They need `estimator = "ML"`, Pearson correlations, `n_obs`, and a rotation other than promax or simplimax. For all other standard errors, supply the raw data.
+    Code
+      se_error(estimator = "ML", rotation = "promax", se = "information")
+    Condition
+      Error in `efa_fit()`:
+      ! `se = "information"` is not available with `rotation = "promax"`.
+      i With a correlation matrix, the only standard errors are `se = "information"`. They need `estimator = "ML"`, Pearson correlations, `n_obs`, and a rotation other than promax or simplimax. For all other standard errors, supply the raw data.
+    Code
+      se_error(estimator = "ML", rotation = "oblimin", se = "np-boot")
+    Condition
+      Error in `efa_fit()`:
+      ! `se = "np-boot"` needs raw data, not a correlation matrix.
+      x A correlation matrix has no cases to resample.
+      i With a correlation matrix, the only standard errors are `se = "information"`. They need `estimator = "ML"`, Pearson correlations, `n_obs`, and a rotation other than promax or simplimax. For all other standard errors, supply the raw data.
+

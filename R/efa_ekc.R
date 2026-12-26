@@ -10,14 +10,9 @@
 #' @param cor_method character. Correlation computed from raw data: `"pearson"`,
 #'   `"spearman"`, or `"kendall"` (passed to [stats::cor()]), or `"poly"` /
 #'   `"tetra"` for polychoric / tetrachoric correlations of ordinal / binary data
-#'   (a two-step estimator). Default is `"pearson"`. Note that the EKC reference
-#'   values rest on the Marchenko-Pastur law for the eigenvalues of a sample
-#'   correlation matrix of independent variables, which assumes the sampling
-#'   behaviour of product-moment correlations. With `"poly"` / `"tetra"`, the EKC can
-#'   suggest too many factors and gives a warning (see the details of [efa_ekc()]).
-#'   With `"kendall"`, the EKC can suggest too few factors and gives a warning, because
-#'   Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
-#'   correlation.
+#'   (a two-step estimator). Default is `"pearson"`. With `"poly"` / `"tetra"`, the EKC
+#'   can suggest too many factors, and with `"kendall"` too few. It then gives a warning (see
+#'   the details of [efa_ekc()]).
 #' @param type `r lifecycle::badge("deprecated")` Accepted and ignored. The reference
 #'   values always follow Braeken and van Assen (2017). The `"AM2019"` reference values
 #'   do not depend on the observed eigenvalues, so they do not apply the empirical
@@ -44,20 +39,14 @@
 #'  moderate to high and the number of variables per factor is small, which is
 #'  characteristic of many applications these days" (p.463-464).
 #'
-#'  Polychoric and tetrachoric correlations vary more from sample to sample than Pearson
-#'  correlations. The reference values are therefore too low for them, and the EKC can suggest
-#'  too many factors. The effect is large with few categories, and larger if the items are also
-#'  skewed. Some results from simulations:
-#'  \itemize{
-#'   \item No common factor, 15 items, 500 cases: the EKC correctly suggested 0 factors in 0% of
-#'     the samples for binary items with 15% of the answers in one category (7 factors on
-#'     average), and in 85% for five symmetric categories. With Pearson correlations, it did so
-#'     in 88% and 93%.
-#'   \item Three factors (correlations of .3) with five items each: for such binary items, skewed
-#'     in opposite directions, with loadings of .6 and 300 cases, the EKC suggested 5.3 factors
-#'     on average. For four skewed categories, loadings of .7, and 500 cases, it was always
-#'     correct.
-#' }
+#'  The reference values assume the sampling behaviour of Pearson correlations. Kendall's tau
+#'  is closer to 0 and varies less from sample to sample, so the EKC can suggest too few
+#'  factors. Polychoric and tetrachoric correlations vary more, so the EKC can suggest too many
+#'  factors, most of all for skewed items with few categories. In a simulation with three
+#'  factors (correlations of .3), five items each, loadings of .6, and 300 cases, it suggested
+#'  5.3 factors on average for binary items with 15% of the answers in one category, skewed in
+#'  opposite directions. For four skewed categories, loadings of .7, and 500 cases, it was
+#'  always correct.
 #'
 #'  Thus, compare the EKC with [efa_parallel()] and [efa_map()] for the same `cor_method`, and
 #'  with [efa_cd()], which uses Pearson correlations. With polychoric or tetrachoric correlations,

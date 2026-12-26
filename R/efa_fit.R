@@ -3,8 +3,8 @@
 #' This function does an EFA with `PAF`, `ML`, `ULS`/`MINRES`, or `DWLS` estimation,
 #' by default followed by an oblimin rotation.
 #' Estimation and rotation are controlled through the control objects built by
-#' [estimate_control()] and [rotate_control()]; each accepts a `type`
-#' ("EFAtools", "SPSS", "psych", or "none") that fills in its remaining settings.
+#' [estimate_control()] and [rotate_control()]. The default settings (`type = "EFAtools"`) are
+#' recommended; the settings of SPSS and psych are also available.
 #'
 #' @param x data.frame or matrix. Dataframe or matrix of raw data or matrix with
 #' correlations. If raw data is entered, the correlation matrix is found from the
@@ -554,7 +554,7 @@
 #'                   estimator = "ML", rotation = "promax")
 #' mod_ml
 #'
-#' # Tuning knobs are supplied through the control objects. Here the SPSS preset is
+#' # Tuning knobs are supplied through the control objects. Here the settings of SPSS 27 are
 #' # used for the estimation and rotation, with the maximum PAF iterations raised.
 #' mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                     rotation = "promax",
@@ -952,6 +952,11 @@ efa_fit <- function(x, n_factors, n_obs = NA,
   }
   analytic <- se %in% c("information", "sandwich")
   boot_hint <- "Use {.code se = \"np-boot\"} instead."
+  matrix_hint <- "With a correlation matrix, the only standard errors are
+                  {.code se = \"information\"}. They need {.code estimator = \"ML\"}, Pearson
+                  correlations, {.arg n_obs}, and a rotation other than promax or simplimax. For
+                  all other standard errors, supply the raw data."
+  dwls_hint <- "Supply raw ordinal data with {.code cor_method = \"poly\"} or {.code \"tetra\"}."
 
   if (cor_method == "fiml") {
     if (is_cormat) {
@@ -966,6 +971,26 @@ efa_fit <- function(x, n_factors, n_obs = NA,
                class = "efa_fiml_unsupported_method")
     }
   }
+
+  # DWLS cannot be used with a matrix at all, so this comes before the checks of `se`.
+  if (estimator == "DWLS" && is_cormat) {
+    stop_fit(c("{.code estimator = \"DWLS\"} requires a polychoric asymptotic covariance.",
+               "x" = "You supplied a correlation matrix, so no asymptotic covariance can be estimated.",
+               "i" = dwls_hint),
+             class = "efa_dwls_no_acov")
+  }
+  if (is_cormat && se == "np-boot") {
+    stop_fit(c("{.code se = \"np-boot\"} needs raw data, not a correlation matrix.",
+               "x" = "A correlation matrix has no cases to resample.",
+               "i" = matrix_hint),
+             class = "efa_boot_cormat")
+  }
+  if (is_cormat && se == "sandwich") {
+    stop_fit(c("{.code se = \"sandwich\"} needs raw data, not a correlation matrix.",
+               "x" = "The sandwich estimates the covariance of the correlations from the cases.",
+               "i" = matrix_hint))
+  }
+  if (is_cormat) boot_hint <- matrix_hint
 
   if (analytic && rotation %in% c("promax", "simplimax")) {
     stop_fit(c("{.code se = {.val {se}}} is not available with {.code rotation = {.val {rotation}}}.",
@@ -1019,25 +1044,11 @@ efa_fit <- function(x, n_factors, n_obs = NA,
     }
   }
 
-  if (estimator == "DWLS" && !(.is_poly_cor(cor_method) && !is_cormat)) {
+  if (estimator == "DWLS" && !.is_poly_cor(cor_method)) {
     stop_fit(c("{.code estimator = \"DWLS\"} requires a polychoric asymptotic covariance.",
-               "x" = if (is_cormat) {
-                 "You supplied a correlation matrix, so no asymptotic covariance can be estimated."
-               } else {
-                 "{.code cor_method = {.val {cor_method}}} does not produce one."
-               },
-               "i" = "Supply raw ordinal data with {.code cor_method = \"poly\"} or {.code \"tetra\"}."),
+               "x" = "{.code cor_method = {.val {cor_method}}} does not produce one.",
+               "i" = dwls_hint),
              class = "efa_dwls_no_acov")
-  }
-  if (se == "sandwich" && cor_method != "fiml" && is_cormat) {
-    stop_fit(c("{.code se = \"sandwich\"} needs raw data, not a correlation matrix.",
-               "i" = "The sandwich estimates the covariance of the correlations from the cases.
-                      Supply raw data, or use {.code se = \"information\"} with {.arg n_obs}."))
-  }
-  if (se == "np-boot" && is_cormat) {
-    stop_fit(c("{.code se = \"np-boot\"} needs raw data, not a correlation matrix.",
-               "i" = "A correlation matrix has no cases to resample. Supply raw data."),
-             class = "efa_boot_cormat")
   }
 
   invisible(NULL)

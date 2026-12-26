@@ -49,7 +49,7 @@ test_that("chi-square statistic matches psych", {
 })
 
 test_that("settings are returned correctly", {
-  expect_named(bart_cor$settings, c("N", "use", "cor_method"))
+  expect_named(bart_cor$settings, c("N", "use", "cor_method", "cor_method_used"))
 
   expect_equal(bart_cor$settings$N, 500)
   expect_equal(bart_raw$settings$N, 810)
@@ -57,6 +57,56 @@ test_that("settings are returned correctly", {
 
   expect_equal(bart_raw$settings$use, "pairwise.complete.obs")
   expect_equal(bart_raw$settings$cor_method, "pearson")
+})
+
+test_that("with raw data and polychoric correlations, the test uses Pearson correlations", {
+  # the chi-square is not valid for polychoric correlations
+  pear <- efa_bartlett(GRiPS_raw)
+  poly <- efa_bartlett(GRiPS_raw, cor_method = "poly")
+  expect_equal(poly[c("chisq", "p_value", "df")], pear[c("chisq", "p_value", "df")])
+  expect_identical(poly$settings$cor_method, "poly")
+  expect_identical(poly$settings$cor_method_used, "pearson")
+  expect_snapshot(print(poly), transform = scrub_num)
+
+  # ordered factors are coded by their levels
+  ord <- as.data.frame(lapply(as.data.frame(GRiPS_raw), ordered))
+  expect_equal(efa_bartlett(ord, cor_method = "poly")$chisq, pear$chisq)
+  # without a response order, the codes would be arbitrary
+  unord <- as.data.frame(lapply(as.data.frame(GRiPS_raw), factor))
+  expect_error(efa_bartlett(unord, cor_method = "poly"), class = "efa_cor_unordered_factor")
+
+  # tetrachoric correlations need binary items, also if they are not computed
+  expect_error(efa_bartlett(GRiPS_raw, cor_method = "tetra"), class = "efa_cor_not_binary")
+  bin <- 1L * (GRiPS_raw > 3)
+  expect_equal(efa_bartlett(bin, cor_method = "tetra")$chisq, efa_bartlett(bin)$chisq)
+
+  # a correlation matrix is tested as it is, without the note
+  R <- stats::cor(GRiPS_raw)
+  mat <- efa_bartlett(R, n_obs = 810, cor_method = "poly")
+  expect_equal(mat$chisq, pear$chisq)
+  expect_identical(mat$settings$cor_method_used, NA_character_)
+  expect_identical(format(mat), format(pear))
+
+  # efa_screen() gives the same test
+  scr <- efa_screen(GRiPS_raw, cor_method = "poly")
+  expect_equal(scr$bartlett, poly[c("chisq", "p_value", "df")])
+})
+
+test_that("a singular Pearson matrix does not stop a report on polychoric correlations", {
+  # a duplicated item: the polychoric correlation stays below 1, the Pearson correlation is 1
+  x <- as.data.frame(GRiPS_raw)
+  x$dup <- x[[1]]
+  expect_error(efa_bartlett(x, cor_method = "poly"), class = "efa_cor_singular")
+  expect_warning(scr <- efa_screen(x, cor_method = "poly"), class = "efa_cor_boundary")
+  expect_identical(scr$bartlett$p_value, NA_real_)
+  expect_true(all(c("fun", "dup") %in% scr$collinear))
+  expect_snapshot(cat(grep("Bartlett|singular|copy", format(scr), value = TRUE), sep = "\n"))
+
+  nf <- suppressWarnings(efa_retain(x, cor_method = "poly", criteria = "MAP"))
+  expect_identical(nf$suitability$bartlett$p_value, NA_real_)
+  expect_false(is.null(nf$outputs$MAP))
+  expect_true(any(grepl("singular", format(nf))))
+  expect_true(any(grepl("singular", format(nf$suitability$bartlett))))
 })
 
 test_that("the chi-square is NA when N is too small for the Bartlett correction", {

@@ -74,7 +74,11 @@
 #' from the reference F distribution of the pooling method. RMSEA comes from the pooled
 #' chi-square, CFI and TLI are the means of the per-imputation values, and SRMR comes
 #' from the pooled residuals. If the component fits use `cor_method = "fiml"` or DWLS, RMSEA
-#' is also the mean of the per-imputation values, without an interval. AIC, BIC, and ECVI are
+#' is also the mean of the per-imputation values, without an interval. The mean CFI and TLI are
+#' usually too low, because each imputed data set also has the random variation of its
+#' imputations. In a simulation with ML and a correct model (12 items, 3 factors, 300 cases, 8%
+#' missing values, 5 imputations), they were .98 and .96 on average, but above .99 for the
+#' complete data and with `se = "sandwich"`. AIC, BIC, and ECVI are
 #' descriptive values from the pooled chi-square; they are `NA` when the component fits do
 #' not give them. With
 #' `se = "sandwich"`, all fit indices come from the one fit to the pooled values. For

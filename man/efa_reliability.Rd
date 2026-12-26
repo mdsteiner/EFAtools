@@ -182,8 +182,8 @@ interval.}
 \item{n_items}{the number of variables in the sum that the row describes.}
 Coefficients that the solution does not define are omitted. The attributes are
 \code{settings} (the variance used, whether the solution has no general factor, the
-\code{metric}: \code{"raw"}, \code{"standardized"}, or \code{"latent"}, and, with intervals, \code{b_boot} and
-\code{ci}), \code{kind}
+\code{metric}: \code{"raw"}, \code{"standardized"}, or \code{"latent"}; for raw data, \code{poor_fit}: the scales
+with a poor fit of the one-factor model; and, with intervals, \code{b_boot} and \code{ci}), \code{kind}
 (reliability coefficient or common-variance index), and \code{factor_map} (the assignment of
 the variables to the group factors that was used: a logical matrix, a list of them for a
 multiple-group fit, or \code{NULL} for a single factor).

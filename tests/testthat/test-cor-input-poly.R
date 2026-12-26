@@ -267,24 +267,20 @@ test_that("estimator = 'DWLS' requires a polychoric asymptotic covariance", {
                class = "efa_dwls_no_acov")
 })
 
-test_that("efa_kmo() and efa_bartlett() honour cor_method = 'poly'", {
+test_that("efa_kmo() honours cor_method = 'poly'", {
   # Six items rather than all thirty: what is asserted is the routing, an exact identity
   # that holds for any item set, and six items make each polychoric matrix 15 pairs instead
-  # of 435. The rows are still the complete cases of the full data, so N is unchanged.
+  # of 435.
   x <- DOSPERT_raw[stats::complete.cases(DOSPERT_raw), 1:6]
-  N <- nrow(x)
   Rp <- .polychoric(x)$R
 
   # cor_method = "poly" must produce exactly the result of passing that polychoric
-  # matrix in directly: this pins the routing through .prepare_cor_input(). The raw
-  # call infers N = nrow(x), the same N supplied with the matrix.
+  # matrix in directly: this pins the routing through .prepare_cor_input().
   kmo <- efa_kmo(x, cor_method = "poly")
   expect_equal(kmo$KMO, efa_kmo(Rp)$KMO)
-  bart <- efa_bartlett(x, cor_method = "poly")
-  expect_equal(bart$chisq, efa_bartlett(Rp, n_obs = N)$chisq)
 })
 
-test_that("efa_kmo() and efa_bartlett() match an external polychoric reference", {
+test_that("efa_kmo() and efa_bartlett() match an external reference", {
   skip_on_cran()
   skip_if_not_installed("psych")
 
@@ -292,13 +288,13 @@ test_that("efa_kmo() and efa_bartlett() match an external polychoric reference",
   N <- nrow(x)
   Rp <- suppressWarnings(psych::polychoric(x, correct = FALSE, global = FALSE)$rho)
 
-  # The two polychoric matrices agree to 3e-5, so the suitability statistics agree to 1e-6
-  # (KMO) and 1.4e-5 (Bartlett).
+  # The two polychoric matrices agree to 3e-5, so the KMO values agree to 1e-6.
   kmo <- efa_kmo(x, cor_method = "poly")
   expect_equal(kmo$KMO, psych::KMO(Rp)$MSA, tolerance = 1e-4)
+  # Bartlett's test uses the Pearson correlations
   bart <- efa_bartlett(x, cor_method = "poly")
-  expect_equal(bart$chisq, psych::cortest.bartlett(Rp, n = N)$chisq,
-               tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(bart$chisq, psych::cortest.bartlett(stats::cor(x), n = N)$chisq,
+               ignore_attr = TRUE)
 })
 
 test_that("the simulation-based criteria reject poly / tetra with a classed condition", {

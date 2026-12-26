@@ -220,7 +220,7 @@
       v Overall KMO = <num>: marvellous (Kaiser & Rice, 1974).
       v Bartlett's test of sphericity: χ²(28) = <num>, p < <num> (significant).
       i Bartlett's test uses Pearson correlations: its chi-square is not valid for
-      polychoric correlations.
+      polychoric or tetrachoric correlations.
       
       -- Suggested number of factors -------------------------------------------------
       

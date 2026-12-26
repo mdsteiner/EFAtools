@@ -17,7 +17,8 @@
           ECV   PUC
       g <num> <num>
       
-      tot = omega total, hier = omega hierarchical, sub = omega subscale.
+      tot = omega total, hier = omega hierarchical (general factor), sub = omega
+      subscale (group factors).
 
 ---
 
@@ -55,7 +56,8 @@
           ECV   PUC
       g <num> <num>
       
-      tot = omega total, hier = omega hierarchical, sub = omega subscale.
+      tot = omega total, hier = omega hierarchical (general factor), sub = omega
+      subscale (group factors).
 
 ---
 

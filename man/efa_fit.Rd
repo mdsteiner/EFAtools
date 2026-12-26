@@ -387,8 +387,8 @@ only the marginal SEs of the factors concerned, not the underlying covariance.}
 This function does an EFA with \code{PAF}, \code{ML}, \code{ULS}/\code{MINRES}, or \code{DWLS} estimation,
 by default followed by an oblimin rotation.
 Estimation and rotation are controlled through the control objects built by
-\code{\link[=estimate_control]{estimate_control()}} and \code{\link[=rotate_control]{rotate_control()}}; each accepts a \code{type}
-("EFAtools", "SPSS", "psych", or "none") that fills in its remaining settings.
+\code{\link[=estimate_control]{estimate_control()}} and \code{\link[=rotate_control]{rotate_control()}}. The default settings (\code{type = "EFAtools"}) are
+recommended; the settings of SPSS and psych are also available.
 }
 \details{
 \subsection{Estimators}{
@@ -631,7 +631,7 @@ mod_ml <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                   estimator = "ML", rotation = "promax")
 mod_ml
 
-# Tuning knobs are supplied through the control objects. Here the SPSS preset is
+# Tuning knobs are supplied through the control objects. Here the settings of SPSS 27 are
 # used for the estimation and rotation, with the maximum PAF iterations raised.
 mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                     rotation = "promax",

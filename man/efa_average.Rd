@@ -76,9 +76,8 @@ factor structure, and quartimin, which is the same as oblimin with the default
 
 \item{type}{character vector. Any combination of "none" (default), "EFAtools",
 "psych", and "SPSS". "none" uses the settings from the arguments below. The other
-types use the settings of that implementation (see \code{\link[=efa_fit]{efa_fit()}}). These differ for
-PAF, varimax, and promax, and in the Kaiser normalization of the other rotations
-("psych" does not normalize them).}
+types are fixed settings for PAF and the rotations (see \emph{The type presets} in
+\code{\link[=estimate_control]{estimate_control()}}).}
 
 \item{averaging}{character. "mean" (default) or "median".}
 
@@ -197,7 +196,7 @@ that \code{\link[=efa_fit]{efa_fit()}} object. Its \code{settings} are the setti
 \description{
 Different EFA procedures can give different solutions. \code{efa_average()} fits an
 EFA with \code{\link[=efa_fit]{efa_fit()}} for each combination of the specified estimators (e.g., ML and
-PAF), implementations (e.g., the SPSS and psych implementations of PAF), and
+PAF), implementations (e.g., PAF with the settings of SPSS and of psych), and
 rotations of the same kind (e.g., promax and oblimin). Then it summarises the
 solutions. This shows how much a solution depends on these analytic choices.
 }

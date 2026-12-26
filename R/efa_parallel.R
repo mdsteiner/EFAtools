@@ -440,7 +440,7 @@ efa_parallel <- function(x = NULL,
       cli::cli_warn(
         c("{round(100 * n_redrawn / n_draws)}% of the permuted datasets had no correlation matrix and were replaced by new ones.",
           "!" = "The reference eigenvalues, and thus the suggested number of factors, can be wrong.",
-          "i" = "Some pairs of variables have too few cases, or too few cases in a category. Remove variables with many missing values, or combine rare categories."),
+          "i" = .sim_failed_hint(perm_data)),
         class = "efa_parallel_redrawn"
       )
     }

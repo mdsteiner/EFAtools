@@ -21,8 +21,9 @@ its factor intercorrelations), or a second-order CFA solution from \code{lavaan}
 \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} as \code{phi}.}
 
 \item{type}{character. One of "EFAtools" (default), "psych", "SPSS", or "none". This is
-used to control the procedure of the second-order factor analysis. In
-\code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} it is set through the \code{type} of the \code{\link[=estimate_control]{estimate_control()}} object.}
+used to control the procedure of the second-order factor analysis (see \emph{The type
+presets} in \code{\link[=estimate_control]{estimate_control()}}). In \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} it is set
+through the \code{type} of the \code{\link[=estimate_control]{estimate_control()}} object.}
 
 \item{method}{character. The estimator for the second-order factor analysis; passed to
 \code{\link[=efa_schmid_leiman]{efa_schmid_leiman()}} as its \code{estimator} argument. One of \code{"PAF"}, \code{"ML"}, \code{"ULS"}, or

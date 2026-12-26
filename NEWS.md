@@ -22,6 +22,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 * `efa_fit()`, `efa_average()`, `efa_mi()`, and the fits of `efa_group()`: with `cor_method = "poly"`, `"tetra"`, or `"kendall"` and the estimator PAF, ML, or ULS, the chi-square and the indices built on it (CFI, TLI, RMSEA, AIC, BIC, and ECVI) are `NA`, with the warning `efa_scaled_chisq_unavailable` (no warning in `efa_group()`). The normal-theory chi-square is not valid for these correlations: in a simulation, it rejected a correct model in 100% (tetrachoric), 33% (polychoric, five categories), and 0% (Kendall) of the samples. For polychoric and tetrachoric correlations, use `estimator = "DWLS"`, or ML or ULS with `se = "sandwich"`. `EFA()`, `EFA_AVERAGE()`, and `EFA_POOLED()` change too.
 * Raw data in all functions: SPSS user-missing values (class `haven_labelled_spss`, from `haven::read_sav(user_na = TRUE)`) are missing values. Before, codes such as 99 were analyzed as scores. In `efa_group()`, this also applies to the grouping variable.
 * The numbers also change in these functions; see their sections: `efa_average()`, `efa_cd()`, `efa_fit()` (criterion rotations, fit indices, and standard errors), `efa_group()`, `efa_hull()`, `efa_kgc()`, `efa_mi()`, `efa_nest()`, `efa_parallel()`, `efa_power()`, `efa_reliability()`, `efa_retain()`, `efa_schmid_leiman()`, `efa_scores()`, `efa_screen()`, and `efa_simulate()`.
+* `efa_bartlett()`, `efa_screen()`, and `efa_retain()`: with `cor_method = "poly"` or `"tetra"` and raw data, Bartlett's test uses the Pearson correlations, and `print()` says so. The chi-square of the test is not valid for polychoric correlations: in a simulation with independent items, the test was significant in 21% (five symmetric categories) to 100% (binary items) of the samples, but with Pearson correlations in 3 to 7%. If the matrix of the Pearson correlations is singular, `efa_bartlett()` gives an error, and in the other two functions only this test has no result. The new element `settings$cor_method_used` of `efa_bartlett()` gives the correlation that the test used. `BARTLETT()` and `N_FACTORS()` change too.
 
 ### Argument names
 
@@ -175,6 +176,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 * Alpha of a `lavaan` fit comes from the sample covariance matrix. Before, it came from the model-implied matrix, so it changed with the fit of the model (for the visual scale of `HolzingerSwineford1939`, .607, now .626).
 * `phi` is matched to the loadings by the factor names, and `factor_map` by the variable names. Before, a matrix in another order gave wrong coefficients without a warning. If the names in `phi` are not the factor names, the function gives the error `efa_reliability_phi_names`. If only some row names of `factor_map` are variable names, it gives `efa_reliability_map_names`.
 * The result has the new column `n_items`, the number of variables in each sum. `print()` shows this number and explains the names of the omega columns.
+* For raw data, `print()` shows a note if the one-factor model of a scale fits poorly, as `efa_item_analysis()` does. `settings$poor_fit` names these scales.
 * Without `factor_map`, the function assigns each variable to the group factor with its largest loading, unless most variables have an exact zero group loading. A variable without a group loading no longer goes to the first group factor. The result has the new attribute `factor_map`. `OMEGA()` changes too.
 * `lavaan` fits with cross-loadings and ESEM fits are accepted. A Heywood case of a variable in a `lavaan` fit gives a warning, not an error.
 * `lavaan` fits with observed covariates (for example, `g ~ age`) or outcomes of the factors are scored without these variables. Before, they gave a false error, or the variable was scored as an item. These models give `efa_reliability_covariate`: a bifactor or second-order fit with a path from a covariate to a factor other than the general factor, and any fit in which an item has a regression path or a covariance with a covariate. With `conditional.x = TRUE`, the model-implied variances include the share of the covariates. `OMEGA()` changes too.
@@ -185,7 +187,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 
 ## efa_retain()
 
-* With `cor_method = "poly"` or `"tetra"`, `CD` and Bartlett's test use Pearson correlations (Ruscio & Roche, 2012).
+* With `cor_method = "poly"` or `"tetra"`, `CD` uses Pearson correlations (Ruscio & Roche, 2012).
 * All skipped criteria share one warning, and all failed criteria share one more.
 * `print()` shows the notes of the criteria, for example the decision rule of the parallel analysis, or the Heywood case that stopped `NEST`. Before, only the print of the single criterion showed them.
 * `show_progress` defaults to `rlang::is_interactive()`, so the running criterion shows in an interactive session.
@@ -216,6 +218,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 * `$per_item` and the printed table give the skewness and the excess kurtosis of each variable (`skewness` and `kurtosis`; 0 for a normal distribution). They are the values of `psych::describe(type = 2)`.
 * The Henze-Zirkler test was removed. With `cor_method = "poly"` or `"tetra"`, the normality tests are skipped.
 * The recommendations give the percentage of missing values, the number of complete rows, and, with pairwise deletion, the number of cases behind each correlation. Before, data without any complete row could get only the line that they are suitable.
+* The recommendation to check the coding of a variable comes first, and it says that codes for missing values, such as -99, must be `NA`.
 * Variables with a near linear dependency are no longer called variables with little shared variance. The multicollinearity recommendation names them.
 * The multicollinearity recommendation names the variables, and the report is shorter.
 
@@ -230,6 +233,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 
 ## Other changes
 
+* The presets `type = "psych"` and `type = "SPSS"` are superseded. They stay available without a warning, but they do not follow later changes in psych and SPSS. `?estimate_control` lists their values.
 * Printed output uses fixed notation, a "." decimal mark, and the usual number of decimals, also if `options(scipen)` is negative, `options(OutDec)` is not ".", or `options(digits)` is not 7.
 * The line with Bartlett's test (`efa_screen()`, `efa_retain()`) and the lines with Mardia's tests (`efa_screen()`) wrap on a narrow console. A line break does not occur in a statistic or a p-value. A p-value below .05 that rounds to .05 shows as "< .05".
 * The loading tables no longer show loadings above 1 in red; `h2` and `u2` are red for a Heywood case (new argument `heywood` of `format()`).
@@ -244,7 +248,7 @@ Code written for version 1.1.0 can give different numbers, stop with an error, o
 * Loading tables also abbreviate long variable names with non-ASCII characters, such as umlauts, if the cut names would be equal. Before, these names were cut and numbered, so the end of the name was not visible. Names in a script without lower-case letters, such as Chinese, are still cut and numbered, and so are names with too many words for the width. `name_style = "abbreviate"` no longer gives a warning for them.
 * If the sample has no more cases than variables, the singular-matrix error now says so also in `efa_screen()`, `efa_kmo()`, and the retention criteria. `efa_reliability()` refuses raw data in a matrix also with no more rows than columns.
 * `efa_compare(na.rm = TRUE)` matches the columns by congruence on the rows without missing values, if there are more such rows than columns; before, a missing value gave an error.
-* Clearer errors: `efa_fit()` with `se = "information"` and Spearman or Kendall correlations tells you to use `se = "np-boot"`, and names `"MINRES"` if you gave it. `efa_scores()` with a fit as the first argument tells you the order of the arguments.
+* Clearer errors: `efa_fit()` with `se = "information"` and Spearman or Kendall correlations tells you to use `se = "np-boot"`, and names `"MINRES"` if you gave it. With a correlation matrix, the errors on `se` say which standard errors are possible. `efa_scores()` with a fit as the first argument tells you the order of the arguments.
 * If you give an `efa_simulate()` result to a function that needs data, the error tells you to use its `data` or `population` element.
 * psych is no longer a hard dependency (it moved to Suggests). The results do not change, except for PAF with `type = "psych"` on a singular or nearly singular correlation matrix (see the `efa_fit()` section).
 * The help page of `WJIV_ages_3_5` names the variable `PHNPRO` (Phonological Processing). Before, it called this variable `LETPAT`.

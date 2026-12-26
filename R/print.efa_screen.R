@@ -62,6 +62,7 @@ format.efa_screen <- function(x, digits = 3, ...) {
     .print_efa_rule("Sampling adequacy and sphericity")
     .print_kmo_line(kmo, digits)
     .print_bartlett_line(x$bartlett)
+    if (raw && .is_poly_cor(x$settings$cor_method)) .print_bartlett_pearson()
 
     # -- Multicollinearity -----------------------------------------------------
     .print_efa_rule("Multicollinearity")
@@ -191,9 +192,16 @@ format.efa_screen <- function(x, digits = 3, ...) {
                    if (sig) " (significant)." else " (not significant).")
     if (sig) cli::cli_alert_success(text, wrap = TRUE) else cli::cli_alert_danger(text, wrap = TRUE)
   } else {
-    .print_bartlett_no_result()
+    .print_bartlett_no_result(bart$singular)
   }
   invisible(NULL)
+}
+
+# The note on polychoric correlations below the Bartlett's test line.
+.print_bartlett_pearson <- function() {
+  cli::cli_alert_info(paste("Bartlett's test uses Pearson correlations: its chi-square",
+                            "is not valid for polychoric or tetrachoric correlations."),
+                      wrap = TRUE)
 }
 
 # Kaiser & Rice (1974) verbal bands for the overall KMO value, in one place: the highest band
@@ -337,6 +345,18 @@ format.efa_screen <- function(x, digits = 3, ...) {
     few <- names(n_cat)[!is.na(n_cat) & n_cat < 5L]
   }
 
+  # First, because a wrong coding makes all other results wrong.
+  if (raw) {
+    flags <- x$per_item$flags
+    empty <- rownames(x$per_item)[!is.na(flags) & grepl("empty", flags)]
+    if (length(empty)) {
+      push("!", paste0(length(empty), " ", .screen_plural(length(empty), "variable has", "variables have"),
+                       " an unused response category between the used ones: ",
+                       .screen_and_list(empty), "; check the coding. A code for missing values",
+                       " (for example, -99) must be NA."))
+    }
+  }
+
   # Low overall sampling adequacy (KMO < .6): the set may not be factorable.
   if (!is.null(kmo) && !is.na(kmo) && kmo < .6) {
     push("!", paste0("Overall sampling adequacy is ", .kmo_band(kmo)$label,
@@ -347,7 +367,11 @@ format.efa_screen <- function(x, digits = 3, ...) {
   # Bartlett's test is almost always significant at usual N, so only its failure is news.
   bart <- x$bartlett
   if (!is.null(bart)) {
-    if (is.na(bart$p_value)) {
+    if (isTRUE(bart$singular)) {
+      push("!", paste("Bartlett's test of sphericity has no result: the matrix of the Pearson",
+                      "correlations is singular. Look for a variable that is a copy or a sum of",
+                      "others, and check that there are more cases than variables."))
+    } else if (is.na(bart$p_value)) {
       push("!", paste("Bartlett's test of sphericity has no result: N is too small relative",
                       "to the number of variables for a factor analysis."))
     } else if (bart$p_value >= .05) {
@@ -408,12 +432,6 @@ format.efa_screen <- function(x, digits = 3, ...) {
                        " a sparse response category (<\u00a05 responses): ", .screen_and_list(sparse),
                        "; a low-frequency category can destabilise polychoric estimates",
                        " - consider collapsing it into an adjacent category."))
-    }
-    empty <- items[!is.na(flags) & grepl("empty", flags)]
-    if (length(empty)) {
-      push("!", paste0(length(empty), " ", .screen_plural(length(empty), "variable has", "variables have"),
-                       " an unused interior response category (a gap in the scale): ",
-                       .screen_and_list(empty), "; check the coding."))
     }
     if (!inherits(x$outliers, "efa_screen_no_outliers")) {
       nf <- length(x$outliers$flagged)

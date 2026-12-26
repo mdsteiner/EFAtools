@@ -157,8 +157,8 @@ efa_cd <- function(x, n_factors_max = NA, n_pop = 10000, n_samples = 500, alpha 
     n_rows_removed <- n_row_complete - n_row_new
 
     cli::cli_warn(
-      c("The data contained missing values, removed with {.fn stats::na.omit}.",
-        "i" = "{n_rows_removed} row{?s} removed."),
+      c("Comparison data uses only the rows without missing values.",
+        "i" = "{n_rows_removed} of {n_row_complete} row{?s} removed."),
       class = "efa_cd_missing_removed"
     )
   }

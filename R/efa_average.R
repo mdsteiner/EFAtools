@@ -2,7 +2,7 @@
 #'
 #' Different EFA procedures can give different solutions. `efa_average()` fits an
 #' EFA with [efa_fit()] for each combination of the specified estimators (e.g., ML and
-#' PAF), implementations (e.g., the SPSS and psych implementations of PAF), and
+#' PAF), implementations (e.g., PAF with the settings of SPSS and of psych), and
 #' rotations of the same kind (e.g., promax and oblimin). Then it summarises the
 #' solutions. This shows how much a solution depends on these analytic choices.
 #'
@@ -23,9 +23,8 @@
 #'   `gam = 0`. Do not mix orthogonal and oblique rotations. Default is "promax".
 #' @param type character vector. Any combination of "none" (default), "EFAtools",
 #'   "psych", and "SPSS". "none" uses the settings from the arguments below. The other
-#'   types use the settings of that implementation (see [efa_fit()]). These differ for
-#'   PAF, varimax, and promax, and in the Kaiser normalization of the other rotations
-#'   ("psych" does not normalize them).
+#'   types are fixed settings for PAF and the rotations (see *The type presets* in
+#'   [estimate_control()]).
 #' @param averaging character. "mean" (default) or "median".
 #' @param trim numeric. The fraction of solutions to remove from each end before the
 #'   mean is calculated (see [base::mean()]). Used only for `averaging = "mean"`.

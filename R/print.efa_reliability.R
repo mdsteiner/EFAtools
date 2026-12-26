@@ -108,8 +108,9 @@ format.efa_reliability <- function(x, digits = 3, ...) {
       }
     }
 
-    omegas <- c(omega_total = "tot = omega total", omega_hierarchical = "hier = omega hierarchical",
-                omega_subscale = "sub = omega subscale")
+    omegas <- c(omega_total = "tot = omega total",
+                omega_hierarchical = "hier = omega hierarchical (general factor)",
+                omega_subscale = "sub = omega subscale (group factors)")
     has_rel <- any(x$coefficient %in% reg$coefficient[reg$kind == "reliability"])
     ci_label <- .rel_ci_label(x, attr(x, "settings"))
     legend <- c(omegas[names(omegas) %in% x$coefficient],
@@ -118,6 +119,14 @@ format.efa_reliability <- function(x, digits = 3, ...) {
     if (length(legend) > 0L) {
       cli::cli_text("")
       cli::cli_text(paste0(paste(legend, collapse = ", "), "."))
+    }
+    # Raw data are scored with one one-factor model for each scale.
+    misfit <- intersect(x$factor[x$coefficient == "omega_total"],
+                        attr(x, "settings")$poor_fit)
+    if (length(misfit) > 0L) {
+      note <- .one_factor_misfit_note(if (length(unique(x$factor)) > 1L) misfit)
+      cli::cli_text("")
+      cli::cli_alert_warning("{note}", wrap = TRUE)
     }
     if (metric == "latent" && has_rel) {
       cli::cli_text("")

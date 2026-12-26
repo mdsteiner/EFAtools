@@ -5,6 +5,10 @@
 \alias{rotate_control}
 \title{Control objects for estimation and rotation settings}
 \source{
+Grieder, S., & Steiner, M. D. (2022). Algorithmic jingle jungle: A comparison
+of implementations of principal axis factoring and promax rotation in R and SPSS.
+Behavior Research Methods, 54, 54–74. doi: 10.3758/s13428-021-01581-x
+
 Muthén, B., du Toit, S. H. C., & Spisic, D. (1997). Robust inference using
 weighted least squares and quadratic estimating equations in latent variable modeling
 with categorical and continuous outcomes. Unpublished manuscript.
@@ -49,7 +53,7 @@ rotate_control(
 \arguments{
 \item{type}{character. One of \code{"EFAtools"} (default), \code{"psych"}, \code{"SPSS"}, or
 \code{"none"}. Selects the preset that fills the \code{NA}-defaulted knobs below when the
-control is used to fit a model.}
+control is used to fit a model (see \emph{The type presets}).}
 
 \item{init_comm}{character. Method for the initial communalities in principal
 axis factoring: \code{"smc"} (squared multiple correlations), \code{"mac"} (maximum
@@ -106,12 +110,9 @@ zero. The difference increases with the misfit. Not governed by \code{type}. No 
 the point estimates or the test statistics.}
 
 \item{normalize}{logical. If \code{TRUE}, a Kaiser normalization is done before the
-rotation. \code{NA} (default) resolves from \code{type}: \code{TRUE} for \code{"EFAtools"} and
-\code{"SPSS"}; for \code{"psych"}, \code{TRUE} for varimax and promax and \code{FALSE} for the other
-rotations; \code{TRUE} for \code{"none"}. Normalized and unnormalized rotations give different
-solutions. \code{\link[psych:fa]{psych::fa()}} does not normalize with \code{rotate = "Promax"}: to get its
-solution, set \code{FALSE} (its \code{rotate = "promax"} is a different algorithm). To compare
-with lavaan, which does not normalize geomin or oblimin, set \code{FALSE}.}
+rotation. \code{NA} (default) resolves from \code{type} (\code{TRUE} for \code{"none"}). Normalized and
+unnormalized rotations give different solutions. To compare with lavaan, which does not
+normalize geomin or oblimin, set \code{FALSE}.}
 
 \item{precision}{numeric. The convergence tolerance of the rotation procedure. A
 single number greater than 0 and at most 1; default \code{1e-5}. Each rotation stage
@@ -197,6 +198,46 @@ preset. With \code{type = "none"}, you must give the values that the fit needs (
 \code{TRUE} if you do not set it). The preset is applied when the model is fitted, because it
 depends on the estimator and the rotation.
 }
+\section{The type presets}{
+
+\code{"EFAtools"} is the default and the recommended type. It has the settings that performed best
+on average in the simulations of Grieder and Steiner (2022), with more iterations for PAF.
+
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}} \code{"psych"} and \code{"SPSS"} are the settings of the two programs
+in that study (psych 2.0.12 and SPSS 27). Use them to reproduce an earlier analysis. They
+stay available, but they do not follow later changes in these programs.
+
+The types set these values:\tabular{llll}{
+   \strong{Setting} \tab \strong{\code{"EFAtools"}} \tab \strong{\code{"psych"}} \tab \strong{\code{"SPSS"}} \cr
+   \emph{PAF} \tab  \tab  \tab  \cr
+   \code{init_comm} \tab \code{"smc"} \tab \code{"smc"} \tab \code{"smc"} \cr
+   \code{criterion} \tab 0.001 \tab 0.001 \tab 0.001 \cr
+   \code{criterion_type} \tab \code{"sum"} \tab \code{"sum"} \tab \code{"max_individual"} \cr
+   \code{max_iter} \tab 300 \tab 50 \tab 25 \cr
+   \code{abs_eigen} \tab \code{TRUE} \tab \code{FALSE} \tab \code{TRUE} \cr
+   \emph{Varimax and promax} \tab  \tab  \tab  \cr
+   \code{normalize} \tab \code{TRUE} \tab \code{TRUE} \tab \code{TRUE} \cr
+   \code{varimax_type} \tab \code{"kaiser"} \tab \code{"svd"} \tab \code{"kaiser"} \cr
+   \code{order_type} \tab \code{"eigen"} \tab \code{"eigen"} \tab \code{"ss_factors"} \cr
+   \code{p_type} (promax) \tab \code{"norm"} \tab \code{"unnorm"} \tab \code{"norm"} \cr
+   \code{k} (promax) \tab 4 \tab 4 \tab 4 \cr
+   \emph{Other rotations} \tab  \tab  \tab  \cr
+   \code{normalize} \tab \code{TRUE} \tab \code{FALSE} \tab \code{TRUE} \cr
+   \code{order_type} \tab \code{"eigen"} \tab \code{"eigen"} \tab \code{"ss_factors"} \cr
+}
+
+
+Also, an estimation with \code{"SPSS"} stops if the correlation matrix is not positive definite,
+and PAF with \code{"psych"} accepts a singular matrix.
+
+The study used only PAF, varimax, and promax. The values for the other rotations are not from
+the study; \code{"psych"} does not normalize there because \code{\link[psych:fa]{psych::fa()}} does not.
+
+For promax, the current \code{\link[psych:fa]{psych::fa()}} gives other results than \code{"psych"}. With
+\code{rotate = "Promax"}, it does not apply a Kaiser normalization; set \code{normalize = FALSE} to get
+its solution. Its \code{rotate = "promax"} is a different algorithm, which EFAtools does not have.
+}
+
 \examples{
 # Estimation knobs taken entirely from a preset:
 estimate_control(type = "SPSS")

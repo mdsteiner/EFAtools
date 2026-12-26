@@ -909,3 +909,24 @@ test_that("the header shows a large N in fixed notation", {
   header <- paste(cli::ansi_strip(format(fit))[1:3], collapse = " ")
   expect_match(header, "N = 100000", fixed = TRUE)
 })
+
+test_that("with a correlation matrix, the errors on se say which standard errors are possible", {
+  R <- test_models$baseline$cormat
+  se_error <- function(...) {
+    efa_fit(R, n_factors = 3, n_obs = 500, ...)
+  }
+  expect_snapshot(error = TRUE, {
+    se_error(estimator = "PAF", rotation = "oblimin", se = "information")
+    se_error(estimator = "PAF", rotation = "oblimin", se = "sandwich")
+    se_error(estimator = "ML", rotation = "promax", se = "information")
+    se_error(estimator = "ML", rotation = "oblimin", se = "np-boot")
+  })
+  # DWLS needs raw data, whatever `se` is
+  for (se in c("none", "information", "sandwich", "np-boot")) {
+    expect_error(se_error(estimator = "DWLS", rotation = "oblimin", se = se),
+                 class = "efa_dwls_no_acov")
+  }
+  # the call that the errors suggest works
+  fit <- se_error(estimator = "ML", rotation = "oblimin", se = "information")
+  expect_true(all(is.finite(fit$SE$rot_loadings)))
+})

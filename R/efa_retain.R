@@ -118,10 +118,8 @@
 #' Kaiser-Meyer-Olkin criterion ([efa_kmo()]). A significant Bartlett's test only shows
 #' that the correlation matrix is not an identity matrix. This is almost always true for
 #' realistic sample sizes. With `cor_method = "poly"` or `"tetra"` and raw data,
-#' Bartlett's test uses the Pearson correlations of the raw data. Its chi-square
-#' distribution is not valid for polychoric correlations, because these have a larger
-#' sampling variance. Zero polychoric correlations give zero Pearson correlations, so the
-#' test has the same null hypothesis. The KMO uses the analysed correlations.
+#' Bartlett's test uses the Pearson correlations of the raw data (see [efa_bartlett()]). The
+#' KMO uses the analysed correlations.
 #'
 #' The available factor retention criteria are the following (see the
 #'  respective documentation for details):
@@ -314,17 +312,10 @@ efa_retain <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARA
   ## Tests for suitability of factor analysis
   suitability_out <- NULL
   if (suitability) {
-    # Bartlett's chi-square is not valid for polychoric correlations, so with raw data
-    # it tests the Pearson correlations, which are zero if the polychoric ones are
-    # (data.matrix() codes ordered factors by level, as .polychoric() does)
     bartlett_out <- if (is.na(N)) {
       NULL
     } else if (.is_poly_cor(cor_method) && !prep$is_cormat) {
-      # a smoothing of this auxiliary matrix is not a smoothing of the analysed one
-      pearson <- withCallingHandlers(
-        .prepare_cor_input(data.matrix(x), use = use),
-        efa_cor_smoothed = function(w) invokeRestart("muffleWarning"))
-      efa_bartlett(pearson$R, n_obs = pearson$N, use = use, cor_method = "pearson")
+      .bartlett_pearson(data.matrix(x), use = use, cor_method = cor_method)
     } else {
       efa_bartlett(R, n_obs = N, use = use, cor_method = cor_method)
     }
@@ -607,13 +598,11 @@ format.efa_retain <- function(x, ...) {
 
       # the same lines as in format.efa_screen()
       bart <- x$suitability$bartlett
-      pearson <- !is.null(bart) && .is_poly_cor(x$settings$cor_method) &&
-        identical(bart$settings$cor_method, "pearson")
       .print_kmo_line(x$suitability$kmo$KMO, digits = 3)
       .print_bartlett_line(bart)
-      if (pearson) {
-        cli::cli_alert_info(paste("Bartlett's test uses Pearson correlations: its chi-square",
-                                  "is not valid for polychoric correlations."), wrap = TRUE)
+      if (.is_poly_cor(x$settings$cor_method) &&
+          identical(bart$settings$cor_method_used, "pearson")) {
+        .print_bartlett_pearson()
       }
 
       cli::cli_text("")

@@ -89,7 +89,8 @@
     label = "Parallel analysis", needs_raw = "poly", needs_N = TRUE,
     fun = function(x, ctl) {
       raw <- .is_poly_cor(ctl$cor_method)
-      withCallingHandlers(
+      # efa_retain() gave the warnings on the correlations when it computed them
+      suppressWarnings(
         do.call(efa_parallel, c(list(x, n_obs = if (raw) NA else ctl$n_obs,
                                  n_datasets = ctl$n_datasets,
                                  percent = ctl$percent,
@@ -99,12 +100,11 @@
                                  n_factors = ctl$n_factors, estimator = ctl$estimator,
                                  estimate_control = ctl$estimate_control),
                             ctl$dots)),
-        # efa_retain() gave the warnings on the correlations when it computed them
-        warning = function(w) {
-          if (raw && inherits(w, c("efa_cor_smoothed", "efa_cor_many_categories",
-                                   "efa_cor_zero_cell", "efa_cor_boundary"))) {
-            invokeRestart("muffleWarning")
-          }
+        classes = if (raw) {
+          c("efa_cor_smoothed", "efa_cor_many_categories", "efa_cor_zero_cell",
+            "efa_cor_boundary")
+        } else {
+          character()
         })
     }),
   SCREE = list(

@@ -1,12 +1,5 @@
-# Two-step polychoric / tetrachoric correlation matrix from raw ordinal data. Recodes
-# each variable to consecutive 0-based categories, then defers the numerics to the C++
-# backend (.polychoric_cpp); this wrapper owns the input validation and the classed
-# conditions, which can only be raised at the R level.
-.polychoric <- function(x, binary_only = FALSE, acov = c("none", "diag", "full"),
-                        label_acov = TRUE, error_call = rlang::caller_env()) {
-
-  acov <- match.arg(acov)
-
+# Refuse responses without a response order: polychoric correlations need one.
+.assert_ordered_items <- function(x, error_call = rlang::caller_env()) {
   # data.matrix() maps a factor to its LEVEL INDEX, so the level order silently becomes the
   # response order. That is correct for an ordered factor (and for numeric codes, which pass
   # through untouched), but an unordered factor built over character labels is ordered
@@ -32,6 +25,29 @@
         "i" = "Supply numeric response codes, or convert the columns with {.fun ordered} using the correct level order."),
       class = "efa_cor_unordered_factor", call = error_call)
   }
+  invisible(NULL)
+}
+
+# Refuse variables with more than two categories (`n_cat`, of the variables `nms`) for
+# tetrachoric correlations.
+.assert_binary_items <- function(n_cat, nms, error_call = rlang::caller_env()) {
+  bad <- nms[n_cat > 2L]
+  if (length(bad) == 0L) return(invisible(NULL))
+  cli::cli_abort(
+    c("Tetrachoric correlations require binary variables (at most two categories).",
+      "x" = "{cli::qty(bad)}Variable{?s} {.val {bad}} {?has/have} more than two categories."),
+    class = "efa_cor_not_binary", call = error_call)
+}
+
+# Two-step polychoric / tetrachoric correlation matrix from raw ordinal data. Recodes
+# each variable to consecutive 0-based categories, then defers the numerics to the C++
+# backend (.polychoric_cpp); this wrapper owns the input validation and the classed
+# conditions, which can only be raised at the R level.
+.polychoric <- function(x, binary_only = FALSE, acov = c("none", "diag", "full"),
+                        label_acov = TRUE, error_call = rlang::caller_env()) {
+
+  acov <- match.arg(acov)
+  .assert_ordered_items(x, error_call)
 
   # Ordered-factor columns of a data frame become their level indices; numeric data passes
   # through. The recoding below maps each column onto its own 0-based categories.
@@ -97,13 +113,7 @@
 
   # Tetrachoric correlations are the binary special case; reject any variable with
   # more than two categories so the request is not silently widened to polychoric.
-  if (isTRUE(binary_only) && any(n_cat > 2L)) {
-    bad <- nms[n_cat > 2L]
-    cli::cli_abort(
-      c("Tetrachoric correlations require binary variables (at most two categories).",
-        "x" = "{cli::qty(bad)}Variable{?s} {.val {bad}} {?has/have} more than two categories."),
-      class = "efa_cor_not_binary", call = error_call)
-  }
+  if (isTRUE(binary_only)) .assert_binary_items(n_cat, nms, error_call)
 
   # Many categories usually means the variable is continuous, not ordinal; warn (rather than
   # abort, so a genuinely ordinal many-category variable still works) but proceed.

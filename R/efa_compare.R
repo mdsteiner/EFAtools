@@ -104,13 +104,13 @@
 #' @export
 #'
 #' @examples
-#' # A type SPSS EFA to mimic the SPSS implementation
+#' # An EFA with the settings of SPSS 27
 #' EFA_SPSS <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                     rotation = "promax",
 #'                     estimate_control = estimate_control(type = "SPSS"),
 #'                     rotate_control = rotate_control(type = "SPSS"))
 #'
-#' # A type psych EFA to mimic the psych::fa() implementation
+#' # An EFA with the settings of psych::fa() (psych 2.0.12)
 #' EFA_psych <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
 #'                      rotation = "promax",
 #'                      estimate_control = estimate_control(type = "psych"),

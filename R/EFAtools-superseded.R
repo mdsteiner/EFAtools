@@ -42,6 +42,8 @@
 #     criteria. Under poly/tetra, its CD and Bartlett's test use Pearson correlations, its
 #     skip and failure warnings are aggregated, and an invalid argument aborts before any
 #     criterion runs.
+#   * Let through: with "poly" or "tetra" and raw data, BARTLETT() tests the Pearson
+#     correlations, because the test of the polychoric ones is not valid.
 #   * Let through: the retention wrappers give the warnings on `cor_method` (for example
 #     `efa_poly_reference`). The results do not change.
 #   * Let through: with "poly" or "tetra" and raw data, PARALLEL() gives a result (before, an
@@ -569,8 +571,9 @@ N_FACTORS <- function(x, criteria = c("CD", "EKC", "HULL", "MAP", "NEST", "PARAL
 #' @param Phi matrix. The factor intercorrelations of the pattern matrix in `x`; passed to
 #'   [efa_schmid_leiman()] as `phi`.
 #' @param type character. One of "EFAtools" (default), "psych", "SPSS", or "none". This is
-#'  used to control the procedure of the second-order factor analysis. In
-#'  [efa_schmid_leiman()] it is set through the `type` of the [estimate_control()] object.
+#'  used to control the procedure of the second-order factor analysis (see *The type
+#'  presets* in [estimate_control()]). In [efa_schmid_leiman()] it is set
+#'  through the `type` of the [estimate_control()] object.
 #' @param method character. The estimator for the second-order factor analysis; passed to
 #'  [efa_schmid_leiman()] as its `estimator` argument. One of `"PAF"`, `"ML"`, `"ULS"`, or
 #'  `"MINRES"`.
@@ -795,11 +798,11 @@ EFA_AVERAGE <- function(x, n_factors, N = NA, method = "PAF", rotation = "promax
 #'  "geominQ", or "bifactorQ"). See the [efa_fit()] documentation for their properties.
 #' @param type character. If one of "EFAtools" (default), "psych", or "SPSS" is
 #'  used, and the following arguments with default NA are left with
-#'  NA, these implementations are executed according to the respective program
-#'  ("psych" and "SPSS") or according to the best solution found in Grieder &
-#'  Steiner (2022; "EFAtools"). Individual properties can be adapted using one of
-#'  the three types and specifying some of the following arguments. If set to
-#'  "none" additional arguments must be specified depending on the `method`
+#'  NA, the type gives their values: the settings that performed best in Grieder &
+#'  Steiner (2022; "EFAtools"), or the settings of the program in that study ("psych" and
+#'  "SPSS"; see *The type presets* in [estimate_control()]). Individual
+#'  properties can be adapted using one of the three types and specifying some of the
+#'  following arguments. If set to "none" additional arguments must be specified depending on the `method`
 #'  and `rotation` used (see details).
 #' @param max_iter numeric. The maximum number of iterations to perform after which
 #' the iterative PAF procedure is halted with a warning. If `type` is one of

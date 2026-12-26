@@ -46,7 +46,9 @@ small for the Bartlett correction (i.e. \eqn{N - 1 - (2p + 5)/6 \le 0}).}
 \item{p_value}{The p value of the chi square statistic, or \code{NA} when \code{chisq}
 is \code{NA}.}
 \item{df}{The degrees of freedom for the chi square statistic.}
-\item{settings}{A list of the settings used.}
+\item{settings}{A list of the settings used. \code{cor_method_used} is the correlation that the
+test used: \code{"pearson"} for polychoric and tetrachoric correlations, and \code{NA} if \code{x} is a
+correlation matrix.}
 }
 \description{
 This function tests whether a correlation matrix is significantly different
@@ -67,6 +69,16 @@ the sample size, and \eqn{p} is the number of variables.
 This test requires multivariate normality. If this condition is not met,
 the Kaiser-Meyer-Olkin criterion (\code{\link[=efa_kmo]{efa_kmo()}})
 can still be used.
+
+With \code{cor_method = "poly"} or \code{"tetra"} and raw data, the test uses the Pearson correlations
+of the data. The chi-square distribution is not valid for polychoric correlations, because
+these vary more from sample to sample. In a simulation with 10 independent items and 200 or
+500 cases, the test of the polychoric correlations was significant in 21\% (five symmetric
+categories) to 100\% (binary items) of the samples, but the test of the Pearson correlations
+in 3 to 7\%. The null hypothesis is the same: under the normal model behind the polychoric
+correlations, variables with a correlation of zero are independent, so their Pearson
+correlation is also zero. If \code{x} is a matrix of polychoric correlations, the function cannot
+know this. Do not use the test for such a matrix.
 
 This function was heavily influenced by the \code{\link[psych:cortest.bartlett]{psych::cortest.bartlett()}} function from the psych package.
 
