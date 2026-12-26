@@ -735,8 +735,8 @@ test_that("the polychoric reference permutes the observed values and keeps the m
   x <- sim_mixed_skew(150, 4)
   x[cbind(1:60, rep_len(1:4, 60))] <- NA
   seen <- list()
-  real <- .polychoric
-  local_mocked_bindings(.polychoric = function(x, ...) {
+  real <- .polychoric_cpp
+  local_mocked_bindings(.polychoric_cpp = function(x, ...) {
     seen[[length(seen) + 1L]] <<- x
     real(x, ...)
   })
@@ -746,11 +746,11 @@ test_that("the polychoric reference permutes the observed values and keeps the m
   expect_length(seen, 3)
   for (y in seen) {
     expect_identical(is.na(y), is.na(x))
-    expect_identical(colSums(y, na.rm = TRUE), colSums(x, na.rm = TRUE))
-    expect_false(identical(y, x))
+    expect_equal(colSums(y, na.rm = TRUE), colSums(x, na.rm = TRUE))
+    expect_false(all(y == x, na.rm = TRUE))
   }
   expect_false(identical(seen[[1]], seen[[2]]))
-  R <- real(seen[[2]], label_acov = FALSE)$R
+  R <- .polychoric(seen[[2]], label_acov = FALSE)$R
   expect_equal(got[2, 1:4], eigen(R, symmetric = TRUE, only.values = TRUE)$values)
   diag(R) <- .smc_start(R)
   expect_equal(got[2, 5:8], eigen(R, symmetric = TRUE, only.values = TRUE)$values)
@@ -762,8 +762,8 @@ test_that("a reference matrix is smoothed as the observed matrix", {
   withr::local_seed(1)
   x <- sim_mixed_skew(60, 12)
   R <- NULL
-  real <- .polychoric
-  local_mocked_bindings(.polychoric = function(...) {
+  real <- .polychoric_cpp
+  local_mocked_bindings(.polychoric_cpp = function(...) {
     out <- real(...)
     R <<- out$R
     out
@@ -801,14 +801,14 @@ test_that("polychoric parallel analysis needs raw data", {
 test_that("permuted data without a correlation matrix are drawn again, with a limit", {
   withr::local_seed(1)
   x <- GRiPS_raw[1:200, 1:4]
-  real <- .polychoric
+  real <- .polychoric_cpp
+  no_matrix <- list(R = matrix(NA_real_, 4, 4))
   # `fails(i)`: does draw i (after the observed matrix) have no correlation matrix?
   run <- function(fails, ...) {
     draws <- -1L
-    local_mocked_bindings(.polychoric = function(...) {
+    local_mocked_bindings(.polychoric_cpp = function(...) {
       draws <<- draws + 1L
-      if (draws > 0L && fails(draws)) cli::cli_abort("no matrix", class = "efa_cor_na")
-      real(...)
+      if (draws > 0L && fails(draws)) no_matrix else real(...)
     })
     efa_parallel(x, n_datasets = 40, cor_method = "poly", ...)
   }
@@ -818,10 +818,9 @@ test_that("permuted data without a correlation matrix are drawn again, with a li
   expect_warning(run(\(i) i %% 4L == 0L, eigen_type = "EFA"), class = "efa_parallel_redrawn")
   # the limit counts the failures in a row, not all failures of a chunk
   draws <- 0L
-  local_mocked_bindings(.polychoric = function(...) {
+  local_mocked_bindings(.polychoric_cpp = function(...) {
     draws <<- draws + 1L
-    if (draws %% 2L == 1L) cli::cli_abort("no matrix", class = "efa_cor_na")
-    real(...)
+    if (draws %% 2L == 1L) no_matrix else real(...)
   })
   eig <- .parallel_sim_eig(30, n_vars = 4, N = 200, eigen_type = 1, cor_method = "poly",
                            perm_data = data.matrix(x))

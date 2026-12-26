@@ -263,8 +263,8 @@ the CAF by default (see \code{gof}).
 
 With \code{cor_method = "poly"} or \code{"tetra"} and raw data, the default criteria that run are
 comparison data, MAP, and parallel analysis. Parallel analysis compares the data with
-permuted data and can then take a minute or more with many variables (see \code{\link[=efa_parallel]{efa_parallel()}}
-also for the conditions in which Pearson correlations are the better choice).
+permuted data (see \code{\link[=efa_parallel]{efa_parallel()}}, also for the conditions in which Pearson correlations
+are the better choice).
 
 A criterion that cannot use the input is skipped: \code{"CD"} with a correlation matrix,
 \code{"HULL"}, \code{"NEST"}, and \code{"SMT"} with \code{cor_method = "poly"} or \code{"tetra"}, and \code{"PARALLEL"}

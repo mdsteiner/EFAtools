@@ -158,8 +158,8 @@
 #'
 #' With `cor_method = "poly"` or `"tetra"` and raw data, the default criteria that run are
 #' comparison data, MAP, and parallel analysis. Parallel analysis compares the data with
-#' permuted data and can then take a minute or more with many variables (see [efa_parallel()]
-#' also for the conditions in which Pearson correlations are the better choice).
+#' permuted data (see [efa_parallel()], also for the conditions in which Pearson correlations
+#' are the better choice).
 #'
 #' A criterion that cannot use the input is skipped: `"CD"` with a correlation matrix,
 #' `"HULL"`, `"NEST"`, and `"SMT"` with `cor_method = "poly"` or `"tetra"`, and `"PARALLEL"`

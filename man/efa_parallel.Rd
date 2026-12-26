@@ -185,9 +185,9 @@ with polychoric and 63\% with Pearson correlations. A wrong number was mostly to
 single combinations, mainly with very skewed binary items, the difference was much larger,
 in both directions.
 }
-Each reference matrix takes about 5 to 15 milliseconds with 12 variables, and about 25 to 150
-milliseconds with 40 variables (more with more categories), so 1000 datasets can take a
-minute or more.
+With 500 cases and up to 5 categories, 1000 datasets take about 1 to 2 seconds with 12
+variables and about 5 to 10 seconds with 40 variables. It takes longer with more cases, more
+categories, missing values, or the eigenvalue type \code{"EFA"}.
 
 The reference eigenvalues are obtained by simulation, so the suggested number
 of factors varies slightly from run to run. Call \code{\link[base:set.seed]{base::set.seed()}} beforehand to make a

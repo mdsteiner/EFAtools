@@ -110,9 +110,9 @@
 #'     single combinations, mainly with very skewed binary items, the difference was much larger,
 #'     in both directions.
 #'  }
-#'  Each reference matrix takes about 5 to 15 milliseconds with 12 variables, and about 25 to 150
-#'  milliseconds with 40 variables (more with more categories), so 1000 datasets can take a
-#'  minute or more.
+#'  With 500 cases and up to 5 categories, 1000 datasets take about 1 to 2 seconds with 12
+#'  variables and about 5 to 10 seconds with 40 variables. It takes longer with more cases, more
+#'  categories, missing values, or the eigenvalue type `"EFA"`.
 #'
 #'  The reference eigenvalues are obtained by simulation, so the suggested number
 #'  of factors varies slightly from run to run. Call [base::set.seed()] beforehand to make a
@@ -532,16 +532,17 @@ efa_parallel <- function(x = NULL,
   if (!.is_poly_cor(cor_method)) {
     return(function() stats::cor(.simulate_cfm_mvn(R_null, N), method = cor_method))
   }
-  observed <- lapply(seq_len(n_vars), function(j) which(!is.na(perm_data[, j])))
+  # A permutation does not change the categories, so the data are recoded only once, to the codes
+  # that .polychoric() uses. The observed data already passed its checks.
+  codes <- apply(perm_data, 2L, function(v) match(v, sort(unique(v))) - 1L)
+  observed <- lapply(seq_len(n_vars), function(j) which(!is.na(codes[, j])))
   function() {
     for (j in seq_len(n_vars)) {
       o <- observed[[j]]
-      perm_data[o, j] <- perm_data[o[sample.int(length(o))], j]
+      codes[o, j] <- codes[o[sample.int(length(o))], j]
     }
-    # the only warning is on variables with many categories, which the observed data gave
-    R <- tryCatch(suppressWarnings(.polychoric(perm_data, label_acov = FALSE)$R),
-                  efa_cor_na = function(e) NULL)
-    if (is.null(R)) return(NULL)
+    R <- .polychoric_cpp(codes, "none")$R
+    if (anyNA(R)) return(NULL)
     screened <- .screen_cor(R)
     if (screened$status == "singular") NULL else screened$R
   }

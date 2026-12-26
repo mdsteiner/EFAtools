@@ -98,7 +98,7 @@ test_that(".bvn_rect_cpp matches mnormt::sadmvn rectangle probabilities", {
     }
   }
   # The quadrature reproduces the reference bivariate-normal integrator to better than 1e-6 over
-  # this grid: the 12-node rule for |rho| up to 0.95, and the finer rule (used once |rho| exceeds
+  # this grid: the base rule for |rho| up to 0.90, and the finer rule (used once |rho| exceeds
   # the refinement threshold) at rho = 0.99, where the conditional transition is narrow. This is
   # far tighter than the ~1e-4 agreement the polychoric matrix itself needs.
   expect_lt(worst, 1e-6)
@@ -127,7 +127,7 @@ test_that(".bvn_rect_cpp keeps its relative accuracy in the far tails", {
   # 7.7e-06 at rho = 0.95, where the cancelled band is inaccurate rather than absent.
   cut7 <- stats::qnorm(seq_len(6) / 7)
   # rho and the corner offset k; deeper than (0.999, 2) the rectangle genuinely underflows,
-  # and at |rho| > 0.95 the finer quadrature rule is used, so both rules are covered.
+  # and at |rho| > 0.90 the finer quadrature rule is used, so both rules are covered.
   grid <- list(c(0.9, 1), c(0.9, 2), c(0.95, 1), c(0.95, 2),
                c(0.99, 1), c(0.99, 2), c(0.999, 2))
   for (gr in grid) {
@@ -160,19 +160,14 @@ test_that("near-collinear pairs match the exact two-step estimate", {
   }
 })
 
-test_that("binary pairs below the refinement gate hold the documented 1e-4 accuracy", {
+test_that("strongly correlated binary pairs match the exact two-step estimate", {
   skip_on_cran()
   skip_if_not_installed("mnormt")
 
-  # The band just below the gate at which the finer quadrature rule takes over is where the
-  # fixed 12-node rule is least accurate, and a two-by-two table is its worst case: with only
-  # one threshold per variable the whole likelihood rests on four wide bands whose conditional
-  # transition the base rule under-resolves. The help page promises about 1e-4 there (against
-  # about 1e-5 elsewhere), so that is what is pinned. The bound is set a few times the
-  # measured discrepancy -- about 3e-5 at rho = .85 and 1.5e-4 at rho = .92 across seeds --
-  # because it must hold on any BLAS, while still catching a loss of the refinement rule or a
-  # coarser base rule, which cost an order of magnitude.
-  gate_tol <- 5e-4
+  # A binary pair is a hard case for the quadrature: both of its threshold bands are very wide, and
+  # the conditional transition is narrow. With only 12 nodes in the whole band, the error is up to
+  # about 1e-4 here.
+  gate_tol <- 3e-5
   for (rt in c(0.85, 0.92, -0.85, -0.92)) {
     for (seed in c(11, 12)) {
       set.seed(seed)
@@ -182,8 +177,7 @@ test_that("binary pairs below the refinement gate hold the documented 1e-4 accur
       ours <- .polychoric(cbind(a, b))$R[1, 2]
       expect_lt(abs(ours - .gold_polychor(a, b)), gate_tol)
       # Reversing one variable's coding reflects the latent variable about its threshold,
-      # so the estimate must come back negated -- the accuracy above is a quadrature
-      # residual, not an asymmetry between the two signs. Measured at exactly zero
+      # so the estimate must come back negated. Measured at exactly zero
       # difference here, but pinned loosely enough that a last-ulp difference in the
       # complementary threshold on another platform's qnorm cannot fail it, and still
       # six orders tighter than the accuracy band it has to distinguish.
@@ -198,6 +192,58 @@ test_that("binary pairs below the refinement gate hold the documented 1e-4 accur
   Z <- matrix(stats::rnorm(2 * 1500), 1500, 2L) %*% L
   a <- as.integer(Z[, 1] > 0.6); b <- as.integer(Z[, 2] > 0.6)
   expect_lt(abs(.polychoric(cbind(a, b))$R[1, 2] - .gold_polychor(a, b)), gate_tol)
+})
+
+test_that("the estimates agree with the exact ones on both sides of the limit of the series", {
+  skip_on_cran()
+  skip_if_not_installed("mnormt")
+
+  # Up to |rho| = .5, a power series in rho gives the cell probabilities; above, the quadrature.
+  # The error of too few terms is largest just below the limit.
+  error <- function(a, b) {
+    keep <- !is.na(a) & !is.na(b)
+    abs(.polychoric(cbind(a, b))$R[1, 2] - .gold_polychor(a[keep], b[keep]))
+  }
+  withr::local_seed(1)
+  z <- matrix(stats::rnorm(2000), 1000)
+  for (rho in c(-.55, -.45, 0, .3, .47, .55)) {
+    y <- rho * z[, 1] + sqrt(1 - rho^2) * z[, 2]
+    for (cuts in list(0, 1, c(-1.2, -.4, .4, 1.2), c(.3, .8, 1.3, 2))) {
+      a <- findInterval(z[, 1], cuts)
+      expect_lt(error(a, findInterval(y, cuts)), 3e-5)
+      expect_lt(error(a, findInterval(y, -rev(cuts))), 3e-5)
+      a[1:100] <- NA
+      expect_lt(error(a, findInterval(y, cuts)), 3e-5)
+    }
+  }
+
+  # items skewed in opposite directions: the correlation of the codes, where the iteration
+  # starts, is small, but the estimate is large
+  y <- .7 * z[, 1] + sqrt(.51) * z[, 2]
+  a <- findInterval(z[, 1], c(.5, 1.2)); b <- findInterval(y, c(-1.2, -.5))
+  expect_lt(stats::cor(a, b), .4)
+  expect_gt(.polychoric(cbind(a, b))$R[1, 2], .6)
+  expect_lt(error(a, b), 1e-4)
+
+  # a very rare category: 12 quadrature nodes in the whole band have an error of .007 here
+  x <- .expand_table(rbind(c(2, 10174, 9822), c(0, 2, 0)))
+  expect_lt(error(x[, 1], x[, 2]), 3e-5)
+  x <- .expand_table(rbind(c(129, 2953, 6894, 6810, 3209), c(1, 4, 0, 0, 0)))
+  expect_lt(error(x[, 1], x[, 2]), 3e-5)
+})
+
+test_that("an observed near-impossible cell does not bias a moderately correlated pair", {
+  skip_on_cran()
+  skip_if_not_installed("mnormt")
+
+  # The answers in the corners have a probability of about 1e-14. The error of the series is
+  # absolute, so the estimator leaves cells this small to the quadrature.
+  withr::local_seed(1)
+  z <- matrix(stats::rnorm(40000), 20000)
+  cuts <- c(-3.8, 0, 3.8)
+  a <- findInterval(z[, 1], cuts); b <- findInterval(.45 * z[, 1] + .89 * z[, 2], cuts)
+  a[1:2] <- c(0, 3); b[1:2] <- c(3, 0)
+  expect_lt(abs(.polychoric(cbind(a, b))$R[1, 2] - .gold_polychor(a, b)), 3e-5)
 })
 
 test_that("an empty pairwise-complete marginal category does not corrupt the estimate", {
@@ -724,6 +770,24 @@ test_that("polychoric matches polycor on DOSPERT and UPPS", {
   out
 }
 
+# Phi(z1) - Phi(z0) from the nearer tail, so that it does not cancel to 0 in the upper tail.
+.norm_band <- function(z0, z1) {
+  up <- z0 > 0
+  stats::pnorm(ifelse(up, -z0, z1)) - stats::pnorm(ifelse(up, -z1, z0))
+}
+# Exact cell probability, independent of the backend.
+.exact_rect <- function(a0, a1, b0, b1, rho) {
+  # adaptive integration over short pieces: the relative error is also small for a cell that is
+  # almost impossible
+  s <- sqrt(1 - rho^2)
+  f <- function(x) stats::dnorm(x) * .norm_band((b0 - rho * x) / s, (b1 - rho * x) / s)
+  lim <- pmax(-9, pmin(9, c(a0, a1)))
+  cuts <- seq(lim[1], lim[2], length.out = ceiling(diff(lim) / 0.25) + 1)
+  sum(mapply(function(l, u) stats::integrate(f, l, u, rel.tol = 1e-9, abs.tol = 0,
+                                             stop.on.error = FALSE)$value,
+             cuts[-length(cuts)], cuts[-1L]))
+}
+
 # Independent reference for one rho's asymptotic variance: the same two-step (Muthen/Joreskog)
 # outer-product sandwich, but the bread/meat assembly (A11/A21/A22/IF) is rebuilt from scratch
 # in plain R, and the rho-derivative uses the bivariate-normal density at the four corners
@@ -731,9 +795,10 @@ test_that("polychoric matches polycor on DOSPERT and UPPS", {
 # catches an error in the C++ influence-function assembly that diag == diag(full) cannot. The
 # cell probabilities (via .bvn_rect_cpp) and the thresholds (qnorm of the cumulative
 # proportions) are deliberately the SAME as the backend, so this guards the assembly while the
-# lavaan cross-checks independently guard the cell-probability quadrature. Inputs are 0-based
+# lavaan cross-checks independently guard the cell-probability quadrature. With `rect =
+# .exact_rect`, the cell probabilities are independent of the backend too. Inputs are 0-based
 # category codes for one complete-data pair.
-.if_diag_pair <- function(a, b) {
+.if_diag_pair <- function(a, b, rect = .bvn_rect_cpp) {
   N <- length(a)
   Ki <- max(a) + 1L; Kj <- max(b) + 1L
   ti <- stats::qnorm(cumsum(tabulate(a + 1L, Ki)) / N)[-Ki]
@@ -745,23 +810,22 @@ test_that("polychoric matches polycor on DOSPERT and UPPS", {
   } else 0
   P <- dP <- matrix(0, Ki, Kj)
   for (aa in seq_len(Ki)) for (bb in seq_len(Kj)) {
-    P[aa, bb]  <- .bvn_rect_cpp(rcut[aa], rcut[aa + 1L], ccut[bb], ccut[bb + 1L], rho)
+    P[aa, bb]  <- rect(rcut[aa], rcut[aa + 1L], ccut[bb], ccut[bb + 1L], rho)
     dP[aa, bb] <- dbn(rcut[aa + 1L], ccut[bb + 1L]) - dbn(rcut[aa], ccut[bb + 1L]) -
                   dbn(rcut[aa + 1L], ccut[bb]) + dbn(rcut[aa], ccut[bb])
   }
   Pf <- pmax(P, .Machine$double.xmin); dxr <- dP / Pf
   n_ab <- matrix(0, Ki, Kj)
   for (r in seq_len(N)) n_ab[a[r] + 1L, b[r] + 1L] <- n_ab[a[r] + 1L, b[r] + 1L] + 1
+  dxr[n_ab == 0] <- 0                                # an empty cell contributes nothing
   A22 <- sum(n_ab * dxr^2)
   A21i <- vapply(seq_len(Ki - 1L), function(k) {
-    Bc <- stats::pnorm((ccut[-1L] - rho * ti[k]) / s) -
-          stats::pnorm((ccut[-(Kj + 1L)] - rho * ti[k]) / s)
+    Bc <- .norm_band((ccut[-(Kj + 1L)] - rho * ti[k]) / s, (ccut[-1L] - rho * ti[k]) / s)
     stats::dnorm(ti[k]) * sum(Bc * (n_ab[k, ] * dxr[k, ] / Pf[k, ] -
                                     n_ab[k + 1L, ] * dxr[k + 1L, ] / Pf[k + 1L, ]))
   }, numeric(1))
   A21j <- vapply(seq_len(Kj - 1L), function(k) {
-    Bc <- stats::pnorm((rcut[-1L] - rho * tj[k]) / s) -
-          stats::pnorm((rcut[-(Ki + 1L)] - rho * tj[k]) / s)
+    Bc <- .norm_band((rcut[-(Ki + 1L)] - rho * tj[k]) / s, (rcut[-1L] - rho * tj[k]) / s)
     stats::dnorm(tj[k]) * sum(Bc * (n_ab[, k] * dxr[, k] / Pf[, k] -
                                     n_ab[, k + 1L] * dxr[, k + 1L] / Pf[, k + 1L]))
   }, numeric(1))
@@ -947,6 +1011,53 @@ test_that("acov diag matches an independent influence-function computation", {
     ref[t] <- .if_diag_pair(codes[, i], codes[, j]); t <- t + 1L
   }
   expect_equal(unname(d), ref, tolerance = 1e-5)
+})
+
+# The variance from the backend divided by the exact one. A variance can be far below the tolerance,
+# and expect_equal() then compares absolute differences, so the tests compare this ratio with 1.
+.var_ratio <- function(x) {
+  unname(.polychoric(x, acov = "diag")$acov) / .if_diag_pair(x[, 1], x[, 2], rect = .exact_rect)
+}
+
+test_that("the acov is exact with a rare category", {
+  skip_on_cran()
+
+  # With 1, 2, or 5 cases in a category, the threshold band of the other cases covers most of the
+  # range of the quadrature. A rule that does not resolve it gives a standard error that is wrong by
+  # a factor of 10 in the first table.
+  tabs <- list(rbind(c(124, 2996, 6831, 6855, 3193), c(0, 0, 1, 0, 0)),
+               rbind(c(13, 308, 659, 717, 301), c(0, 2, 0, 0, 0)),
+               rbind(c(129, 2953, 6894, 6810, 3209), c(1, 4, 0, 0, 0)))
+  for (tab in tabs) {
+    expect_equal(.var_ratio(.expand_table(tab) - 1L), 1, tolerance = 1e-3)
+  }
+
+  skip_if_not_installed("lavaan")
+  x <- .expand_table(tabs[[2]])
+  expect_equal(.polychoric(x, acov = "diag")$acov[[1]] / suppressWarnings(.lav_acov(x))[[1]], 1,
+               tolerance = 1e-3)
+})
+
+test_that("a strongly correlated table with empty cells has exact estimates and variances", {
+  skip_on_cran()
+  skip_if_not_installed("mnormt")
+
+  withr::local_seed(1)
+  z <- matrix(stats::rnorm(1000), 500)
+  for (rho in c(-.9, .7, .8, .9)) {
+    y <- rho * z[, 1] + sqrt(1 - rho^2) * z[, 2]
+    a <- findInterval(z[, 1], c(1, 2)); b <- findInterval(y, c(-1.2, -.4, .4, 1.2))
+    expect_true(any(table(a, b) == 0))
+    expect_lt(abs(.polychoric(cbind(a, b))$R[1, 2] - .gold_polychor(a, b)), 3e-5)
+    expect_equal(.var_ratio(cbind(a, b)), 1, tolerance = 1e-3)
+  }
+
+  # A few contradictory answers, in cells that are almost impossible: the standard error then needs
+  # the finer quadrature rule already below |rho| = .95.
+  tab <- matrix(c(419, 0, 0, 0, 0, 0, 1, 3532, 1, 0, 0, 0, 0, 0, 2781, 269, 260, 27, 0, 0, 0,
+                  15, 6, 7, 2, 0, 0, 0, 256, 211, 684, 684, 669, 92, 84), 7)
+  expect_equal(.var_ratio(.expand_table(tab) - 1L), 1, tolerance = 1e-3)
+  expect_equal(.var_ratio(.expand_table(t(tab)) - 1L), 1, tolerance = 1e-3)
 })
 
 test_that("acov uses the listwise-complete rows consistently under missingness", {

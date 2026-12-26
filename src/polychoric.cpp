@@ -25,25 +25,33 @@
 // band is still a difference of two normal CDFs, and in the far tails both of them round to
 // the same value, so it is taken from whichever tail is nearer to zero (see
 // std_norm_cdf_signed): the band, and hence the cell probability, then keeps full relative
-// accuracy however deep in the tail it lies. It is evaluated by Gauss-Legendre quadrature,
-// infinite X-cuts clamped to a finite range where phi is negligible, and infinite Y-cuts
-// handled directly by the normal CDF (Phi(+/-Inf) = 1/0).
+// accuracy however deep in the tail it lies. It is evaluated by Gauss-Legendre quadrature (see
+// poly_band_nodes), infinite X-cuts clamped to a finite range where phi is negligible, and
+// infinite Y-cuts handled directly by the normal CDF (Phi(+/-Inf) = 1/0).
+//
+// The quadrature is slow, because each node needs a normal CDF and a density for each cut. For
+// |rho| up to POLY_SERIES_RHO, the cell probabilities therefore come from the tetrachoric series
+// (Pearson, 1901; see Olsson, 1979), an expansion in powers of rho whose coefficients depend on
+// the thresholds of one variable only (see poly_series_coef). All pairs of a variable share them.
+// The quadrature does the other pairs, and the asymptotic covariance.
 //
 // The per-pair correlation maximises the log-likelihood by Fisher scoring: the score is the
-// closed-form derivative of each cell probability obtained by
-// differentiating the same conditioning integral with respect to rho (so it is consistent with
-// the quadrature used for the probabilities), and the step is normalised by the expected
-// information of the cell-count multinomial (Olsson, 1979). The step is capped away from the
-// singular endpoints and backtracked to keep the likelihood monotone, with Brent's (1973)
-// method as a fallback. Every per-pair quantity is computed in C++ (std::erfc for the normal
-// CDF, R::qnorm for the pairwise thresholds), so the pair loop is allocation-light and reuses
-// caller-owned scratch.
+// closed-form derivative of each cell probability obtained by differentiating the same series or
+// conditioning integral with respect to rho (so it is consistent with the probabilities), and the
+// step is normalised by the expected information of the cell-count multinomial (Olsson, 1979).
+// The step is capped away from the singular endpoints and backtracked to keep the likelihood
+// monotone, with Brent's (1973) method as a fallback. Every per-pair quantity is computed in C++
+// (std::erfc for the normal CDF, R::qnorm for the pairwise thresholds), so the pair loop is
+// allocation-light and reuses caller-owned scratch.
 //
 // References:
 //   Olsson, U. (1979). Maximum likelihood estimation of the polychoric correlation
 //     coefficient. Psychometrika, 44, 443-460.
 //   Plackett, R. L. (1954). A reduction formula for normal multivariate integrals.
 //     Biometrika, 41, 351-360.
+//   Pearson, K. (1901). Mathematical contributions to the theory of evolution. VII. On the
+//     correlation of characters not quantitatively measurable. Philosophical Transactions of
+//     the Royal Society of London, Series A, 195, 1-47.
 //   Genz, A., & Bretz, F. (2009). Computation of Multivariate Normal and t Probabilities.
 //     Springer.
 //   Higham, N. J. (2002). Accuracy and Stability of Numerical Algorithms (2nd ed.). SIAM.
@@ -55,27 +63,22 @@ static const double POLY_INV_SQRT_2 = 0.70710678118654752440;    // 1/sqrt(2)
 // Beyond this |x| the standard normal density is below ~1e-16; used to clamp the
 // infinite outer (X) integration limits to a finite range without loss of accuracy.
 static const double POLY_CLAMP = 8.5;
-// Gauss-Legendre node count for the rectangle quadrature. The integrand is a smooth Gaussian
-// over each threshold band whose conditional transition has width sqrt(1 - rho^2), so 12 nodes
-// reproduce an exact two-step integrator to within ~1e-5 over most of the range. The residual
-// grows as the transition narrows: for a two-by-two table it reaches ~1e-4 just below
-// POLY_REFINE_RHO, which is still well inside the sampling error of the estimate (about 4e-3 at
-// N = 1500) and is why the gate, not the base node count, is the accuracy control. Near |rho| = 1
-// the transition narrows and a fixed 12-node rule under-resolves it, biasing the estimate, so a
-// pair whose estimate exceeds POLY_REFINE_RHO is re-estimated with the finer POLY_GL_N_HI rule.
-// The common, moderate-correlation case keeps the cheap 12-node rule and is unchanged.
+// Nodes of the Gauss-Legendre rules for the rectangle quadrature. The integrand is a smooth Gaussian
+// times a conditional transition of width sqrt(1 - rho^2). The base rule has POLY_GL_N nodes in each
+// panel of at most POLY_PANEL units. The panels are necessary because a threshold band can be much
+// wider: with a rare category, or two categories, a band covers most of the clamped range. One set
+// of 12 nodes there gives errors up to about .04 in the estimate, and standard errors that can be
+// wrong by a factor of 10 or more.
+// With strong correlations, the transition is too narrow for the panels. The error is largest in the
+// standard errors, if a few cases are in a cell that is almost impossible (such as careless
+// answers): up to about 6% for |rho| near .95. A pair whose estimate exceeds POLY_REFINE_RHO is
+// therefore estimated again with the finer rule, POLY_GL_N_HI nodes in one panel. This is also the
+// largest number of nodes in a band (the base rule has at most 5 panels). The estimate is then within
+// about 1e-5 of the exact two-step value.
 static const int POLY_GL_N = 12;
+static const double POLY_PANEL = 4.0;
 static const int POLY_GL_N_HI = 96;
-static const double POLY_REFINE_RHO = 0.95;
-// A pair with an empty contingency cell is re-estimated with the finer rule only once its cheap
-// (12-node) estimate reaches this gate. A table with an empty cell biases the 12-node estimate
-// only when it is strongly correlated (a sharp conditional transition over a wide tail band); at
-// a low or moderate |rho| the conditional is smooth and the 12-node estimate is already accurate,
-// so refining would be wasted work. The gate sits well below the worst under-shoot of a biased
-// pair (empirically about 0.75, since the 12-node estimate of such a pair lands low), leaving
-// margin while keeping the finer rule off the many weakly-correlated sparse pairs of heterogeneous
-// ordinal data.
-static const double POLY_EMPTY_REFINE_RHO = 0.65;
+static const double POLY_REFINE_RHO = 0.90;
 // Largest |rho| the estimator admits. The log-likelihood is maximised over the closed interval
 // [-POLY_MAXCOR, POLY_MAXCOR], bounded away from the singular endpoints as in polycor (whose
 // `maxcor` default is the same 0.9999), so the model never degenerates to a rank-one normal.
@@ -94,6 +97,21 @@ static const double POLY_MAXCOR = 0.9999;
 // .polychoric(), which state it to the user, and the documented convention in efa_fit()'s
 // *Correlation methods* section.
 static const double POLY_ZERO_ADD = 0.5;
+
+// Largest |rho| of the tetrachoric series, and its number of terms (see poly_series_coef). The
+// products of the coefficients of term k are below 1 / k, so the error of a cell probability is
+// below 1e-13, and that of its derivative below 2e-12.
+static const double POLY_SERIES_RHO = 0.5;
+static const int POLY_SERIES_N = 40;
+// This error is absolute, but the likelihood needs a small relative error. A pair with an
+// observed cell below this probability therefore uses the quadrature.
+static const double POLY_SERIES_PMIN = 1e-7;
+// Tolerance on the scoring step, ~1e-5 in rho: near the optimum the log-likelihood is flat, so a
+// tighter target would chase changes below floating-point noise (a tolerance also used by
+// comparable scoring implementations); 1e-5 is far inside the accuracy of the estimate. The
+// same constant is Brent's relative-x tolerance in the fallback (where it bounds
+// |rho - rho*| to ~1e-5 * |rho|), which is likewise far inside the estimate's accuracy.
+static const double POLY_TOL = 1e-5;
 
 static inline double std_norm_pdf(double z) {
   return POLY_INV_SQRT_2PI * std::exp(-0.5 * z * z);
@@ -156,7 +174,7 @@ static inline double std_norm_quantile(double p) {
 
 // Gauss-Legendre nodes/weights on [-1, 1] by Newton iteration on the Legendre roots (Press et
 // al., 2007, Numerical Recipes, sec. 4.6); at most 100 steps per root.
-// Computed once per call, used read-only inside the pair loop.
+// See poly_rule() for the two rules in use.
 static void gauss_legendre(int n, std::vector<double>& x, std::vector<double>& w) {
   const double pi = 3.14159265358979323846;
   x.assign(n, 0.0);
@@ -183,29 +201,56 @@ static void gauss_legendre(int n, std::vector<double>& x, std::vector<double>& w
   }
 }
 
+// A rule: the nodes and weights of one panel on [-1, 1], and the largest width of a panel. The base
+// rule and the finer rule are computed at the first use.
+struct PolyRule {
+  std::vector<double> x, w;
+  double panel;
+  PolyRule(int n, double width) : panel(width) { gauss_legendre(n, x, w); }
+};
+static const PolyRule& poly_rule(bool fine) {
+  static const PolyRule base(POLY_GL_N, POLY_PANEL), hi(POLY_GL_N_HI, 2.0 * POLY_CLAMP);
+  return fine ? hi : base;
+}
+
+// Quadrature nodes of the threshold band (lo, hi], clamped to +/-POLY_CLAMP and split into equal
+// panels. Writes the nodes to `x` and weight * phi(node) to `w` (at most POLY_GL_N_HI values), and
+// returns their number: 0 for an empty band or one beyond the clamp.
+static int poly_band_nodes(double lo, double hi, const PolyRule& rule, double* x, double* w) {
+  lo = std::max(lo, -POLY_CLAMP);
+  hi = std::min(hi, POLY_CLAMP);
+  if (!(hi > lo)) return 0;  // also for NaN
+  const int n = (int) rule.x.size();
+  const int m = (int) std::ceil((hi - lo) / rule.panel);
+  const double half = 0.5 * (hi - lo) / m;
+  for (int q = 0; q < m; q++) {
+    const double mid = lo + (2 * q + 1) * half;
+    for (int k = 0; k < n; k++) {
+      x[q * n + k] = mid + half * rule.x[k];
+      w[q * n + k] = rule.w[k] * half * std_norm_pdf(x[q * n + k]);
+    }
+  }
+  return m * n;
+}
+
 // Rectangle probability P(a0 < X <= a1, b0 < Y <= b1; rho) via 1-D conditioning on X.
 // The conditional Y band comes from poly_signed_band, so it is cancellation-free in either
-// tail (infinite Y-cuts included, q(-Inf) = +0 and q(+Inf) = -0); infinite X-cuts are clamped
-// to +/-POLY_CLAMP. Non-negative by construction.
+// tail (infinite Y-cuts included, q(-Inf) = +0 and q(+Inf) = -0). Non-negative by construction.
 // NOT the estimator's integrator: the likelihood accumulates cell probabilities through
 // poly_accum_node() below. This is reached only from .bvn_rect_cpp(), the entry point the
 // test suite uses to cross-check that integral against an external bivariate-normal rule.
 static double bvn_rect(double a0, double a1, double b0, double b1, double rho,
-                       const std::vector<double>& gx, const std::vector<double>& gw) {
-  double lo = a0 < -POLY_CLAMP ? -POLY_CLAMP : a0;
-  double hi = a1 >  POLY_CLAMP ?  POLY_CLAMP : a1;
-  if (hi <= lo) return 0.0;
+                       const PolyRule& rule) {
+  double x[POLY_GL_N_HI], w[POLY_GL_N_HI];
+  const int n = poly_band_nodes(a0, a1, rule, x, w);
   double s = std::sqrt(1.0 - rho * rho);
-  double mid = 0.5 * (lo + hi), half = 0.5 * (hi - lo);
   double acc = 0.0;
-  for (std::size_t k = 0; k < gx.size(); k++) {
-    double x = mid + half * gx[k];
-    double rx = rho * x;
-    double inner = poly_signed_band(std_norm_cdf_signed((b0 - rx) / s),
-                                    std_norm_cdf_signed((b1 - rx) / s));
-    acc += gw[k] * std_norm_pdf(x) * inner;
+  for (int k = 0; k < n; k++) {
+    double rx = rho * x[k];
+    acc += w[k] * poly_signed_band(std_norm_cdf_signed((b0 - rx) / s),
+                                   std_norm_cdf_signed((b1 - rx) / s));
   }
-  return half * acc;
+  return acc;
 }
 
 // Brent's (1973) derivative-free minimiser on [lo, hi] (the parabolic-interpolation /
@@ -298,6 +343,82 @@ static inline void poly_accum_node(double x, double w, double rho, double s, dou
     prow[b]  += w * poly_signed_band(colcdf[b], colcdf[b + 1]);
     dprow[b] += w * (coldcdf[b + 1] - coldcdf[b]);
   }
+}
+
+// Coefficients of the tetrachoric series for one variable with K categories and the padded cuts
+// `cut`, stored as coef[k * K + a]. With the coefficients A and B of the two variables of a pair,
+//   P_ab(rho) = sum_{k >= 0} rho^k A_k(a) B_k(b).
+// A_k(a) is the integral of phi(x) h_k(x) over category a, where h_k is the Hermite polynomial He_k
+// divided by sqrt(k!). Thus A_0(a) is the probability of the category, and for k >= 1
+//   A_k(a) = [h_{k-1}(lo) phi(lo) - h_{k-1}(hi) phi(hi)] / sqrt(k)
+// with the cuts lo and hi of the category; an infinite cut contributes zero.
+static void poly_series_coef(const double* cut, int K, double* coef) {
+  static const std::vector<double> root = [] {      // sqrt(k)
+    std::vector<double> r(POLY_SERIES_N + 1);
+    for (int k = 0; k <= POLY_SERIES_N; k++) r[k] = std::sqrt((double) k);
+    return r;
+  }();
+  std::fill(coef, coef + (std::size_t) (POLY_SERIES_N + 1) * K, 0.0);
+  for (int a = 0; a < K; a++) {
+    coef[a] = poly_signed_band(std_norm_cdf_signed(cut[a]), std_norm_cdf_signed(cut[a + 1]));
+  }
+  for (int c = 1; c < K; c++) {
+    if (!std::isfinite(cut[c])) continue;
+    double h_prev = 0.0, h = std_norm_pdf(cut[c]);  // h_{k-1} * phi at the cut, from k = 1
+    for (int k = 1; k <= POLY_SERIES_N; k++) {
+      double v = h / root[k];
+      coef[(std::size_t) k * K + c - 1] -= v;
+      coef[(std::size_t) k * K + c]     += v;
+      double h_next = (cut[c] * h - root[k - 1] * h_prev) / root[k];
+      h_prev = h;
+      h = h_next;
+    }
+  }
+}
+
+// Maximise the log-likelihood of one pair over (-POLY_MAXCOR, POLY_MAXCOR), bounded away from the
+// singular endpoints as in polycor, by damped Fisher scoring (step = score / information) from the
+// start value `rho`. Returns whether it converged; `rho` is then the estimate.
+// `eval(rho, nll, score, info)` gives the negative log-likelihood, the score, and the expected
+// information, or returns false if it does not support this value of rho, which ends the iteration.
+//
+// Convergence is judged on the full scoring step (the Newton decrement) at an interior
+// point. A scoring step can still overshoot the optimum into the near-singular region close
+// to rho = +/-1, where the cell probabilities underflow and the information blows up; to
+// prevent that, each step is capped to at most half the distance to the boundary, which
+// shrinks to zero as rho -> +/-1 yet never binds near an interior optimum (the score, and so
+// the step, vanishes there on its own). The capped step is still backtracked by halving to
+// keep the negative log-likelihood monotone.
+template <typename F>
+static bool poly_scoring(F eval, double& rho) {
+  double nll, score, info;
+  if (!eval(rho, nll, score, info)) return false;
+  for (int iter = 0; iter < 50; iter++) {
+    // The expected information excludes underflowed cells (see polychoric_pair), so a high-|rho|
+    // empty tail cell can no longer inflate it; this guard is defensive, handing any pair that
+    // still yields non-positive or non-finite information/score to the caller's fallback.
+    if (!(info > 0.0) || !std::isfinite(info) || !std::isfinite(score)) return false;
+    double step = score / info;
+    if (std::abs(step) < POLY_TOL && std::abs(rho) < POLY_MAXCOR) return true;
+    double cap = 0.5 * (1.0 - std::abs(rho));  // never jump more than halfway to +/-1
+    if (step >  cap) step =  cap;
+    else if (step < -cap) step = -cap;
+    double t = 1.0;
+    bool improved = false;
+    double cand = rho, nn = nll, sc = score, inf = info;
+    for (int h = 0; h < 40; h++) {
+      double c = rho + t * step;
+      if (c < -POLY_MAXCOR) c = -POLY_MAXCOR;
+      else if (c > POLY_MAXCOR) c = POLY_MAXCOR;
+      double f, g, fi;
+      if (!eval(c, f, g, fi)) return false;
+      if (f <= nll) { cand = c; nn = f; sc = g; inf = fi; improved = true; break; }
+      t *= 0.5;
+    }
+    if (!improved || cand == rho) return false;  // line search stalled / pinned at boundary
+    rho = cand; nll = nn; score = sc; info = inf;
+  }
+  return false;
 }
 
 // Fix the interior thresholds of a contingency table from its cumulative marginals (divisor
@@ -440,18 +561,21 @@ static bool poly_zero_correct_2x2(std::vector<double>& tab, int Ki, int Kj) {
 // buffers so the hot path does not allocate. Returns NA_REAL when the pair has no overlapping
 // complete cases, or when one of its variables is constant among them: the likelihood then does
 // not depend on rho (the R wrapper turns a resulting NA into a classed condition).
+//
+// coef_i/coef_j are the series coefficients of the two variables. With use_local, they are scratch
+// and are computed here, because each pair has its own thresholds. A null pointer switches the
+// series off.
 static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
                               const std::vector<double>& tau_i,
                               const std::vector<double>& tau_j,
                               int Ki, int Kj, bool use_local,
-                              const std::vector<double>& gx, const std::vector<double>& gw,
-                              std::vector<double>& tab, std::vector<double>& pmat,
-                              std::vector<double>& dpmat, std::vector<double>& colcdf,
-                              std::vector<double>& coldcdf, std::vector<double>& rcut,
-                              std::vector<double>& ccut, std::vector<double>& xnode,
-                              std::vector<double>& wpdf, bool& had_empty, int& at_bound,
-                              bool& zero_corrected) {
-  const int n = (int) gx.size();
+                              const PolyRule& rule, std::vector<double>& tab,
+                              std::vector<double>& pmat, std::vector<double>& dpmat,
+                              std::vector<double>& colcdf, std::vector<double>& coldcdf,
+                              std::vector<double>& rcut, std::vector<double>& ccut,
+                              std::vector<double>& xnode, std::vector<double>& wpdf,
+                              std::vector<int>& nnode, double* coef_i, double* coef_j,
+                              int& at_bound, bool& zero_corrected) {
   at_bound = 0;
   zero_corrected = false;
   std::fill(tab.begin(), tab.begin() + (std::size_t) Ki * Kj, 0.0);
@@ -471,17 +595,6 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
     if (b > bmax) bmax = b;
   }
   if (amin >= amax || bmin >= bmax) return NA_REAL;  // no cases, or a constant variable
-
-  // Whether any contingency cell is empty, reported back through `had_empty`. A handful of
-  // extreme cells then dominate the likelihood, and the fixed 12-node rule under-resolves the
-  // wide (clamped) tail bands of such a table - mislocating the maximum, sometimes badly, even
-  // at moderate rho - so the caller re-estimates these pairs with the finer quadrature rule,
-  // exactly as it does for the near-collinear pairs. Dense tables (no empty cell) keep the
-  // cheap 12-node rule.
-  had_empty = false;
-  for (std::size_t idx = 0, ncell = (std::size_t) Ki * Kj; idx < ncell; idx++) {
-    if (tab[idx] == 0.0) { had_empty = true; break; }
-  }
 
   // A table at one of the Frechet bounds of its own marginals is reproduced exactly at
   // rho = +/-1, so the maximiser over the estimator's domain is that domain's endpoint (see
@@ -506,9 +619,6 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
     if (poly_zero_correct_2x2(tab, Ki, Kj)) {
       zero_corrected = true;
       at_bound = 0;
-      // `had_empty` deliberately stays true: the corrected cell holds POLY_ZERO_ADD rather than a
-      // count, so the table is still effectively empty there and the finer quadrature rule is
-      // still needed once the estimate is at least moderately correlated.
     } else {
       return at_bound * POLY_MAXCOR;
     }
@@ -529,24 +639,85 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
     for (int k = 0; k < Kj - 1; k++) ccut[k + 1] = tau_j[k];
   }
 
-  // Precompute the rho-INDEPENDENT part of the quadrature once per pair: for each X (row)
-  // band, the clamped limits, the abscissae, and the weight*phi(x) factors depend only on the
-  // fixed thresholds, so they are reused across every likelihood evaluation instead of being
-  // rebuilt each time. A band lying entirely beyond +/-POLY_CLAMP is marked with zero weight.
+  // Warm start at the Pearson correlation of the category codes (an inexpensive starting value
+  // also used by lavaan): it is usually close to rho, so the scoring iteration starts inside the
+  // basin and converges in a few steps instead of overshooting from rho = 0 as a cold start
+  // would. Computed from the contingency table with the category indices as scores.
+  double sa = 0.0, sb = 0.0, saa = 0.0, sbb = 0.0, sab = 0.0;
   for (int a = 0; a < Ki; a++) {
-    double lo = rcut[a]     < -POLY_CLAMP ? -POLY_CLAMP : rcut[a];
-    double hi = rcut[a + 1] >  POLY_CLAMP ?  POLY_CLAMP : rcut[a + 1];
-    std::size_t base = (std::size_t) a * n;
-    if (hi > lo) {
-      double mid = 0.5 * (lo + hi), half = 0.5 * (hi - lo);
-      for (int k = 0; k < n; k++) {
-        double x = mid + half * gx[k];
-        xnode[base + k] = x;
-        wpdf[base + k] = gw[k] * half * std_norm_pdf(x);
-      }
-    } else {
-      for (int k = 0; k < n; k++) wpdf[base + k] = 0.0;
+    std::size_t pbase = (std::size_t) a * Kj;
+    for (int b = 0; b < Kj; b++) {
+      double nij = tab[pbase + b];
+      if (nij == 0.0) continue;
+      sa += nij * a; sb += nij * b;
+      saa += nij * (double) a * a; sbb += nij * (double) b * b;
+      sab += nij * (double) a * b;
     }
+  }
+  double cov = sab - sa * sb / total;
+  double va = saa - sa * sa / total, vb = sbb - sb * sb / total;
+  double rho0 = cov / std::sqrt(va * vb);  // both margins vary (tested above)
+
+  // Try the series first. The iteration ends without a result as soon as a value of rho is above
+  // POLY_SERIES_RHO, or an observed cell is below POLY_SERIES_PMIN. The quadrature then starts
+  // again from the same value.
+  if (coef_i != nullptr && std::abs(rho0) <= POLY_SERIES_RHO) {
+    if (use_local) {
+      poly_series_coef(rcut.data(), Ki, coef_i);
+      poly_series_coef(ccut.data(), Kj, coef_j);
+    }
+    const int ncell = Ki * Kj;
+    auto eval_series = [&](double rho, double& nll, double& score, double& info) {
+      if (std::abs(rho) > POLY_SERIES_RHO) return false;
+      std::fill(pmat.begin(), pmat.begin() + ncell, 0.0);
+      std::fill(dpmat.begin(), dpmat.begin() + ncell, 0.0);
+      // pw = rho^k and dpw = k * rho^(k - 1). The later terms do not change the sums.
+      double pw = 1.0, dpw = 0.0;
+      for (int k = 0; k <= POLY_SERIES_N; k++) {
+        const double* Ak = coef_i + (std::size_t) k * Ki;
+        const double* Bk = coef_j + (std::size_t) k * Kj;
+        for (int a = 0; a < Ki; a++) {
+          const double q = pw * Ak[a], d = dpw * Ak[a];
+          double* prow = &pmat[(std::size_t) a * Kj];
+          double* dprow = &dpmat[(std::size_t) a * Kj];
+          for (int b = 0; b < Kj; b++) {
+            prow[b]  += q * Bk[b];
+            dprow[b] += d * Bk[b];
+          }
+        }
+        if (std::abs(pw) < 1e-15) break;
+        dpw = (k + 1) * pw;
+        pw *= rho;
+      }
+      nll = 0.0;
+      score = 0.0;
+      double iacc = 0.0;
+      for (int idx = 0; idx < ncell; idx++) {
+        const double p = pmat[idx], nab = tab[idx];
+        if (p < POLY_SERIES_PMIN) {
+          if (nab != 0.0) return false;
+          continue;  // an empty cell with a negligible contribution to the information
+        }
+        const double g = dpmat[idx] / p;
+        iacc += g * dpmat[idx];
+        if (nab != 0.0) {
+          nll -= nab * std::log(p);
+          score += nab * g;
+        }
+      }
+      info = total * iacc;
+      return true;
+    };
+    double r = rho0;
+    if (poly_scoring(eval_series, r)) return r;
+  }
+
+  // Precompute the rho-INDEPENDENT part of the quadrature once per pair: the nodes of each X (row)
+  // band and the weight*phi(x) factors depend only on the fixed thresholds, so they are reused
+  // across every likelihood evaluation instead of being rebuilt each time.
+  for (int a = 0; a < Ki; a++) {
+    std::size_t base = (std::size_t) a * POLY_GL_N_HI;
+    nnode[a] = poly_band_nodes(rcut[a], rcut[a + 1], rule, &xnode[base], &wpdf[base]);
   }
 
   // Smallest positive double, used only to keep log()/division finite for a cell whose
@@ -569,13 +740,11 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
     double s = std::sqrt(1.0 - rho * rho);
     double s3 = s * s * s;
     for (int a = 0; a < Ki; a++) {
-      std::size_t base = (std::size_t) a * n;
+      std::size_t base = (std::size_t) a * POLY_GL_N_HI;
       std::size_t pbase = (std::size_t) a * Kj;
       for (int b = 0; b < Kj; b++) { pmat[pbase + b] = 0.0; dpmat[pbase + b] = 0.0; }
-      for (int k = 0; k < n; k++) {
-        double w = wpdf[base + k];
-        if (w == 0.0) continue;  // band beyond the clamp contributes nothing
-        poly_accum_node(xnode[base + k], w, rho, s, s3, ccut.data(), Kj,
+      for (int k = 0; k < nnode[a]; k++) {
+        poly_accum_node(xnode[base + k], wpdf[base + k], rho, s, s3, ccut.data(), Kj,
                         &pmat[pbase], &dpmat[pbase], colcdf.data(), coldcdf.data());
       }
     }
@@ -610,80 +779,15 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
       }
     }
     info = total * iacc;
+    return true;
   };
 
-  // Warm start at the Pearson correlation of the category codes (an inexpensive starting value
-  // also used by lavaan): it is usually close to rho, so the scoring iteration starts inside the
-  // basin and converges in a few steps instead of overshooting from rho = 0 as a cold start
-  // would. Computed from the contingency table with the category indices as scores.
-  double sa = 0.0, sb = 0.0, saa = 0.0, sbb = 0.0, sab = 0.0;
-  for (int a = 0; a < Ki; a++) {
-    std::size_t pbase = (std::size_t) a * Kj;
-    for (int b = 0; b < Kj; b++) {
-      double nij = tab[pbase + b];
-      if (nij == 0.0) continue;
-      sa += nij * a; sb += nij * b;
-      saa += nij * (double) a * a; sbb += nij * (double) b * b;
-      sab += nij * (double) a * b;
-    }
-  }
-  double cov = sab - sa * sb / total;
-  double va = saa - sa * sa / total, vb = sbb - sb * sb / total;
-  double rho0 = cov / std::sqrt(va * vb);  // both margins vary (tested above)
-
-  // Maximise the log-likelihood over (-maxcor, maxcor), bounded away from the singular
-  // endpoints as in polycor, by damped Fisher scoring (step = score / information).
-  // Convergence is judged on the full scoring step (the Newton decrement) at an interior
-  // point. A scoring step can still overshoot the optimum into the near-singular region close
-  // to rho = +/-1, where the cell probabilities underflow and the information blows up; to
-  // prevent that, each step is capped to at most half the distance to the boundary, which
-  // shrinks to zero as rho -> +/-1 yet never binds near an interior optimum (the score, and so
-  // the step, vanishes there on its own). The capped step is still backtracked by halving to
-  // keep the negative log-likelihood monotone. Any pair that fails to converge or yields
-  // unusable information is finished by Brent's method on the same objective.
-  //
-  // The step tolerance is ~1e-5 in rho: near the optimum the log-likelihood is flat, so a
-  // tighter target would chase changes below floating-point noise (a tolerance also used by
-  // comparable scoring implementations); 1e-5 is far inside the accuracy of the estimate. The
-  // same constant is reused as Brent's relative-x tolerance in the fallback (where it bounds
-  // |rho - rho*| to ~1e-5 * |rho|), which is likewise far inside the estimate's accuracy.
-  const double maxcor = POLY_MAXCOR;
-  const double tol = 1e-5;
-  double rho = rho0 > maxcor ? maxcor : (rho0 < -maxcor ? -maxcor : rho0);
-  double nll, score, info;
-  eval(rho, nll, score, info);
-  bool converged = false;
-  for (int iter = 0; iter < 50; iter++) {
-    // The expected information excludes underflowed cells (see eval), so a high-|rho| empty
-    // tail cell can no longer inflate it; this guard is defensive, handing any pair that still
-    // yields non-positive or non-finite information/score to the robust Brent fallback.
-    if (!(info > 0.0) || !std::isfinite(info) || !std::isfinite(score)) break;
-    double step = score / info;
-    if (std::abs(step) < tol && std::abs(rho) < maxcor) {  // interior Newton decrement -> optimum
-      converged = true;
-      break;
-    }
-    double cap = 0.5 * (1.0 - std::abs(rho));  // never jump more than halfway to +/-1
-    if (step >  cap) step =  cap;
-    else if (step < -cap) step = -cap;
-    double t = 1.0;
-    bool improved = false;
-    double cand = rho, nn = nll, sc = score, inf = info;
-    for (int h = 0; h < 40; h++) {
-      double c = rho + t * step;
-      if (c < -maxcor) c = -maxcor;
-      else if (c > maxcor) c = maxcor;
-      double f, g, fi;
-      eval(c, f, g, fi);
-      if (f <= nll) { cand = c; nn = f; sc = g; inf = fi; improved = true; break; }
-      t *= 0.5;
-    }
-    if (!improved || cand == rho) break;  // line search stalled / pinned at boundary -> Brent
-    rho = cand; nll = nn; score = sc; info = inf;
-  }
-  if (!converged) {
+  // Any pair that fails to converge or yields unusable information is finished by Brent's method
+  // on the same objective.
+  double rho = std::max(-POLY_MAXCOR, std::min(POLY_MAXCOR, rho0));
+  if (!poly_scoring(eval, rho)) {
     rho = brent_min([&](double r) { double f, g, fi; eval(r, f, g, fi); return f; },
-                    -maxcor, maxcor, tol, 200);
+                    -POLY_MAXCOR, POLY_MAXCOR, POLY_TOL, 200);
   }
 
   return rho;
@@ -696,23 +800,18 @@ static double polychoric_pair(const int* xp, int nrow, int ci, int cj,
 // caller-owned scratch so the per-pair call does not allocate.
 static void poly_cell_probs(double rho, const std::vector<double>& cut_i,
                             const std::vector<double>& cut_j, int Ki, int Kj,
-                            const std::vector<double>& gx, const std::vector<double>& gw,
-                            std::vector<double>& pmat, std::vector<double>& dpmat,
-                            std::vector<double>& colcdf, std::vector<double>& coldcdf) {
-  const int n = (int) gx.size();
+                            const PolyRule& rule, std::vector<double>& pmat,
+                            std::vector<double>& dpmat, std::vector<double>& colcdf,
+                            std::vector<double>& coldcdf) {
+  double x[POLY_GL_N_HI], w[POLY_GL_N_HI];
   double s = std::sqrt(1.0 - rho * rho);
   double s3 = s * s * s;
   for (int a = 0; a < Ki; a++) {
-    double lo = cut_i[a]     < -POLY_CLAMP ? -POLY_CLAMP : cut_i[a];
-    double hi = cut_i[a + 1] >  POLY_CLAMP ?  POLY_CLAMP : cut_i[a + 1];
     std::size_t pbase = (std::size_t) a * Kj;
     for (int b = 0; b < Kj; b++) { pmat[pbase + b] = 0.0; dpmat[pbase + b] = 0.0; }
-    if (hi <= lo) continue;
-    double mid = 0.5 * (lo + hi), half = 0.5 * (hi - lo);
+    const int n = poly_band_nodes(cut_i[a], cut_i[a + 1], rule, x, w);
     for (int k = 0; k < n; k++) {
-      double x = mid + half * gx[k];
-      double w = gw[k] * half * std_norm_pdf(x);
-      poly_accum_node(x, w, rho, s, s3, cut_j.data(), Kj,
+      poly_accum_node(x[k], w[k], rho, s, s3, cut_j.data(), Kj,
                       &pmat[pbase], &dpmat[pbase], colcdf.data(), coldcdf.data());
     }
   }
@@ -840,12 +939,8 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov) {
 
   const int* xp = x.begin();
 
-  // Gauss-Legendre rules for the rectangle quadrature, computed once: the base 12-node rule and
-  // the finer rule used to re-estimate near-collinear pairs (|rho| close to 1), where the base
-  // rule under-resolves the narrow conditional transition.
-  std::vector<double> gx, gw, gx_hi, gw_hi;
-  gauss_legendre(POLY_GL_N, gx, gw);
-  gauss_legendre(POLY_GL_N_HI, gx_hi, gw_hi);
+  // Base rule and finer rule of the quadrature (see POLY_GL_N).
+  const PolyRule &rule = poly_rule(false), &rule_hi = poly_rule(true);
 
   // Whether any cell is missing. With complete data every pair shares the per-variable
   // thresholds (the fast, exact path); with missing data each pair instead uses its own
@@ -929,39 +1024,39 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov) {
     std::vector<double> rcut(Kmax + 1), ccut(Kmax + 1);
     std::vector<double> xnode((std::size_t) Kmax * POLY_GL_N_HI);
     std::vector<double> wpdf((std::size_t) Kmax * POLY_GL_N_HI);
+    std::vector<int> nnode(Kmax);
+
+    // Series coefficients of each variable. With missing data, each pair overwrites those of its
+    // two variables.
+    const std::size_t nco = (std::size_t) (POLY_SERIES_N + 1) * Kmax;
+    std::vector<double> coef(nco * p);
+    if (!any_missing) {
+      for (int j = 0; j < p; j++) {
+        rcut[0] = -POLY_INF; rcut[Kcat[j]] = POLY_INF;
+        for (int k = 0; k < Kcat[j] - 1; k++) rcut[k + 1] = tau[j][k];
+        poly_series_coef(rcut.data(), Kcat[j], &coef[nco * j]);
+      }
+    }
 
     for (int t = 0; t < npairs; t++) {
       int i = pair_i[t];
       int j = pair_j[t];
-      bool had_empty = false;
       int bnd = 0;
       bool zc = false;
       double r = polychoric_pair(xp, nrow, i, j, tau[i], tau[j], Kcat[i], Kcat[j],
-                                 any_missing, gx, gw, tab, pmat, dpmat, colcdf, coldcdf,
-                                 rcut, ccut, xnode, wpdf, had_empty, bnd, zc);
+                                 any_missing, rule, tab, pmat, dpmat, colcdf, coldcdf,
+                                 rcut, ccut, xnode, wpdf, nnode, &coef[nco * i], &coef[nco * j],
+                                 bnd, zc);
       at_bound[t] = bnd;
       zero_corrected[t] = zc ? 1 : 0;
-      // The 12-node rule under-resolves the conditional transition near |rho| = 1, and the same
-      // sharp transition over a wide tail band biases the estimate of a strongly-correlated table
-      // with an empty cell -- where the 12-node estimate itself under-shoots, dropping below
-      // POLY_REFINE_RHO so the near-collinear test alone would miss it. Re-estimate such pairs with
-      // the finer rule: when the cheap estimate is near-collinear, or has an empty cell and is
-      // already at least moderately correlated (POLY_EMPTY_REFINE_RHO). An empty cell at a low |rho|
-      // carries no quadrature bias, so it keeps the cheap rule. A pair at a Frechet bound is
-      // exempt: its estimate is the domain endpoint by construction, not a quadrature result.
-      if (bnd == 0 && std::isfinite(r) &&
-          (std::fabs(r) > POLY_REFINE_RHO ||
-           (had_empty && std::fabs(r) > POLY_EMPTY_REFINE_RHO))) {
-        // The second pass re-derives `had_empty`, the bound verdict, and the zero-cell correction
-        // from the same table, so all three necessarily repeat what the first pass found; they are
-        // received into throwaways rather than allowed to overwrite the values the branch was
-        // chosen on.
-        bool he2 = false;
-        int bnd2 = 0;
-        bool zc2 = false;
+      // The base rule under-resolves the conditional transition near |rho| = 1, so estimate such a
+      // pair again with the finer rule. A pair at a Frechet bound is exempt: its estimate is the
+      // domain endpoint by construction, not a quadrature result. The second pass uses the same
+      // table, so it finds the same `bnd` and `zc`.
+      if (bnd == 0 && std::isfinite(r) && std::fabs(r) > POLY_REFINE_RHO) {
         r = polychoric_pair(xp, nrow, i, j, tau[i], tau[j], Kcat[i], Kcat[j],
-                            any_missing, gx_hi, gw_hi, tab, pmat, dpmat, colcdf, coldcdf,
-                            rcut, ccut, xnode, wpdf, he2, bnd2, zc2);
+                            any_missing, rule_hi, tab, pmat, dpmat, colcdf, coldcdf,
+                            rcut, ccut, xnode, wpdf, nnode, nullptr, nullptr, bnd, zc);
         used_hi[t] = 1;
       }
       rho[t] = r;
@@ -1072,10 +1167,9 @@ Rcpp::List polychoric_cpp(Rcpp::IntegerMatrix x, std::string acov) {
         const std::vector<double>& ci = cut_v[i];
         const std::vector<double>& cj = cut_v[j];
 
-        // Use the same quadrature rule that estimated this pair (the finer rule for the rare
-        // near-collinear pairs), so the cell probabilities are consistent with rho.
-        bool hi = used_hi[t] != 0;
-        poly_cell_probs(r, ci, cj, Ki, Kj, hi ? gx_hi : gx, hi ? gw_hi : gw,
+        // Use the finer rule for the pairs that it estimated, so the cell probabilities are
+        // consistent with rho; the base rule for all others, also for those from the series.
+        poly_cell_probs(r, ci, cj, Ki, Kj, used_hi[t] != 0 ? rule_hi : rule,
                         pmat, dpmat, colcdf, coldcdf);
 
         // Cell counts (every row is listwise-complete; the NA guard only matters under direct
@@ -1227,15 +1321,11 @@ Rcpp::NumericVector bvn_rect_cpp(Rcpp::NumericVector a0, Rcpp::NumericVector a1,
   if (nb1 > n) n = nb1;
   if (nr  > n) n = nr;
 
-  std::vector<double> gx, gw, gx_hi, gw_hi;
-  gauss_legendre(POLY_GL_N, gx, gw);
-  gauss_legendre(POLY_GL_N_HI, gx_hi, gw_hi);
   Rcpp::NumericVector out(n);
   for (R_xlen_t i = 0; i < n; i++) {
     double rr = rho[i % nr];
-    bool hi = std::fabs(rr) > POLY_REFINE_RHO;
-    out[i] = bvn_rect(a0[i % na0], a1[i % na1], b0[i % nb0], b1[i % nb1],
-                      rr, hi ? gx_hi : gx, hi ? gw_hi : gw);
+    out[i] = bvn_rect(a0[i % na0], a1[i % na1], b0[i % nb0], b1[i % nb1], rr,
+                      poly_rule(std::fabs(rr) > POLY_REFINE_RHO));
   }
   return out;
 }
