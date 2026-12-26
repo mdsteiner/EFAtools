@@ -134,7 +134,8 @@ test and questionnaire data. Multivariate Behavioral Research, 42, 531-555.</p>
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>data.frame or matrix. Raw data, or a correlation matrix. Needs at least three
 variables, none of which is a perfect linear combination of the others. SPSS
-user-missing values (from <code>haven::read_sav(user_na = TRUE)</code>) are taken as missing values.</p></dd>
+user-missing values (from <code>haven::read_sav(user_na = TRUE)</code>) are taken as missing values.
+All other codes for missing values (for example, -99) must be <code>NA</code> in the data.</p></dd>
 
 
 <dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
@@ -193,7 +194,9 @@ which still works. Any other argument is an error.</p></dd>
 <dt>bartlett</dt>
 <dd><p>A list with Bartlett's chi-square statistic (<code>chisq</code>), its <code>p_value</code>,
 and its degrees of freedom (<code>df</code>); <code>chisq</code> and <code>p_value</code> are <code>NA</code> when <code>n_obs</code> was too
-small for the correction. <code>NULL</code> when <code>n_obs</code> is unavailable.</p></dd>
+small for the correction, or when the Pearson correlations of a polychoric analysis have a
+singular matrix (then with the element <code>singular</code>, <code>TRUE</code>). <code>NULL</code> when <code>n_obs</code> is
+unavailable.</p></dd>
 
 <dt>determinant</dt>
 <dd><p>The determinant of the correlation matrix.</p></dd>
@@ -263,9 +266,12 @@ thumb treats values below .50 as unacceptable.</p></dd>
 whether the correlation matrix is an identity matrix, i.e., whether your variables
 correlate with each other at all; see <code><a href="efa_bartlett.html">efa_bartlett()</a></code>. At usual sample sizes the
 test is almost always significant, so a significant result is weak evidence of
-suitability, but a non-significant result is a strong warning. The test needs the
+suitability, but a non-significant result is a strong warning. With
+<code>cor_method = "poly"</code> or <code>"tetra"</code> and raw data, the test uses the Pearson correlations,
+because its chi-square is not valid for polychoric correlations. The test needs the
 sample size <code>n_obs</code>; without it, <code>$bartlett</code> is <code>NULL</code>. If <code>n_obs</code> is too small relative to
-the number of variables, the statistic is <code>NA</code>.</p></dd>
+the number of variables, or if these Pearson correlations have a singular matrix, the
+statistic is <code>NA</code>.</p></dd>
 
 <dt>Determinant</dt>
 <dd><p>The determinant of \(R\), returned but not used for a verdict. It

@@ -477,8 +477,8 @@ it.</li>
 <code>rotation</code>, while <code><a href="../reference/EFA.html">EFA()</a></code> and
 <code><a href="../reference/EFA_POOLED.html">EFA_POOLED()</a></code> keep no rotation as their default.</li>
 </ul>
-<p>The side-by-side below reproduces an SPSS-style analysis. The old
-flat call and the new control-based call give identical results:</p>
+<p>The two calls below use the settings of SPSS. The old flat call and
+the new control-based call give identical results:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Old flat interface</span></span>
 <span><span class="va">efa_old</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/EFA.html">EFA</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, N <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>, type <span class="op">=</span> <span class="st">"SPSS"</span><span class="op">)</span></span>
@@ -517,21 +517,29 @@ model or use EFA-based eigenvalues — <code><a href="../reference/efa_parallel.
 keeps its flat estimation and rotation arguments.</p>
 </div>
 <div class="section level2">
-<h2 id="what-the-type-presets-replicate">What the <code>type</code> Presets Replicate<a class="anchor" aria-label="anchor" href="#what-the-type-presets-replicate"></a>
+<h2 id="what-the-type-presets-are">What the <code>type</code> Presets Are<a class="anchor" aria-label="anchor" href="#what-the-type-presets-are"></a>
 </h2>
-<p>The <code>type</code> presets are more than shorthand for a bundle of
-defaults. <code>"SPSS"</code> and <code>"psych"</code> follow how SPSS’s
-FACTOR procedure and <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> implement principal axis
-factoring and promax rotation, and <code>"EFAtools"</code>, the default,
-combines the settings that performed best in a systematic comparison of
-the three (<a href="https://doi.org/10.3758/s13428-021-01581-x" class="external-link">Grieder
-and Steiner, 2022</a>). Like <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code>,
-<code>"psych"</code> applies a Kaiser normalization only to varimax and
-promax. For promax, a preset alone is not enough:
-<code>psych::fa(rotate = "promax")</code> uses a different algorithm.
-With <code>normalize = FALSE</code>, <code>"psych"</code> reproduces
-<code>psych::fa(rotate = "Promax")</code>, with a small difference from
-the convergence tolerances of the two implementations.</p>
+<p><code>"EFAtools"</code>, the default, has the settings that performed
+best on average in the simulations of <a href="https://doi.org/10.3758/s13428-021-01581-x" class="external-link">Grieder and Steiner
+(2022)</a>. Use it for new analyses.</p>
+<p><code>"psych"</code> and <code>"SPSS"</code> are the settings of
+principal axis factoring, varimax, and promax in the two programs of
+that study (psych 2.0.12 and SPSS 27). They are superseded: they stay
+available, so that you can reproduce an earlier analysis, but they do
+not follow later changes in these programs. The current
+<code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> gives other results for promax. With
+<code>rotate = "Promax"</code>, it does not apply a Kaiser
+normalization; to get its solution, set
+<code>normalize = FALSE</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">cor_mat</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, n_obs <span class="op">=</span> <span class="fl">500</span>, rotation <span class="op">=</span> <span class="st">"promax"</span>,</span>
+<span>        estimate_control <span class="op">=</span> <span class="fu"><a href="../reference/estimate_control.html">estimate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"psych"</span><span class="op">)</span>,</span>
+<span>        rotate_control   <span class="op">=</span> <span class="fu"><a href="../reference/estimate_control.html">rotate_control</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"psych"</span>, normalize <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>A small difference stays, from the convergence tolerances of the two
+implementations. With <code>rotate = "promax"</code>,
+<code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> uses a different algorithm, which EFAtools does
+not have. <code><a href="../reference/estimate_control.html">?estimate_control</a></code> lists the values of all
+types.</p>
 </div>
 <div class="section level2">
 <h2 id="comparing-results-with-other-software">Comparing Results with Other Software<a class="anchor" aria-label="anchor" href="#comparing-results-with-other-software"></a>
@@ -606,7 +614,7 @@ the result. The renamed functions attach the <strong>legacy class
 alongside the new one</strong>, so <code><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits()</a></code> checks and S3
 methods written against the old classes keep working — including on
 objects saved from earlier sessions.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">efa_new</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "efa" "EFA"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">efa_new</span>, <span class="st">"EFA"</span><span class="op">)</span></span>

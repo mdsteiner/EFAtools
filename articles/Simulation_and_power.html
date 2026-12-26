@@ -510,9 +510,9 @@ dataset, and the rates are averages over the possible model errors:</p>
 <span><span class="co">#&gt; Model error (TKL), new for each dataset: mean RMSEA = .050 · mean CFI = .939</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Retention hit-rate</span> P(k-hat = 3)</span></span>
-<span><span class="co">#&gt; • EKC_BvA2017: .155</span></span>
+<span><span class="co">#&gt; • EKC_BvA2017: .150</span></span>
 <span><span class="co">#&gt; • MAP_TR2: .975</span></span>
-<span><span class="co">#&gt; • MAP_TR4: .595</span></span>
+<span><span class="co">#&gt; • MAP_TR4: .590</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Structure recovery</span> (Tucker congruence ≥ .950)</span></span>
 <span><span class="co">#&gt; • recovery rate (min congruence): .835</span></span>
@@ -552,10 +552,10 @@ with the rate that you want, for example <code>.80</code>:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rates</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"N ="</span>, <span class="va">sizes</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rates</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             N = 150 N = 300 N = 600</span></span>
-<span><span class="co">#&gt; EKC_BvA2017    0.28    0.15    0.23</span></span>
+<span><span class="co">#&gt; EKC_BvA2017    0.27    0.14    0.22</span></span>
 <span><span class="co">#&gt; MAP_TR2        0.93    0.97    0.99</span></span>
-<span><span class="co">#&gt; MAP_TR4        0.68    0.56    0.54</span></span>
-<span><span class="co">#&gt; recovery       0.55    0.81    0.86</span></span></code></pre></div>
+<span><span class="co">#&gt; MAP_TR4        0.67    0.55    0.53</span></span>
+<span><span class="co">#&gt; recovery       0.54    0.81    0.86</span></span></code></pre></div>
 <p>Recovery increases with the sample size, but not all hit-rates do.
 The minor factors of the model error are also part of the population,
 and with more cases a criterion can find them. A larger sample thus does

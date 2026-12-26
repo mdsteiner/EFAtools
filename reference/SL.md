@@ -41,7 +41,9 @@ SL(
 
   character. One of "EFAtools" (default), "psych", "SPSS", or "none".
   This is used to control the procedure of the second-order factor
-  analysis. In
+  analysis (see *The type presets* in
+  [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)).
+  In
   [`efa_schmid_leiman()`](https://mdsteiner.github.io/EFAtools/reference/efa_schmid_leiman.md)
   it is set through the `type` of the
   [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)

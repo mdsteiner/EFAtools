@@ -68,7 +68,10 @@ the largest residual correlation, and the share of missing values of each item.<
 <span>  <span class="va">x</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  scales <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fiml"</span>, <span class="st">"listwise"</span><span class="op">)</span></span>
+<span>  missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fiml"</span>, <span class="st">"listwise"</span><span class="op">)</span>,</span>
+<span>  b_boot <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ci <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -123,13 +126,29 @@ solution.</p></dd>
 full-information maximum likelihood, or <code>"listwise"</code> to use only the complete cases. Data
 without missing values give the same results with both.</p></dd>
 
+
+<dt id="arg-b-boot">b_boot<a class="anchor" aria-label="anchor" href="#arg-b-boot"></a></dt>
+<dd><p>numeric. The number of bootstrap samples for the confidence intervals of omega
+and alpha, at least 2; 1000 is a usual value. If <code>NULL</code> (default), there are no intervals.</p></dd>
+
+
+<dt id="arg-ci">ci<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
+<dd><p>numeric. The level of the confidence intervals, greater than 0 and smaller than 1.
+Default is .95. Used only with <code>b_boot</code>.</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>numeric. An optional seed for the random-number generator. Used only with
+<code>b_boot</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>efa_item_analysis</code>, a list with:</p>
 <dl><dt>reliability</dt>
 <dd><p>The reliability coefficients of each scale, an <code><a href="efa_reliability.html">efa_reliability()</a></code>
-object.</p></dd>
+object. With <code>b_boot</code>, it has the columns <code>ci_lower</code>, <code>ci_upper</code>, and
+<code>valid_replicates</code>.</p></dd>
 
 <dt>items</dt>
 <dd><p>A data frame with one row per item and scale: <code>scale</code>, <code>item</code>, <code>n</code> (the
@@ -159,7 +178,8 @@ for a scale of two items).</p></dd>
 <p>The function fits a one-factor model to each scale with maximum likelihood (<code><a href="efa_fit.html">efa_fit()</a></code>
 with <code>estimator = "ML"</code>). Omega is the share of the variance of the sum score that the
 factor explains (McDonald, 1999). Its denominator is the observed variance of the sum score
-(Kelley &amp; Pornprasertmanit, 2016). Alpha (Cronbach, 1951) is given for comparison. Alpha
+(Kelley &amp; Pornprasertmanit, 2016, call this coefficient "hierarchical omega"; it is not the
+<code>omega_hierarchical</code> of <code><a href="efa_reliability.html">efa_reliability()</a></code>). Alpha (Cronbach, 1951) is given for comparison. Alpha
 assumes that all items have the same loading in raw units (essential tau-equivalence). If
 this is not true, alpha is lower than omega in the population. In a sample, alpha can be
 higher, for example when the model does not fit. Both coefficients describe the sum of the raw item
@@ -205,6 +225,39 @@ full-information maximum likelihood; Yuan et al., 2002). With <code>missing = "l
 function uses only the cases with values on all items of the scale. All statistics of a
 scale come from the same covariance matrix and means. Cases without a value on any item of
 a scale are not used for that scale.</p>
+</div>
+
+<div class="section">
+<h3 id="confidence-intervals">Confidence intervals<a class="anchor" aria-label="anchor" href="#confidence-intervals"></a></h3>
+
+
+<p>With <code>b_boot</code>, omega and alpha of each scale get a bootstrap confidence interval. The
+function resamples the cases and computes the coefficients of all scales from each
+resample, in the same way as in the sample. The interval is the estimate +/- z * SE on the
+logit scale, where the SE is the standard deviation of the logits of the bootstrap values
+(Kelley &amp; Pornprasertmanit, 2016). Thus, its ends are always between 0 and 1. In a
+simulation with 6 and 10 items and 100 to 500 cases, these 95% intervals covered the
+population value in 95% of the samples on average (at least 90% in each condition), also
+for skewed and five-category items. The percentile intervals covered it less often.</p>
+<p>Before you use an interval, note:</p><ul><li><p>It shows only the sampling error of the coefficient of the one-factor model. If the model
+does not fit, omega can be far from the reliability of the sum score, and the interval
+does not show this. Look at the model fit first.</p></li>
+<li><p>With three items, the sample omega is on average too high, so the 95% interval of omega
+covers less, and most of the intervals that miss the population value are above it. In the
+simulation, the coverage was 94% on average with loadings from .4 to .8, but only 88% with
+loadings from .3 to .5.</p></li>
+<li><p>If the scales come from a factor solution, the interval takes the scales as given. It does
+not include the uncertainty about which item belongs to which scale.</p></li>
+<li><p>There is no interval (<code>NA</code>) if the coefficient is not between 0 and 1. There are no
+intervals for omega and alpha if an item is deleted.</p></li>
+</ul><p>A resample that cannot be analysed (for example, because an item has only one value) is not
+used, and a warning gives the number. If this occurs often, do not trust the interval. The
+column <code>valid_replicates</code> of <code>reliability</code> gives the number of resamples used. A resample in
+which the EM algorithm or the one-factor model does not converge is used, and a warning
+gives the number. With <code>missing = "fiml"</code>, each resample runs the EM algorithm again, which
+can take minutes. The resamples are analysed in the <code>future</code> framework; register a plan with
+<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> to run them in parallel. With <code>seed</code>, the result is the same for any number
+of workers.</p>
 </div>
 
 <div class="section">
@@ -260,6 +313,27 @@ the item. Check a decision in a new sample (Raykov, 2007).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores: omega .750, alpha .748</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .48       .722       .716</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_2  1.98  1.56      .54        .45       .721       .721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_3  1.73  1.19      .75        .62       .690       .688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_4  2.57  1.50      .56        .46       .713       .718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_5  1.94  1.48      .52        .45       .726       .723</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ethR_6  2.65  1.85      .60        .51       .714       .707</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> omega_del, alpha_del: omega and alpha of the scale without the item.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co">## With 95% bootstrap intervals for omega and alpha.</span></span></span>
+<span class="r-in"><span><span class="fu">efa_item_analysis</span><span class="op">(</span><span class="va">dospert</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span>, b_boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Item analysis</span> ───────────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 items, N = 3123. No missing values.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reliability of the sum of raw scores, with 95% bootstrap intervals:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> omega .750 [.733, .766], alpha .748 [.732, .764]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ethR_1  2.48  1.71      .55        .48       .722       .716</span>

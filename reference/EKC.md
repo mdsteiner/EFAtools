@@ -47,16 +47,10 @@ EKC(
   `"spearman"`, or `"kendall"` (passed to
   [`stats::cor()`](https://rdrr.io/r/stats/cor.html)), or `"poly"` /
   `"tetra"` for polychoric / tetrachoric correlations of ordinal /
-  binary data (a two-step estimator). Default is `"pearson"`. Note that
-  the EKC reference values rest on the Marchenko-Pastur law for the
-  eigenvalues of a sample correlation matrix of independent variables,
-  which assumes the sampling behaviour of product-moment correlations.
-  With `"poly"` / `"tetra"`, the EKC can suggest too many factors and
-  gives a warning (see the details of
+  binary data (a two-step estimator). Default is `"pearson"`. With
+  `"poly"` / `"tetra"`, the EKC can suggest too many factors, and with
+  `"kendall"` too few. It then gives a warning (see the details of
   [`efa_ekc()`](https://mdsteiner.github.io/EFAtools/reference/efa_ekc.md)).
-  With `"kendall"`, the EKC can suggest too few factors and gives a
-  warning, because Kendall's tau is closer to 0 and varies less from
-  sample to sample than a Pearson correlation.
 
 - type:
 

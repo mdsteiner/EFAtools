@@ -110,13 +110,15 @@ EFA(
 - type:
 
   character. If one of "EFAtools" (default), "psych", or "SPSS" is used,
-  and the following arguments with default NA are left with NA, these
-  implementations are executed according to the respective program
-  ("psych" and "SPSS") or according to the best solution found in
-  Grieder & Steiner (2022; "EFAtools"). Individual properties can be
-  adapted using one of the three types and specifying some of the
-  following arguments. If set to "none" additional arguments must be
-  specified depending on the `method` and `rotation` used (see details).
+  and the following arguments with default NA are left with NA, the type
+  gives their values: the settings that performed best in Grieder &
+  Steiner (2022; "EFAtools"), or the settings of the program in that
+  study ("psych" and "SPSS"; see *The type presets* in
+  [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)).
+  Individual properties can be adapted using one of the three types and
+  specifying some of the following arguments. If set to "none"
+  additional arguments must be specified depending on the `method` and
+  `rotation` used (see details).
 
 - max_iter:
 

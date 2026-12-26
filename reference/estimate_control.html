@@ -83,7 +83,10 @@ object, and you can use one object for many fits.</p>
 
     <div class="section level2">
     <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
-    <p>Muthén, B., du Toit, S. H. C., &amp; Spisic, D. (1997). Robust inference using
+    <p>Grieder, S., &amp; Steiner, M. D. (2022). Algorithmic jingle jungle: A comparison
+of implementations of principal axis factoring and promax rotation in R and SPSS.
+Behavior Research Methods, 54, 54–74. doi: 10.3758/s13428-021-01581-x</p>
+<p>Muthén, B., du Toit, S. H. C., &amp; Spisic, D. (1997). Robust inference using
 weighted least squares and quadratic estimating equations in latent variable modeling
 with categorical and continuous outcomes. Unpublished manuscript.</p>
 <p>Savalei, V., &amp; Bentler, P. M. (2009). A two-stage approach to missing data:
@@ -102,7 +105,7 @@ Asymptotics versus bootstrap. British Journal of Mathematical and Statistical Ps
 <dl><dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>character. One of <code>"EFAtools"</code> (default), <code>"psych"</code>, <code>"SPSS"</code>, or
 <code>"none"</code>. Selects the preset that fills the <code>NA</code>-defaulted knobs below when the
-control is used to fit a model.</p></dd>
+control is used to fit a model (see <em>The type presets</em>).</p></dd>
 
 
 <dt id="arg-init-comm">init_comm<a class="anchor" aria-label="anchor" href="#arg-init-comm"></a></dt>
@@ -179,12 +182,9 @@ the point estimates or the test statistics.</p></dd>
 
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
 <dd><p>logical. If <code>TRUE</code>, a Kaiser normalization is done before the
-rotation. <code>NA</code> (default) resolves from <code>type</code>: <code>TRUE</code> for <code>"EFAtools"</code> and
-<code>"SPSS"</code>; for <code>"psych"</code>, <code>TRUE</code> for varimax and promax and <code>FALSE</code> for the other
-rotations; <code>TRUE</code> for <code>"none"</code>. Normalized and unnormalized rotations give different
-solutions. <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> does not normalize with <code>rotate = "Promax"</code>: to get its
-solution, set <code>FALSE</code> (its <code>rotate = "promax"</code> is a different algorithm). To compare
-with lavaan, which does not normalize geomin or oblimin, set <code>FALSE</code>.</p></dd>
+rotation. <code>NA</code> (default) resolves from <code>type</code> (<code>TRUE</code> for <code>"none"</code>). Normalized and
+unnormalized rotations give different solutions. To compare with lavaan, which does not
+normalize geomin or oblimin, set <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-precision">precision<a class="anchor" aria-label="anchor" href="#arg-precision"></a></dt>
@@ -281,6 +281,23 @@ the components <code>type</code>, <code>init_comm</code>, <code>criterion</code>
 preset. With <code>type = "none"</code>, you must give the values that the fit needs (<code>normalize</code> is
 <code>TRUE</code> if you do not set it). The preset is applied when the model is fitted, because it
 depends on the estimator and the rotation.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-type-presets">The type presets<a class="anchor" aria-label="anchor" href="#the-type-presets"></a></h2>
+
+
+<p><code>"EFAtools"</code> is the default and the recommended type. It has the settings that performed best
+on average in the simulations of Grieder and Steiner (2022), with more iterations for PAF.</p>
+<p><a href="https://lifecycle.r-lib.org/articles/stages.html#superseded" class="external-link"><img src="figures/lifecycle-superseded.svg" alt="[Superseded]"></a> <code>"psych"</code> and <code>"SPSS"</code> are the settings of the two programs
+in that study (psych 2.0.12 and SPSS 27). Use them to reproduce an earlier analysis. They
+stay available, but they do not follow later changes in these programs.</p>
+<p>The types set these values:</p><table class="table table"><tr><td><strong>Setting</strong></td><td><strong><code>"EFAtools"</code></strong></td><td><strong><code>"psych"</code></strong></td><td><strong><code>"SPSS"</code></strong></td></tr><tr><td><em>PAF</em></td><td></td><td></td><td></td></tr><tr><td><code>init_comm</code></td><td><code>"smc"</code></td><td><code>"smc"</code></td><td><code>"smc"</code></td></tr><tr><td><code>criterion</code></td><td>0.001</td><td>0.001</td><td>0.001</td></tr><tr><td><code>criterion_type</code></td><td><code>"sum"</code></td><td><code>"sum"</code></td><td><code>"max_individual"</code></td></tr><tr><td><code>max_iter</code></td><td>300</td><td>50</td><td>25</td></tr><tr><td><code>abs_eigen</code></td><td><code>TRUE</code></td><td><code>FALSE</code></td><td><code>TRUE</code></td></tr><tr><td><em>Varimax and promax</em></td><td></td><td></td><td></td></tr><tr><td><code>normalize</code></td><td><code>TRUE</code></td><td><code>TRUE</code></td><td><code>TRUE</code></td></tr><tr><td><code>varimax_type</code></td><td><code>"kaiser"</code></td><td><code>"svd"</code></td><td><code>"kaiser"</code></td></tr><tr><td><code>order_type</code></td><td><code>"eigen"</code></td><td><code>"eigen"</code></td><td><code>"ss_factors"</code></td></tr><tr><td><code>p_type</code> (promax)</td><td><code>"norm"</code></td><td><code>"unnorm"</code></td><td><code>"norm"</code></td></tr><tr><td><code>k</code> (promax)</td><td>4</td><td>4</td><td>4</td></tr><tr><td><em>Other rotations</em></td><td></td><td></td><td></td></tr><tr><td><code>normalize</code></td><td><code>TRUE</code></td><td><code>FALSE</code></td><td><code>TRUE</code></td></tr><tr><td><code>order_type</code></td><td><code>"eigen"</code></td><td><code>"eigen"</code></td><td><code>"ss_factors"</code></td></tr></table><p>Also, an estimation with <code>"SPSS"</code> stops if the correlation matrix is not positive definite,
+and PAF with <code>"psych"</code> accepts a singular matrix.</p>
+<p>The study used only PAF, varimax, and promax. The values for the other rotations are not from
+the study; <code>"psych"</code> does not normalize there because <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> does not.</p>
+<p>For promax, the current <code><a href="https://rdrr.io/pkg/psych/man/fa.html" class="external-link">psych::fa()</a></code> gives other results than <code>"psych"</code>. With
+<code>rotate = "Promax"</code>, it does not apply a Kaiser normalization; set <code>normalize = FALSE</code> to get
+its solution. Its <code>rotate = "promax"</code> is a different algorithm, which EFAtools does not have.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

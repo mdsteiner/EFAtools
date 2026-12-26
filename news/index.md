@@ -152,6 +152,27 @@ classes.
   [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md),
   and
   [`efa_simulate()`](https://mdsteiner.github.io/EFAtools/reference/efa_simulate.md).
+- [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md),
+  [`efa_screen()`](https://mdsteiner.github.io/EFAtools/reference/efa_screen.md),
+  and
+  [`efa_retain()`](https://mdsteiner.github.io/EFAtools/reference/efa_retain.md):
+  with `cor_method = "poly"` or `"tetra"` and raw data, Bartlett’s test
+  uses the Pearson correlations, and
+  [`print()`](https://rdrr.io/r/base/print.html) says so. The chi-square
+  of the test is not valid for polychoric correlations: in a simulation
+  with independent items, the test was significant in 21% (five
+  symmetric categories) to 100% (binary items) of the samples, but with
+  Pearson correlations in 3 to 7%. If the matrix of the Pearson
+  correlations is singular,
+  [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md)
+  gives an error, and in the other two functions only this test has no
+  result. The new element `settings$cor_method_used` of
+  [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md)
+  gives the correlation that the test used.
+  [`BARTLETT()`](https://mdsteiner.github.io/EFAtools/reference/BARTLETT.md)
+  and
+  [`N_FACTORS()`](https://mdsteiner.github.io/EFAtools/reference/N_FACTORS.md)
+  change too.
 
 #### Argument names
 
@@ -404,8 +425,9 @@ classes.
   gives the reliability of scale scores and the item statistics from raw
   item data. It fits a one-factor ML model to each scale and gives omega
   and alpha of the sum score, and for each item omega and alpha if the
-  item is deleted (Raykov, 2007). The scales come from `scales` or from
-  an
+  item is deleted (Raykov, 2007). With `b_boot`, omega and alpha of each
+  scale get bootstrap confidence intervals. The scales come from
+  `scales` or from an
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   solution. Missing values are handled with two-stage FIML by default.
 
@@ -544,12 +566,25 @@ classes.
   change.
 - With many variables, `se = "information"` is much faster. The results
   do not change.
-- `se = "np-boot"` is faster for data without missing values, most with
-  `rotation = "none"`, `"varimax"`, or `"promax"`. The results change
-  only by rounding.
+- `se = "np-boot"` now does more work (see the entries on the rotation
+  of the replicates and on the intervals of RMSEA, CFI, and TLI). With
+  Pearson correlations and complete data, a fit without a rotation takes
+  about as long as before. A fit with a rotation such as `"oblimin"` or
+  `"geominQ"` can take longer: for 12 variables, 500 cases, and 1000
+  bootstrap samples, about 2 seconds instead of 1.4.
 - You can interrupt the computation of the asymptotic covariance of
   polychoric correlations (`estimator = "DWLS"` or `se = "sandwich"`),
   which can take long with many variables or cases.
+- Polychoric and tetrachoric correlations are computed more accurately,
+  and those between -.5 and .5 also much faster. All functions with
+  `cor_method = "poly"` or `"tetra"` change. Most correlations change by
+  less than .0001, and chi-square values by about 0.001%. If a category
+  is very rare, the changes can be larger: in an example with 20,000
+  cases and only 2 of them in a category, a correlation changed from
+  .601 to .639. The asymptotic covariance (`se = "sandwich"` and the
+  weights of `estimator = "DWLS"`) can then change much more: in another
+  such example, the standard error of a correlation was .004, and the
+  correct value is .112.
 - When an asymptotic covariance (`estimator = "DWLS"` or
   `se = "sandwich"`) drops rows with missing values, the condition
   `efa_acov_listwise` is a warning, not a message.
@@ -840,7 +875,9 @@ classes.
   does not change.
 - Raw item data in a data frame are accepted, as in
   [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
-  (new arguments `scales` and `missing`).
+  (new arguments `scales` and `missing`). With the new argument
+  `b_boot`, omega total and alpha of raw data get bootstrap confidence
+  intervals of the level `ci`.
 - Orthogonal and `"bifactorT"` solutions of
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   are accepted.
@@ -871,6 +908,10 @@ classes.
 - The result has the new column `n_items`, the number of variables in
   each sum. [`print()`](https://rdrr.io/r/base/print.html) shows this
   number and explains the names of the omega columns.
+- For raw data, [`print()`](https://rdrr.io/r/base/print.html) shows a
+  note if the one-factor model of a scale fits poorly, as
+  [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
+  does. `settings$poor_fit` names these scales.
 - Without `factor_map`, the function assigns each variable to the group
   factor with its largest loading, unless most variables have an exact
   zero group loading. A variable without a group loading no longer goes
@@ -910,8 +951,8 @@ classes.
 
 ### efa_retain()
 
-- With `cor_method = "poly"` or `"tetra"`, `CD` and Bartlett’s test use
-  Pearson correlations (Ruscio & Roche, 2012).
+- With `cor_method = "poly"` or `"tetra"`, `CD` uses Pearson
+  correlations (Ruscio & Roche, 2012).
 - All skipped criteria share one warning, and all failed criteria share
   one more.
 - [`print()`](https://rdrr.io/r/base/print.html) shows the notes of the
@@ -1021,6 +1062,8 @@ classes.
   of complete rows, and, with pairwise deletion, the number of cases
   behind each correlation. Before, data without any complete row could
   get only the line that they are suitable.
+- The recommendation to check the coding of a variable comes first, and
+  it says that codes for missing values, such as -99, must be `NA`.
 - Variables with a near linear dependency are no longer called variables
   with little shared variance. The multicollinearity recommendation
   names them.
@@ -1059,6 +1102,11 @@ classes.
 
 ### Other changes
 
+- The presets `type = "psych"` and `type = "SPSS"` are superseded. They
+  stay available without a warning, but they do not follow later changes
+  in psych and SPSS.
+  [`?estimate_control`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
+  lists their values.
 - Printed output uses fixed notation, a “.” decimal mark, and the usual
   number of decimals, also if `options(scipen)` is negative,
   `options(OutDec)` is not “.”, or `options(digits)` is not 7.
@@ -1142,7 +1190,9 @@ classes.
 - Clearer errors:
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
   with `se = "information"` and Spearman or Kendall correlations tells
-  you to use `se = "np-boot"`, and names `"MINRES"` if you gave it.
+  you to use `se = "np-boot"`, and names `"MINRES"` if you gave it. With
+  a correlation matrix, the errors on `se` say which standard errors are
+  possible.
   [`efa_scores()`](https://mdsteiner.github.io/EFAtools/reference/efa_scores.md)
   with a fit as the first argument tells you the order of the arguments.
 - If you give an

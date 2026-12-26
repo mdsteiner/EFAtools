@@ -27,6 +27,9 @@ efa_reliability(
   metric = c("raw", "standardized"),
   scales = NULL,
   missing = c("fiml", "listwise"),
+  b_boot = NULL,
+  ci = 0.95,
+  seed = NULL,
   ...
 )
 ```
@@ -196,6 +199,22 @@ Psychological Methods, 21, 137-150.
   See
   [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md).
 
+- b_boot:
+
+  numeric. For raw data only: the number of bootstrap samples for the
+  confidence intervals of omega total and alpha, at least 2; 1000 is a
+  usual value. If `NULL` (default), there are no intervals.
+
+- ci:
+
+  numeric. The level of the confidence intervals, greater than 0 and
+  smaller than 1. Default is .95. Used only with `b_boot`.
+
+- seed:
+
+  numeric. An optional seed for the random-number generator. Used only
+  with `b_boot`.
+
 - ...:
 
   Only for the former argument name `Phi`, which still works. Any other
@@ -229,17 +248,29 @@ coefficient and the columns
 
   the coefficient value.
 
+- ci_lower, ci_upper:
+
+  only with `b_boot`: the limits of the confidence interval of omega
+  total and alpha; `NA` for the H index.
+
+- valid_replicates:
+
+  only with `b_boot`: the number of bootstrap samples used for the
+  interval.
+
 - n_items:
 
   the number of variables in the sum that the row describes.
 
 Coefficients that the solution does not define are omitted. The
 attributes are `settings` (the variance used, whether the solution has
-no general factor, and the `metric`: `"raw"`, `"standardized"`, or
-`"latent"`), `kind` (reliability coefficient or common-variance index),
-and `factor_map` (the assignment of the variables to the group factors
-that was used: a logical matrix, a list of them for a multiple-group
-fit, or `NULL` for a single factor).
+no general factor, the `metric`: `"raw"`, `"standardized"`, or
+`"latent"`; for raw data, `poor_fit`: the scales with a poor fit of the
+one-factor model; and, with intervals, `b_boot` and `ci`), `kind`
+(reliability coefficient or common-variance index), and `factor_map`
+(the assignment of the variables to the group factors that was used: a
+logical matrix, a list of them for a multiple-group fit, or `NULL` for a
+single factor).
 
 ## Details
 
@@ -371,7 +402,11 @@ latent responses.
   also gives the item statistics. `scales` names the items of each
   scale. `missing` sets the handling of missing values. With two items,
   the one-factor model is not identified, so the function gives only
-  alpha.
+  alpha. `b_boot` gives confidence intervals for omega total and alpha;
+  see
+  [`efa_item_analysis()`](https://mdsteiner.github.io/EFAtools/reference/efa_item_analysis.md)
+  for the method and for what the intervals do not show. The other
+  inputs get no intervals.
 
 - **An
   [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
@@ -444,6 +479,16 @@ efa_reliability(GRiPS_raw)
 #> 
 #> tot = omega total, (n) = number of variables.
 
+## With 95% bootstrap intervals for omega total and alpha.
+efa_reliability(GRiPS_raw, b_boot = 200, seed = 1)
+#> 
+#> ── Reliability coefficients: sum of raw scores ─────────────────────────────────
+#> 
+#>                   tot               alpha          H
+#> scale (8)  .943 [.935, .950]  .942 [.935, .949]  .946
+#> 
+#> tot = omega total, (n) = number of variables, [ ] = 95% bootstrap intervals.
+
 ## From an oblique EFA (correlated-factors) solution. Each variable is assigned to the
 ## factor with its largest loading.
 efa_mod <- efa_fit(test_models$baseline$cormat, n_obs = 500, n_factors = 3,
@@ -478,8 +523,8 @@ efa_reliability(sl_mod, factor_map = fc)
 #>     ECV   PUC
 #> g  .652  .706
 #> 
-#> tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =
-#> number of variables.
+#> tot = omega total, hier = omega hierarchical (general factor), sub = omega
+#> subscale (group factors), (n) = number of variables.
 
 ## Request a subset of the coefficients only.
 efa_reliability(sl_mod, factor_map = fc,

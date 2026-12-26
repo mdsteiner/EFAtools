@@ -123,7 +123,9 @@ is <code>NA</code>.</p></dd>
 <dd><p>The degrees of freedom for the chi square statistic.</p></dd>
 
 <dt>settings</dt>
-<dd><p>A list of the settings used.</p></dd>
+<dd><p>A list of the settings used. <code>cor_method_used</code> is the correlation that the
+test used: <code>"pearson"</code> for polychoric and tetrachoric correlations, and <code>NA</code> if <code>x</code> is a
+correlation matrix.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -137,6 +139,15 @@ the sample size, and \(p\) is the number of variables.</p>
 <p>This test requires multivariate normality. If this condition is not met,
 the Kaiser-Meyer-Olkin criterion (<code><a href="efa_kmo.html">efa_kmo()</a></code>)
 can still be used.</p>
+<p>With <code>cor_method = "poly"</code> or <code>"tetra"</code> and raw data, the test uses the Pearson correlations
+of the data. The chi-square distribution is not valid for polychoric correlations, because
+these vary more from sample to sample. In a simulation with 10 independent items and 200 or
+500 cases, the test of the polychoric correlations was significant in 21% (five symmetric
+categories) to 100% (binary items) of the samples, but the test of the Pearson correlations
+in 3 to 7%. The null hypothesis is the same: under the normal model behind the polychoric
+correlations, variables with a correlation of zero are independent, so their Pearson
+correlation is also zero. If <code>x</code> is a matrix of polychoric correlations, the function cannot
+know this. Do not use the test for such a matrix.</p>
 <p>This function was heavily influenced by the <code><a href="https://rdrr.io/pkg/psych/man/cortest.bartlett.html" class="external-link">psych::cortest.bartlett()</a></code> function from the psych package.</p>
 <p>The <code>efa_bartlett</code> function can also be called together with the
 (<code><a href="efa_kmo.html">efa_kmo()</a></code>) function and with factor retention criteria

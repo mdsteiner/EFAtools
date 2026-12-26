@@ -5,9 +5,9 @@ estimation, by default followed by an oblimin rotation. Estimation and
 rotation are controlled through the control objects built by
 [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
 and
-[`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md);
-each accepts a `type` ("EFAtools", "SPSS", "psych", or "none") that
-fills in its remaining settings.
+[`rotate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md).
+The default settings (`type = "EFAtools"`) are recommended; the settings
+of SPSS and psych are also available.
 
 ## Usage
 
@@ -1091,7 +1091,7 @@ mod_ml
 #> RMSEA [90% CI]: .02 [.00; .03]
 #> SRMR: .03
 
-# Tuning knobs are supplied through the control objects. Here the SPSS preset is
+# Tuning knobs are supplied through the control objects. Here the settings of SPSS 27 are
 # used for the estimation and rotation, with the maximum PAF iterations raised.
 mod_spss <- efa_fit(test_models$baseline$cormat, n_factors = 3, n_obs = 500,
                     rotation = "promax",

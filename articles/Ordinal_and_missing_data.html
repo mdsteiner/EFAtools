@@ -205,7 +205,7 @@ associations. We use few datasets to keep the example fast.</p>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Overall KMO = 0.831: meritorious (Kaiser &amp; Rice, 1974).</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Bartlett's test of sphericity: χ²(153) = 1306.76, <span style="font-style: italic;">p</span> &lt; .001 (significant).</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Bartlett's test uses Pearson correlations: its chi-square is not valid for</span></span>
-<span><span class="co">#&gt; polychoric correlations.</span></span>
+<span><span class="co">#&gt; polychoric or tetrachoric correlations.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── Suggested number of factors ─────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -298,11 +298,12 @@ Requesting <code>se = "sandwich"</code> adds robust standard errors.</p>
 <span><span class="co">#&gt; SRMR: .03</span></span></code></pre></div>
 <p>The pattern matrix recovers the three factors cleanly (six indicators
 each), and the model fit reports a <strong>scaled</strong> chi-square
-with robust CFI, TLI, and RMSEA. The robust indices use the ML
-discrepancy, to which the usual cut-offs refer (see the <em>Fit
-indices</em> section of <code><a href="../reference/efa_fit.html">?efa_fit</a></code>). Because the chi-square
-is a scaled statistic, the AIC and BIC (which are defined on the
-unscaled likelihood discrepancy) are left <code>NA</code>.</p>
+with robust CFI, TLI, and RMSEA. The usual cut-offs were proposed for
+indices that use the ML discrepancy, and the robust indices use it too.
+The <em>Fit indices</em> section of <code><a href="../reference/efa_fit.html">?efa_fit</a></code> explains how
+they are computed. Because the chi-square is a scaled statistic, the AIC
+and BIC (which are defined on the unscaled likelihood discrepancy) are
+left <code>NA</code>.</p>
 <p>For binary items, <code>cor_method = "tetra"</code> computes
 tetrachoric correlations and runs the same DWLS and sandwich
 machinery.</p>
@@ -408,6 +409,9 @@ two principled alternatives that assume only that the data are missing
 at random (MAR): a single-analysis route via full-information maximum
 likelihood, and a multiple-imputation route via
 <code><a href="../reference/efa_mi.html">efa_mi()</a></code>.</p>
+<p>Before you start, make sure that each missing value is
+<code>NA</code>. A code such as -99 that stays in the data is used as a
+response.</p>
 <p>Know the defaults before you choose. Functions that compute the
 correlations from raw data use pairwise deletion
 (<code>use = "pairwise.complete.obs"</code>). Examples are
@@ -537,8 +541,7 @@ applies to complete cases:</p>
 <span><span class="co">#&gt; [1] 187</span></span></code></pre></div>
 <p>The other score methods give <code>NA</code> for a case with a
 missing value. For those, use the <code><a href="../reference/efa_mi.html">efa_mi()</a></code> route below:
-each imputed dataset is complete, so scoring it with the pooled loadings
-covers all 250 cases.</p>
+each imputed dataset is complete, so all 250 cases get a score.</p>
 <p>The correction itself needs a well-behaved saturated covariance. When
 that cannot be formed — typically in a small sample with a high
 proportion of missing values, or with near-collinear items —
@@ -632,14 +635,30 @@ once more with the requested rotation. For maximum likelihood, the model
 chi-square is pooled with the D4 rule (Chan &amp; Meng, 2022), which the
 printout shows as <strong>D4-pooled</strong>; RMSEA comes from the same
 pooled statistic. The incremental CFI and TLI are instead averaged
-across the per-imputation fits. Requesting standard errors in the call
-(for example <code>se = "information"</code> or
-<code>se = "np-boot"</code>) additionally pools them with Rubin’s rules,
-so the between-imputation variability inflates the pooled standard
-errors. Because multiple imputation propagates the extra uncertainty
-from the missing data, its pooled fit statistics are not directly
-comparable with the single FIML fit above; read them together with the
-per-imputation fits stored in the returned object.</p>
+across the per-imputation fits, and these averages are usually too low
+(see <em>Model fit</em> in <code><a href="../reference/efa_mi.html">?efa_mi</a></code>). With
+<code>se = "sandwich"</code> and 20 or more imputations, they come from
+one fit to the pooled values and do not have this problem. Requesting
+standard errors in the call (for example <code>se = "information"</code>
+or <code>se = "np-boot"</code>) additionally pools them with Rubin’s
+rules, so the between-imputation variability inflates the pooled
+standard errors. Because multiple imputation propagates the extra
+uncertainty from the missing data, its pooled fit statistics are not
+directly comparable with the single FIML fit above; read them together
+with the per-imputation fits stored in the returned object.</p>
+<p>For factor scores, score each imputed dataset with the pooled
+solution. The mean of these scores is the score of a respondent:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fs_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dat_list</span>, <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="../reference/efa_scores.html">efa_scores</a></span><span class="op">(</span><span class="va">d</span>, f <span class="op">=</span> <span class="va">efa_pooled</span><span class="op">)</span><span class="op">$</span><span class="va">scores</span><span class="op">)</span></span>
+<span><span class="va">fs_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce</a></span><span class="op">(</span><span class="va">`+`</span>, <span class="va">fs_list</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">fs_list</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fs_mi</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         F1    F2    F3</span></span>
+<span><span class="co">#&gt; [1,]  0.52  0.02  0.32</span></span>
+<span><span class="co">#&gt; [2,] -1.23  0.12 -1.13</span></span>
+<span><span class="co">#&gt; [3,] -0.96 -0.86 -0.62</span></span></code></pre></div>
+<p>If you use the scores in a further analysis, do that analysis with
+each set of scores and pool the results, because the mean hides the
+uncertainty of the imputed values.</p>
 <p>Which route to prefer is largely practical. FIML is a single,
 efficient fit and is the simpler default when the analysis model is the
 whole story. Multiple imputation is more flexible when the imputation
@@ -656,7 +675,7 @@ simply combine, because the ordinal machinery needs complete cases
 exactly where the FIML route needs continuous ones. We draw the same
 four-category items as before, now with 8% of the responses missing
 completely at random.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_simulate.html">efa_simulate</a></span><span class="op">(</span>n_obs <span class="op">=</span> <span class="fl">300</span>, lambda <span class="op">=</span> <span class="va">Lambda</span>, phi <span class="op">=</span> <span class="va">Phi</span>,</span>
 <span>                           categories <span class="op">=</span> <span class="fl">4</span>, missing <span class="op">=</span> <span class="st">"MCAR"</span>, missing_prop <span class="op">=</span> <span class="fl">0.08</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span><span class="op">$</span><span class="va">data</span></span>
 <span></span>
@@ -677,7 +696,7 @@ describe <em>one</em> set of estimates from <em>one</em> set of cases,
 so whenever they are requested the correlations and the covariance are
 both computed on the listwise-complete rows. <code><a href="../reference/efa_fit.html">efa_fit()</a></code>
 warns about that override rather than applying it silently.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">efa_ord_miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"poly"</span>,</span>
 <span>                        estimator <span class="op">=</span> <span class="st">"dwls"</span>, rotation <span class="op">=</span> <span class="st">"oblimin"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: 238 of 300 rows have missing values and were removed (listwise; N = 62).</span></span>
@@ -712,7 +731,7 @@ no polychoric asymptotic covariance in it, so it cannot supply DWLS with
 weights. Combining the two is refused rather than silently
 approximated:</li>
 </ul>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_fit.html">efa_fit</a></span><span class="op">(</span><span class="va">d_ord_miss</span>, n_factors <span class="op">=</span> <span class="fl">3</span>, cor_method <span class="op">=</span> <span class="st">"fiml"</span>, estimator <span class="op">=</span> <span class="st">"dwls"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `efa_fit()`:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> `estimator = "DWLS"` cannot be used with `cor_method = "fiml"`.</span></span>
@@ -729,7 +748,7 @@ uncertainty is carried into the pooled results. Since
 this is the ordinal fit above applied to each imputation — here with
 predictive mean matching, which resamples observed values and so
 respects the response scale.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp_ord</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">d_ord_miss</span><span class="op">)</span>, m <span class="op">=</span> <span class="fl">5</span>, method <span class="op">=</span> <span class="st">"pmm"</span>,</span>
 <span>                      printFlag <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">dat_ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">imp_ord</span><span class="op">$</span><span class="va">m</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/complete.html" class="external-link">complete</a></span><span class="op">(</span><span class="va">imp_ord</span>, <span class="va">i</span><span class="op">)</span><span class="op">)</span></span>

@@ -522,9 +522,9 @@ efa_power("simulation", lambda = Lambda, phi = Phi, n_obs = 300,
 #> Model error (TKL), new for each dataset: mean RMSEA = .050 · mean CFI = .939
 #> 
 #> Retention hit-rate P(k-hat = 3)
-#> • EKC_BvA2017: .155
+#> • EKC_BvA2017: .150
 #> • MAP_TR2: .975
-#> • MAP_TR4: .595
+#> • MAP_TR4: .590
 #> 
 #> Structure recovery (Tucker congruence ≥ .950)
 #> • recovery rate (min congruence): .835
@@ -568,10 +568,10 @@ rates <- sapply(sizes, function(n) {
 colnames(rates) <- paste("N =", sizes)
 round(rates, 2)
 #>             N = 150 N = 300 N = 600
-#> EKC_BvA2017    0.28    0.15    0.23
+#> EKC_BvA2017    0.27    0.14    0.22
 #> MAP_TR2        0.93    0.97    0.99
-#> MAP_TR4        0.68    0.56    0.54
-#> recovery       0.55    0.81    0.86
+#> MAP_TR4        0.67    0.55    0.53
+#> recovery       0.54    0.81    0.86
 ```
 
 Recovery increases with the sample size, but not all hit-rates do. The

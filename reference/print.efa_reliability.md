@@ -4,7 +4,8 @@
 coefficients (omega total, hierarchical, and subscale, alpha, and the H
 index) of each factor and the common-variance indices (ECV and PUC) of
 the general factor, for one solution or for each group. The number of
-variables of each sum is in parentheses. The title tells whether the
+variables of each sum is in parentheses. With `b_boot`, the confidence
+interval is next to its coefficient. The title tells whether the
 coefficients describe the sum of the raw scores, of the standardized
 scores, or of the latent responses.
 [`format()`](https://rdrr.io/r/base/format.html) returns the same lines

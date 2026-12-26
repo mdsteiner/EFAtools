@@ -78,7 +78,9 @@ A list containing
 
 - settings:
 
-  A list of the settings used.
+  A list of the settings used. `cor_method_used` is the correlation that
+  the test used: `"pearson"` for polychoric and tetrachoric
+  correlations, and `NA` if `x` is a correlation matrix.
 
 ## Details
 
@@ -95,6 +97,18 @@ This test requires multivariate normality. If this condition is not met,
 the Kaiser-Meyer-Olkin criterion
 ([`efa_kmo()`](https://mdsteiner.github.io/EFAtools/reference/efa_kmo.md))
 can still be used.
+
+With `cor_method = "poly"` or `"tetra"` and raw data, the test uses the
+Pearson correlations of the data. The chi-square distribution is not
+valid for polychoric correlations, because these vary more from sample
+to sample. In a simulation with 10 independent items and 200 or 500
+cases, the test of the polychoric correlations was significant in 21%
+(five symmetric categories) to 100% (binary items) of the samples, but
+the test of the Pearson correlations in 3 to 7%. The null hypothesis is
+the same: under the normal model behind the polychoric correlations,
+variables with a correlation of zero are independent, so their Pearson
+correlation is also zero. If `x` is a matrix of polychoric correlations,
+the function cannot know this. Do not use the test for such a matrix.
 
 This function was heavily influenced by the
 [`psych::cortest.bartlett()`](https://rdrr.io/pkg/psych/man/cortest.bartlett.html)

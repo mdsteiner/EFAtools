@@ -4,7 +4,7 @@ Different EFA procedures can give different solutions. `efa_average()`
 fits an EFA with
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
 for each combination of the specified estimators (e.g., ML and PAF),
-implementations (e.g., the SPSS and psych implementations of PAF), and
+implementations (e.g., PAF with the settings of SPSS and of psych), and
 rotations of the same kind (e.g., promax and oblimin). Then it
 summarises the solutions. This shows how much a solution depends on
 these analytic choices.
@@ -103,11 +103,9 @@ factor analysis. Psychometrika, 23, 187–200. doi: 10.1007/BF02289233
 
   character vector. Any combination of "none" (default), "EFAtools",
   "psych", and "SPSS". "none" uses the settings from the arguments
-  below. The other types use the settings of that implementation (see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  These differ for PAF, varimax, and promax, and in the Kaiser
-  normalization of the other rotations ("psych" does not normalize
-  them).
+  below. The other types are fixed settings for PAF and the rotations
+  (see *The type presets* in
+  [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)).
 
 - averaging:
 

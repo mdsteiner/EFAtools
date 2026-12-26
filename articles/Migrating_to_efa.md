@@ -246,8 +246,8 @@ A few points make the translation mechanical:
   [`EFA_POOLED()`](https://mdsteiner.github.io/EFAtools/reference/EFA_POOLED.md)
   keep no rotation as their default.
 
-The side-by-side below reproduces an SPSS-style analysis. The old flat
-call and the new control-based call give identical results:
+The two calls below use the settings of SPSS. The old flat call and the
+new control-based call give identical results:
 
 ``` r
 
@@ -305,21 +305,35 @@ and
 [`efa_average()`](https://mdsteiner.github.io/EFAtools/reference/efa_average.md)
 is the exception: it keeps its flat estimation and rotation arguments.
 
-## What the `type` Presets Replicate
+## What the `type` Presets Are
 
-The `type` presets are more than shorthand for a bundle of defaults.
-`"SPSS"` and `"psych"` follow how SPSS’s FACTOR procedure and
-[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) implement
-principal axis factoring and promax rotation, and `"EFAtools"`, the
-default, combines the settings that performed best in a systematic
-comparison of the three ([Grieder and Steiner,
-2022](https://doi.org/10.3758/s13428-021-01581-x)). Like
-[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html), `"psych"`
-applies a Kaiser normalization only to varimax and promax. For promax, a
-preset alone is not enough: `psych::fa(rotate = "promax")` uses a
-different algorithm. With `normalize = FALSE`, `"psych"` reproduces
-`psych::fa(rotate = "Promax")`, with a small difference from the
-convergence tolerances of the two implementations.
+`"EFAtools"`, the default, has the settings that performed best on
+average in the simulations of [Grieder and Steiner
+(2022)](https://doi.org/10.3758/s13428-021-01581-x). Use it for new
+analyses.
+
+`"psych"` and `"SPSS"` are the settings of principal axis factoring,
+varimax, and promax in the two programs of that study (psych 2.0.12 and
+SPSS 27). They are superseded: they stay available, so that you can
+reproduce an earlier analysis, but they do not follow later changes in
+these programs. The current
+[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) gives other
+results for promax. With `rotate = "Promax"`, it does not apply a Kaiser
+normalization; to get its solution, set `normalize = FALSE`:
+
+``` r
+
+efa_fit(cor_mat, n_factors = 3, n_obs = 500, rotation = "promax",
+        estimate_control = estimate_control(type = "psych"),
+        rotate_control   = rotate_control(type = "psych", normalize = FALSE))
+```
+
+A small difference stays, from the convergence tolerances of the two
+implementations. With `rotate = "promax"`,
+[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) uses a different
+algorithm, which EFAtools does not have.
+[`?estimate_control`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)
+lists the values of all types.
 
 ## Comparing Results with Other Software
 

@@ -154,7 +154,7 @@ efa_retain(d_ord, criteria = c("map", "parallel"), cor_method = "poly", n_datase
 #> ✔ Overall KMO = 0.831: meritorious (Kaiser & Rice, 1974).
 #> ✔ Bartlett's test of sphericity: χ²(153) = 1306.76, p < .001 (significant).
 #> ℹ Bartlett's test uses Pearson correlations: its chi-square is not valid for
-#> polychoric correlations.
+#> polychoric or tetrachoric correlations.
 #> 
 #> ── Suggested number of factors ─────────────────────────────────────────────────
 #> 
@@ -254,11 +254,13 @@ efa_poly
 
 The pattern matrix recovers the three factors cleanly (six indicators
 each), and the model fit reports a **scaled** chi-square with robust
-CFI, TLI, and RMSEA. The robust indices use the ML discrepancy, to which
-the usual cut-offs refer (see the *Fit indices* section of
-[`?efa_fit`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-Because the chi-square is a scaled statistic, the AIC and BIC (which are
-defined on the unscaled likelihood discrepancy) are left `NA`.
+CFI, TLI, and RMSEA. The usual cut-offs were proposed for indices that
+use the ML discrepancy, and the robust indices use it too. The *Fit
+indices* section of
+[`?efa_fit`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
+explains how they are computed. Because the chi-square is a scaled
+statistic, the AIC and BIC (which are defined on the unscaled likelihood
+discrepancy) are left `NA`.
 
 For binary items, `cor_method = "tetra"` computes tetrachoric
 correlations and runs the same DWLS and sandwich machinery.
@@ -373,6 +375,9 @@ principled alternatives that assume only that the data are missing at
 random (MAR): a single-analysis route via full-information maximum
 likelihood, and a multiple-imputation route via
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md).
+
+Before you start, make sure that each missing value is `NA`. A code such
+as -99 that stays in the data is used as a response.
 
 Know the defaults before you choose. Functions that compute the
 correlations from raw data use pairwise deletion
@@ -523,8 +528,8 @@ fs_fiml$settings$n_partial    # cases scored from their observed variables only
 The other score methods give `NA` for a case with a missing value. For
 those, use the
 [`efa_mi()`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)
-route below: each imputed dataset is complete, so scoring it with the
-pooled loadings covers all 250 cases.
+route below: each imputed dataset is complete, so all 250 cases get a
+score.
 
 The correction itself needs a well-behaved saturated covariance. When
 that cannot be formed — typically in a small sample with a high
@@ -632,13 +637,36 @@ once more with the requested rotation. For maximum likelihood, the model
 chi-square is pooled with the D4 rule (Chan & Meng, 2022), which the
 printout shows as **D4-pooled**; RMSEA comes from the same pooled
 statistic. The incremental CFI and TLI are instead averaged across the
-per-imputation fits. Requesting standard errors in the call (for example
-`se = "information"` or `se = "np-boot"`) additionally pools them with
-Rubin’s rules, so the between-imputation variability inflates the pooled
-standard errors. Because multiple imputation propagates the extra
-uncertainty from the missing data, its pooled fit statistics are not
-directly comparable with the single FIML fit above; read them together
-with the per-imputation fits stored in the returned object.
+per-imputation fits, and these averages are usually too low (see *Model
+fit* in
+[`?efa_mi`](https://mdsteiner.github.io/EFAtools/reference/efa_mi.md)).
+With `se = "sandwich"` and 20 or more imputations, they come from one
+fit to the pooled values and do not have this problem. Requesting
+standard errors in the call (for example `se = "information"` or
+`se = "np-boot"`) additionally pools them with Rubin’s rules, so the
+between-imputation variability inflates the pooled standard errors.
+Because multiple imputation propagates the extra uncertainty from the
+missing data, its pooled fit statistics are not directly comparable with
+the single FIML fit above; read them together with the per-imputation
+fits stored in the returned object.
+
+For factor scores, score each imputed dataset with the pooled solution.
+The mean of these scores is the score of a respondent:
+
+``` r
+
+fs_list <- lapply(dat_list, function(d) efa_scores(d, f = efa_pooled)$scores)
+fs_mi <- Reduce(`+`, fs_list) / length(fs_list)
+head(round(fs_mi, 2), 3)
+#>         F1    F2    F3
+#> [1,]  0.52  0.02  0.32
+#> [2,] -1.23  0.12 -1.13
+#> [3,] -0.96 -0.86 -0.62
+```
+
+If you use the scores in a further analysis, do that analysis with each
+set of scores and pool the results, because the mean hides the
+uncertainty of the imputed values.
 
 Which route to prefer is largely practical. FIML is a single, efficient
 fit and is the simpler default when the analysis model is the whole

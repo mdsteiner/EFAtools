@@ -77,11 +77,9 @@ EFA_AVERAGE(
 
   character vector. Any combination of "none" (default), "EFAtools",
   "psych", and "SPSS". "none" uses the settings from the arguments
-  below. The other types use the settings of that implementation (see
-  [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)).
-  These differ for PAF, varimax, and promax, and in the Kaiser
-  normalization of the other rotations ("psych" does not normalize
-  them).
+  below. The other types are fixed settings for PAF and the rotations
+  (see *The type presets* in
+  [`estimate_control()`](https://mdsteiner.github.io/EFAtools/reference/estimate_control.md)).
 
 - averaging:
 

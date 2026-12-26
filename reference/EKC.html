@@ -89,14 +89,9 @@ of returning <code>NA</code> correlations. Default is <code>"pairwise.complete.o
 <dd><p>character. Correlation computed from raw data: <code>"pearson"</code>,
 <code>"spearman"</code>, or <code>"kendall"</code> (passed to <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code>), or <code>"poly"</code> /
 <code>"tetra"</code> for polychoric / tetrachoric correlations of ordinal / binary data
-(a two-step estimator). Default is <code>"pearson"</code>. Note that the EKC reference
-values rest on the Marchenko-Pastur law for the eigenvalues of a sample
-correlation matrix of independent variables, which assumes the sampling
-behaviour of product-moment correlations. With <code>"poly"</code> / <code>"tetra"</code>, the EKC can
-suggest too many factors and gives a warning (see the details of <code><a href="efa_ekc.html">efa_ekc()</a></code>).
-With <code>"kendall"</code>, the EKC can suggest too few factors and gives a warning, because
-Kendall's tau is closer to 0 and varies less from sample to sample than a Pearson
-correlation.</p></dd>
+(a two-step estimator). Default is <code>"pearson"</code>. With <code>"poly"</code> / <code>"tetra"</code>, the EKC
+can suggest too many factors, and with <code>"kendall"</code> too few. It then gives a warning (see
+the details of <code><a href="efa_ekc.html">efa_ekc()</a></code>).</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>

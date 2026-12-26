@@ -101,7 +101,9 @@ Research, 42, 531-555.
   data.frame or matrix. Raw data, or a correlation matrix. Needs at
   least three variables, none of which is a perfect linear combination
   of the others. SPSS user-missing values (from
-  `haven::read_sav(user_na = TRUE)`) are taken as missing values.
+  `haven::read_sav(user_na = TRUE)`) are taken as missing values. All
+  other codes for missing values (for example, -99) must be `NA` in the
+  data.
 
 - n_obs:
 
@@ -166,7 +168,9 @@ An object of class `efa_screen`, a list containing:
 
   A list with Bartlett's chi-square statistic (`chisq`), its `p_value`,
   and its degrees of freedom (`df`); `chisq` and `p_value` are `NA` when
-  `n_obs` was too small for the correction. `NULL` when `n_obs` is
+  `n_obs` was too small for the correction, or when the Pearson
+  correlations of a polychoric analysis have a singular matrix (then
+  with the element `singular`, `TRUE`). `NULL` when `n_obs` is
   unavailable.
 
 - determinant:
@@ -260,9 +264,13 @@ The diagnostics are computed from the analysis correlation matrix \\R\\:
   [`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md).
   At usual sample sizes the test is almost always significant, so a
   significant result is weak evidence of suitability, but a
-  non-significant result is a strong warning. The test needs the sample
-  size `n_obs`; without it, `$bartlett` is `NULL`. If `n_obs` is too
-  small relative to the number of variables, the statistic is `NA`.
+  non-significant result is a strong warning. With `cor_method = "poly"`
+  or `"tetra"` and raw data, the test uses the Pearson correlations,
+  because its chi-square is not valid for polychoric correlations. The
+  test needs the sample size `n_obs`; without it, `$bartlett` is `NULL`.
+  If `n_obs` is too small relative to the number of variables, or if
+  these Pearson correlations have a singular matrix, the statistic is
+  `NA`.
 
 - Determinant:
 

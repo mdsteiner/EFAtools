@@ -36,6 +36,11 @@ rotate_control(
 
 ## Source
 
+Grieder, S., & Steiner, M. D. (2022). Algorithmic jingle jungle: A
+comparison of implementations of principal axis factoring and promax
+rotation in R and SPSS. Behavior Research Methods, 54, 54–74. doi:
+10.3758/s13428-021-01581-x
+
 Muthén, B., du Toit, S. H. C., & Spisic, D. (1997). Robust inference
 using weighted least squares and quadratic estimating equations in
 latent variable modeling with categorical and continuous outcomes.
@@ -59,7 +64,7 @@ Mathematical and Statistical Psychology, 59, 397–417. doi:
 
   character. One of `"EFAtools"` (default), `"psych"`, `"SPSS"`, or
   `"none"`. Selects the preset that fills the `NA`-defaulted knobs below
-  when the control is used to fit a model.
+  when the control is used to fit a model (see *The type presets*).
 
 - init_comm:
 
@@ -147,14 +152,10 @@ Mathematical and Statistical Psychology, 59, 397–417. doi:
 - normalize:
 
   logical. If `TRUE`, a Kaiser normalization is done before the
-  rotation. `NA` (default) resolves from `type`: `TRUE` for `"EFAtools"`
-  and `"SPSS"`; for `"psych"`, `TRUE` for varimax and promax and `FALSE`
-  for the other rotations; `TRUE` for `"none"`. Normalized and
-  unnormalized rotations give different solutions.
-  [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) does not
-  normalize with `rotate = "Promax"`: to get its solution, set `FALSE`
-  (its `rotate = "promax"` is a different algorithm). To compare with
-  lavaan, which does not normalize geomin or oblimin, set `FALSE`.
+  rotation. `NA` (default) resolves from `type` (`TRUE` for `"none"`).
+  Normalized and unnormalized rotations give different solutions. To
+  compare with lavaan, which does not normalize geomin or oblimin, set
+  `FALSE`.
 
 - precision:
 
@@ -266,6 +267,52 @@ value that you set takes precedence over the preset. With
 (`normalize` is `TRUE` if you do not set it). The preset is applied when
 the model is fitted, because it depends on the estimator and the
 rotation.
+
+## The type presets
+
+`"EFAtools"` is the default and the recommended type. It has the
+settings that performed best on average in the simulations of Grieder
+and Steiner (2022), with more iterations for PAF.
+
+**\[superseded\]** `"psych"` and `"SPSS"` are the settings of the two
+programs in that study (psych 2.0.12 and SPSS 27). Use them to reproduce
+an earlier analysis. They stay available, but they do not follow later
+changes in these programs.
+
+The types set these values:
+
+|                      |                  |               |                    |
+|----------------------|------------------|---------------|--------------------|
+| **Setting**          | **`"EFAtools"`** | **`"psych"`** | **`"SPSS"`**       |
+| *PAF*                |                  |               |                    |
+| `init_comm`          | `"smc"`          | `"smc"`       | `"smc"`            |
+| `criterion`          | 0.001            | 0.001         | 0.001              |
+| `criterion_type`     | `"sum"`          | `"sum"`       | `"max_individual"` |
+| `max_iter`           | 300              | 50            | 25                 |
+| `abs_eigen`          | `TRUE`           | `FALSE`       | `TRUE`             |
+| *Varimax and promax* |                  |               |                    |
+| `normalize`          | `TRUE`           | `TRUE`        | `TRUE`             |
+| `varimax_type`       | `"kaiser"`       | `"svd"`       | `"kaiser"`         |
+| `order_type`         | `"eigen"`        | `"eigen"`     | `"ss_factors"`     |
+| `p_type` (promax)    | `"norm"`         | `"unnorm"`    | `"norm"`           |
+| `k` (promax)         | 4                | 4             | 4                  |
+| *Other rotations*    |                  |               |                    |
+| `normalize`          | `TRUE`           | `FALSE`       | `TRUE`             |
+| `order_type`         | `"eigen"`        | `"eigen"`     | `"ss_factors"`     |
+
+Also, an estimation with `"SPSS"` stops if the correlation matrix is not
+positive definite, and PAF with `"psych"` accepts a singular matrix.
+
+The study used only PAF, varimax, and promax. The values for the other
+rotations are not from the study; `"psych"` does not normalize there
+because [`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) does not.
+
+For promax, the current
+[`psych::fa()`](https://rdrr.io/pkg/psych/man/fa.html) gives other
+results than `"psych"`. With `rotate = "Promax"`, it does not apply a
+Kaiser normalization; set `normalize = FALSE` to get its solution. Its
+`rotate = "promax"` is a different algorithm, which EFAtools does not
+have.
 
 ## See also
 

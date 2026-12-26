@@ -1160,8 +1160,8 @@ explicit map shown afterwards:</p>
 <span><span class="co">#&gt;     <span style="font-weight: bold;">ECV</span>   <span style="font-weight: bold;">PUC</span></span></span>
 <span><span class="co">#&gt; g  .418  .828</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =</span></span>
-<span><span class="co">#&gt; number of variables.</span></span></code></pre></div>
+<span><span class="co">#&gt; tot = omega total, hier = omega hierarchical (general factor), sub = omega</span></span>
+<span><span class="co">#&gt; subscale (group factors), (n) = number of variables.</span></span></code></pre></div>
 <p>To set the correspondences explicitly instead — for example to match
 a theoretical assignment — pass a <code>factor_map</code> matrix:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
@@ -1190,8 +1190,8 @@ a theoretical assignment — pass a <code>factor_map</code> matrix:</p>
 <span><span class="co">#&gt;     <span style="font-weight: bold;">ECV</span>   <span style="font-weight: bold;">PUC</span></span></span>
 <span><span class="co">#&gt; g  .418  .848</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =</span></span>
-<span><span class="co">#&gt; number of variables.</span></span></code></pre></div>
+<span><span class="co">#&gt; tot = omega total, hier = omega hierarchical (general factor), sub = omega</span></span>
+<span><span class="co">#&gt; subscale (group factors), (n) = number of variables.</span></span></code></pre></div>
 <p>The columns of <code>factor_map</code> are matched to the group
 factors <strong>by position</strong>, so the assignment has to be read
 off the solution rather than assumed: a column naming the wrong set of
@@ -1225,10 +1225,13 @@ the references behind it.</p>
 <code><a href="../reference/efa_item_analysis.html">efa_item_analysis()</a></code>. For each scale, it fits a one-factor
 model and gives omega and alpha of the sum score. For each item, it
 gives the mean, the standard deviation, the loading, the item-rest
-correlation, and omega and alpha without the item. Here we analyse the
-six items of the theoretical financial scale:</p>
+correlation, and omega and alpha without the item. With
+<code>b_boot</code>, omega and alpha of the scale get bootstrap
+confidence intervals. Here we analyse the six items of the theoretical
+financial scale:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_item_analysis.html">efa_item_analysis</a></span><span class="op">(</span><span class="va">DOSPERT_sub</span>, scales <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>financial <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"finR_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/efa_item_analysis.html">efa_item_analysis</a></span><span class="op">(</span><span class="va">DOSPERT_sub</span>, scales <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>financial <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"finR_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                  b_boot <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Item analysis: financial</span> ────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -1237,7 +1240,8 @@ six items of the theoretical financial scale:</p>
 <span><span class="co">#&gt; The model fits poorly, so omega can be wrong. Check if the scale has more than</span></span>
 <span><span class="co">#&gt; one factor, for example with efa_retain().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Reliability of the sum of raw scores: omega .707, alpha .814</span></span>
+<span><span class="co">#&gt; Reliability of the sum of raw scores, with 95% bootstrap intervals:</span></span>
+<span><span class="co">#&gt; omega .707 [.642, .765], alpha .814 [.780, .844]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;         <span style="font-weight: bold;">mean</span>   <span style="font-weight: bold;">sd</span>   <span style="font-weight: bold;">loading</span>  <span style="font-weight: bold;">item-rest</span>  <span style="font-weight: bold;">omega_del</span>  <span style="font-weight: bold;">alpha_del</span></span></span>
 <span><span class="co">#&gt; finR_1  1.77  1.40      .85        .64       .609       .775</span></span>
@@ -1251,8 +1255,9 @@ six items of the theoretical financial scale:</p>
 <p>The one-factor model fits poorly, and the print says so. Because the
 model does not fit, omega is even lower than alpha here. This agrees
 with the EFA above, where the financial items formed two factors. Omega
-is correct only when the one-factor model fits, so here it is better to
-analyse the two subscales, for example with
+is correct only when the one-factor model fits, and its interval shows
+only the sampling error, not the error from a wrong model. So here it is
+better to analyse the two subscales, for example with
 <code>scales = list(fin_a = paste0("finR_", c(1, 3, 5)), fin_b = paste0("finR_", c(2, 4, 6)))</code>.
 With an <code><a href="../reference/efa_fit.html">efa_fit()</a></code> solution,
 <code>efa_item_analysis(efa_dospert, DOSPERT_sub)</code> makes one scale

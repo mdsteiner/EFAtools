@@ -17,7 +17,10 @@ efa_item_analysis(
   x,
   data = NULL,
   scales = NULL,
-  missing = c("fiml", "listwise")
+  missing = c("fiml", "listwise"),
+  b_boot = NULL,
+  ci = 0.95,
+  seed = NULL
 )
 ```
 
@@ -87,6 +90,22 @@ data, and in the presence of outliers. Psychometrika, 67, 95-121.
   complete cases. Data without missing values give the same results with
   both.
 
+- b_boot:
+
+  numeric. The number of bootstrap samples for the confidence intervals
+  of omega and alpha, at least 2; 1000 is a usual value. If `NULL`
+  (default), there are no intervals.
+
+- ci:
+
+  numeric. The level of the confidence intervals, greater than 0 and
+  smaller than 1. Default is .95. Used only with `b_boot`.
+
+- seed:
+
+  numeric. An optional seed for the random-number generator. Used only
+  with `b_boot`.
+
 ## Value
 
 An object of class `efa_item_analysis`, a list with:
@@ -95,7 +114,8 @@ An object of class `efa_item_analysis`, a list with:
 
   The reliability coefficients of each scale, an
   [`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)
-  object.
+  object. With `b_boot`, it has the columns `ci_lower`, `ci_upper`, and
+  `valid_replicates`.
 
 - items:
 
@@ -129,7 +149,10 @@ likelihood
 ([`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)
 with `estimator = "ML"`). Omega is the share of the variance of the sum
 score that the factor explains (McDonald, 1999). Its denominator is the
-observed variance of the sum score (Kelley & Pornprasertmanit, 2016).
+observed variance of the sum score (Kelley & Pornprasertmanit, 2016,
+call this coefficient "hierarchical omega"; it is not the
+`omega_hierarchical` of
+[`efa_reliability()`](https://mdsteiner.github.io/EFAtools/reference/efa_reliability.md)).
 Alpha (Cronbach, 1951) is given for comparison. Alpha assumes that all
 items have the same loading in raw units (essential tau-equivalence). If
 this is not true, alpha is lower than omega in the population. In a
@@ -181,6 +204,51 @@ full-information maximum likelihood; Yuan et al., 2002). With
 all items of the scale. All statistics of a scale come from the same
 covariance matrix and means. Cases without a value on any item of a
 scale are not used for that scale.
+
+### Confidence intervals
+
+With `b_boot`, omega and alpha of each scale get a bootstrap confidence
+interval. The function resamples the cases and computes the coefficients
+of all scales from each resample, in the same way as in the sample. The
+interval is the estimate +/- z \* SE on the logit scale, where the SE is
+the standard deviation of the logits of the bootstrap values (Kelley &
+Pornprasertmanit, 2016). Thus, its ends are always between 0 and 1. In a
+simulation with 6 and 10 items and 100 to 500 cases, these 95% intervals
+covered the population value in 95% of the samples on average (at least
+90% in each condition), also for skewed and five-category items. The
+percentile intervals covered it less often.
+
+Before you use an interval, note:
+
+- It shows only the sampling error of the coefficient of the one-factor
+  model. If the model does not fit, omega can be far from the
+  reliability of the sum score, and the interval does not show this.
+  Look at the model fit first.
+
+- With three items, the sample omega is on average too high, so the 95%
+  interval of omega covers less, and most of the intervals that miss the
+  population value are above it. In the simulation, the coverage was 94%
+  on average with loadings from .4 to .8, but only 88% with loadings
+  from .3 to .5.
+
+- If the scales come from a factor solution, the interval takes the
+  scales as given. It does not include the uncertainty about which item
+  belongs to which scale.
+
+- There is no interval (`NA`) if the coefficient is not between 0 and 1.
+  There are no intervals for omega and alpha if an item is deleted.
+
+A resample that cannot be analysed (for example, because an item has
+only one value) is not used, and a warning gives the number. If this
+occurs often, do not trust the interval. The column `valid_replicates`
+of `reliability` gives the number of resamples used. A resample in which
+the EM algorithm or the one-factor model does not converge is used, and
+a warning gives the number. With `missing = "fiml"`, each resample runs
+the EM algorithm again, which can take minutes. The resamples are
+analysed in the `future` framework; register a plan with
+[`future::plan()`](https://future.futureverse.org/reference/plan.html)
+to run them in parallel. With `seed`, the result is the same for any
+number of workers.
 
 ### Item statistics
 
@@ -247,6 +315,27 @@ efa_item_analysis(dospert[, 1:6])
 #> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.
 #> 
 #> Reliability of the sum of raw scores: omega .750, alpha .748
+#> 
+#>         mean   sd   loading  item-rest  omega_del  alpha_del
+#> ethR_1  2.48  1.71      .55        .48       .722       .716
+#> ethR_2  1.98  1.56      .54        .45       .721       .721
+#> ethR_3  1.73  1.19      .75        .62       .690       .688
+#> ethR_4  2.57  1.50      .56        .46       .713       .718
+#> ethR_5  1.94  1.48      .52        .45       .726       .723
+#> ethR_6  2.65  1.85      .60        .51       .714       .707
+#> 
+#> omega_del, alpha_del: omega and alpha of the scale without the item.
+
+## With 95% bootstrap intervals for omega and alpha.
+efa_item_analysis(dospert[, 1:6], b_boot = 200, seed = 1)
+#> 
+#> ── Item analysis ───────────────────────────────────────────────────────────────
+#> 
+#> 6 items, N = 3123. No missing values.
+#> One-factor model (ML): CFI .99, RMSEA .03, SRMR .02.
+#> 
+#> Reliability of the sum of raw scores, with 95% bootstrap intervals:
+#> omega .750 [.733, .766], alpha .748 [.732, .764]
 #> 
 #>         mean   sd   loading  item-rest  omega_del  alpha_del
 #> ethR_1  2.48  1.71      .55        .48       .722       .716

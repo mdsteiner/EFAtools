@@ -338,10 +338,8 @@ uses Bartlett's test of sphericity (<code><a href="efa_bartlett.html">efa_bartle
 Kaiser-Meyer-Olkin criterion (<code><a href="efa_kmo.html">efa_kmo()</a></code>). A significant Bartlett's test only shows
 that the correlation matrix is not an identity matrix. This is almost always true for
 realistic sample sizes. With <code>cor_method = "poly"</code> or <code>"tetra"</code> and raw data,
-Bartlett's test uses the Pearson correlations of the raw data. Its chi-square
-distribution is not valid for polychoric correlations, because these have a larger
-sampling variance. Zero polychoric correlations give zero Pearson correlations, so the
-test has the same null hypothesis. The KMO uses the analysed correlations.</p>
+Bartlett's test uses the Pearson correlations of the raw data (see <code><a href="efa_bartlett.html">efa_bartlett()</a></code>). The
+KMO uses the analysed correlations.</p>
 <p>The available factor retention criteria are the following (see the
 respective documentation for details):</p><ul><li><p>Comparison data (see <code><a href="efa_cd.html">efa_cd()</a></code>)</p></li>
 <li><p>Empirical Kaiser criterion (see <code><a href="efa_ekc.html">efa_ekc()</a></code>)</p></li>
@@ -373,8 +371,8 @@ suggest. This helps to prevent overfactoring (see <code><a href="efa_hull.html">
 the CAF by default (see <code>gof</code>).</p>
 <p>With <code>cor_method = "poly"</code> or <code>"tetra"</code> and raw data, the default criteria that run are
 comparison data, MAP, and parallel analysis. Parallel analysis compares the data with
-permuted data and can then take a minute or more with many variables (see <code><a href="efa_parallel.html">efa_parallel()</a></code>
-also for the conditions in which Pearson correlations are the better choice).</p>
+permuted data (see <code><a href="efa_parallel.html">efa_parallel()</a></code>, also for the conditions in which Pearson correlations
+are the better choice).</p>
 <p>A criterion that cannot use the input is skipped: <code>"CD"</code> with a correlation matrix,
 <code>"HULL"</code>, <code>"NEST"</code>, and <code>"SMT"</code> with <code>cor_method = "poly"</code> or <code>"tetra"</code>, and <code>"PARALLEL"</code>
 with both. If you do not set <code>criteria</code>, this occurs without a warning. With a

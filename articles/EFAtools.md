@@ -1191,8 +1191,8 @@ efa_reliability(sl_dospert)
 #>     ECV   PUC
 #> g  .418  .828
 #> 
-#> tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =
-#> number of variables.
+#> tot = omega total, hier = omega hierarchical (general factor), sub = omega
+#> subscale (group factors), (n) = number of variables.
 ```
 
 To set the correspondences explicitly instead — for example to match a
@@ -1225,8 +1225,8 @@ efa_reliability(sl_dospert,
 #>     ECV   PUC
 #> g  .418  .848
 #> 
-#> tot = omega total, hier = omega hierarchical, sub = omega subscale, (n) =
-#> number of variables.
+#> tot = omega total, hier = omega hierarchical (general factor), sub = omega
+#> subscale (group factors), (n) = number of variables.
 ```
 
 The columns of `factor_map` are matched to the group factors **by
@@ -1262,11 +1262,14 @@ For the classic statistics of a questionnaire scale, use
 For each scale, it fits a one-factor model and gives omega and alpha of
 the sum score. For each item, it gives the mean, the standard deviation,
 the loading, the item-rest correlation, and omega and alpha without the
-item. Here we analyse the six items of the theoretical financial scale:
+item. With `b_boot`, omega and alpha of the scale get bootstrap
+confidence intervals. Here we analyse the six items of the theoretical
+financial scale:
 
 ``` r
 
-efa_item_analysis(DOSPERT_sub, scales = list(financial = paste0("finR_", 1:6)))
+efa_item_analysis(DOSPERT_sub, scales = list(financial = paste0("finR_", 1:6)),
+                  b_boot = 1000, seed = 42)
 #> 
 #> ── Item analysis: financial ────────────────────────────────────────────────────
 #> 
@@ -1275,7 +1278,8 @@ efa_item_analysis(DOSPERT_sub, scales = list(financial = paste0("finR_", 1:6)))
 #> The model fits poorly, so omega can be wrong. Check if the scale has more than
 #> one factor, for example with efa_retain().
 #> 
-#> Reliability of the sum of raw scores: omega .707, alpha .814
+#> Reliability of the sum of raw scores, with 95% bootstrap intervals:
+#> omega .707 [.642, .765], alpha .814 [.780, .844]
 #> 
 #>         mean   sd   loading  item-rest  omega_del  alpha_del
 #> finR_1  1.77  1.40      .85        .64       .609       .775
@@ -1291,8 +1295,9 @@ efa_item_analysis(DOSPERT_sub, scales = list(financial = paste0("finR_", 1:6)))
 The one-factor model fits poorly, and the print says so. Because the
 model does not fit, omega is even lower than alpha here. This agrees
 with the EFA above, where the financial items formed two factors. Omega
-is correct only when the one-factor model fits, so here it is better to
-analyse the two subscales, for example with
+is correct only when the one-factor model fits, and its interval shows
+only the sampling error, not the error from a wrong model. So here it is
+better to analyse the two subscales, for example with
 `scales = list(fin_a = paste0("finR_", c(1, 3, 5)), fin_b = paste0("finR_", c(2, 4, 6)))`.
 With an
 [`efa_fit()`](https://mdsteiner.github.io/EFAtools/reference/efa_fit.md)

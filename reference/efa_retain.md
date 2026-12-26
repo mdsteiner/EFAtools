@@ -374,11 +374,9 @@ which needs `n_obs`, and the Kaiser-Meyer-Olkin criterion
 A significant Bartlett's test only shows that the correlation matrix is
 not an identity matrix. This is almost always true for realistic sample
 sizes. With `cor_method = "poly"` or `"tetra"` and raw data, Bartlett's
-test uses the Pearson correlations of the raw data. Its chi-square
-distribution is not valid for polychoric correlations, because these
-have a larger sampling variance. Zero polychoric correlations give zero
-Pearson correlations, so the test has the same null hypothesis. The KMO
-uses the analysed correlations.
+test uses the Pearson correlations of the raw data (see
+[`efa_bartlett()`](https://mdsteiner.github.io/EFAtools/reference/efa_bartlett.md)).
+The KMO uses the analysed correlations.
 
 The available factor retention criteria are the following (see the
 respective documentation for details):
@@ -440,9 +438,8 @@ The Hull method uses the CAF by default (see `gof`).
 
 With `cor_method = "poly"` or `"tetra"` and raw data, the default
 criteria that run are comparison data, MAP, and parallel analysis.
-Parallel analysis compares the data with permuted data and can then take
-a minute or more with many variables (see
-[`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md)
+Parallel analysis compares the data with permuted data (see
+[`efa_parallel()`](https://mdsteiner.github.io/EFAtools/reference/efa_parallel.md),
 also for the conditions in which Pearson correlations are the better
 choice).
 
